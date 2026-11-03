@@ -8,6 +8,10 @@ Brightdesk is limited to ten applications: Pages, Sheets, Decks, Notes, Database
 
 Brightdesk-suite is the shared-suite repository, not an additional application. Do not create the four remaining application repositories until the owner has created or explicitly approved them.
 
+## Product version relationship
+
+Brightdesk Office Suite owns its customer-facing release version. Its first official customer release is **0.1.0**, sourced from the suite repository's root `package.json`. Brightdesk-AI has no customer release number, is not included in customer downloads, and must not assign or override the suite's version. It reads the declared product version from each repository and checks compatibility against the product's actual interfaces. Any private tooling metadata is not a Brightdesk product release identifier.
+
 ## Current implementation status
 
 The read-only Brightdesk-AI auditor is merged into `main`. It currently:

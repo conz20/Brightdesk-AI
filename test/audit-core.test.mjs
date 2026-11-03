@@ -234,3 +234,74 @@ test("test coverage summary reports missing test scripts without inventing cover
     unselectedTestFiles: []
   });
 });
+
+
+test("audit report shows omitted tests for a readable explicit test command", () => {
+  const report = buildAuditReport({
+    checkedAt: "2026-11-03T00:00:00.000Z",
+    tokenConfigured: true,
+    results: [{
+      name: "Brightdesk-Sheets",
+      status: "ok",
+      visibility: "private",
+      visibilityPrivate: true,
+      defaultBranch: "main",
+      rootEntries: ["package.json", "package-lock.json", "tests", "src"],
+      manifestStatus: "ok",
+      manifestSummary: {
+        version: "0.1.0",
+        nodeEngine: "24.22.2",
+        packageLockPresent: true,
+        hasTestScript: true,
+        hasPreflightScript: true,
+        hasLicenseVerification: true,
+        hasLockVerification: true,
+        buildTargets: ["win", "mac", "linux"],
+        verificationTargets: ["win", "mac", "linux"],
+        releaseMayPublish: true
+      },
+      testInventoryStatus: "ok",
+      testSummary: {
+        discovery: "explicit",
+        discoveredTestFiles: ["a.test.js", "b.test.js", "c.test.js"],
+        selectedTestFiles: ["a.test.js", "b.test.js"],
+        unselectedTestFiles: ["c.test.js"]
+      }
+    }]
+  });
+
+  assert.match(report, /test inventory=explicit/);
+  assert.match(report, /files discovered=3/);
+  assert.match(report, /files selected by npm test=2/);
+  assert.match(report, /files not selected=c.test.js/);
+});
+
+test("audit report exposes incomplete test inventory instead of assuming full coverage", () => {
+  const report = buildAuditReport({
+    checkedAt: "2026-11-03T00:00:00.000Z",
+    tokenConfigured: true,
+    results: [{
+      name: "Brightdesk-Decks",
+      status: "partial",
+      manifestStatus: "ok",
+      manifestSummary: {
+        version: "0.1.0",
+        nodeEngine: "24.22.2",
+        packageLockPresent: true,
+        hasTestScript: true,
+        hasPreflightScript: true,
+        hasLicenseVerification: true,
+        hasLockVerification: true,
+        buildTargets: ["win", "mac", "linux"],
+        verificationTargets: ["win", "mac", "linux"],
+        releaseMayPublish: true
+      },
+      testInventoryStatus: "inaccessible",
+      reason: "Tests directory returned HTTP 403"
+    }]
+  });
+
+  assert.match(report, /Brightdesk-Decks.*partial/);
+  assert.match(report, /test inventory status=inaccessible/);
+  assert.doesNotMatch(report, /files not selected=none/);
+});

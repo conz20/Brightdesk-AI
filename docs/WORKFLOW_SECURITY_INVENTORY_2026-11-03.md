@@ -1,6 +1,6 @@
 # Brightdesk GitHub Actions workflow inventory
 
-**Checked:** 2026-11-03  
+**Initial inspection:** 2026-11-03  
 **Scope:** The seven existing suite/application repositories: Brightdesk-suite, Brightdesk-Pages, Brightdesk-Sheets, Brightdesk-Decks, Brightdesk-Notes, Brightdesk-Database, and Brightdesk-Forms.  
 **Method:** Read-only GitHub Contents API reads of the `.github/workflows/` directory and each listed workflow file on its `main` branch. No workflow was executed or changed during this inspection.
 
@@ -25,7 +25,7 @@ Every inspected workflow contains an explicit permissions declaration. No `pull_
 
 **Priority:** Medium, configuration hardening.
 
-All 26 external action references in the seven Brightdesk-suite workflow files use mutable major-version tags. This includes:
+At the time of the initial inspection, all 26 external action references in the seven Brightdesk-suite workflow files used mutable major-version tags. This included:
 
 - `actions/checkout@v4`
 - `actions/setup-node@v4`
@@ -47,13 +47,15 @@ Recommended immutable refs, resolved from the corresponding upstream major-versi
 
 Pinning these exact version commits improves reproducibility and reduces exposure to a mutable tag being moved. It does not replace reviewing upstream action changes or keeping dependencies updated.
 
+**Remediation status:** Completed in [Brightdesk-suite PR #29](https://github.com/connormolloy12/Brightdesk-suite/pull/29), merged as commit `61be8535b7d2222de4b483f3843fc02de6cfccf7`. Re-reading all seven Suite workflow files from `main` confirmed that all 26 references are now pinned to 40-character SHAs and no mutable action references remain. Issue #28 is closed.
+
 ### WF-02 — Keep write permissions narrow in generated-file workflows
 
 **Priority:** Low, least-privilege improvement.
 
 Brightdesk-suite `.github/workflows/generate-lockfile.yml` and `.github/workflows/generate-third-party-notices.yml` each declare `contents: write` at workflow scope. Each currently has one job, and that job needs to commit the generated lockfile or notice file. No pull-request trigger is configured for either workflow.
 
-The current behavior is understandable, but future-proofing would be stronger with workflow-level `contents: read` and job-level `contents: write` on only the job that commits the generated file. Preserve the path filters and avoid granting write permission to any future read-only jobs.
+The current behavior was narrowed in [Brightdesk-suite PR #29](https://github.com/connormolloy12/Brightdesk-suite/pull/29): both workflows now use workflow-level `contents: read` and job-level `contents: write` only on the job that commits the generated file. The existing path filters were preserved.
 
 ### WF-03 — Release publishing gates are present
 
@@ -101,10 +103,9 @@ This is a static configuration inventory, not a complete security audit. It does
 
 Next actions:
 
-1. Pin the 26 Brightdesk-suite action references to the immutable upstream SHAs listed above; tracked in [Brightdesk-suite issue #28](https://github.com/connormolloy12/Brightdesk-suite/issues/28).
-2. Narrow the two generated-file workflows' write permission to their committing jobs; tracked in [Brightdesk-suite issue #28](https://github.com/connormolloy12/Brightdesk-suite/issues/28).
-3. Keep the Brightdesk-suite automated-test failure tracked in [issue #27](https://github.com/connormolloy12/Brightdesk-suite/issues/27) and rerun the private maintenance checks after a confirmed fix.
-4. Verify the non-publishing Windows, macOS, and Linux candidate build matrix in a separate manual or scheduled run. The first trusted-push run skipped that matrix by design.
-5. Keep installation, first-launch, upgrade, uninstall, accessibility, and release checks separate from source-build evidence.
+1. Restore private Suite runner allocation and re-run the changed workflow jobs. The post-merge attempts for lockfile generation, notices generation, security audit, and installer preparation all returned `runner_id: 0` with zero steps; see [issue #23](https://github.com/connormolloy12/Brightdesk-suite/issues/23).
+2. Diagnose the Suite Linux `npm test` failure from public maintenance run [41608485072](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41608485072), tracked in [issue #27](https://github.com/connormolloy12/Brightdesk-suite/issues/27), and rerun the private maintenance checks after a confirmed fix.
+3. Verify the non-publishing Windows, macOS, and Linux candidate build matrix in a separate manual or scheduled run. The first trusted-push run skipped the Pages matrix, and the Suite installer job never reached a runner.
+4. Keep installation, first-launch, upgrade, uninstall, accessibility, and release checks separate from source-build evidence.
 
 No application source, workflow file, credential, repository setting, installer, or release was changed by this inventory.

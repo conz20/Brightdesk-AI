@@ -119,7 +119,7 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
       lines.push(
         "  - test inventory=" + summary.discovery +
         "; files discovered=" + summary.discoveredTestFiles.length +
-        "; files selected by npm test=" + summary.selectedTestFiles.length +
+        "; files selected by the test script=" + summary.selectedTestFiles.length +
         "; files not selected=" + (summary.discovery === "explicit"
           ? (summary.unselectedTestFiles.join(", ") || "none")
           : "not determined")
@@ -134,7 +134,7 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
     "## Important limits",
     "",
     "- An inaccessible repository means the current credential could not read it; it does not mean the repository is missing.",
-    "- A partial result means repository metadata was readable but its root directory listing was not verified.",
+    "- A partial result means repository metadata, root contents, package manifest, or test-file listing was not fully verified.",
     "- This inventory does not prove application features, tests, builds, installers, uninstallers, upgrades, or releases work.",
     "- Brightdesk-AI is a private maintenance project and is not a customer application or runtime dependency.",
     "",

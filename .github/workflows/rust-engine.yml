@@ -38,7 +38,7 @@ jobs:
         with:
           node-version: "24.22.2"
       - name: Verify Rust formatting
-        run: cargo fmt --manifest-path rust/Cargo.toml --all
+        run: cargo fmt --manifest-path rust/Cargo.toml --all -- --check
       - name: Run Rust lint
         run: cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings
       - name: Run Rust tests

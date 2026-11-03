@@ -27,11 +27,11 @@ jobs:
   rust-engine:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy && rustup default stable
         with:
           components: rustfmt, clippy
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           node-version: "24.22.2"
       - name: Verify Rust formatting

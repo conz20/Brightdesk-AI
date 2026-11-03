@@ -48,7 +48,7 @@ The first trusted-push maintenance run [41608485072](https://github.com/connormo
 - Treat static pattern matches as review findings, not as a complete security audit.
 - Never execute repository workflow code as part of this static inspection.
 
-**Status:** The first static inventory is complete and recorded in [WORKFLOW_SECURITY_INVENTORY_2026-11-03.md](WORKFLOW_SECURITY_INVENTORY_2026-11-03.md). Sixteen workflow files across the seven existing repositories were inspected. No `pull_request_target` trigger was found, all inspected workflows declare permissions, and release publishing is gated by explicit manual dispatch inputs. The main finding is 26 mutable action references across the seven Brightdesk-suite workflows; pinning them and narrowing two generated-file workflows' write permissions are the next configuration-hardening tasks.
+**Status:** The first static inventory is complete and recorded in [WORKFLOW_SECURITY_INVENTORY_2026-11-03.md](WORKFLOW_SECURITY_INVENTORY_2026-11-03.md). Sixteen workflow files across the seven existing repositories were inspected. No `pull_request_target` trigger was found, all inspected workflows declare permissions, and release publishing is gated by explicit manual dispatch inputs. The main finding is 26 mutable action references across the seven Brightdesk-suite workflows; pinning them and narrowing two generated-file workflows' write permissions are the next configuration-hardening tasks, tracked in [Brightdesk-suite issue #28](https://github.com/connormolloy12/Brightdesk-suite/issues/28).
 
 ### 3.3 Executed dependency, licence, and test checks
 

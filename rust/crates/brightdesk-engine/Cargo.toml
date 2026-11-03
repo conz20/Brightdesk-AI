@@ -1,0 +1,11 @@
+[package]
+name = "brightdesk-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Local, model-agnostic code analysis and embedding orchestration engine for Brightdesk-AI"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true

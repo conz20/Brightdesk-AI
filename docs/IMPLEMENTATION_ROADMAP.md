@@ -22,7 +22,7 @@ The verified read-only snapshot is in [ECOSYSTEM_REPOSITORY_AUDIT_2026-11-03.md]
 
 The auditor now reads package manifests and compares discovered test filenames with declared npm test commands. It identifies explicit test selections that omit files and does not treat an inaccessible test directory as complete coverage.
 
-**Status:** The read-only auditor and manifest/test inventory are merged into main. All 17 Brightdesk-AI unit tests passed under Node.js 24.22.2 in the isolated Brightdesk-Pages runner on the feature commit merged into current main revision `7c00831645d9c741d1b55bc202081214add7ce38`. No application test scripts were run by the auditor.
+**Status:** The read-only auditor and manifest/test inventory are merged into main. The package-manifest and declared-test-coverage inventory commit `39e667f773dc5878a4a0d0cf5ab9cdb76997f507` was validated by all 17 Brightdesk-AI unit tests under Node.js 24.22.2 in the isolated Brightdesk-Pages runner. No application test scripts were run by the auditor.
 
 The public Brightdesk-Pages maintenance controller is merged, and its GitHub App connection is verified. Runs [41607999896](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41607999896) and [41608000023](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41608000023) validated current Brightdesk-AI main revision `39e667f773dc5878a4a0d0cf5ab9cdb76997f507`; all 17 Brightdesk-AI unit tests passed under Node.js 24.22.2.
 

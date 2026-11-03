@@ -106,3 +106,6 @@ See [the free-tier AI collaboration design](docs/FREE_TIER_AI_COLLABORATION.md).
 
 
 The same foundation now includes a manual handoff packet builder for free web-based ChatGPT, Claude, DeepSeek and Microsoft Copilot sessions. It excludes source context by default, requires explicit opt-in before including context, and rejects several common credential formats. It does not automate browser sign-in or send private source automatically. Thirteen focused tests (8 provider-registry and 5 handoff tests) pass in the isolated Node.js test harness.
+
+
+Provider cooldown metadata can now be persisted locally using a versioned, atomic JSON state store with restrictive file permissions. Only availability, retry timing and bounded error details are accepted; credential fields are rejected. The registry can export and restore this state, allowing a future running coordinator to resume quota cooldowns after restart.

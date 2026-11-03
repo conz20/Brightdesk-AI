@@ -24,7 +24,7 @@ A browser-session entry is deliberately marked manual-only. The registry must no
 
 - Every provider definition is marked free-only.
 - Paid endpoints and paid fallback models are out of scope.
-- A provider requiring an API key is not eligible until the user explicitly configures that credential.
+- A provider requiring an API key or local CLI is not eligible until the user explicitly configures it and confirms that the account/credential is on the provider's free plan. This confirmation gate is deliberately separate from credential detection because Brightdesk cannot infer billing status from an API key.
 - No credential is stored in source code, Git, logs, or the repository.
 - A provider that is missing, unavailable, or rate-limited is skipped.
 - The native Brightdesk coordinator remains present in every collaboration plan.

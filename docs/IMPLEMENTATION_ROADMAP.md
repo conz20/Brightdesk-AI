@@ -22,7 +22,7 @@ The verified read-only snapshot is in [ECOSYSTEM_REPOSITORY_AUDIT_2026-11-03.md]
 
 The auditor now reads package manifests and compares discovered test filenames with declared npm test commands. It identifies explicit test selections that omit files and does not treat an inaccessible test directory as complete coverage.
 
-**Status:** The read-only auditor and manifest/test inventory are merged into main. All 17 Brightdesk-AI unit tests passed under Node.js 24.22.2 in the isolated Brightdesk-Pages runner on the feature commit merged into current main revision `7c00831645d9c741d1b55bc202081214add7ce38`. No application test scripts were run by the auditor.
+**Status:** The read-only auditor and manifest/test inventory are merged into main. The package-manifest and declared-test-coverage inventory commit `39e667f773dc5878a4a0d0cf5ab9cdb76997f507` was validated by all 17 Brightdesk-AI unit tests under Node.js 24.22.2 in the isolated Brightdesk-Pages runner. No application test scripts were run by the auditor.
 
 The public Brightdesk-Pages maintenance controller is merged, and its GitHub App connection is verified. Runs [41607999896](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41607999896) and [41608000023](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41608000023) validated current Brightdesk-AI main revision `39e667f773dc5878a4a0d0cf5ab9cdb76997f507`; all 17 Brightdesk-AI unit tests passed under Node.js 24.22.2.
 
@@ -48,7 +48,7 @@ The first trusted-push maintenance run [41608485072](https://github.com/connormo
 - Treat static pattern matches as review findings, not as a complete security audit.
 - Never execute repository workflow code as part of this static inspection.
 
-**Status:** The first static inventory is complete and recorded in [WORKFLOW_SECURITY_INVENTORY_2026-11-03.md](WORKFLOW_SECURITY_INVENTORY_2026-11-03.md). Sixteen workflow files across the seven existing repositories were inspected. No `pull_request_target` trigger was found, all inspected workflows declare permissions, and release publishing is gated by explicit manual dispatch inputs. The main finding is 26 mutable action references across the seven Brightdesk-suite workflows; pinning them and narrowing two generated-file workflows' write permissions are the next configuration-hardening tasks, tracked in [Brightdesk-suite issue #28](https://github.com/connormolloy12/Brightdesk-suite/issues/28).
+**Status:** The first static inventory is complete and recorded in [WORKFLOW_SECURITY_INVENTORY_2026-11-03.md](WORKFLOW_SECURITY_INVENTORY_2026-11-03.md). Sixteen workflow files across the seven existing repositories were inspected. No `pull_request_target` trigger was found, all inspected workflows declare permissions, and release publishing is gated by explicit manual dispatch inputs. The 26 mutable action references in Brightdesk-suite were pinned in [PR #29](https://github.com/connormolloy12/Brightdesk-suite/pull/29), merged as `61be8535b7d2222de4b483f3843fc02de6cfccf7`; the two generated-file workflows now use workflow-level `contents: read` and job-level `contents: write`. Issue #28 is closed, and reinspection confirms no mutable action references remain in the seven Suite workflow files. The post-merge private workflow runs were rejected before their first step with `runner_id: 0`; runner allocation remains tracked in [issue #23](https://github.com/connormolloy12/Brightdesk-suite/issues/23).
 
 ### 3.3 Executed dependency, licence, and test checks
 
@@ -58,7 +58,7 @@ The first trusted-push maintenance run [41608485072](https://github.com/connormo
 - Record run IDs, exact commit SHAs, platform, command, and pass/fail status.
 - Do not mark a check passed when credentials are missing, a job is skipped, or a runner never starts.
 
-**Status:** The App credentials and read-only access to all six private repositories are verified. The first daily Linux run passed five repositories and failed Brightdesk-suite at the automated-test stage. The private log remains on the temporary runner; investigation is tracked in issue #27. Rerun the Suite checks after a fix and do not mark this workstream complete yet.
+**Status:** The App credentials and read-only access to all six private repositories are verified by the public Pages runner. The first daily Linux run passed Sheets, Decks, Notes, Database, and Forms; Brightdesk-suite failed at `npm test`. The failure is tracked in [issue #27](https://github.com/connormolloy12/Brightdesk-suite/issues/27). Separate private Suite workflow attempts after PR #29 were rejected before any step ran (`runner_id: 0`); see [issue #23](https://github.com/connormolloy12/Brightdesk-suite/issues/23). Rerun the Suite checks after the test failure is diagnosed and a runner is available; do not mark this workstream complete yet.
 
 ### 3.4 Cross-platform package verification
 
@@ -67,7 +67,7 @@ The first trusted-push maintenance run [41608485072](https://github.com/connormo
 - Keep release commands and publishing disabled.
 - Record missing platform support as a gap, not a pass.
 
-**Status:** The controller contains the non-publishing build matrix, but the first trusted push correctly skipped it. No Windows, macOS, or Linux candidate build is verified yet. Package creation alone is not proof of installation or app operation.
+**Status:** The public Pages controller contains a non-publishing build matrix, but the first trusted push correctly skipped it. The Suite `build-release.yml` was also triggered by PR #29's merge, but its prepare job failed before runner assignment (`runner_id: 0`); the platform build and publish jobs were skipped. No Windows, macOS, or Linux candidate build is verified yet. Package creation alone is not proof of installation or app operation.
 
 ### 3.5 Runtime, accessibility, and product research
 
@@ -114,9 +114,11 @@ A successful source build alone does not prove that an installer, updater, or un
 - All seven existing suite/application repositories returned readable metadata, package manifests, and root-directory listings in the connected read-only inspection.
 - The four remaining application repository lookups returned HTTP 404. No new repositories were created.
 - The public Brightdesk-Pages controller is merged. GitHub App credentials and private read access to all six existing private repositories are verified.
+- Brightdesk-suite PR #29 merged the 26 immutable action pins and narrowed generated-file write permissions; issue #28 is closed. All seven Suite workflow files were re-read from main and no mutable action references remain.
 - Latest-revision Brightdesk-AI validation passed in runs [41607999896](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41607999896) and [41608000023](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41608000023): 17 unit tests passed under Node.js 24.22.2.
 - Trusted-push private maintenance run [41608485072](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41608485072) passed the Linux checks for Sheets, Decks, Notes, Database, and Forms; Brightdesk-suite failed at `npm test`. Follow-up is tracked in [Brightdesk-suite issue #27](https://github.com/connormolloy12/Brightdesk-suite/issues/27).
-- The weekly installer matrix was skipped on this push. No candidate package build, actual installation, first launch, upgrade, or uninstall has yet been verified.
+- The weekly installer matrix was skipped on the first Pages trusted push. The Suite installer workflow later failed before runner assignment and its matrix was skipped. No candidate package build, actual installation, first launch, upgrade, or uninstall has yet been verified.
+- Private Suite runner-dispatch remains blocked: post-merge workflow jobs reported `runner_id: 0` and zero steps. See issue #23. The independent public-runner Suite test failure remains tracked in issue #27.
 - Static audit declarations do not prove app tests, builds, installers, uninstallers, upgrades, or releases work.
 - No model provider, autonomous model-driven development agent, repair worker, continuously available private AI runtime, or release publisher is verified as operational.
 

@@ -54,8 +54,9 @@ The first static workflow inventory covers 16 workflow files across the seven ex
 - All inspected workflows declare permissions.
 - Release publication is separated into manual, input-gated jobs with `contents: write` scoped to the publish job.
 - Brightdesk-Pages and the five individual application repositories pin every inspected action reference to immutable commit SHAs.
-- Brightdesk-suite has 26 mutable action references across seven workflow files. Pinning them is the next configuration-hardening task, tracked in [Brightdesk-suite issue #28](https://github.com/connormolloy12/Brightdesk-suite/issues/28).
-- Two Suite generated-file workflows declare `contents: write` at workflow scope. Their write permission can be narrowed to the single job that commits the generated file.
+- Brightdesk-suite's 26 mutable action references were pinned in [PR #29](https://github.com/connormolloy12/Brightdesk-suite/pull/29), merged as `61be8535b7d2222de4b483f3843fc02de6cfccf7`. Reinspection of the seven Suite workflows on main confirmed no mutable action references remain.
+- The two Suite generated-file workflows now use workflow-level `contents: read` and grant `contents: write` only to their committing jobs. Issue #28 is closed.
+- Post-merge Suite workflow jobs were triggered but rejected before their first step (`runner_id: 0`, zero steps). The private runner-dispatch blocker remains tracked in [issue #23](https://github.com/connormolloy12/Brightdesk-suite/issues/23); the change has not yet been exercised by those private jobs.
 
 This inspection is static and is not a security certification. It does not inspect branch protection, organization rulesets, or the internals of third-party actions.
 

@@ -1,9 +1,29 @@
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-const require=createRequire(import.meta.url);
-const nativePath=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..","native","brightdesk_engine.node");
-let native;
-try{native=require(nativePath);}catch(cause){const error=new Error('Brightdesk Rust Native Engine is unavailable. Run "npm run native:build" with Rust 1.99.1 installed.');error.code="BRIGHTDESK_NATIVE_ENGINE_UNAVAILABLE";error.cause=cause;throw error;}
-for(const name of ["engineInfo","normalizeEmbedding","cosineSimilarity","rankEmbeddings","chunkSource","analyzeSource"])if(typeof native[name]!=="function")throw new Error("Missing Node-API export: "+name);
-export const {engineInfo,normalizeEmbedding,cosineSimilarity,rankEmbeddings,chunkSource,analyzeSource}=native;
+import { createJavaScriptFallback } from "./rust-engine-fallback.mjs";
+
+const require = createRequire(import.meta.url);
+const nativePath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "native", "brightdesk_engine.node");
+let native = null;
+let nativeLoadFailure = null;
+try {
+  const candidate = require(nativePath);
+  for (const name of ["engineInfo","normalizeEmbedding","cosineSimilarity","rankEmbeddings","chunkSource","analyzeSource"]) {
+    if (typeof candidate[name] !== "function") throw new Error("Missing Node-API export: " + name);
+  }
+  native = candidate;
+} catch (error) {
+  nativeLoadFailure = error;
+}
+const fallback = createJavaScriptFallback();
+const active = native || fallback;
+export function engineInfo() {
+  if (native) return { ...native.engineInfo(), native: true, fallback: false };
+  return { ...fallback.engineInfo(), fallbackReason: nativeLoadFailure?.code || "NATIVE_MODULE_UNAVAILABLE" };
+}
+export const normalizeEmbedding = active.normalizeEmbedding;
+export const cosineSimilarity = active.cosineSimilarity;
+export const rankEmbeddings = active.rankEmbeddings;
+export const chunkSource = active.chunkSource;
+export const analyzeSource = active.analyzeSource;

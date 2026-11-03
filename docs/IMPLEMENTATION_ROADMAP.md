@@ -16,11 +16,11 @@ This is a staged plan. A capability is not operational until implemented and tes
 - Inventory each app, repository, version, toolchain, tests, build targets, installer formats, and known gaps.
 - Keep the AI repository private and prevent its source or instructions from appearing in public runner output.
 
-Known repositories: Brightdesk-suite, Brightdesk-Pages, Brightdesk-Sheets, Brightdesk-Decks, Brightdesk-Notes, Brightdesk-Database, and Brightdesk-Forms. The four remaining approved application repositories are Lists, Planner, To Do, and Workspace; connect them only after the owner creates them.
+Known repositories: Brightdesk-suite, Brightdesk-Pages, Brightdesk-Sheets, Brightdesk-Decks, Brightdesk-Notes, Brightdesk-Database, and Brightdesk-Forms. The four remaining approved application repositories are Lists, Planner, To Do, and Workspace; connect them only after the owner creates them or explicitly approves their creation.
 
-The static manifest snapshot is in [ECOSYSTEM_MANIFEST_AUDIT_2026-11-03.md](ECOSYSTEM_MANIFEST_AUDIT_2026-11-03.md). It is not a successful build or installer test.
+The verified read-only snapshot is in [ECOSYSTEM_REPOSITORY_AUDIT_2026-11-03.md](ECOSYSTEM_REPOSITORY_AUDIT_2026-11-03.md). All seven existing repositories returned metadata and root listings. Their manifests report version 0.1.0 and Node.js 24.22.2.
 
-**Status:** The revised inventory implementation is in draft PR #6. It has six passing local unit tests on Node.js 22.16.0. The configured target is Node.js 24.22.2, which still needs exact-runtime validation. GitHub Actions has failed before returning job steps or usable logs; the cause remains unknown. The auditor is not active on main.
+**Status:** The corrected auditor is merged into main. All six unit tests passed on Node.js 24.22.2 using the isolated Brightdesk-Pages runner. A manual read-only inspection verified the seven existing repositories. The private scheduled inventory workflow has not yet produced a verified artifact because private-repository Actions jobs failed before runner assignment.
 
 ## Stage 3 — Quality and research engine
 
@@ -51,15 +51,16 @@ A successful source build alone does not prove that an installer, updater, or un
 - Keep public customer updates separate from private AI operations.
 - Publish only owner-approved releases.
 
-**Status:** The ecosystem manifest audit and updated roadmap were merged in PR #5. The public-runner design remains proposed and disabled. The private AI workflow is not yet connected to a verified cross-repository GitHub App token path.
+**Status:** The ecosystem manifest audit and roadmap were merged in PR #5. The isolated public-runner validation route is active for Brightdesk-AI unit tests only. It does not perform cross-repository repairs, merge changes, or publish releases.
 
 ## Current status — 2026-11-03
 
-- PR #1 (private foundation), PR #4 (release requirements), and PR #5 (manifest audit and roadmap) are merged into main.
-- PR #6 is the current draft for the corrected read-only auditor. Six local tests pass under Node.js 22.16.0; exact Node.js 24.22.2 and GitHub Actions validation remain outstanding.
-- The latest inspected GitHub Actions run failed its unit-test job without returning step details or downloadable logs. The audit job was skipped. The failure cause is not established; do not assume billing or runner allowance is the cause.
-- The existing GitHub App integration is described in the ecosystem audit, but the private AI workflow does not yet have a verified, live token-minting connection to it.
-- No model provider, autonomous model-driven development agent, repair worker, private AI cloud runtime, or release publisher is verified as operational.
-- A public-runner execution design exists for security review, but it remains disabled. Do not transmit private source to an external model or incur hosting/API charges until the provider and data handling are approved.
+- PR #1 (private foundation), PR #4 (release requirements), PR #5 (manifest audit and roadmap), and PR #6 (corrected read-only auditor) are merged into their respective repositories.
+- Six Brightdesk-AI unit tests passed under Node.js 24.22.2 on the isolated public runner.
+- All seven existing suite/application repositories returned readable metadata, package manifests, and root-directory listings in the connected read-only inspection.
+- The four remaining application repositories returned HTTP 404 on lookup. No new repositories were created.
+- The direct private-repository Actions job still fails before runner assignment. The private scheduled inventory workflow has not yet produced a verified artifact.
+- No model provider, autonomous model-driven development agent, repair worker, continuously available private AI runtime, or release publisher is verified as operational.
+- The public-runner validation workflow is limited to Brightdesk-AI read-only unit testing. It does not run application code or inspect other application repositories.
 
 Implement and verify each capability before describing it as active. Do not introduce a broad personal access token or bypass failing checks.

@@ -75,7 +75,7 @@ The write permission is scoped to the publish job rather than granted to all bui
 
 The Brightdesk-Pages private maintenance controller declares `contents: read` and creates short-lived GitHub App installation tokens for one private repository at a time, requesting `permission-contents: read`. Its workflow does not request repository content write permission.
 
-The dedicated Brightdesk-AI validation workflows also use short-lived, repository-scoped read-only tokens. The private test checkout is mounted read-only inside a network-disabled container, and raw private test output is withheld from public workflow logs and artifacts.
+The dedicated Brightdesk-AI validation workflows also use short-lived, repository-scoped read-only tokens. The private test checkout is mounted read-only inside a network-disabled container. Raw private test output remains on the temporary runner and is not uploaded as an artifact. A diagnostic summary was initially passed through a public step environment as base64-encoded test names in run [41614218118](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41614218118); this was treated as a privacy exposure even though no assertion messages or source content were included. Brightdesk-Pages PR #16 moved that summary to a runner-local file and passes only the path. The old workflow run log remains and should be deleted by the owner. The optional private issue reporter needs Issues: Write on Brightdesk-suite, which is not currently granted to the GitHub App installation; it requests no Contents: Write.
 
 ## Workflow files inspected
 
@@ -103,9 +103,11 @@ This is a static configuration inventory, not a complete security audit. It does
 
 Next actions:
 
-1. Restore private Suite runner allocation and re-run the changed workflow jobs. The post-merge attempts for lockfile generation, notices generation, security audit, and installer preparation all returned `runner_id: 0` with zero steps; see [issue #23](https://github.com/connormolloy12/Brightdesk-suite/issues/23).
-2. Diagnose the Suite Linux `npm test` failure from public maintenance run [41608485072](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41608485072), tracked in [issue #27](https://github.com/connormolloy12/Brightdesk-suite/issues/27), and rerun the private maintenance checks after a confirmed fix.
-3. Verify the non-publishing Windows, macOS, and Linux candidate build matrix in a separate manual or scheduled run. The first trusted-push run skipped the Pages matrix, and the Suite installer job never reached a runner.
-4. Keep installation, first-launch, upgrade, uninstall, accessibility, and release checks separate from source-build evidence.
+1. Run the complete Brightdesk-suite test command under Node.js 24.22.2 after [PR #30](https://github.com/connormolloy12/Brightdesk-suite/pull/30) merged; record the result in [issue #27](https://github.com/connormolloy12/Brightdesk-suite/issues/27).
+2. Grant the dedicated Brightdesk GitHub App Issues: Write permission on Brightdesk-suite only if automatic private issue diagnostics are to be enabled. Keep Contents: Read for checkout; do not add Contents: Write.
+3. Delete public workflow run [41614218118](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41614218118), which contains the earlier base64-encoded test-name summary in its step environment log.
+4. Restore private Suite runner allocation if direct Suite workflows are still required; the previous attempts returned `runner_id: 0` with zero steps. See [issue #23](https://github.com/connormolloy12/Brightdesk-suite/issues/23).
+5. Verify the non-publishing Windows, macOS, and Linux candidate build matrix. No candidate package build is verified yet.
+6. Keep installation, first-launch, upgrade, uninstall, accessibility, and release checks separate from source-build evidence.
 
 No application source, workflow file, credential, repository setting, installer, or release was changed by this inventory.

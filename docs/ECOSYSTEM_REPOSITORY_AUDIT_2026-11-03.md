@@ -1,7 +1,7 @@
 # Brightdesk ecosystem repository audit
 
 **Checked:** 2026-11-03  
-**Method:** Read-only GitHub repository metadata, root-directory listings, and each existing repository's `package.json`. No application code was executed. No files or settings were changed in any application repository.
+**Method:** Read-only GitHub repository metadata, root-directory listings, `package.json` manifests, and direct test-directory filename listings. No application code or app tests were executed. No application repository files or settings were changed.
 
 ## Fixed application scope
 
@@ -39,13 +39,40 @@ All seven manifests declare version `0.1.0`, Node.js engine `24.22.2`, and stand
 
 These are declarations in `package.json`, not proof that the commands run successfully. The `release` script must not be invoked during ordinary validation because it may publish. Candidate builds must use non-publishing build and verification commands.
 
+## Declared test-script coverage
+
+The manifest and test-directory inspection found the following declared test coverage:
+
+| Repository | Test files found | Selected by `npm test` | Discovery |
+|---|---:|---:|---|
+| Brightdesk-suite | 27 | 27 | Automatic (`node --test`) |
+| Brightdesk-Pages | 31 | 31 | Automatic (`node --test`) |
+| Brightdesk-Sheets | 32 | 27 | Explicit file list |
+| Brightdesk-Decks | 32 | 27 | Explicit file list |
+| Brightdesk-Notes | 32 | 27 | Explicit file list |
+| Brightdesk-Database | 32 | 27 | Explicit file list |
+| Brightdesk-Forms | 32 | 27 | Explicit file list |
+
+The same five filenames are not selected by the explicit test command in Sheets, Decks, Notes, Database, and Forms:
+
+- `app-catalog.test.js`
+- `nsis-uninstaller-patch.test.js`
+- `release-collector.test.js`
+- `release-workflows.test.js`
+- `dictionary-service-live.test.js`
+
+The first four are local test modules that do not declare themselves as live network tests. They are potential additions to the normal test command, but no application manifest has been changed yet. The dictionary live test explicitly requires `BRIGHTDESK_LIVE_DICT_TESTS=1` and checks external dictionary installation; it should remain a separately opted-in integration test rather than being silently added to the default offline suite.
+
+This is a static comparison of declared test commands and discovered filenames. It does not prove the selected tests pass or that every product behavior is tested. Review and run any proposed test-script changes before treating them as complete.
+
 ## Brightdesk-AI validation
 
 - PR #6 merged the corrected read-only auditor into the private Brightdesk-AI `main` branch.
-- Six unit tests passed under Node.js 24.22.2 using the isolated runner configured in Brightdesk-Pages.
-- The validation run checked out the exact auditor PR commit, ran tests in a network-disabled, read-only container, and removed the temporary private checkout.
-- The direct private-repository Actions jobs still failed before runner assignment. The successful public-runner test validates the unit tests; it does not prove that the private scheduled inventory workflow can run.
-- The root-directory inventory in this report was obtained through read-only GitHub connector requests. The private workflow's own scheduled audit has not yet produced a verified report artifact.
+- PR #8 added package-manifest inventory; PR #9 added test-filename inventory and comparison with the declared test command.
+- All **17 Brightdesk-AI unit tests passed** under Node.js 24.22.2 using the isolated runner configured in Brightdesk-Pages.
+- The latest successful validation checked out the exact test-coverage change, ran tests in a network-disabled, read-only container, and removed the temporary private checkout: [workflow run #4](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41607124997).
+- The direct private-repository Actions jobs still failed before runner assignment. The successful public-runner tests validate Brightdesk-AI's unit tests; they do not prove that the private scheduled inventory workflow can run.
+- The repository inventory and manifest/test counts in this report were obtained through read-only GitHub connector requests. The private workflow's own scheduled audit has not yet produced a verified report artifact.
 
 ## What this audit does not prove
 

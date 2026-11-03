@@ -4,7 +4,8 @@ import {
   APPLICATIONS,
   classifyHttpResult,
   buildAuditReport,
-  normalizeInventory
+  normalizeInventory,
+  summarizeManifest
 } from "../scripts/audit-core.mjs";
 
 test("the approved portfolio contains exactly the ten fixed applications", () => {
@@ -74,4 +75,92 @@ test("metadata access with a failed root listing is reported as partial, not emp
   assert.match(report, /Brightdesk-Sheets.*partial/);
   assert.match(report, /root contents returned HTTP 403/);
   assert.doesNotMatch(report, /root entries=\(empty directory\)/);
+});
+
+
+test("manifest summary reports declared versions, package lock, build and verification targets", () => {
+  const summary = summarizeManifest({
+    version: "0.1.0",
+    engines: { node: "24.22.2" },
+    scripts: {
+      test: "node --test",
+      "dist:win": "electron-builder --win nsis --publish never",
+      "dist:mac": "electron-builder --mac dmg --publish never",
+      "release:verify:win": "node scripts/verify-release-artifacts.js win",
+      "release:verify:mac": "node scripts/verify-release-artifacts.js mac",
+      release: "electron-builder --publish always"
+    }
+  }, ["package.json", "package-lock.json", "src"]);
+
+  assert.deepEqual(summary, {
+    version: "0.1.0",
+    nodeEngine: "24.22.2",
+    packageLockPresent: true,
+    hasTestScript: true,
+    hasPreflightScript: false,
+    hasLicenseVerification: false,
+    hasLockVerification: false,
+    buildTargets: ["win", "mac"],
+    verificationTargets: ["win", "mac"],
+    releaseMayPublish: true
+  });
+});
+
+test("manifest summary reports missing capabilities without inventing build targets", () => {
+  const summary = summarizeManifest({
+    version: "0.2.0",
+    scripts: { test: "node --test" }
+  }, ["package.json"]);
+
+  assert.deepEqual(summary, {
+    version: "0.2.0",
+    nodeEngine: "not-declared",
+    packageLockPresent: false,
+    hasTestScript: true,
+    hasPreflightScript: false,
+    hasLicenseVerification: false,
+    hasLockVerification: false,
+    buildTargets: [],
+    verificationTargets: [],
+    releaseMayPublish: false
+  });
+});
+
+test("manifest summary rejects invalid manifest values", () => {
+  assert.throws(() => summarizeManifest(null, []), /manifest must be an object/);
+  assert.throws(() => summarizeManifest([], []), /manifest must be an object/);
+});
+
+test("audit report includes manifest capabilities and identifies publishing release scripts", () => {
+  const report = buildAuditReport({
+    checkedAt: "2026-11-03T00:00:00.000Z",
+    tokenConfigured: true,
+    results: [{
+      name: "Brightdesk-Pages",
+      status: "ok",
+      visibility: "public",
+      visibilityPrivate: false,
+      defaultBranch: "main",
+      rootEntries: ["package.json", "package-lock.json", "src"],
+      manifestStatus: "ok",
+      manifestSummary: {
+        version: "0.1.0",
+        nodeEngine: "24.22.2",
+        packageLockPresent: true,
+        hasTestScript: true,
+        hasPreflightScript: true,
+        hasLicenseVerification: true,
+        hasLockVerification: true,
+        buildTargets: ["win", "mac", "linux"],
+        verificationTargets: ["win", "mac", "linux"],
+        releaseMayPublish: true
+      }
+    }]
+  });
+
+  assert.match(report, /manifest version=0.1.0/);
+  assert.match(report, /Node.js=24.22.2/);
+  assert.match(report, /build targets=win, mac, linux/);
+  assert.match(report, /verification targets=win, mac, linux/);
+  assert.match(report, /release script may publish=yes/);
 });

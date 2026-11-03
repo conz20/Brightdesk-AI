@@ -21,17 +21,6 @@ const PROVIDERS = [
     capabilities: ["research", "reasoning", "coding", "review"]
   },
   {
-    id: "github-copilot",
-    name: "GitHub Copilot",
-    access: "free-plan-cli",
-    transport: "local-cli",
-    freeOnly: true,
-    manualOnly: false,
-    requiresCredential: false,
-    requiresLocalInstall: true,
-    capabilities: ["coding", "repository-review", "testing"]
-  },
-  {
     id: "chatgpt",
     name: "ChatGPT",
     access: "free-web-session",

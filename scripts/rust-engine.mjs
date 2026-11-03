@@ -16,6 +16,11 @@ try {
 } catch (error) {
   nativeLoadFailure = error;
 }
+if (!native && process.env.BRIGHTDESK_REQUIRE_NATIVE_ENGINE === "1") {
+  const error = new Error("Brightdesk native Rust engine is required but could not be loaded.");
+  error.cause = nativeLoadFailure;
+  throw error;
+}
 const fallback = createJavaScriptFallback();
 const active = native || fallback;
 export function engineInfo() {

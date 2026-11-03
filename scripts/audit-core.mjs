@@ -122,3 +122,32 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
 
   return lines.join("\n") + "\n";
 }
+
+
+export function summarizeManifest(manifest, rootEntries = []) {
+  if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) {
+    throw new TypeError("manifest must be an object");
+  }
+
+  const scripts = manifest.scripts && typeof manifest.scripts === "object" && !Array.isArray(manifest.scripts)
+    ? manifest.scripts
+    : {};
+  const hasScript = (name) => typeof scripts[name] === "string" && scripts[name].trim().length > 0;
+  const targets = ["win", "mac", "linux"];
+  const releaseCommand = typeof scripts.release === "string" ? scripts.release : "";
+
+  return {
+    version: typeof manifest.version === "string" ? manifest.version : "not-declared",
+    nodeEngine: typeof manifest.engines?.node === "string" ? manifest.engines.node : "not-declared",
+    packageLockPresent: Array.isArray(rootEntries) && rootEntries.includes("package-lock.json"),
+    hasTestScript: hasScript("test"),
+    hasPreflightScript: hasScript("release:preflight"),
+    hasLicenseVerification: hasScript("verify:licenses"),
+    hasLockVerification: hasScript("lock:verify"),
+    buildTargets: targets.filter((target) => hasScript("dist:" + target)),
+    verificationTargets: targets.filter((target) =>
+      hasScript("release:verify:" + target) || hasScript("verify:product:" + target)
+    ),
+    releaseMayPublish: /--publish(?:\\s+|=)always\\b/i.test(releaseCommand)
+  };
+}

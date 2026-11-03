@@ -3,13 +3,18 @@
   "private": true,
   "description": "Private Brightdesk ecosystem control plane with a Rust code-intelligence engine.",
   "type": "module",
-  "engines": { "node": "24.22.2" },
+  "engines": {
+    "node": "24.22.2"
+  },
   "scripts": {
     "test": "node --test",
     "audit": "node scripts/audit.mjs",
     "rust:fmt": "cargo fmt --manifest-path rust/Cargo.toml --all -- --check",
     "rust:test": "cargo test --manifest-path rust/Cargo.toml --workspace",
     "rust:build": "cargo build --manifest-path rust/Cargo.toml --workspace --release",
-    "rust:check": "cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings"
+    "rust:check": "npm run rust:fmt && cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings && npm run rust:test && npm run native:build",
+    "native:build": "node scripts/build-native.mjs",
+    "pretest": "npm run native:build",
+    "preaudit": "npm run native:build"
   }
 }

@@ -1,0 +1,12 @@
+import fs from "node:fs";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
+const names={win32:"brightdesk_engine.dll",darwin:"libbrightdesk_engine.dylib",linux:"libbrightdesk_engine.so"};
+if(!names[process.platform])throw new Error("Unsupported platform for Brightdesk native engine.");
+const result=spawnSync(process.platform==="win32"?"cargo.exe":"cargo",["build","--manifest-path",path.join(root,"rust","Cargo.toml"),"--workspace","--release"],{cwd:root,stdio:"inherit",shell:process.platform==="win32",env:process.env});
+if(result.error)throw result.error;if(result.status!==0)process.exit(result.status??1);
+const source=path.join(root,"rust","target","release",names[process.platform]);
+if(!fs.existsSync(source))throw new Error("Rust native library was not produced: "+source);
+const destination=path.join(root,"native","brightdesk_engine.node");fs.mkdirSync(path.dirname(destination),{recursive:true});fs.copyFileSync(source,destination);process.stdout.write("Built "+destination+"\n");

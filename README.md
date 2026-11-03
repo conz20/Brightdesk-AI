@@ -107,3 +107,7 @@ The initial Rust workspace provides JSON Lines operations for health checks, sou
 See [the Rust/model integration design](docs/RUST_MODEL_INTEGRATION.md). Build and test from the repository root with `npm run rust:fmt`, `npm run rust:test`, `npm run rust:check`, and `npm run rust:build`. The Rust CI workflow runs formatting, Clippy, Rust tests, release compilation and Node bridge checks.
 
 This work does not change Brightdesk's ten-app scope, customer version 0.1.0, or private control-plane boundary. Brightdesk-AI remains excluded from customer installers and application repositories.
+
+## Rust Node-API engine
+
+Brightdesk-AI now uses a direct Rust Node-API 8 library for local source analysis, embedding-vector normalization, cosine similarity, and stable ranking. The repository auditor passes package-manifest text through Rust locally and reports only byte, line, and token counts. Embedding models remain provider-neutral Node adapters; no model provider, credential, paid API, or remote source upload is enabled by this integration. Brightdesk-AI remains private and is never bundled into customer apps. See [Rust and model integration](docs/RUST_MODEL_INTEGRATION.md).

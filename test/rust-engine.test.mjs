@@ -1,22 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isRustEngineBuilt, runRustEngine } from "../scripts/rust-engine.mjs";
-
-test("Rust bridge reports a missing native build explicitly", async () => {
-  if (!(await isRustEngineBuilt())) {
-    await assert.rejects(runRustEngine({ op: "health" }), error => error.code === "RUST_ENGINE_NOT_BUILT");
-  }
-});
-
-test("Rust bridge calls the compiled engine when available", async () => {
-  if (await isRustEngineBuilt()) {
-    const response = await runRustEngine({ op: "health" });
-    assert.equal(response.ok, true);
-    assert.equal(response.result.status, "ready");
-  }
-});
-
-test("Rust bridge rejects invalid requests before spawning a process", async () => {
-  await assert.rejects(runRustEngine(null), TypeError);
-  await assert.rejects(runRustEngine({}), TypeError);
-});
+import {engineInfo,normalizeEmbedding,cosineSimilarity,rankEmbeddings,chunkSource,analyzeSource} from "./rust-engine.mjs";
+test("loads the direct Node-API engine",()=>{const info=engineInfo();assert.equal(info.engine,"Brightdesk Rust Native Engine");assert.equal(info.nodeApiVersion,8);assert.ok(info.capabilities.includes("vector-ranking"));});
+test("normalizes and validates external provider vectors",()=>{const v=normalizeEmbedding([3,4]);assert.ok(Math.abs(v[0]-0.6)<1e-10);assert.throws(()=>normalizeEmbedding([0,0]),/non-zero/i);});
+test("computes cosine similarity and stable candidate ranks",()=>{assert.equal(cosineSimilarity([1,0],[2,0]),1);assert.deepEqual(rankEmbeddings([1,0],[[0,1],[1,0],[2,0]]).map(x=>x.index),[1,2,0]);});
+test("chunks UTF-8 safely and analyses repo manifest source",()=>{const s="🦀".repeat(100),c=chunkSource(s,128);assert.equal(c.join(""),s);assert.ok(c.every(x=>Buffer.byteLength(x)<=128));assert.equal(analyzeSource("one two\nthree").tokenCount,3);});

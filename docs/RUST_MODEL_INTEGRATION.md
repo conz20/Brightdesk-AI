@@ -22,7 +22,7 @@ The Node-side `createEmbeddingBridge(provider)` accepts an injected provider imp
 
 No provider is configured or enabled by default. Before enabling a remote provider, the owner must separately approve provider identity, data classification, retention, endpoint, and cost. Private repository source, customer content, prompts, credentials, or internal reports must not be uploaded without that explicit approval. A model's answer is untrusted advisory output and never authorizes repository writes, merges, permission changes, or releases.
 
-Language-model adapters for architecture, code review, testing, documentation, and research remain separate from the Rust core. They must preserve provider/model provenance, input/output hashes, prompt-template version, and validation evidence. Provider selection and policy gates stay in Node.js.
+Language-model adapters for architecture, code review, testing, documentation, and research remain separate from the Rust core. The Node-side `scripts/model-coordinator.mjs` provides an opt-in provider contract with data-class policy checks, a zero-spend default, bounded timeouts, quota fallback, and provider/model/adapter/task/input-hash/output-hash/timestamp/validation provenance. Provider selection and policy gates stay in Node.js. Mock tests make no network calls; no live provider adapter is enabled.
 
 ## Build and verify
 

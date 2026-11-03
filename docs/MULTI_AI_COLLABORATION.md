@@ -1,6 +1,6 @@
 # Brightdesk multi-AI collaboration
 
-**Status: architecture and provider policy defined; live provider connections are not enabled yet.**
+**Status: architecture, provider policy, provider-neutral coordinator, and mock tests are in place; live provider connections are not enabled yet.**
 
 ## Goal
 
@@ -46,9 +46,9 @@ Each task records provider, model, adapter version, task ID, input hash, output 
 
 ## Implementation sequence
 
-1. Keep the existing provider-neutral contracts in Brightdesk-AI and add typed task/result, provenance, policy, and quota metadata.
-2. Add adapter contract tests and mock providers; no network calls or credentials are needed for these tests.
-3. Add Gemini as the first opt-in adapter with explicit free-tier data warnings and safe-input filtering.
+1. [x] Add provider-neutral model and embedding contracts in Brightdesk-AI, including task/result, provenance, policy, and quota metadata.
+2. [x] Add adapter contract tests and mock providers; these tests make no network calls and require no credentials.
+3. [ ] Add Gemini only as the first opt-in adapter after owner approval, with explicit free-tier data warnings and safe-input filtering.
 4. Evaluate official GitHub Copilot SDK support only if the user's existing Copilot account permits it.
 5. Keep Claude API and DeepSeek API adapters dormant unless their respective API terms, quotas, and any cost are explicitly approved.
 6. Do not integrate consumer Microsoft Copilot through unsupported website automation; reassess supported Microsoft APIs separately.

@@ -1,5 +1,5 @@
 import { writeFile } from "node:fs/promises";
-import { buildAuditReport, classifyHttpResult, REPOSITORIES, summarizeManifest } from "./audit-core.mjs";
+import { buildAuditReport, classifyHttpResult, REPOSITORIES, summarizeManifest, summarizeTestCoverage } from "./audit-core.mjs";
 
 const owner = process.env.GITHUB_OWNER ?? "connormolloy12";
 const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || process.env.GITHUB_TOKEN || "";
@@ -114,12 +114,63 @@ async function inspectRepository(repo) {
 
     const manifestText = Buffer.from(manifestPayload.content, "base64").toString("utf8");
     const manifest = JSON.parse(manifestText);
+    const manifestSummary = summarizeManifest(manifest, rootEntries);
+
+    const testDirectory = rootEntries.includes("tests")
+      ? "tests"
+      : rootEntries.includes("test")
+        ? "test"
+        : null;
+
+    if (!testDirectory) {
+      return {
+        ...baseResult,
+        status: "partial",
+        manifestStatus: "ok",
+        manifestSummary,
+        testInventoryStatus: "missing",
+        reason: "Package manifest was readable, but no tests or test directory was found"
+      };
+    }
+
+    const testsResponse = await request(
+      apiPath + "/contents/" + testDirectory + "?ref=" + encodeURIComponent(metadata.default_branch)
+    );
+
+    if (!testsResponse.ok) {
+      return {
+        ...baseResult,
+        status: "partial",
+        manifestStatus: "ok",
+        manifestSummary,
+        testInventoryStatus: classifyHttpResult(testsResponse.status),
+        reason: testDirectory + " directory returned HTTP " + testsResponse.status
+      };
+    }
+
+    const testEntries = await testsResponse.json();
+    if (!Array.isArray(testEntries)) {
+      return {
+        ...baseResult,
+        status: "error",
+        manifestStatus: "ok",
+        manifestSummary,
+        testInventoryStatus: "error",
+        reason: "GitHub returned an unexpected " + testDirectory + " directory response"
+      };
+    }
+
+    const testFiles = testEntries
+      .filter((entry) => entry && entry.type === "file" && typeof entry.name === "string")
+      .map((entry) => entry.name);
 
     return {
       ...baseResult,
       status: "ok",
       manifestStatus: "ok",
-      manifestSummary: summarizeManifest(manifest, rootEntries)
+      manifestSummary,
+      testInventoryStatus: "ok",
+      testSummary: summarizeTestCoverage(manifest.scripts?.test, testFiles)
     };
   } catch (error) {
     return {

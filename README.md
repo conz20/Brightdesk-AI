@@ -94,3 +94,16 @@ The Suite test blocker tracked in [Brightdesk-suite issue #27](https://github.co
 This completes the outstanding Stage 3.3 Suite test gate. It does not complete Stage 3.4: no candidate Windows, macOS, or Linux installer has been built and verified. The private Suite Actions runner remains unavailable before job startup (`runner_id: 0`), so use the trusted public maintenance controller for permitted checks and do not count a private job that never starts as a pass. The latest Suite workflow run [41631559624](https://github.com/connormolloy12/Brightdesk-suite/actions/runs/41631559624) did not produce installer artifacts; its build, collect, and publish jobs were skipped. No installer, real installation, first launch, upgrade, uninstall, accessibility acceptance, or customer release is verified.
 
 The next safe gate is a non-publishing cross-platform candidate build through the trusted maintenance controller, with no release publication. If the existing controller cannot run that matrix without new paid services or expanded permissions, record the exact limitation rather than enabling paid usage or broad credentials. Brightdesk remains at customer version 0.1.0, and all ten approved app names remain fixed.
+
+
+## Rust, language-model and code-embedding engine
+
+A Rust engine is being introduced as the shared local code-intelligence and deterministic execution layer for Brightdesk-AI. It works alongside Node.js orchestration and future approved model/embedding adapters; it does not replace existing JavaScript workflows or become a customer-app dependency.
+
+The initial Rust workspace provides JSON Lines operations for health checks, source chunking, local lexical feature vectors and source statistics. A Node.js process bridge starts the compiled Rust binary with bounded execution time and structured errors. The bridge reports clearly when the binary has not been built.
+
+**Important:** current local vectors are deterministic lexical features, not semantic neural embeddings. Real semantic embedding and language-model providers remain adapter interfaces to be selected and approved. No provider is enabled, no private source is sent to an external model, no API key is required, and no paid service is introduced.
+
+See [the Rust/model integration design](docs/RUST_MODEL_INTEGRATION.md). Build and test from the repository root with `npm run rust:fmt`, `npm run rust:test`, `npm run rust:check`, and `npm run rust:build`. The Rust CI workflow runs formatting, Clippy, Rust tests, release compilation and Node bridge checks.
+
+This work does not change Brightdesk's ten-app scope, customer version 0.1.0, or private control-plane boundary. Brightdesk-AI remains excluded from customer installers and application repositories.

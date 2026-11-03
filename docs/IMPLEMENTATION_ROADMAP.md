@@ -137,3 +137,12 @@ Brightdesk-AI itself remains private and unversioned for customers. Brightdesk O
 
 
 The older integrated local-model helper proposal in [Brightdesk-suite PR #25](https://github.com/connormolloy12/Brightdesk-suite/pull/25) was reviewed but deliberately left as a draft. It still has mutable action references, workflow-wide write permissions, a model-generated comment path fed by pattern-redacted logs, and a call to the removed `release_tag` input on the current Suite workflow. These are concrete blockers, not a completed repair agent. A review comment records the required changes. Do not merge or activate that draft until the permissions, untrusted-log boundary, workflow contract, and tests have been corrected and verified.
+
+
+## Latest controller verification — 3 November 2026
+
+The maintenance controller regression suite now protects both current-main Brightdesk-AI validation workflows and triggers when either workflow definition changes. All **18 controller tests passed** under Node.js 24.22.2 in [Brightdesk-Pages run 41624129724](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41624129724). The two current-main AI validation workflows also passed in runs [41622388441](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41622388441) and [41622296895](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41622296895).
+
+In that same maintenance run, the Linux tests passed for Sheets, Decks, Notes, Database and Forms. Brightdesk-suite still failed at its full `npm test` step after checkout, Node.js 24.22.2 setup, lock verification, dependency installation, licence verification and release preflight. The diagnostic summary was generated in a runner-local file, but the separate issue-only token was rejected with HTTP 422 because the Brightdesk maintenance GitHub App installation lacks Issues: Read and write. No private test names or raw logs were published. The exact failing test names remain unavailable until the installation owner approves the optional issue permission; see the [runner guide](https://github.com/connormolloy12/Brightdesk-Pages/blob/main/docs/BRIGHTDESK_PRIVATE_MAINTENANCE_RUNNER.md).
+
+Stage 3.3 remains incomplete until the Suite tests pass. The other project check results do not clear that gate. No installer matrix, real installation, first-launch, upgrade, uninstall, accessibility acceptance, autonomous repair, automatic merge or customer release was performed by this run.

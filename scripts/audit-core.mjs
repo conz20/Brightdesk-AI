@@ -113,6 +113,20 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
     } else if (item.manifestStatus) {
       lines.push("  - package manifest status=" + item.manifestStatus);
     }
+
+    if (item.testInventoryStatus === "ok" && item.testSummary) {
+      const summary = item.testSummary;
+      lines.push(
+        "  - test inventory=" + summary.discovery +
+        "; files discovered=" + summary.discoveredTestFiles.length +
+        "; files selected by npm test=" + summary.selectedTestFiles.length +
+        "; files not selected=" + (summary.discovery === "explicit"
+          ? (summary.unselectedTestFiles.join(", ") || "none")
+          : "not determined")
+      );
+    } else if (item.testInventoryStatus) {
+      lines.push("  - test inventory status=" + item.testInventoryStatus);
+    }
   }
 
   lines.push(

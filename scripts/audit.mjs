@@ -1,5 +1,5 @@
 import { writeFile } from "node:fs/promises";
-import { buildAuditReport, classifyHttpResult, REPOSITORIES } from "./audit-core.mjs";
+import { buildAuditReport, classifyHttpResult, REPOSITORIES, summarizeManifest } from "./audit-core.mjs";
 
 const owner = process.env.GITHUB_OWNER ?? "connormolloy12";
 const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || process.env.GITHUB_TOKEN || "";
@@ -68,15 +68,58 @@ async function inspectRepository(repo) {
       };
     }
 
-    return {
+    const rootEntries = contents.slice(0, 40).map((entry) => entry.name);
+    const baseResult = {
       name: repo.name,
-      status: "ok",
       visibility: metadata.private ? "private" : "public",
       visibilityPrivate: Boolean(metadata.private),
       defaultBranch: metadata.default_branch,
       archived: Boolean(metadata.archived),
       updatedAt: metadata.updated_at ?? null,
-      rootEntries: contents.slice(0, 40).map((entry) => entry.name)
+      rootEntries
+    };
+
+    if (!rootEntries.includes("package.json")) {
+      return {
+        ...baseResult,
+        status: "partial",
+        manifestStatus: "missing",
+        reason: "Repository metadata and root listing were readable, but package.json is missing"
+      };
+    }
+
+    const manifestResponse = await request(
+      apiPath + "/contents/package.json?ref=" + encodeURIComponent(metadata.default_branch)
+    );
+
+    if (!manifestResponse.ok) {
+      return {
+        ...baseResult,
+        status: "partial",
+        manifestStatus: classifyHttpResult(manifestResponse.status),
+        reason: "Repository metadata and root listing were readable, but package.json returned HTTP " +
+          manifestResponse.status
+      };
+    }
+
+    const manifestPayload = await manifestResponse.json();
+    if (!manifestPayload || manifestPayload.encoding !== "base64" || typeof manifestPayload.content !== "string") {
+      return {
+        ...baseResult,
+        status: "error",
+        manifestStatus: "error",
+        reason: "GitHub returned an unexpected package.json contents response"
+      };
+    }
+
+    const manifestText = Buffer.from(manifestPayload.content, "base64").toString("utf8");
+    const manifest = JSON.parse(manifestText);
+
+    return {
+      ...baseResult,
+      status: "ok",
+      manifestStatus: "ok",
+      manifestSummary: summarizeManifest(manifest, rootEntries)
     };
   } catch (error) {
     return {

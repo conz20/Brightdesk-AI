@@ -58,7 +58,7 @@ The first trusted-push maintenance run [41608485072](https://github.com/connormo
 - Record run IDs, exact commit SHAs, platform, command, and pass/fail status.
 - Do not mark a check passed when credentials are missing, a job is skipped, or a runner never starts.
 
-**Status:** The App credentials and read-only access to all six private repositories are verified by the public Pages runner. The first daily Linux run passed Sheets, Decks, Notes, Database, and Forms; Brightdesk-suite failed at `npm test`. The failure is tracked in [issue #27](https://github.com/connormolloy12/Brightdesk-suite/issues/27). Separate private Suite workflow attempts after PR #29 were rejected before any step ran (`runner_id: 0`); see [issue #23](https://github.com/connormolloy12/Brightdesk-suite/issues/23). Rerun the Suite checks after the test failure is diagnosed and a runner is available; do not mark this workstream complete yet.
+**Status:** The public Pages runner verified read-only checkout of all six private repositories. The first daily Linux run passed Sheets, Decks, Notes, Database, and Forms; Brightdesk-suite failed nine UI integration tests. The missing DOM elements and Lists accessibility/status markup were corrected in [Brightdesk-suite PR #30](https://github.com/connormolloy12/Brightdesk-suite/pull/30), merged as `303ffe89a85991b790477c5ddb8768bfe4cfa164`. Static comparison now confirms all module DOM references exist and there are no duplicate HTML IDs. The complete Suite test command still needs a post-merge Node.js 24.22.2 run. The private Suite Actions runner remains unavailable (`runner_id: 0`); see [issue #23](https://github.com/connormolloy12/Brightdesk-suite/issues/23). Automatic issue reporting also awaits Issues: Write permission for the Brightdesk GitHub App on Brightdesk-suite only; the read-only checkout token remains unchanged.
 
 ### 3.4 Cross-platform package verification
 
@@ -67,7 +67,7 @@ The first trusted-push maintenance run [41608485072](https://github.com/connormo
 - Keep release commands and publishing disabled.
 - Record missing platform support as a gap, not a pass.
 
-**Status:** The public Pages controller contains a non-publishing build matrix, but the first trusted push correctly skipped it. The Suite `build-release.yml` was also triggered by PR #29's merge, but its prepare job failed before runner assignment (`runner_id: 0`); the platform build and publish jobs were skipped. No Windows, macOS, or Linux candidate build is verified yet. Package creation alone is not proof of installation or app operation.
+**Status:** The public Pages controller contains a non-publishing build matrix, but no candidate build has completed. The Suite `build-release.yml` prepare job previously failed before runner assignment (`runner_id: 0`); platform build and publish jobs were skipped. No Windows, macOS, or Linux candidate build is verified yet. Package creation alone is not proof of installation or app operation.
 
 ### 3.5 Runtime, accessibility, and product research
 
@@ -118,7 +118,7 @@ A successful source build alone does not prove that an installer, updater, or un
 - Latest-revision Brightdesk-AI validation passed in runs [41607999896](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41607999896) and [41608000023](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41608000023): 17 unit tests passed under Node.js 24.22.2.
 - Trusted-push private maintenance run [41608485072](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41608485072) passed the Linux checks for Sheets, Decks, Notes, Database, and Forms; Brightdesk-suite failed at `npm test`. Follow-up is tracked in [Brightdesk-suite issue #27](https://github.com/connormolloy12/Brightdesk-suite/issues/27).
 - The weekly installer matrix was skipped on the first Pages trusted push. The Suite installer workflow later failed before runner assignment and its matrix was skipped. No candidate package build, actual installation, first launch, upgrade, or uninstall has yet been verified.
-- Private Suite runner-dispatch remains blocked: post-merge workflow jobs reported `runner_id: 0` and zero steps. See issue #23. The independent public-runner Suite test failure remains tracked in issue #27.
+- Private Suite runner-dispatch remains blocked: post-merge workflow jobs reported `runner_id: 0` and zero steps. See issue #23. The public-runner Suite test failure was traced to missing workspace DOM markup and corrected in PR #30; post-merge full test verification is pending. The previous diagnostic summary exposed base64-encoded test names in public run [41614218118](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41614218118); the workflow now stores the summary in a runner-local file, and the old run should be deleted by the owner.
 - Static audit declarations do not prove app tests, builds, installers, uninstallers, upgrades, or releases work.
 - No model provider, autonomous model-driven development agent, repair worker, continuously available private AI runtime, or release publisher is verified as operational.
 

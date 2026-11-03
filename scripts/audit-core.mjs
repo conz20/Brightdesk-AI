@@ -166,6 +166,7 @@ export function summarizeManifest(manifest, rootEntries = []) {
     verificationTargets: targets.filter((target) =>
       hasScript("release:verify:" + target) || hasScript("verify:product:" + target)
     ),
-    releaseMayPublish: /--publish(?:\\s+|=)always\\b/i.test(releaseCommand)
+    releaseMayPublish: releaseCommand.toLowerCase().includes("--publish always") ||
+      releaseCommand.toLowerCase().includes("--publish=always")
   };
 }

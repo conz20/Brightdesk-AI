@@ -95,6 +95,24 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
   lines.push("", "## Existing repositories", "");
   for (const item of inventory.known) {
     lines.push("- **" + item.name + "** — " + item.status + ": " + repositoryDetail(item));
+
+    if (item.manifestStatus === "ok" && item.manifestSummary) {
+      const summary = item.manifestSummary;
+      lines.push(
+        "  - manifest version=" + summary.version +
+        "; Node.js=" + summary.nodeEngine +
+        "; package-lock=" + (summary.packageLockPresent ? "present" : "missing") +
+        "; tests=" + (summary.hasTestScript ? "yes" : "no") +
+        "; preflight=" + (summary.hasPreflightScript ? "yes" : "no") +
+        "; licence check=" + (summary.hasLicenseVerification ? "yes" : "no") +
+        "; lock check=" + (summary.hasLockVerification ? "yes" : "no") +
+        "; build targets=" + (summary.buildTargets.join(", ") || "none") +
+        "; verification targets=" + (summary.verificationTargets.join(", ") || "none") +
+        "; release script may publish=" + (summary.releaseMayPublish ? "yes" : "no")
+      );
+    } else if (item.manifestStatus) {
+      lines.push("  - package manifest status=" + item.manifestStatus);
+    }
   }
 
   lines.push(

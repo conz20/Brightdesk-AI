@@ -28,7 +28,7 @@ Language-model adapters for architecture, code review, testing, documentation, a
 
 - `npm run native:build` compiles and installs the local Node-API addon.
 - `npm run rust:fmt`, `npm run rust:test`, and `npm run rust:check` run Rust verification.
-- `npm test` builds the addon first and then runs the auditor and native bridge tests.
+- `npm test` runs the Node.js tests and can use the JavaScript fallback when the native addon is unavailable. For native verification, run `npm run native:build` first and set `BRIGHTDESK_REQUIRE_NATIVE_ENGINE=1` when running the tests.
 - `npm run audit` builds the addon first and then runs the read-only GitHub inventory.
 
 The generated `native/brightdesk_engine.node` and `rust/target/` are local build outputs and are not committed. CI tests Linux, Windows, and macOS using Node.js 24.22.2 and pinned Rust 1.99.1.

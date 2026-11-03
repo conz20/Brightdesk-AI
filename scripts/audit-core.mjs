@@ -170,3 +170,41 @@ export function summarizeManifest(manifest, rootEntries = []) {
       releaseCommand.toLowerCase().includes("--publish=always")
   };
 }
+
+
+export function summarizeTestCoverage(testCommand, testEntries = []) {
+  const command = typeof testCommand === "string" ? testCommand.trim() : "";
+  const discoveredTestFiles = Array.isArray(testEntries)
+    ? testEntries.filter((name) =>
+        typeof name === "string" &&
+        [".test.js", ".test.mjs", ".test.cjs", ".spec.js", ".spec.mjs", "-test.js", "_test.js"]
+          .some((suffix) => name.endsWith(suffix))
+      )
+    : [];
+  const tokens = command.split(" ").map((token) => token.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
+  const explicitPaths = tokens.filter((token) => token.startsWith("tests/") || token.startsWith("test/"));
+  const explicitNames = explicitPaths.map((filePath) => filePath.slice(filePath.lastIndexOf("/") + 1));
+  let discovery = "unknown";
+  let selectedTestFiles = [];
+
+  if (!command) {
+    discovery = "not-declared";
+  } else if (tokens.includes("--test") && explicitNames.length === 0) {
+    discovery = "automatic";
+    selectedTestFiles = [...discoveredTestFiles];
+  } else if (explicitNames.length > 0) {
+    discovery = "explicit";
+    const available = new Set(discoveredTestFiles);
+    selectedTestFiles = explicitNames.filter((name) => available.has(name));
+  }
+
+  const selected = new Set(selectedTestFiles);
+  return {
+    discovery,
+    discoveredTestFiles,
+    selectedTestFiles,
+    unselectedTestFiles: discovery === "explicit"
+      ? discoveredTestFiles.filter((name) => !selected.has(name))
+      : []
+  };
+}

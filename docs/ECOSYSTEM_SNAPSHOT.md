@@ -17,7 +17,7 @@ Observed through the connected GitHub account on 2026-11-03. This is a repositor
 | Brightdesk-To-Do | Not found | — | Not created/visible yet |
 | Brightdesk-Workspace | Not found | — | Not created/visible yet |
 
-The repository root listings for the eight existing repositories were readable by the connected GitHub integration during this inspection. This integration access is separate from the credentials available to GitHub Actions workflows.
+The repository root listings for the eight existing repositories were readable by the connected GitHub integration during this inspection. This integration access is separate from the credentials available to GitHub Actions workflows. The public Pages repository and the private repositories are all visible to the connected integration; this does not automatically provide runner credentials to the private agent.
 
 All seven existing app/suite package manifests inspected report Node.js 24.22.2 and version 0.1.0. The repositories contain Electron build scripts and test scripts, but this metadata alone does not prove that builds, installers, application features, or cross-platform runtime behaviour pass.
 

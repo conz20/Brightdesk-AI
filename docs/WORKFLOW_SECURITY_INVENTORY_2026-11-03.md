@@ -101,8 +101,8 @@ This is a static configuration inventory, not a complete security audit. It does
 
 Next actions:
 
-1. Pin the 26 Brightdesk-suite action references to the immutable upstream SHAs listed above.
-2. Narrow the two generated-file workflows' write permission to their committing jobs.
+1. Pin the 26 Brightdesk-suite action references to the immutable upstream SHAs listed above; tracked in [Brightdesk-suite issue #28](https://github.com/connormolloy12/Brightdesk-suite/issues/28).
+2. Narrow the two generated-file workflows' write permission to their committing jobs; tracked in [Brightdesk-suite issue #28](https://github.com/connormolloy12/Brightdesk-suite/issues/28).
 3. Keep the Brightdesk-suite automated-test failure tracked in [issue #27](https://github.com/connormolloy12/Brightdesk-suite/issues/27) and rerun the private maintenance checks after a confirmed fix.
 4. Verify the non-publishing Windows, macOS, and Linux candidate build matrix in a separate manual or scheduled run. The first trusted-push run skipped that matrix by design.
 5. Keep installation, first-launch, upgrade, uninstall, accessibility, and release checks separate from source-build evidence.

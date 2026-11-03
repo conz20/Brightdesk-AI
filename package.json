@@ -7,7 +7,7 @@
     "node": "24.22.2"
   },
   "scripts": {
-    "test": "node --test test/model-coordinator.test.mjs",
+    "test": "node --test",
     "audit": "node scripts/audit.mjs",
     "rust:fmt": "cargo fmt --manifest-path rust/Cargo.toml --all",
     "rust:test": "cargo test --manifest-path rust/Cargo.toml --workspace",

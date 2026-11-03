@@ -63,6 +63,8 @@ Required evidence for every run:
 
 A skipped job, missing credential, runner startup failure, missing log, or incomplete result is **not passed**. Keep detailed private logs on the temporary runner and publish only a safe summary.
 
+**First execution — 3 November 2026:** run [41608485072](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41608485072) successfully created short-lived read-only GitHub App tokens and checked out all six private repositories. Linux test jobs passed for Brightdesk-Sheets, Brightdesk-Decks, Brightdesk-Notes, Brightdesk-Database, and Brightdesk-Forms. Brightdesk-suite failed at its automated `npm test` stage after lock verification, locked dependency installation, licence verification, and release preflight. Detailed private test output was withheld. Track the fix in [Brightdesk-suite issue #27](https://github.com/connormolloy12/Brightdesk-suite/issues/27). The checks must be rerun after the failure is diagnosed and fixed.
+
 ## Workstream C — Cross-platform build verification
 
 For every existing repository with a declared target, run the non-publishing Windows, macOS, and Linux build and verification commands.
@@ -70,6 +72,8 @@ For every existing repository with a declared target, run the non-publishing Win
 Record expected package types, filenames, architecture, output presence, checksums, and verification result. Never invoke a release or publishing script during ordinary validation.
 
 A successful package build proves only that the packaging command completed. It does not prove that the package installs, launches, upgrades, or uninstalls correctly.
+
+**Current status:** The first trusted-push run skipped the installer matrix, as intended. No Windows, macOS, or Linux installer candidate result is claimed yet.
 
 ## Workstream D — Runtime and accessibility verification
 

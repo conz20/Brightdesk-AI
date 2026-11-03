@@ -175,3 +175,23 @@ In [Brightdesk-Pages run 41718905454](https://github.com/connormolloy12/Brightde
 Stage 3.5 still requires manual product-workflow, persistence, upgrade, keyboard, screen-reader, contrast, scaling and accessibility acceptance on supported platforms. Stages 4–6 remain governed by their existing boundaries: no source-writing autonomous repair worker, no unapproved merge, and no release publishing without owner approval. Brightdesk remains at customer version **0.1.0**. Brightdesk-AI remains private and is not shipped to customers.
 
 The next verification gate is to complete the queued Suite macOS job, then run the permitted non-publishing installer matrix for the other five existing product repositories. Keep all builds and diagnostics private to ephemeral runners. Do not enable paid services, broaden permissions or publish any customer download to force these checks through.
+
+## Latest verified update — 4 November 2026 (supersedes the earlier 4 November runner status)
+
+The Stage 3.3 Linux test gate remains complete for the six existing private Suite/application repositories. The public Brightdesk-Pages controller regression suite also passed after the installer smoke-test changes.
+
+In trusted maintenance run [41718905454](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41718905454):
+
+- All six private project Linux `npm test` jobs passed under Node.js 24.22.2.
+- The Brightdesk Suite Linux and Windows candidate installer jobs passed build, package/checksum verification, temporary installation, packaged startup/interface validation, and uninstall.
+- The Suite macOS job was **cancelled without a hosted runner being assigned**. It had no executed steps. This is a runner-availability blocker, not a product test failure and not a pass.
+- The installer matrices for Brightdesk-Sheets, Brightdesk-Decks, Brightdesk-Notes, Brightdesk-Database, and Brightdesk-Forms were skipped in this run. Their installer status remains unverified.
+- No installer artifacts were uploaded and no customer release was published.
+
+**Stage 3.4 is partially verified, not complete.** Suite Linux and Windows candidate checks passed. Suite macOS did not run, and the five application installer matrices were skipped. The earlier statement that macOS was still queued is superseded by the completed run outcome above.
+
+**Stage 3.5 remains open.** Manual product-workflow, persistence, upgrade preservation, keyboard, screen-reader, contrast, scaling, and accessibility acceptance still require evidence on supported platforms.
+
+Stages 4–6 remain incomplete. Brightdesk-AI has no operational source-writing repair worker, automatic merge, or release publisher. The existing private AI remains read-only. Keep the Rust-related pull requests and work separate from this documentation update. Do not enable paid services, broaden permissions, expose private source or logs, or publish releases to force progress.
+
+Brightdesk Office Suite remains at customer version **0.1.0**. Brightdesk-AI remains private and is not shipped to customers.

@@ -142,3 +142,27 @@ The complete Brightdesk-suite `npm test` command passed under Node.js 24.22.2 in
 Stage 3.4 is still open: no candidate installer build has been verified for Windows, macOS, or Linux. The private Suite Actions workflow did not allocate a runner and its installer matrix was skipped; see run [41631559624](https://github.com/connormolloy12/Brightdesk-suite/actions/runs/41631559624). No package, installer, or release is verified. Stage 3.5 remains open pending real installation, first-launch, persistence, upgrade/uninstall, and accessibility checks.
 
 Continue only with a non-publishing candidate build using the existing trusted maintenance path and current permissions/cost constraints. Do not treat a skipped job or runner-allocation failure as a pass, do not upload private logs or source to public artifacts, and do not publish a release.
+
+## Latest verified platform result — 4 November 2026
+
+This section supersedes the earlier Stage 3.4 status above.
+
+Trusted maintenance run [41718905454](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41718905454) completed with an overall failure because the Suite macOS installer job was cancelled without a runner being assigned.
+
+Verified results:
+
+- The controller validation job passed.
+- The Linux `npm test` jobs passed for all six existing private Suite/application repositories under Node.js 24.22.2.
+- The Brightdesk Suite Linux candidate installer passed build, package/checksum verification, temporary installation, packaged startup/interface validation, and uninstall.
+- The Brightdesk Suite Windows candidate installer passed the same checks.
+- The Brightdesk Suite macOS job was cancelled before a runner was assigned; it had no executed steps. Record this as **not run / runner unavailable**, not as a pass or as a product test failure.
+- The installer matrix for Brightdesk-Sheets, Brightdesk-Decks, Brightdesk-Notes, Brightdesk-Database, and Brightdesk-Forms was skipped. No installer result is verified for those repositories.
+- The run uploaded no installer artifacts and published no customer release.
+
+**Stage 3.4 is partially verified and remains open.** The Suite Linux and Windows candidate checks passed, but macOS did not run and the five individual application installer matrices were skipped.
+
+**Stage 3.5 remains open.** Manual product workflows, persistence, upgrade preservation, keyboard operation, screen-reader behavior, contrast, scaling, and accessibility acceptance still need evidence on supported platforms.
+
+Stages 4–6 also remain incomplete. No source-writing repair worker, automatic merge, or release publisher is operational. Do not broaden credentials, enable paid services, expose private source or logs, or publish releases to force progress.
+
+The next platform gate is to obtain an available macOS runner for the Suite check and complete the permitted non-publishing installer checks for the five existing application repositories. A skipped job or job without an assigned runner is never a pass.

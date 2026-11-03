@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 
-/// Private engine identity for future audit and validation adapters.
+// Private engine identity for future audit and validation adapters.
 pub const ENGINE_NAME: &str = "Brightdesk AI Rust Core";
 pub const ENGINE_PROTOCOL_VERSION: u16 = 1;
 pub const ENGINE_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -14,7 +14,11 @@ pub struct EngineInfo {
 
 #[must_use]
 pub const fn engine_info() -> EngineInfo {
-    EngineInfo { name: ENGINE_NAME, version: ENGINE_VERSION, protocol_version: ENGINE_PROTOCOL_VERSION }
+    EngineInfo {
+        name: ENGINE_NAME,
+        version: ENGINE_VERSION,
+        protocol_version: ENGINE_PROTOCOL_VERSION,
+    }
 }
 
 #[must_use]

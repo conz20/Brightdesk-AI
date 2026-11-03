@@ -164,3 +164,22 @@ test("audit report includes manifest capabilities and identifies publishing rele
   assert.match(report, /verification targets=win, mac, linux/);
   assert.match(report, /release script may publish=yes/);
 });
+
+
+test("audit report identifies a readable repository with an inaccessible package manifest as partial", () => {
+  const report = buildAuditReport({
+    checkedAt: "2026-11-03T00:00:00.000Z",
+    tokenConfigured: true,
+    results: [{
+      name: "Brightdesk-Sheets",
+      status: "partial",
+      manifestStatus: "inaccessible",
+      rootEntries: ["package.json", "package-lock.json", "src"],
+      reason: "Repository metadata and root listing were readable, but package.json returned HTTP 403"
+    }]
+  });
+
+  assert.match(report, /Brightdesk-Sheets.*partial/);
+  assert.match(report, /package manifest status=inaccessible/);
+  assert.doesNotMatch(report, /Brightdesk-Sheets.*manifest version=/);
+});

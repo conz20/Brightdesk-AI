@@ -12,7 +12,6 @@ Let Brightdesk coordinate optional AI collaborators without making any provider 
 |---|---|---|---|
 | Brightdesk native coordinator | Included in Brightdesk | Native | Always available as the orchestration/fallback layer |
 | Google Gemini | Gemini API free tier | Official API adapter slot | Requires an explicitly configured free-tier API key |
-| GitHub Copilot | Copilot Free plan and CLI | Local CLI adapter slot | Requires the free CLI to be installed and authenticated |
 | ChatGPT | Free ChatGPT website | Manual browser handoff | Not a programmatic API connection |
 | Claude | Free Claude website | Manual browser handoff | Not a programmatic API connection |
 | DeepSeek | Free DeepSeek website | Manual browser handoff | Not a programmatic API connection |
@@ -35,14 +34,14 @@ A browser-session entry is deliberately marked manual-only. The registry must no
 
 The provider-registry module provides:
 
-- A provider catalog for Brightdesk native, Gemini, GitHub Copilot, ChatGPT, Claude, DeepSeek and Microsoft Copilot.
+- A provider catalog for Brightdesk native, Gemini, ChatGPT, Claude, DeepSeek and Microsoft Copilot.
 - Capability filtering for research, reasoning, coding, review and testing.
 - Explicit configured/not-configured, available, unavailable and rate-limited states.
 - Manual-only filtering for browser-based free plans.
 - Retry-after and reset-time handling.
 - A collaboration plan that preserves the Brightdesk native fallback.
 
-The module does not yet send prompts to any external provider. Gemini's API adapter, Copilot CLI adapter, manual handoff UX, persistent quota state, response normalization, evidence tracking and final review pipeline are follow-on implementation stages.
+The module does not yet send prompts to any external provider. Gemini's API adapter, manual handoff UX, persistent quota state, response normalization, evidence tracking and final review pipeline are follow-on implementation stages.
 
 ## Provider usage and privacy
 
@@ -52,7 +51,7 @@ Only send the minimum task context required by a provider. Never send credential
 
 Run the Brightdesk-AI unit suite with `node --test`.
 
-The provider registry tests cover provider catalog membership, credential gating, local CLI gating, manual-only web access, rate-limit recovery, native fallback and invalid provider IDs.
+The provider registry tests cover provider catalog membership, credential gating, manual-only web access, rate-limit recovery, native fallback and invalid provider IDs.
 
 
 ## Manual handoff packet

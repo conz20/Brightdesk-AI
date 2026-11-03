@@ -84,7 +84,8 @@ export function createProviderRegistry({
   providers = PROVIDERS,
   clock = () => Date.now(),
   credentialNames = [],
-  installedLocalTools = []
+  installedLocalTools = [],
+  freeTierConfirmedProviders = []
 } = {}) {
   const state = new Map();
   const definitions = new Map(providers.map((provider) => [provider.id, copyProvider(provider)]));
@@ -111,8 +112,12 @@ export function createProviderRegistry({
 
   function isConfigured(provider) {
     if (provider.id === "brightdesk-native") return true;
-    if (provider.requiresCredential) return credentialNames.includes(provider.credentialEnv);
-    if (provider.requiresLocalInstall) return installedLocalTools.includes(provider.id);
+    if (provider.requiresCredential) {
+      return credentialNames.includes(provider.credentialEnv) && freeTierConfirmedProviders.includes(provider.id);
+    }
+    if (provider.requiresLocalInstall) {
+      return installedLocalTools.includes(provider.id) && freeTierConfirmedProviders.includes(provider.id);
+    }
     return true;
   }
 

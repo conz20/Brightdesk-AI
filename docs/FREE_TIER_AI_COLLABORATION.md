@@ -60,3 +60,10 @@ The provider registry tests cover provider catalog membership, credential gating
 `src/collaboration/manual-handoff.mjs` creates provider-focused prompts for ChatGPT, Claude, DeepSeek and Microsoft Copilot. It does not open a browser or sign in to an account. Context is excluded by default and can only be included with an explicit opt-in. The helper rejects several common API-key and private-key formats before including context. This is a precaution, not a complete secret scanner; private source should still be reviewed before sharing.
 
 The packet asks the receiving model to provide independent suggestions, assumptions, risks and tests, and states that Brightdesk will review and verify the result. Five focused tests cover provider selection, default context exclusion, explicit context opt-in, credential-pattern rejection and invalid input.
+
+
+## Persistent quota state
+
+`src/collaboration/provider-state-store.mjs` stores only provider status, failure count, retry/reset time and a bounded diagnostic string. It uses versioned JSON, atomic replacement, restrictive local file permissions, strict field allow-lists and validation on load. It deliberately refuses unknown fields, so API keys, access tokens and other credentials cannot be persisted through this store.
+
+The registry exposes `exportState()` and `restoreState()` so the future orchestrator can load saved cooldowns at startup and save state after provider outcomes. The store is implemented and tested; startup wiring into a running Brightdesk agent remains a later integration step.

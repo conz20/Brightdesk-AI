@@ -185,6 +185,38 @@ export function createProviderRegistry({
     return snapshot(provider);
   }
 
+  function exportState() {
+    return Object.fromEntries([...state.entries()].map(([providerId, current]) => [providerId, {
+      status: current.status,
+      failures: current.failures,
+      retryAt: current.retryAt,
+      lastError: current.lastError
+    }]));
+  }
+
+  function restoreState(providerStates) {
+    if (!providerStates || typeof providerStates !== "object" || Array.isArray(providerStates)) {
+      throw new TypeError("Provider states must be an object");
+    }
+    for (const [providerId, saved] of Object.entries(providerStates)) {
+      if (!definitions.has(providerId)) throw new Error("Unknown provider: " + providerId);
+      if (!saved || typeof saved !== "object" || Array.isArray(saved) ||
+          !["available", "not-configured", "unavailable", "rate-limited"].includes(saved.status) ||
+          !Number.isInteger(saved.failures) || saved.failures < 0 ||
+          (saved.retryAt !== null && !Number.isFinite(saved.retryAt)) ||
+          (saved.lastError !== null && typeof saved.lastError !== "string")) {
+        throw new TypeError("Invalid saved state for " + providerId);
+      }
+      state.set(providerId, {
+        status: saved.status,
+        failures: saved.failures,
+        retryAt: saved.retryAt,
+        lastError: saved.lastError === null ? null : saved.lastError.slice(0, 240)
+      });
+    }
+    return list();
+  }
+
   function markAvailable(providerId) {
     const provider = definitions.get(providerId);
     if (!provider) throw new Error("Unknown provider: " + providerId);
@@ -196,7 +228,7 @@ export function createProviderRegistry({
     return snapshot(provider);
   }
 
-  return Object.freeze({ get, list, eligible, markRateLimited, markUnavailable, markAvailable });
+  return Object.freeze({ get, list, eligible, markRateLimited, markUnavailable, markAvailable, exportState, restoreState });
 }
 
 export function createCollaborationPlan(registry, { capability, includeManual = false } = {}) {

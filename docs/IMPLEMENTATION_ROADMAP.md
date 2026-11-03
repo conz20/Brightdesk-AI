@@ -180,7 +180,7 @@ The next verification gate is to complete the queued Suite macOS job, then run t
 
 A draft implementation is available in [PR #18](https://github.com/connormolloy12/Brightdesk-AI/pull/18), on branch `feat/free-tier-ai-collaboration-foundation`.
 
-The new provider registry catalogs Brightdesk native, Gemini, GitHub Copilot, ChatGPT, Claude, DeepSeek and Microsoft Copilot. It records capabilities and access methods, requires explicit free-tier confirmation for API/CLI providers, keeps free browser sessions manual-only, tracks unavailable/rate-limited providers, and restores eligibility after a supplied retry/reset time. Every collaboration plan retains Brightdesk native as its fallback.
+The new provider registry catalogs Brightdesk native, Gemini, ChatGPT, Claude, DeepSeek and Microsoft Copilot. It records capabilities and access methods, requires explicit free-tier confirmation for API/CLI providers, keeps free browser sessions manual-only, tracks unavailable/rate-limited providers, and restores eligibility after a supplied retry/reset time. Every collaboration plan retains Brightdesk native as its fallback.
 
 Eight focused tests passed in an isolated Node.js test harness. The full repository CI result is pending; no successful CI run is claimed. No external prompt adapter is operational yet, and no third-party API has been called. No paid service, credential, permission expansion, merge, or release was introduced.
 
@@ -188,7 +188,6 @@ Next implementation gates:
 1. Verify this draft in the repository's full Node.js 24.22.2 test workflow.
 2. Add a persistent provider-state store and secure local credential lookup.
 3. Implement a Gemini adapter that refuses to run unless the free-tier account confirmation is present and never falls back to a paid endpoint.
-4. Add a GitHub Copilot Free CLI adapter only when the local CLI is detected and the free plan is confirmed.
 5. Add explicit manual handoff packets for ChatGPT, Claude, DeepSeek and Microsoft Copilot; do not automate browser sessions or scrape account pages.
 6. Normalize provider outputs, retain provenance, compare independent suggestions, run local tests, and require owner approval before repository changes are merged.
 7. Propagate only the shared, reviewed integration interfaces to the six existing application repositories and future app repositories when they are created or approved.

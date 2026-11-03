@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "brightdesk-ai"
+version = "0.1.0"
+description = "Private, read-only portfolio audit foundation for Brightdesk"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+brightdesk-audit = "brightdesk_ai.audit:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

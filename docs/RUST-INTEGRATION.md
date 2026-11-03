@@ -7,7 +7,7 @@ Rust is being introduced only as a private, optional implementation layer for fu
 ## Initial boundary
 
 - The existing Node.js 24.22.2 auditor remains the active implementation.
-- The `rust/` directory is a standalone Cargo library foundation that exposes only engine identity and a versioned protocol contract.
+- The `rust/` directory is a standalone Cargo library containing the versioned engine contract and deterministic Unicode text metrics (`analyze_text`). The metrics are implemented and unit-tested in Rust but are not yet connected to the Node.js auditor.
 - The Rust crate has no third-party dependencies and forbids unsafe Rust.
 - No current auditor logic has been migrated and no Rust executable is shipped or invoked by customer software.
 - Rust tests run in a separate Docker container with networking disabled, a read-only private source mount, dropped capabilities, no-new-privileges and resource limits.

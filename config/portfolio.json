@@ -1,0 +1,24 @@
+{
+  "owner": "connormolloy12",
+  "applications": [
+    {"name": "Pages", "repository": "Brightdesk-Pages", "status": "existing"},
+    {"name": "Sheets", "repository": "Brightdesk-Sheets", "status": "existing"},
+    {"name": "Decks", "repository": "Brightdesk-Decks", "status": "existing"},
+    {"name": "Notes", "repository": "Brightdesk-Notes", "status": "existing"},
+    {"name": "Database", "repository": "Brightdesk-Database", "status": "existing"},
+    {"name": "Forms", "repository": "Brightdesk-Forms", "status": "existing"},
+    {"name": "Lists", "repository": null, "status": "not-created"},
+    {"name": "Planner", "repository": null, "status": "not-created"},
+    {"name": "To Do", "repository": null, "status": "not-created"},
+    {"name": "Workspace", "repository": null, "status": "not-created"}
+  ],
+  "suite_repository": "Brightdesk-suite",
+  "private_ai_repository": "Brightdesk-AI",
+  "rules": {
+    "exact_application_count": 10,
+    "allow_extra_applications": false,
+    "allow_automatic_merge": false,
+    "allow_automatic_release": false,
+    "allow_direct_main_push": false
+  }
+}

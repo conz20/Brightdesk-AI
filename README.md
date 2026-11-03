@@ -18,7 +18,7 @@ The read-only Brightdesk-AI auditor is merged into `main`. It currently:
 - Compares discovered test filenames with the package's declared test command, including automatic discovery, explicitly selected files, omitted files, and incomplete or unknown inventories.
 - Preserves inaccessible and partial results instead of treating missing evidence as a pass.
 
-The current `main` revision is `7c00831645d9c741d1b55bc202081214add7ce38`. The auditor's 17 unit tests passed under Node.js 24.22.2 in the isolated Brightdesk-Pages validation workflow on the feature commit merged into this revision. The test container used a read-only source mount, no network, dropped capabilities, no-new-privileges, and resource limits.
+The package-manifest and declared-test-coverage inventory was merged into Brightdesk-AI `main` in commit `39e667f773dc5878a4a0d0cf5ab9cdb76997f507`. The auditor's 17 unit tests passed under Node.js 24.22.2 in the isolated Brightdesk-Pages validation workflow for that source revision. The test container used a read-only source mount, no network, dropped capabilities, no-new-privileges, and resource limits.
 
 A read-only inspection verified metadata, package manifests, and root-directory listings for the seven existing suite/application repositories. See [the verified ecosystem audit](docs/ECOSYSTEM_REPOSITORY_AUDIT_2026-11-03.md).
 

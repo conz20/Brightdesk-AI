@@ -5,7 +5,8 @@ import {
   classifyHttpResult,
   buildAuditReport,
   normalizeInventory,
-  summarizeManifest
+  summarizeManifest,
+  summarizeTestCoverage
 } from "../scripts/audit-core.mjs";
 
 test("the approved portfolio contains exactly the ten fixed applications", () => {
@@ -182,4 +183,125 @@ test("audit report identifies a readable repository with an inaccessible package
   assert.match(report, /Brightdesk-Sheets.*partial/);
   assert.match(report, /package manifest status=inaccessible/);
   assert.doesNotMatch(report, /Brightdesk-Sheets.*manifest version=/);
+});
+
+
+test("test coverage summary recognises Node automatic test discovery", () => {
+  const summary = summarizeTestCoverage("node --test", [
+    "a.test.js", "b.test.mjs", "README.md"
+  ]);
+
+  assert.deepEqual(summary, {
+    discovery: "automatic",
+    discoveredTestFiles: ["a.test.js", "b.test.mjs"],
+    selectedTestFiles: ["a.test.js", "b.test.mjs"],
+    unselectedTestFiles: []
+  });
+});
+
+test("test coverage summary identifies test files omitted by an explicit npm test command", () => {
+  const summary = summarizeTestCoverage(
+    "node --test tests/a.test.js tests/b.test.js",
+    ["a.test.js", "b.test.js", "c.test.js", "dictionary-service-live.test.js"]
+  );
+
+  assert.deepEqual(summary, {
+    discovery: "explicit",
+    discoveredTestFiles: ["a.test.js", "b.test.js", "c.test.js", "dictionary-service-live.test.js"],
+    selectedTestFiles: ["a.test.js", "b.test.js"],
+    unselectedTestFiles: ["c.test.js", "dictionary-service-live.test.js"]
+  });
+});
+
+test("test coverage summary does not guess coverage for an unrecognised command", () => {
+  const summary = summarizeTestCoverage("jest --runInBand", ["a.test.js", "b.test.js"]);
+
+  assert.deepEqual(summary, {
+    discovery: "unknown",
+    discoveredTestFiles: ["a.test.js", "b.test.js"],
+    selectedTestFiles: [],
+    unselectedTestFiles: []
+  });
+});
+
+test("test coverage summary reports missing test scripts without inventing coverage", () => {
+  const summary = summarizeTestCoverage("", ["a.test.js"]);
+
+  assert.deepEqual(summary, {
+    discovery: "not-declared",
+    discoveredTestFiles: ["a.test.js"],
+    selectedTestFiles: [],
+    unselectedTestFiles: []
+  });
+});
+
+
+test("audit report shows omitted tests for a readable explicit test command", () => {
+  const report = buildAuditReport({
+    checkedAt: "2026-11-03T00:00:00.000Z",
+    tokenConfigured: true,
+    results: [{
+      name: "Brightdesk-Sheets",
+      status: "ok",
+      visibility: "private",
+      visibilityPrivate: true,
+      defaultBranch: "main",
+      rootEntries: ["package.json", "package-lock.json", "tests", "src"],
+      manifestStatus: "ok",
+      manifestSummary: {
+        version: "0.1.0",
+        nodeEngine: "24.22.2",
+        packageLockPresent: true,
+        hasTestScript: true,
+        hasPreflightScript: true,
+        hasLicenseVerification: true,
+        hasLockVerification: true,
+        buildTargets: ["win", "mac", "linux"],
+        verificationTargets: ["win", "mac", "linux"],
+        releaseMayPublish: true
+      },
+      testInventoryStatus: "ok",
+      testSummary: {
+        discovery: "explicit",
+        discoveredTestFiles: ["a.test.js", "b.test.js", "c.test.js"],
+        selectedTestFiles: ["a.test.js", "b.test.js"],
+        unselectedTestFiles: ["c.test.js"]
+      }
+    }]
+  });
+
+  assert.match(report, /test inventory=explicit/);
+  assert.match(report, /files discovered=3/);
+  assert.match(report, /files selected by the test script=2/);
+  assert.match(report, /files not selected=c.test.js/);
+});
+
+test("audit report exposes incomplete test inventory instead of assuming full coverage", () => {
+  const report = buildAuditReport({
+    checkedAt: "2026-11-03T00:00:00.000Z",
+    tokenConfigured: true,
+    results: [{
+      name: "Brightdesk-Decks",
+      status: "partial",
+      manifestStatus: "ok",
+      manifestSummary: {
+        version: "0.1.0",
+        nodeEngine: "24.22.2",
+        packageLockPresent: true,
+        hasTestScript: true,
+        hasPreflightScript: true,
+        hasLicenseVerification: true,
+        hasLockVerification: true,
+        buildTargets: ["win", "mac", "linux"],
+        verificationTargets: ["win", "mac", "linux"],
+        releaseMayPublish: true
+      },
+      testInventoryStatus: "inaccessible",
+      reason: "Tests directory returned HTTP 403"
+    }]
+  });
+
+  assert.match(report, /Brightdesk-Decks.*partial/);
+  assert.match(report, /test inventory status=inaccessible/);
+  assert.doesNotMatch(report, /files not selected=none/);
 });

@@ -113,6 +113,20 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
     } else if (item.manifestStatus) {
       lines.push("  - package manifest status=" + item.manifestStatus);
     }
+
+    if (item.testInventoryStatus === "ok" && item.testSummary) {
+      const summary = item.testSummary;
+      lines.push(
+        "  - test inventory=" + summary.discovery +
+        "; files discovered=" + summary.discoveredTestFiles.length +
+        "; files selected by the test script=" + summary.selectedTestFiles.length +
+        "; files not selected=" + (summary.discovery === "explicit"
+          ? (summary.unselectedTestFiles.join(", ") || "none")
+          : "not determined")
+      );
+    } else if (item.testInventoryStatus) {
+      lines.push("  - test inventory status=" + item.testInventoryStatus);
+    }
   }
 
   lines.push(
@@ -120,7 +134,7 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
     "## Important limits",
     "",
     "- An inaccessible repository means the current credential could not read it; it does not mean the repository is missing.",
-    "- A partial result means repository metadata was readable but its root directory listing was not verified.",
+    "- A partial result means repository metadata, root contents, package manifest, or test-file listing was not fully verified.",
     "- This inventory does not prove application features, tests, builds, installers, uninstallers, upgrades, or releases work.",
     "- Brightdesk-AI is a private maintenance project and is not a customer application or runtime dependency.",
     "",
@@ -168,5 +182,43 @@ export function summarizeManifest(manifest, rootEntries = []) {
     ),
     releaseMayPublish: releaseCommand.toLowerCase().includes("--publish always") ||
       releaseCommand.toLowerCase().includes("--publish=always")
+  };
+}
+
+
+export function summarizeTestCoverage(testCommand, testEntries = []) {
+  const command = typeof testCommand === "string" ? testCommand.trim() : "";
+  const discoveredTestFiles = Array.isArray(testEntries)
+    ? testEntries.filter((name) =>
+        typeof name === "string" &&
+        [".test.js", ".test.mjs", ".test.cjs", ".spec.js", ".spec.mjs", "-test.js", "_test.js"]
+          .some((suffix) => name.endsWith(suffix))
+      )
+    : [];
+  const tokens = command.split(" ").map((token) => token.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
+  const explicitPaths = tokens.filter((token) => token.startsWith("tests/") || token.startsWith("test/"));
+  const explicitNames = explicitPaths.map((filePath) => filePath.slice(filePath.lastIndexOf("/") + 1));
+  let discovery = "unknown";
+  let selectedTestFiles = [];
+
+  if (!command) {
+    discovery = "not-declared";
+  } else if (tokens.includes("--test") && explicitNames.length === 0) {
+    discovery = "automatic";
+    selectedTestFiles = [...discoveredTestFiles];
+  } else if (explicitNames.length > 0) {
+    discovery = "explicit";
+    const available = new Set(discoveredTestFiles);
+    selectedTestFiles = explicitNames.filter((name) => available.has(name));
+  }
+
+  const selected = new Set(selectedTestFiles);
+  return {
+    discovery,
+    discoveredTestFiles,
+    selectedTestFiles,
+    unselectedTestFiles: discovery === "explicit"
+      ? discoveredTestFiles.filter((name) => !selected.has(name))
+      : []
   };
 }

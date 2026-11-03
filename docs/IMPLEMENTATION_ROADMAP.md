@@ -175,3 +175,18 @@ In [Brightdesk-Pages run 41718905454](https://github.com/connormolloy12/Brightde
 Stage 3.5 still requires manual product-workflow, persistence, upgrade, keyboard, screen-reader, contrast, scaling and accessibility acceptance on supported platforms. Stages 4–6 remain governed by their existing boundaries: no source-writing autonomous repair worker, no unapproved merge, and no release publishing without owner approval. Brightdesk remains at customer version **0.1.0**. Brightdesk-AI remains private and is not shipped to customers.
 
 The next verification gate is to complete the queued Suite macOS job, then run the permitted non-publishing installer matrix for the other five existing product repositories. Keep all builds and diagnostics private to ephemeral runners. Do not enable paid services, broaden permissions or publish any customer download to force these checks through.
+
+
+## Rust and model integration — 4 November 2026
+
+**Status: foundation implemented on branch `feature/rust-engine-model-bridge`; CI verification pending.**
+
+- Added a Rust workspace and `brightdesk-engine` crate.
+- Added a stable JSON Lines request/response process protocol with health, chunk, lexical-feature and source-analysis operations.
+- Added deterministic local 384-dimensional lexical vectors. These are explicitly labelled non-semantic; no claim of a trained embedding model is made.
+- Added a Node.js bridge with executable detection, structured error handling and a request timeout.
+- Added Rust formatting, Clippy, test, release-build and Node bridge CI checks.
+- Added provider-neutral contracts and security boundaries for future local/remote embedding and language-model adapters.
+- Updated package scripts and this README so the engine is discoverable and repeatable.
+
+The engine is deliberately separate from customer apps. No model provider, remote endpoint, secret, paid API, write-capable repair agent, merge permission or release permission was enabled. The next gate is passing CI, followed by syntax-aware parsing, a real local embedding model, retrieval metadata, and then individually approved model-provider adapters. Read [RUST_MODEL_INTEGRATION.md](RUST_MODEL_INTEGRATION.md) for the complete design and limitations.

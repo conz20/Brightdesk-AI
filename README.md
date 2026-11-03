@@ -30,9 +30,11 @@ The auditor inventories declarations and test-file selection. It does not execut
 
 The manifest inventory reports declared build and verification commands. It does not prove that those commands succeed or that Windows, macOS, or Linux installers work.
 
-The separate public Brightdesk-Pages maintenance controller can run read-only checks against the six existing private application/suite repositories and can build non-publishing candidate packages. Its GitHub App integration uses the `BRIGHTDESK_APP_ID` Actions variable and `BRIGHTDESK_APP_PRIVATE_KEY` Actions secret in Brightdesk-Pages, then mints a short-lived per-repository token with Contents: Read-only permission. The owner has completed the repository Actions-settings step; successful private-project access still needs to be confirmed by a completed workflow run.
+The separate public Brightdesk-Pages maintenance controller has now verified its GitHub App connection. The successful private-AI validation runs [41607999896](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41607999896) and [41608000023](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41608000023) checked out the current Brightdesk-AI revision `39e667f773dc5878a4a0d0cf5ab9cdb76997f507` using a short-lived Contents: Read-only token and passed all 17 Brightdesk-AI unit tests.
 
-The Brightdesk-AI validation workflows in Brightdesk-Pages were found to reference older auditor commits. Their pins are being updated to the current `main` revision. Do not claim the latest revision has passed that workflow until its post-merge run is successful.
+The first trusted-push maintenance run [41608485072](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41608485072) also confirmed read-only token creation and private checkout for all six existing private repositories. Its Linux checks passed for Brightdesk-Sheets, Brightdesk-Decks, Brightdesk-Notes, Brightdesk-Database, and Brightdesk-Forms. Brightdesk-suite reached the automated test stage but its `npm test` command failed. The private test output was withheld from public logs. Follow-up is tracked in [Brightdesk-suite issue #27](https://github.com/connormolloy12/Brightdesk-suite/issues/27).
+
+The trusted-push trigger runs the six daily private-project checks after controller changes reach `main`. The weekly Windows/macOS/Linux installer matrix was skipped on this ordinary push, as intended. No installer build, installation, first launch, upgrade, or uninstall is claimed as verified by this run.
 
 No application feature, full source review, dependency audit, accessibility audit, actual app test run, installer installation, first launch, upgrade, uninstall, rollback, or public release is proven by the read-only auditor.
 
@@ -50,10 +52,10 @@ Customer-facing applications must work independently of Brightdesk-AI. No custom
 
 Scheduled workflows are best-effort, not an always-on service. GitHub may delay, limit, or fail jobs. A continuously running worker requires separately approved hosting and operating costs.
 
-The public maintenance controller runs on GitHub-hosted runners and is intended to avoid relying on the failing private-repository runner path. It still needs successful workflow evidence after its credentials are configured. No paid AI API, paid AI key, paid runner, or paid overage is part of the current design.
+The public maintenance controller runs on GitHub-hosted runners and avoids relying on the failing private-repository runner path. Its GitHub App credentials and private-repository read access have been verified by completed workflow runs. No paid AI API, paid AI key, paid runner, or paid overage is part of the current design.
 
 ## Next development stage
 
-Stage 3 is the quality and research engine. Its next work is to inspect each existing repository's CI workflows and security controls, compare declared test coverage with actual workflow execution, review dependency and licence evidence, and record platform build results. Detailed scope and acceptance criteria are in [the Stage 3 quality-engine plan](docs/STAGE_3_QUALITY_ENGINE_PLAN.md).
+Stage 3 is the quality and research engine. The next immediate task is to investigate the Brightdesk-suite Linux test failure in issue #27, then rerun the full private maintenance checks. After that, inspect each existing repository's CI workflows and security controls, compare declared test coverage with actual workflow execution, review dependency and licence evidence, and run non-publishing platform build checks. Detailed scope and acceptance criteria are in [the Stage 3 quality-engine plan](docs/STAGE_3_QUALITY_ENGINE_PLAN.md).
 
 The current sequence and completion gates are maintained in [the implementation roadmap](docs/IMPLEMENTATION_ROADMAP.md).

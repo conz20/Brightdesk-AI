@@ -46,6 +46,19 @@ Flag for human review:
 
 Static inspection must be conservative. Pattern matches are findings for review, not proof of exploitability or a complete security audit. Do not parse YAML with ad-hoc assumptions and call the result a security certification.
 
+## Workstream A result — 3 November 2026
+
+The first static workflow inventory covers 16 workflow files across the seven existing repositories. The report is [WORKFLOW_SECURITY_INVENTORY_2026-11-03.md](WORKFLOW_SECURITY_INVENTORY_2026-11-03.md).
+
+- No `pull_request_target` trigger was found.
+- All inspected workflows declare permissions.
+- Release publication is separated into manual, input-gated jobs with `contents: write` scoped to the publish job.
+- Brightdesk-Pages and the five individual application repositories pin every inspected action reference to immutable commit SHAs.
+- Brightdesk-suite has 26 mutable action references across seven workflow files. Pinning them is the next configuration-hardening task.
+- Two Suite generated-file workflows declare `contents: write` at workflow scope. Their write permission can be narrowed to the single job that commits the generated file.
+
+This inspection is static and is not a security certification. It does not inspect branch protection, organization rulesets, or the internals of third-party actions.
+
 ## Workstream B — Executed quality checks
 
 Use the public Brightdesk-Pages maintenance controller and the dedicated GitHub App integration to run checks on the six existing private repositories.

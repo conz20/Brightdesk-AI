@@ -30,4 +30,9 @@ jobs:
         run: node --check scripts/rust-engine.mjs && node --check scripts/rust-engine-fallback.mjs
       - run: cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings
       - run: cargo test --manifest-path rust/Cargo.toml --workspace
-      - run: npm test
+      - name: Build the Node-API addon
+        run: npm run native:build
+      - name: Run AI tests with native Rust engine required
+        env:
+          BRIGHTDESK_REQUIRE_NATIVE_ENGINE: "1"
+        run: npm test

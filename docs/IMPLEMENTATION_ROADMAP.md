@@ -8,6 +8,8 @@ This is a staged plan. A capability is not operational until implemented and tes
 - Inventory existing repositories and identify missing future repositories without creating unapproved projects.
 - Record current blockers and evidence needed to resolve them.
 
+**Status:** The private foundation and fixed product scope were merged in PR #1.
+
 ## Stage 2 — Read-only portfolio visibility
 
 - Connect approved repositories using least-privilege access.
@@ -16,7 +18,9 @@ This is a staged plan. A capability is not operational until implemented and tes
 
 Known repositories: Brightdesk-suite, Brightdesk-Pages, Brightdesk-Sheets, Brightdesk-Decks, Brightdesk-Notes, Brightdesk-Database, and Brightdesk-Forms. The four remaining approved application repositories are Lists, Planner, To Do, and Workspace; connect them only after the owner creates them.
 
-The current static manifest snapshot is in [ECOSYSTEM_MANIFEST_AUDIT_2026-11-03.md](ECOSYSTEM_MANIFEST_AUDIT_2026-11-03.md). It is not a successful build or installer test.
+The static manifest snapshot is in [ECOSYSTEM_MANIFEST_AUDIT_2026-11-03.md](ECOSYSTEM_MANIFEST_AUDIT_2026-11-03.md). It is not a successful build or installer test.
+
+**Status:** The revised inventory implementation is in draft PR #6. It has six passing local unit tests on Node.js 22.16.0. The configured target is Node.js 24.22.2, which still needs exact-runtime validation. GitHub Actions has failed before returning job steps or usable logs; the cause remains unknown. The auditor is not active on main.
 
 ## Stage 3 — Quality and research engine
 
@@ -38,6 +42,8 @@ For Windows, macOS, and Linux, verify clean installation, first launch, core wor
 
 A successful source build alone does not prove that an installer, updater, or uninstaller works. The full release gates are defined in [RELEASE_INSTALLER_AND_UPDATE_REQUIREMENTS.md](RELEASE_INSTALLER_AND_UPDATE_REQUIREMENTS.md).
 
+**Status:** The release, installer, uninstaller, and update requirements were merged in PR #4. This is a specification, not proof that the application installers have passed.
+
 ## Stage 6 — Approved maintenance automation
 
 - Add scheduled and event-triggered checks with clear run history and failure reports.
@@ -45,13 +51,15 @@ A successful source build alone does not prove that an installer, updater, or un
 - Keep public customer updates separate from private AI operations.
 - Publish only owner-approved releases.
 
+**Status:** The ecosystem manifest audit and updated roadmap were merged in PR #5. The public-runner design remains proposed and disabled. The private AI workflow is not yet connected to a verified cross-repository GitHub App token path.
+
 ## Current status — 2026-11-03
 
-- The private AI repository contains the approved vision, security, and staged implementation documentation.
-- PR #3 proposes a first read-only auditor, but remains unmerged. The latest inspected workflow run failed its unit-test job before reporting any job steps; the audit job was skipped. Cloud validation is not established.
-- PR #4 proposes the full installer, uninstaller, update, and release-readiness requirements; it remains unmerged.
-- The read-only GitHub App is installed for the existing Brightdesk repositories. Its private key is stored as a secret in Brightdesk-Pages, not exposed in this repository.
-- The Brightdesk-Pages controller has been updated to mint short-lived, repository-scoped read-only tokens for its existing private application checks. This does not make the private AI agent operational.
-- No autonomous model-driven development agent, repair worker, private AI cloud runtime, or owner-approved release publisher is currently verified as operational.
+- PR #1 (private foundation), PR #4 (release requirements), and PR #5 (manifest audit and roadmap) are merged into main.
+- PR #6 is the current draft for the corrected read-only auditor. Six local tests pass under Node.js 22.16.0; exact Node.js 24.22.2 and GitHub Actions validation remain outstanding.
+- The latest inspected GitHub Actions run failed its unit-test job without returning step details or downloadable logs. The audit job was skipped. The failure cause is not established; do not assume billing or runner allowance is the cause.
+- The existing GitHub App integration is described in the ecosystem audit, but the private AI workflow does not yet have a verified, live token-minting connection to it.
+- No model provider, autonomous model-driven development agent, repair worker, private AI cloud runtime, or release publisher is verified as operational.
+- A public-runner execution design exists for security review, but it remains disabled. Do not transmit private source to an external model or incur hosting/API charges until the provider and data handling are approved.
 
-Implement and verify each capability before describing it as active. Do not introduce a broad personal access token or increase paid Actions usage to bypass the current runner restriction.
+Implement and verify each capability before describing it as active. Do not introduce a broad personal access token or bypass failing checks.

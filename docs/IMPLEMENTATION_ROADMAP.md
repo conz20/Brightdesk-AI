@@ -175,3 +175,13 @@ In [Brightdesk-Pages run 41718905454](https://github.com/connormolloy12/Brightde
 Stage 3.5 still requires manual product-workflow, persistence, upgrade, keyboard, screen-reader, contrast, scaling and accessibility acceptance on supported platforms. Stages 4–6 remain governed by their existing boundaries: no source-writing autonomous repair worker, no unapproved merge, and no release publishing without owner approval. Brightdesk remains at customer version **0.1.0**. Brightdesk-AI remains private and is not shipped to customers.
 
 The next verification gate is to complete the queued Suite macOS job, then run the permitted non-publishing installer matrix for the other five existing product repositories. Keep all builds and diagnostics private to ephemeral runners. Do not enable paid services, broaden permissions or publish any customer download to force these checks through.
+
+## Rust integration foundation — 4 November 2026
+
+A consistent Rust integration contract has been added on the review branch `feature/rust-integration-foundation` in all eight existing Brightdesk repositories: Brightdesk-AI, Brightdesk-suite, Brightdesk-Pages, Brightdesk-Sheets, Brightdesk-Decks, Brightdesk-Notes, Brightdesk-Database and Brightdesk-Forms. Each branch includes `docs/RUST_INTEGRATION.md` and a README reference.
+
+This is a documentation and architecture alignment stage only. It does not add Rust runtime dependencies, change the npm lockfiles, alter Electron startup, connect a Node-API bridge, modify installers or claim Rust performance gains. Brightdesk-Pages remains a public maintenance controller; Brightdesk-AI remains a private read-only development control plane. Neither is treated as a customer app.
+
+The existing Rust core proposal remains in draft [Brightdesk-suite PR #19](https://github.com/connormolloy12/Brightdesk-suite/pull/19). It is a safe, standalone foundation on a feature branch, not merged into `main` and not connected to Electron. It includes an initial spreadsheet cell-address primitive and its tests, plus a dedicated Cargo format/Clippy/test workflow. Its CI has not yet supplied a successful verification result. Keep PR #19 separate from the eight repository-wide documentation PRs; do not merge its broader unrelated launcher/branding changes as a shortcut.
+
+The four future repositories — Lists, Planner, To Do and Workspace — must inherit the same contract when they are created. Do not create them early. Rust implementation in any repository remains gated on workload profiling, benchmark evidence, JavaScript parity tests, native bridge review and Windows/macOS/Linux packaging checks. Node.js 24.22.2, product version 0.1.0, the ten-app scope, no-cost constraint and manual owner approval remain unchanged.

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { classifyHttpResult, buildAuditReport, normalizeInventory } from '../scripts/audit-core.mjs';
 
-test('inventory keeps the ten approved apps and records missing repositories', () => {
+test('inventory records the seven known repositories and four missing app repositories', () => {
   const result = normalizeInventory([
     { name: 'Brightdesk-Pages', private: false, status: 'ok' },
     { name: 'Brightdesk-Sheets', private: true, status: 'ok' }
@@ -11,15 +11,13 @@ test('inventory keeps the ten approved apps and records missing repositories', (
   assert.deepEqual(result.notCreated, ['Brightdesk-Lists', 'Brightdesk-Planner', 'Brightdesk-To-Do', 'Brightdesk-Workspace']);
   assert.equal(result.known.find((repo) => repo.name === 'Brightdesk-Pages').private, false);
 });
-
 test('classifies forbidden and missing private repositories as inaccessible', () => {
   assert.equal(classifyHttpResult(200), 'ok');
   assert.equal(classifyHttpResult(403), 'inaccessible');
   assert.equal(classifyHttpResult(404), 'inaccessible');
   assert.equal(classifyHttpResult(500), 'error');
 });
-
-test('report clearly distinguishes a healthy scan from missing access', () => {
+test('report identifies missing cross-repository access and uncreated repos', () => {
   const report = buildAuditReport({
     checkedAt: '2026-11-03T00:00:00.000Z',
     results: [

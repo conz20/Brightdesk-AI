@@ -123,3 +123,14 @@ A successful source build alone does not prove that an installer, updater, or un
 - No model provider, autonomous model-driven development agent, repair worker, continuously available private AI runtime, or release publisher is verified as operational.
 
 Implement and verify each capability before describing it as active. Do not introduce broad personal access tokens, paid services, public source disclosure, or unapproved application repositories.
+
+
+## Latest revalidation — 3 November 2026
+
+The release/version pass exposed and corrected one maintenance gap: both public Brightdesk-Pages AI validation workflows had been checking out the older fixed AI revision 39e667f773dc5878a4a0d0cf5ab9cdb76997f507. They now check out Brightdesk-AI main, record the exact checked-out commit SHA, and are protected by a controller regression test. The workflow configuration is verified in source; a successful run against the current AI main revision has not yet been confirmed.
+
+The public Pages maintenance runner was used to repeat the Suite check against commit d504abfa7084b6907235210b69c5d84f4b55f3ba under Node.js 24.22.2. Repository checkout, runtime setup, lock verification, locked dependency installation, third-party licence verification and release preflight passed. The Suite's full npm test command failed again. Raw private output remains on the temporary runner and was not published. The five other existing app repositories passed their Linux test jobs. Suite issue [#27](https://github.com/connormolloy12/Brightdesk-suite/issues/27) remains open; PR [#30](https://github.com/connormolloy12/Brightdesk-suite/pull/30) did not yet make the complete suite green.
+
+This result keeps Stage 3.3 **incomplete**. Stage 3.4 has no verified platform build; Stage 3.5 has no runtime/accessibility pass; Stage 4 has no operational write-capable repair worker; Stage 5 has no install/upgrade/uninstall acceptance; Stage 6 has no approved repair or publishing automation. Do not report the Brightdesk-AI project as finished or the 0.1.0 customer release as ready until those acceptance gates are met.
+
+Brightdesk-AI itself remains private and unversioned for customers. Brightdesk Office Suite alone owns customer-facing version 0.1.0. No paid AI API, paid runner, paid overage, public source disclosure, or product release was introduced by this work.

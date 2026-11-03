@@ -1,0 +1,115 @@
+# Stage 3 — Quality and research engine
+
+## Purpose
+
+Build a trustworthy evidence layer for the ten approved Brightdesk applications. The system must distinguish what is declared in repository files, what has actually run, and what has been verified on a real operating system.
+
+Brightdesk-AI remains private. Static inspections are read-only. Application source must not be modified, executed, uploaded, or published by the static auditor.
+
+## Current evidence
+
+The current auditor already records:
+
+- The exact ten-app scope and seven readable suite/application repositories.
+- Repository visibility, default branch, root entries, package version, Node.js engine, and lockfile presence.
+- Declared test, preflight, licence, lock-verification, platform build, and platform verification scripts.
+- Whether a release script contains a publish-on command.
+- Test-file discovery and the relation between discovered filenames and the declared npm test command.
+- Inaccessible and partial results without converting them into successful checks.
+
+The auditor's 17 unit tests passed under Node.js 24.22.2 in an isolated, network-disabled runner on the feature commit included in current main. These tests validate Brightdesk-AI's own audit logic; they do not execute the applications' test suites.
+
+## Workstream A — Workflow and CI configuration inventory
+
+Inspect the `.github/workflows/` directory of each existing repository through read-only GitHub Contents API requests.
+
+For each workflow, record:
+
+- File path and current commit.
+- Event triggers, including pull requests, pushes, schedules, workflow dispatch, and release events.
+- Runner labels and operating systems.
+- Top-level and job-level permission blocks.
+- Third-party action references and whether they use immutable 40-character commit SHAs.
+- Whether a workflow can publish releases, packages, or artifacts.
+- How secrets are passed to actions and shell steps.
+- Whether public logs, summaries, or artifacts could expose private source or build output.
+
+Flag for human review:
+
+- Missing or unexpectedly broad permissions.
+- Mutable action tags where immutable SHAs are expected.
+- `pull_request_target` or other privileged triggers that may process untrusted code.
+- Secrets passed to untrusted scripts or interpolated unsafely into shell commands.
+- Publish-capable commands reachable from ordinary test events.
+- Private source, logs, or artifacts written to public paths.
+- Workflows that do not run required tests or release preflight.
+
+Static inspection must be conservative. Pattern matches are findings for review, not proof of exploitability or a complete security audit. Do not parse YAML with ad-hoc assumptions and call the result a security certification.
+
+## Workstream B — Executed quality checks
+
+Use the public Brightdesk-Pages maintenance controller and the dedicated GitHub App integration to run checks on the six existing private repositories.
+
+Required evidence for every run:
+
+- Repository and exact commit SHA.
+- Runner operating system and Node.js version.
+- Lockfile integrity result.
+- Dependency advisory result and severity.
+- Third-party licence verification result.
+- Application test command and pass/fail/skip outcome.
+- Release preflight result.
+- Workflow run URL and timestamp.
+
+A skipped job, missing credential, runner startup failure, missing log, or incomplete result is **not passed**. Keep detailed private logs on the temporary runner and publish only a safe summary.
+
+## Workstream C — Cross-platform build verification
+
+For every existing repository with a declared target, run the non-publishing Windows, macOS, and Linux build and verification commands.
+
+Record expected package types, filenames, architecture, output presence, checksums, and verification result. Never invoke a release or publishing script during ordinary validation.
+
+A successful package build proves only that the packaging command completed. It does not prove that the package installs, launches, upgrades, or uninstalls correctly.
+
+## Workstream D — Runtime and accessibility verification
+
+Create a platform test matrix for:
+
+- Clean install and first launch.
+- Core workflows and data persistence.
+- Upgrade from a supported prior version.
+- Preservation of user data and settings.
+- Explicit customer approval before download and install.
+- Uninstall cleanup without deleting user data unless clearly requested.
+- Keyboard navigation, focus visibility, accessible labels, contrast, scaling, and screen-reader behavior.
+
+Run these checks on supported Windows, macOS, and Linux environments. Track architecture gaps separately (including Intel macOS and currently unsupported Windows/Linux ARM targets).
+
+## Workstream E — Product research and acceptance criteria
+
+Research public information about Microsoft 365, Adobe, Minecraft, and ArtCraft as inspiration and functional reference only.
+
+For every proposed Brightdesk feature, record:
+
+- The user problem and intended workflow.
+- The original Brightdesk behavior and design.
+- Relevant cross-app integration.
+- Acceptance criteria and edge cases.
+- Accessibility expectations.
+- Data storage, import/export, and privacy behavior.
+- Tests that prove the feature works.
+
+Do not copy third-party branding, source code, proprietary assets, or protected visual designs.
+
+## Gates and completion rules
+
+Stage 3 is complete only when:
+
+1. Workflow/security configuration findings exist for every readable repository.
+2. Daily quality checks have completed successfully for all six private repositories.
+3. Declared application tests, dependency checks, licence checks, and release preflight have real, inspectable pass/fail evidence.
+4. Every supported platform build has produced a verified non-publishing candidate package.
+5. Missing repositories and unsupported platforms are explicitly recorded rather than silently passed.
+6. The report separates static evidence, CI execution evidence, and real install/runtime evidence.
+
+The gates do not authorize code writes, repair branches, merges, release publication, new repositories, paid services, or broader credentials. Those require separate approval and controls.

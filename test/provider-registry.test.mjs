@@ -78,3 +78,20 @@ test("registry rejects unknown provider identifiers", () => {
   const registry = createProviderRegistry();
   assert.throws(() => registry.markAvailable("unknown"), /Unknown provider/);
 });
+
+
+test("registry exports and restores quota state across restarts", () => {
+  const clock = () => 1_000;
+  const first = createProviderRegistry({ credentialNames: ["GEMINI_API_KEY"], freeTierConfirmedProviders: ["gemini"], clock });
+  first.markRateLimited("gemini", { retryAt: 987654, reason: "quota reached" });
+  const saved = first.exportState();
+  const second = createProviderRegistry({ credentialNames: ["GEMINI_API_KEY"], freeTierConfirmedProviders: ["gemini"], clock });
+  second.restoreState(saved);
+  assert.equal(second.get("gemini").status, "rate-limited");
+  assert.equal(second.get("gemini").retryAt, 987654);
+});
+
+test("registry rejects invalid restored provider state", () => {
+  const registry = createProviderRegistry();
+  assert.throws(() => registry.restoreState({ gemini: { status: "unknown", failures: 0, retryAt: null, lastError: null } }), /Invalid saved state/);
+});

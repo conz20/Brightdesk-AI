@@ -1,7 +1,7 @@
 # Brightdesk ecosystem manifest audit
 
 **Snapshot date:** 2026-11-03  
-**Method:** Read the current `package.json` files through the connected GitHub repository integration. This is a static manifest review only. No code was executed and no installer was built or tested as part of this snapshot.
+**Method:** Read the current package.json files through the connected GitHub repository integration. This is a static manifest review only. No code was executed and no installer was built or tested as part of this snapshot.
 
 ## Approved product scope
 
@@ -9,7 +9,7 @@ Brightdesk remains limited to these ten customer applications: Pages, Sheets, De
 
 ## Existing repository snapshot
 
-All seven application/suite manifests inspected report version `0.1.0` and Node.js engine `24.22.2`.
+All seven application/suite manifests inspected report version 0.1.0 and Node.js engine 24.22.2.
 
 | Repository | Visibility | Manifest version | Declared build targets |
 |---|---|---:|---|
@@ -34,19 +34,21 @@ Create or connect these only when the owner has created the repositories. Do not
 
 ## Release-pipeline observations
 
-- The manifests declare `dist:win`, `dist:mac`, and `dist:linux` build scripts.
-- They declare `release:preflight`, platform artifact verification scripts, and release preparation scripts.
-- Several manifests also declare a `release` script using `electron-builder --publish always`. Automated maintenance must never call this script as part of ordinary tests or build verification. Use the non-publishing `dist:* --publish never` paths for candidate builds.
+- The manifests declare dist:win, dist:mac, and dist:linux build scripts.
+- They declare release:preflight, platform artifact verification scripts, and release preparation scripts.
+- Several manifests also declare a release script using electron-builder --publish always. Automated maintenance must never call this script as part of ordinary tests or build verification. Use the non-publishing dist:* --publish never paths for candidate builds.
 - The existing Pages maintenance controller runs non-publishing project build/verification scripts on scheduled platform jobs. A successful controller test is not proof that private project jobs have run successfully.
 - No installer, generated uninstaller, upgrade, rollback, update-feed entry, code signature, or customer download was independently verified by this static review.
 
 ## Current blockers and next evidence
 
-1. Verify the GitHub Actions runner path for private AI work. The latest inspected Brightdesk-AI audit run completed with a failed unit-test job and a skipped audit job; GitHub returned no job steps, so the failure cause is not established by that run.
-2. Keep PR #3 (the first auditor) open until its test job can be verified on a runner and its credential setup is reconciled with the installed read-only GitHub App. Do not add a broad personal access token just to work around runner restrictions.
-3. Inspect each repository's actual build and verification scripts before treating its manifest commands as reliable.
-4. Add explicit installer/uninstaller, upgrade-preservation, update-feed, checksum/signature, and rollback tests to each product's release gate.
-5. Treat every platform that has not produced a verified artifact and test report as blocked, not passed.
+1. The corrected read-only auditor is in draft PR #6. It has six local unit tests passing under Node.js 22.16.0, but the project target is Node.js 24.22.2 and still needs exact-runtime validation.
+2. The latest GitHub Actions run failed before returning job steps or usable logs. The cause is unknown. The audit job was skipped, so cloud validation is not established.
+3. The prior Python and first Node auditor drafts are superseded by PR #6; do not merge competing implementations.
+4. The private AI workflow still needs a reviewed connection to the dedicated read-only GitHub App token path. Do not add a broad personal access token as a shortcut.
+5. Inspect each repository's actual build and verification scripts before treating its manifest commands as reliable.
+6. Add explicit installer/uninstaller, upgrade-preservation, update-feed, checksum/signature, and rollback tests to each product's release gate.
+7. Treat every platform that has not produced a verified artifact and test report as blocked, not passed.
 
 ## Safety and release control
 

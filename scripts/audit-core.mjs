@@ -95,6 +95,24 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
   lines.push("", "## Existing repositories", "");
   for (const item of inventory.known) {
     lines.push("- **" + item.name + "** — " + item.status + ": " + repositoryDetail(item));
+
+    if (item.manifestStatus === "ok" && item.manifestSummary) {
+      const summary = item.manifestSummary;
+      lines.push(
+        "  - manifest version=" + summary.version +
+        "; Node.js=" + summary.nodeEngine +
+        "; package-lock=" + (summary.packageLockPresent ? "present" : "missing") +
+        "; tests=" + (summary.hasTestScript ? "yes" : "no") +
+        "; preflight=" + (summary.hasPreflightScript ? "yes" : "no") +
+        "; licence check=" + (summary.hasLicenseVerification ? "yes" : "no") +
+        "; lock check=" + (summary.hasLockVerification ? "yes" : "no") +
+        "; build targets=" + (summary.buildTargets.join(", ") || "none") +
+        "; verification targets=" + (summary.verificationTargets.join(", ") || "none") +
+        "; release script may publish=" + (summary.releaseMayPublish ? "yes" : "no")
+      );
+    } else if (item.manifestStatus) {
+      lines.push("  - package manifest status=" + item.manifestStatus);
+    }
   }
 
   lines.push(
@@ -121,4 +139,34 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
   }
 
   return lines.join("\n") + "\n";
+}
+
+
+export function summarizeManifest(manifest, rootEntries = []) {
+  if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) {
+    throw new TypeError("manifest must be an object");
+  }
+
+  const scripts = manifest.scripts && typeof manifest.scripts === "object" && !Array.isArray(manifest.scripts)
+    ? manifest.scripts
+    : {};
+  const hasScript = (name) => typeof scripts[name] === "string" && scripts[name].trim().length > 0;
+  const targets = ["win", "mac", "linux"];
+  const releaseCommand = typeof scripts.release === "string" ? scripts.release : "";
+
+  return {
+    version: typeof manifest.version === "string" ? manifest.version : "not-declared",
+    nodeEngine: typeof manifest.engines?.node === "string" ? manifest.engines.node : "not-declared",
+    packageLockPresent: Array.isArray(rootEntries) && rootEntries.includes("package-lock.json"),
+    hasTestScript: hasScript("test"),
+    hasPreflightScript: hasScript("release:preflight"),
+    hasLicenseVerification: hasScript("verify:licenses"),
+    hasLockVerification: hasScript("lock:verify"),
+    buildTargets: targets.filter((target) => hasScript("dist:" + target)),
+    verificationTargets: targets.filter((target) =>
+      hasScript("release:verify:" + target) || hasScript("verify:product:" + target)
+    ),
+    releaseMayPublish: releaseCommand.toLowerCase().includes("--publish always") ||
+      releaseCommand.toLowerCase().includes("--publish=always")
+  };
 }

@@ -133,3 +133,12 @@ Stage 3 is complete only when:
 6. The report separates static evidence, CI execution evidence, and real install/runtime evidence.
 
 The gates do not authorize code writes, repair branches, merges, release publication, new repositories, paid services, or broader credentials. Those require separate approval and controls.
+
+
+## Latest verification update — 3 November 2026 (supersedes prior Suite test failure)
+
+The complete Brightdesk-suite `npm test` command passed under Node.js 24.22.2 in trusted maintenance run [41631207648](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41631207648) after [PR #31](https://github.com/connormolloy12/Brightdesk-suite/pull/31) merged as `c763f8f456a8fae3b50b9308720af2e13a00030f`. The controller's 18 tests passed, and the other five private app repositories passed their Linux checks. A follow-up README contract check passed in run [41631693992](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41631693992). Suite issue #27 is closed. Stage 3.3's Linux automated-test gate is therefore complete for the six existing private repositories.
+
+Stage 3.4 is still open: no candidate installer build has been verified for Windows, macOS, or Linux. The private Suite Actions workflow did not allocate a runner and its installer matrix was skipped; see run [41631559624](https://github.com/connormolloy12/Brightdesk-suite/actions/runs/41631559624). No package, installer, or release is verified. Stage 3.5 remains open pending real installation, first-launch, persistence, upgrade/uninstall, and accessibility checks.
+
+Continue only with a non-publishing candidate build using the existing trusted maintenance path and current permissions/cost constraints. Do not treat a skipped job or runner-allocation failure as a pass, do not upload private logs or source to public artifacts, and do not publish a release.

@@ -97,9 +97,9 @@ The next safe gate is a non-publishing cross-platform candidate build through th
 
 ## Free-tier AI collaboration — foundation in progress
 
-Brightdesk-AI now has a free-only provider registry for Brightdesk's native coordinator, Gemini, GitHub Copilot, ChatGPT, Claude, DeepSeek and Microsoft Copilot. The registry records provider capabilities, configuration requirements, manual-only browser access, availability and rate-limit retry times. It always preserves Brightdesk as the local fallback.
+Brightdesk-AI now has a free-only provider registry for Brightdesk's native coordinator, Gemini, ChatGPT, Claude, DeepSeek and Microsoft Copilot. The registry records provider capabilities, configuration requirements, manual-only browser access, availability and rate-limit retry times. It always preserves Brightdesk as the local fallback.
 
-This is the foundation only: external prompt execution adapters and persistent quota state are not yet operational. Free browser accounts are not treated as APIs, and no browser cookies or account sessions are accessed. Gemini is eligible only when an explicitly configured API key and free-tier confirmation are present; GitHub Copilot is eligible only when its CLI is installed and the free plan is explicitly confirmed. No paid API, paid model, paid subscription or automatic paid fallback is permitted.
+This is the foundation only: external prompt execution adapters and persistent quota state are not yet operational. Free browser accounts are not treated as APIs, and no browser cookies or account sessions are accessed. Gemini is eligible only when an explicitly configured API key and free-tier confirmation are present. No paid API, paid model, paid subscription or automatic paid fallback is permitted.
 
 See [the free-tier AI collaboration design](docs/FREE_TIER_AI_COLLABORATION.md). The feature branch adds eight focused tests for provider gating, manual handoffs, quota recovery and fallback behavior. The tests have passed in an isolated Node.js test run; the repository-wide CI result is still pending.
 

@@ -8,11 +8,11 @@ Brightdesk is limited to ten applications: Pages, Sheets, Decks, Notes, Database
 
 Brightdesk-suite is the shared suite repository, not an additional application. Do not create the four remaining application repositories until the owner has created or explicitly approved them.
 
-## Current implementation
+## Current implementation status
 
-The first component is a read-only repository inventory with unit tests and a scheduled/manual GitHub Actions workflow. The report distinguishes inaccessible repositories, partial content access, and repositories that have not been created.
+The corrected read-only repository inventory is in draft PR #6. It includes six unit tests and a scheduled/manual GitHub Actions workflow. It is not active on main until the PR is reviewed and merged, and the workflow has not yet passed on GitHub Actions.
 
-A repository inventory is not evidence that application features, builds, installers, uninstallers, upgrades, or releases work. Those require separate platform-specific tests and evidence.
+The inventory distinguishes inaccessible repositories, partial content access, and repositories that have not been created. It does not inspect full source trees or prove that application features, builds, installers, uninstallers, upgrades, or releases work.
 
 ## Safety
 

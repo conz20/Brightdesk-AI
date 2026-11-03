@@ -1,0 +1,124 @@
+export const APPLICATIONS = Object.freeze([
+  { name: "Pages", repository: "Brightdesk-Pages" },
+  { name: "Sheets", repository: "Brightdesk-Sheets" },
+  { name: "Decks", repository: "Brightdesk-Decks" },
+  { name: "Notes", repository: "Brightdesk-Notes" },
+  { name: "Database", repository: "Brightdesk-Database" },
+  { name: "Forms", repository: "Brightdesk-Forms" },
+  { name: "Lists", repository: null },
+  { name: "Planner", repository: null },
+  { name: "To Do", repository: null },
+  { name: "Workspace", repository: null }
+]);
+
+export const REPOSITORIES = Object.freeze([
+  { name: "Brightdesk-suite", purpose: "shared-suite", private: true },
+  { name: "Brightdesk-Pages", purpose: "application", private: false },
+  { name: "Brightdesk-Sheets", purpose: "application", private: true },
+  { name: "Brightdesk-Decks", purpose: "application", private: true },
+  { name: "Brightdesk-Notes", purpose: "application", private: true },
+  { name: "Brightdesk-Database", purpose: "application", private: true },
+  { name: "Brightdesk-Forms", purpose: "application", private: true }
+]);
+
+export const NOT_CREATED = Object.freeze([
+  "Brightdesk-Lists", "Brightdesk-Planner", "Brightdesk-To-Do", "Brightdesk-Workspace"
+]);
+
+export function classifyHttpResult(status) {
+  if (Number.isInteger(status) && status >= 200 && status < 300) return "ok";
+  if ([401, 403, 404].includes(status)) return "inaccessible";
+  return "error";
+}
+
+export function normalizeInventory(results) {
+  if (!Array.isArray(results)) throw new TypeError("Repository results must be an array");
+  const allowed = new Set(REPOSITORIES.map((repo) => repo.name));
+  const byName = new Map();
+
+  for (const item of results) {
+    if (!item || typeof item.name !== "string" || !allowed.has(item.name)) {
+      throw new Error("Audit returned an unknown repository");
+    }
+    if (byName.has(item.name)) throw new Error("Audit returned a duplicate repository: " + item.name);
+    byName.set(item.name, item);
+  }
+
+  return {
+    known: REPOSITORIES.map((repo) => ({
+      ...repo,
+      ...(byName.get(repo.name) ?? { status: "not-checked" })
+    })),
+    applications: APPLICATIONS.map((app) => ({
+      ...app,
+      status: app.repository ? (byName.get(app.repository)?.status ?? "not-checked") : "repository-not-created"
+    })),
+    notCreated: [...NOT_CREATED]
+  };
+}
+
+function repositoryDetail(item) {
+  if (item.status === "ok") {
+    const entries = Array.isArray(item.rootEntries)
+      ? item.rootEntries.join(", ") || "(empty directory)"
+      : "(directory listing not returned)";
+    const mismatch = typeof item.visibilityPrivate === "boolean" &&
+      item.visibilityPrivate !== item.private
+      ? " WARNING: visibility differs from the expected inventory."
+      : "";
+    return "visibility=" + (item.visibility ?? "unknown") +
+      "; default branch=" + (item.defaultBranch ?? "unknown") +
+      "; root entries=" + entries + mismatch;
+  }
+  return item.reason ?? "No further detail";
+}
+
+export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
+  const inventory = normalizeInventory(results);
+  const lines = [
+    "# Brightdesk ecosystem audit",
+    "",
+    "Checked: " + checkedAt,
+    "Mode: read-only",
+    "Cross-repository credential: " + (tokenConfigured ? "configured" : "not configured"),
+    "",
+    "## Approved applications (exactly ten)",
+    "",
+    "| Application | Repository | Status |",
+    "|---|---|---|"
+  ];
+
+  for (const app of inventory.applications) {
+    lines.push("| " + app.name + " | " + (app.repository ?? "not created") + " | " + app.status + " |");
+  }
+
+  lines.push("", "## Existing repositories", "");
+  for (const item of inventory.known) {
+    lines.push("- **" + item.name + "** — " + item.status + ": " + repositoryDetail(item));
+  }
+
+  lines.push(
+    "",
+    "## Important limits",
+    "",
+    "- An inaccessible repository means the current credential could not read it; it does not mean the repository is missing.",
+    "- A partial result means repository metadata was readable but its root directory listing was not verified.",
+    "- This inventory does not prove application features, tests, builds, installers, uninstallers, upgrades, or releases work.",
+    "- Brightdesk-AI is a private maintenance project and is not a customer application or runtime dependency.",
+    "",
+    "## Safety",
+    "",
+    "This audit performs read-only GitHub API requests. It does not edit source, create branches, open pull requests, merge changes, publish releases, or change repository settings."
+  );
+
+  if (!tokenConfigured) {
+    lines.splice(
+      lines.indexOf("## Important limits"),
+      0,
+      "A cross-repository GitHub App read token has not been supplied to this run. The built-in token can inspect only the repositories it is allowed to read.",
+      ""
+    );
+  }
+
+  return lines.join("\n") + "\n";
+}

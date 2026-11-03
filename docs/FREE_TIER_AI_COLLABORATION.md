@@ -53,3 +53,10 @@ Only send the minimum task context required by a provider. Never send credential
 Run the Brightdesk-AI unit suite with `node --test`.
 
 The provider registry tests cover provider catalog membership, credential gating, local CLI gating, manual-only web access, rate-limit recovery, native fallback and invalid provider IDs.
+
+
+## Manual handoff packet
+
+`src/collaboration/manual-handoff.mjs` creates provider-focused prompts for ChatGPT, Claude, DeepSeek and Microsoft Copilot. It does not open a browser or sign in to an account. Context is excluded by default and can only be included with an explicit opt-in. The helper rejects several common API-key and private-key formats before including context. This is a precaution, not a complete secret scanner; private source should still be reviewed before sharing.
+
+The packet asks the receiving model to provide independent suggestions, assumptions, risks and tests, and states that Brightdesk will review and verify the result. Five focused tests cover provider selection, default context exclusion, explicit context opt-in, credential-pattern rejection and invalid input.

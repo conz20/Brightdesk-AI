@@ -1,0 +1,46 @@
+name: Brightdesk Rust engine
+
+on:
+  push:
+    branches: [main, "feature/**"]
+    paths:
+      - "rust/**"
+      - "scripts/rust-engine.mjs"
+      - "test/rust-engine.test.mjs"
+      - ".github/workflows/rust-engine.yml"
+  pull_request:
+    paths:
+      - "rust/**"
+      - "scripts/rust-engine.mjs"
+      - "test/rust-engine.test.mjs"
+      - ".github/workflows/rust-engine.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brightdesk-rust-engine-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust-engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.22.2"
+      - name: Verify Rust formatting
+        run: cargo fmt --manifest-path rust/Cargo.toml --all -- --check
+      - name: Run Rust lint
+        run: cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings
+      - name: Run Rust tests
+        run: cargo test --manifest-path rust/Cargo.toml --workspace
+      - name: Build Rust engine
+        run: cargo build --manifest-path rust/Cargo.toml --workspace --release
+      - name: Run Node bridge tests
+        run: node --test test/rust-engine.test.mjs

@@ -14,9 +14,9 @@ This is a staged plan. A capability is not operational until implemented and tes
 - Inventory each app, repository, version, toolchain, tests, build targets, installer formats, and known gaps.
 - Keep the AI repository private and prevent its source or instructions from appearing in public runner output.
 
-Known repositories at setup: Brightdesk-suite, Brightdesk-Pages, Brightdesk-Sheets, Brightdesk-Decks, Brightdesk-Notes, Brightdesk-Database, and Brightdesk-Forms.
+Known repositories: Brightdesk-suite, Brightdesk-Pages, Brightdesk-Sheets, Brightdesk-Decks, Brightdesk-Notes, Brightdesk-Database, and Brightdesk-Forms. The four remaining approved application repositories are Lists, Planner, To Do, and Workspace; connect them only after the owner creates them.
 
-The remaining approved application names are Lists, Planner, To Do, and Workspace. Do not assume their repositories already exist. Connect them when Connor creates them.
+The current static manifest snapshot is in [ECOSYSTEM_MANIFEST_AUDIT_2026-11-03.md](ECOSYSTEM_MANIFEST_AUDIT_2026-11-03.md). It is not a successful build or installer test.
 
 ## Stage 3 — Quality and research engine
 
@@ -36,7 +36,7 @@ The remaining approved application names are Lists, Planner, To Do, and Workspac
 
 For Windows, macOS, and Linux, verify clean installation, first launch, core workflows, upgrades, user-data preservation, uninstall behavior, package integrity, update metadata, rollback/recovery, and release notes as applicable.
 
-A successful source build alone does not prove that an installer, updater, or uninstaller works.
+A successful source build alone does not prove that an installer, updater, or uninstaller works. The full release gates are defined in [RELEASE_INSTALLER_AND_UPDATE_REQUIREMENTS.md](RELEASE_INSTALLER_AND_UPDATE_REQUIREMENTS.md).
 
 ## Stage 6 — Approved maintenance automation
 
@@ -45,6 +45,13 @@ A successful source build alone does not prove that an installer, updater, or un
 - Keep public customer updates separate from private AI operations.
 - Publish only owner-approved releases.
 
-## Current status
+## Current status — 2026-11-03
 
-At initial setup, this repository is documentation-only. No autonomous agent, cloud worker, model, scheduler, cross-repository credentials, repair engine, or release pipeline is operational yet. Implement and test each capability before describing it as active.
+- The private AI repository contains the approved vision, security, and staged implementation documentation.
+- PR #3 proposes a first read-only auditor, but remains unmerged. The latest inspected workflow run failed its unit-test job before reporting any job steps; the audit job was skipped. Cloud validation is not established.
+- PR #4 proposes the full installer, uninstaller, update, and release-readiness requirements; it remains unmerged.
+- The read-only GitHub App is installed for the existing Brightdesk repositories. Its private key is stored as a secret in Brightdesk-Pages, not exposed in this repository.
+- The Brightdesk-Pages controller has been updated to mint short-lived, repository-scoped read-only tokens for its existing private application checks. This does not make the private AI agent operational.
+- No autonomous model-driven development agent, repair worker, private AI cloud runtime, or owner-approved release publisher is currently verified as operational.
+
+Implement and verify each capability before describing it as active. Do not introduce a broad personal access token or increase paid Actions usage to bypass the current runner restriction.

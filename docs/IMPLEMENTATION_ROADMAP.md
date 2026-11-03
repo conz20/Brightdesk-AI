@@ -107,7 +107,7 @@ A successful source build alone does not prove that an installer, updater, or un
 ## Current status — 2026-11-03
 
 - PR #1 (private foundation), PR #4 (release requirements), PR #5 (manifest audit and roadmap), PR #6 (corrected auditor), PR #7 (verified ecosystem audit), PR #8 (manifest inventory), and PR #9 (declared test coverage inventory) are merged in Brightdesk-AI.
-- Current Brightdesk-AI main is `39e667f773dc5878a4a0d0cf5ab9cdb76997f507`; README, roadmap, and Stage 3 quality plan are current on this revision.
+- The package-manifest and declared-test-coverage auditor was merged into Brightdesk-AI `main` in commit `39e667f773dc5878a4a0d0cf5ab9cdb76997f507`; the 17-test result validates that source revision.
 - Seventeen Brightdesk-AI unit tests passed under Node.js 24.22.2 on the isolated public runner for the feature commit included in main.
 - All seven existing suite/application repositories returned readable metadata, package manifests, and root-directory listings in the connected read-only inspection.
 - The four remaining application repository lookups returned HTTP 404. No new repositories were created.

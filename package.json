@@ -1,0 +1,9 @@
+{
+  "name": "brightdesk-ai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Private, read-only audit and maintenance foundation for the Brightdesk ecosystem.",
+  "type": "module",
+  "engines": { "node": "24.22.2" },
+  "scripts": { "test": "node --test", "audit": "node scripts/audit.mjs" }
+}

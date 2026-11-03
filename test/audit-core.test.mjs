@@ -272,7 +272,7 @@ test("audit report shows omitted tests for a readable explicit test command", ()
 
   assert.match(report, /test inventory=explicit/);
   assert.match(report, /files discovered=3/);
-  assert.match(report, /files selected by npm test=2/);
+  assert.match(report, /files selected by the test script=2/);
   assert.match(report, /files not selected=c.test.js/);
 });
 

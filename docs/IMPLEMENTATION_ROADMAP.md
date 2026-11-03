@@ -24,7 +24,9 @@ The auditor now reads package manifests and compares discovered test filenames w
 
 **Status:** The read-only auditor and manifest/test inventory are merged into main. All 17 Brightdesk-AI unit tests passed under Node.js 24.22.2 in the isolated Brightdesk-Pages runner on the feature commit merged into current main revision `7c00831645d9c741d1b55bc202081214add7ce38`. No application test scripts were run by the auditor.
 
-The public Brightdesk-Pages maintenance controller is merged. Its workflow can run read-only checks against the six existing private repositories and non-publishing Windows/macOS/Linux candidate builds. The owner reports completing the GitHub App Actions-settings step. A completed run is still required to verify the credentials and private-project access. The separate Brightdesk-AI validation workflow pins are being updated to current main; latest-revision validation remains pending until that workflow completes successfully.
+The public Brightdesk-Pages maintenance controller is merged, and its GitHub App connection is verified. Runs [41607999896](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41607999896) and [41608000023](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41608000023) validated current Brightdesk-AI main revision `39e667f773dc5878a4a0d0cf5ab9cdb76997f507`; all 17 Brightdesk-AI unit tests passed under Node.js 24.22.2.
+
+The first trusted-push maintenance run [41608485072](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41608485072) successfully created short-lived read-only tokens and checked out all six existing private repositories. Linux checks passed for Sheets, Decks, Notes, Database, and Forms. Brightdesk-suite's `npm test` failed; issue [Brightdesk-suite #27](https://github.com/connormolloy12/Brightdesk-suite/issues/27) tracks the investigation. The weekly Windows/macOS/Linux build matrix was skipped on this ordinary push, so no candidate installer result is claimed.
 
 ## Stage 3 — Quality and research engine
 
@@ -54,7 +56,7 @@ The public Brightdesk-Pages maintenance controller is merged. Its workflow can r
 - Record run IDs, exact commit SHAs, platform, command, and pass/fail status.
 - Do not mark a check passed when credentials are missing, a job is skipped, or a runner never starts.
 
-**Status:** Controller and GitHub App token flow are implemented. The owner reports that the Actions settings have been configured; successful private-repository execution is not yet confirmed by a completed run.
+**Status:** The App credentials and read-only access to all six private repositories are verified. The first daily Linux run passed five repositories and failed Brightdesk-suite at the automated-test stage. The private log remains on the temporary runner; investigation is tracked in issue #27. Rerun the Suite checks after a fix and do not mark this workstream complete yet.
 
 ### 3.4 Cross-platform package verification
 
@@ -63,7 +65,7 @@ The public Brightdesk-Pages maintenance controller is merged. Its workflow can r
 - Keep release commands and publishing disabled.
 - Record missing platform support as a gap, not a pass.
 
-**Status:** The controller contains the non-publishing build matrix. Candidate package results must be checked from completed runs. Package creation alone is not proof of installation or app operation.
+**Status:** The controller contains the non-publishing build matrix, but the first trusted push correctly skipped it. No Windows, macOS, or Linux candidate build is verified yet. Package creation alone is not proof of installation or app operation.
 
 ### 3.5 Runtime, accessibility, and product research
 
@@ -105,12 +107,14 @@ A successful source build alone does not prove that an installer, updater, or un
 ## Current status — 2026-11-03
 
 - PR #1 (private foundation), PR #4 (release requirements), PR #5 (manifest audit and roadmap), PR #6 (corrected auditor), PR #7 (verified ecosystem audit), PR #8 (manifest inventory), and PR #9 (declared test coverage inventory) are merged in Brightdesk-AI.
-- Current Brightdesk-AI main is `7c00831645d9c741d1b55bc202081214add7ce38`.
+- Current Brightdesk-AI main is `39e667f773dc5878a4a0d0cf5ab9cdb76997f507`; README, roadmap, and Stage 3 quality plan are current on this revision.
 - Seventeen Brightdesk-AI unit tests passed under Node.js 24.22.2 on the isolated public runner for the feature commit included in main.
 - All seven existing suite/application repositories returned readable metadata, package manifests, and root-directory listings in the connected read-only inspection.
 - The four remaining application repository lookups returned HTTP 404. No new repositories were created.
-- The public Brightdesk-Pages controller is merged. The owner reports configuring its GitHub App Actions variable and private-key secret; a completed run is still needed to verify access.
-- The Brightdesk-AI validation workflows were pinned to older commits. A Pages change is being prepared to point them to the current main revision; latest-revision validation is not complete until that run succeeds.
+- The public Brightdesk-Pages controller is merged. GitHub App credentials and private read access to all six existing private repositories are verified.
+- Latest-revision Brightdesk-AI validation passed in runs [41607999896](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41607999896) and [41608000023](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41608000023): 17 unit tests passed under Node.js 24.22.2.
+- Trusted-push private maintenance run [41608485072](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41608485072) passed the Linux checks for Sheets, Decks, Notes, Database, and Forms; Brightdesk-suite failed at `npm test`. Follow-up is tracked in [Brightdesk-suite issue #27](https://github.com/connormolloy12/Brightdesk-suite/issues/27).
+- The weekly installer matrix was skipped on this push. No candidate package build, actual installation, first launch, upgrade, or uninstall has yet been verified.
 - Static audit declarations do not prove app tests, builds, installers, uninstallers, upgrades, or releases work.
 - No model provider, autonomous model-driven development agent, repair worker, continuously available private AI runtime, or release publisher is verified as operational.
 

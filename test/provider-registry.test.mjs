@@ -19,13 +19,23 @@ test("native coordinator remains available when no external credentials or tools
 test("Gemini is eligible only when its API key is explicitly configured", () => {
   const withoutKey = createProviderRegistry();
   assert.equal(withoutKey.get("gemini").status, "not-configured");
-  const withKey = createProviderRegistry({ credentialNames: ["GEMINI_API_KEY"] });
-  assert.ok(withKey.eligible({ capability: "coding" }).some((provider) => provider.id === "gemini"));
+  const keyOnly = createProviderRegistry({ credentialNames: ["GEMINI_API_KEY"] });
+  assert.equal(keyOnly.get("gemini").status, "not-configured");
+  const freeTierConfirmed = createProviderRegistry({
+    credentialNames: ["GEMINI_API_KEY"],
+    freeTierConfirmedProviders: ["gemini"]
+  });
+  assert.ok(freeTierConfirmed.eligible({ capability: "coding" }).some((provider) => provider.id === "gemini"));
 });
 
 test("Copilot CLI is eligible only when locally installed and available", () => {
-  const registry = createProviderRegistry({ installedLocalTools: ["github-copilot"] });
-  assert.ok(registry.eligible({ capability: "coding" }).some((provider) => provider.id === "github-copilot"));
+  const cliOnly = createProviderRegistry({ installedLocalTools: ["github-copilot"] });
+  assert.equal(cliOnly.get("github-copilot").status, "not-configured");
+  const freePlanConfirmed = createProviderRegistry({
+    installedLocalTools: ["github-copilot"],
+    freeTierConfirmedProviders: ["github-copilot"]
+  });
+  assert.ok(freePlanConfirmed.eligible({ capability: "coding" }).some((provider) => provider.id === "github-copilot"));
 });
 
 test("browser-only free plans are opt-in and never represented as API connectors", () => {
@@ -41,7 +51,8 @@ test("rate-limited provider becomes eligible again when its free quota retry tim
   let now = 1_000;
   const registry = createProviderRegistry({
     clock: () => now,
-    credentialNames: ["GEMINI_API_KEY"]
+    credentialNames: ["GEMINI_API_KEY"],
+    freeTierConfirmedProviders: ["gemini"]
   });
   registry.markRateLimited("gemini", { retryAfterMs: 500, reason: "HTTP 429" });
   assert.equal(registry.get("gemini").status, "rate-limited");
@@ -52,7 +63,10 @@ test("rate-limited provider becomes eligible again when its free quota retry tim
 });
 
 test("provider failure does not remove Brightdesk fallback", () => {
-  const registry = createProviderRegistry({ credentialNames: ["GEMINI_API_KEY"] });
+  const registry = createProviderRegistry({
+    credentialNames: ["GEMINI_API_KEY"],
+    freeTierConfirmedProviders: ["gemini"]
+  });
   registry.markUnavailable("gemini", "Temporary network failure");
   const plan = createCollaborationPlan(registry, { capability: "coding" });
   assert.equal(plan.primary.id, "brightdesk-native");

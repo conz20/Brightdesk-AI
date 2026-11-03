@@ -103,3 +103,6 @@ This is the foundation only: external prompt execution adapters and persistent q
 
 See [the free-tier AI collaboration design](docs/FREE_TIER_AI_COLLABORATION.md). The feature branch adds eight focused tests for provider gating, manual handoffs, quota recovery and fallback behavior. The tests have passed in an isolated Node.js test run; the repository-wide CI result is still pending.
 
+
+
+The same foundation now includes a manual handoff packet builder for free web-based ChatGPT, Claude, DeepSeek and Microsoft Copilot sessions. It excludes source context by default, requires explicit opt-in before including context, and rejects several common credential formats. It does not automate browser sign-in or send private source automatically. Thirteen focused tests (8 provider-registry and 5 handoff tests) pass in the isolated Node.js test harness.

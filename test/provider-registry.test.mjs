@@ -4,7 +4,7 @@ import { createCollaborationPlan, createProviderRegistry, PROVIDER_IDS } from ".
 
 test("registry contains Brightdesk and the requested free-tier collaborators", () => {
   assert.deepEqual(PROVIDER_IDS, [
-    "brightdesk-native", "gemini", "github-copilot", "chatgpt", "claude", "deepseek", "microsoft-copilot"
+    "brightdesk-native", "gemini", "chatgpt", "claude", "deepseek", "microsoft-copilot"
   ]);
 });
 
@@ -28,13 +28,6 @@ test("Gemini is eligible only when its API key is explicitly configured", () => 
   assert.ok(freeTierConfirmed.eligible({ capability: "coding" }).some((provider) => provider.id === "gemini"));
 });
 
-test("Copilot CLI is eligible only when locally installed and available", () => {
-  const cliOnly = createProviderRegistry({ installedLocalTools: ["github-copilot"] });
-  assert.equal(cliOnly.get("github-copilot").status, "not-configured");
-  const freePlanConfirmed = createProviderRegistry({
-    installedLocalTools: ["github-copilot"],
-    freeTierConfirmedProviders: ["github-copilot"]
-  });
   assert.ok(freePlanConfirmed.eligible({ capability: "coding" }).some((provider) => provider.id === "github-copilot"));
 });
 

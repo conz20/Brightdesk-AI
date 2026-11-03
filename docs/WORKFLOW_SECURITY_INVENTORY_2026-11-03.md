@@ -53,7 +53,7 @@ Pinning these exact version commits improves reproducibility and reduces exposur
 
 **Priority:** Low, least-privilege improvement.
 
-Brightdesk-suite `.github/workflows/generate-lockfile.yml` and `.github/workflows/generate-third-party-notices.yml` each declare `contents: write` at workflow scope. Each currently has one job, and that job needs to commit the generated lockfile or notice file. No pull-request trigger is configured for either workflow.
+At the initial inspection, Brightdesk-suite `.github/workflows/generate-lockfile.yml` and `.github/workflows/generate-third-party-notices.yml` each declared `contents: write` at workflow scope. Each had one job, and that job needed to commit the generated lockfile or notice file. No pull-request trigger was configured for either workflow.
 
 The current behavior was narrowed in [Brightdesk-suite PR #29](https://github.com/connormolloy12/Brightdesk-suite/pull/29): both workflows now use workflow-level `contents: read` and job-level `contents: write` only on the job that commits the generated file. The existing path filters were preserved.
 

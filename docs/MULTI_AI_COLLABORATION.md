@@ -1,63 +1,92 @@
 # Brightdesk multi-AI collaboration
 
-**Status: architecture, provider policy, provider-neutral coordinator, and mock tests are in place; live provider connections are not enabled yet.**
+**Current status:** the provider-neutral coordinator, embedding contract, Rust Node-API 8 engine, and local Qwen chat adapter are implemented on the open Brightdesk-AI pull request. The Qwen adapter and its coordinator integration tests pass on the private Mac runner. External cloud providers are not connected or enabled.
 
 ## Goal
 
-Brightdesk-AI is the coordinator for optional external AI collaborators. It can delegate bounded tasks to configured providers, collect their responses, compare disagreements, and return a provenance-aware result to the Brightdesk workflow. ChatGPT remains the user's primary planning and coordination surface. Brightdesk's own AI, agents, jobs, Rust engine, embeddings, and existing programming-language stack remain in place and are never replaced by external providers.
+ChatGPT remains the user's primary planning and review surface. Brightdesk-AI is a separate private developer/control-plane project that can coordinate approved model adapters, preserve provenance, and use the Rust engine for deterministic local processing.
+
+Brightdesk's ten customer-facing Office Suite apps remain independent. They do not import or require Brightdesk-AI.
 
 External models are assistants, not authorities. They cannot independently approve source changes, merge pull requests, change permissions, or publish releases.
 
-## Provider model
+## Shared provider contracts
 
-Use one provider-neutral Node.js contract for language-model requests and a separate embedding contract. Provider adapters translate provider-specific requests and responses. Rust remains the local deterministic engine for bounded source processing, vector normalization, similarity, and ranking; it does not call providers or hold credentials.
+Language-model providers implement the Node.js `generate(...)` contract. Embedding providers implement a separate `embed(text)` contract. They are not interchangeable.
 
-Each task records provider, model, adapter version, task ID, input hash, output hash, timestamp, and validation result. The coordinator should support parallel independent reviews, a second-model critique, synthesis, timeouts, retries, rate limits, and graceful fallback when a free quota is exhausted.
+The local Qwen adapter is implemented in `scripts/local-qwen-provider.mjs`. It:
+- identifies as `brightdesk-local-qwen` and uses the local Qwen3 0.6B model;
+- is disabled unless the caller explicitly opts in;
+- contacts only `http://127.0.0.1:8080/v1/chat/completions`;
+- has no API key, remote URL option, or remote fallback;
+- applies prompt-size and timeout limits; and
+- relies on the coordinator's provider allowlist, zero-spend policy, and data-class checks.
 
-## Provider availability and free-use rules
+The tests cover disabled-by-default behaviour, loopback-only requests, coordinator opt-in, private-data blocking, invalid/oversized input, network/HTTP failures, and response validation. The current PR #17 head passed the Node.js tests and the Rust Node-API workflow on the owner-managed macOS ARM64 runner.
 
-| Provider | Integration route | Free-use reality | Brightdesk policy |
-|---|---|---|---|
-| Google Gemini | Gemini Developer API adapter | Google offers a free API tier for selected models with limits. Google states free-tier content may be used to improve its products. | Preferred first live API adapter, but only for public or explicitly sanitised/approved inputs. Never send private repository source or customer data by default. |
-| DeepSeek | OpenAI-compatible API adapter | The consumer chat service may be free, but the hosted API is metered and requires a funded balance; do not assume the API is free. | Implement adapter contract only; keep disabled unless the owner explicitly approves a cost-bearing API account. |
-| Claude | Anthropic Messages API adapter | Claude Free web/app access is separate from API access. API use is billed; new accounts may receive only limited trial credits. | Keep adapter optional. Do not treat a Claude Free subscription as API credentials or bypass its usage limits. |
-| Microsoft Copilot | Product-specific integration only | The consumer Copilot app is not a generic model API endpoint. Microsoft 365 / enterprise integrations have separate product and licensing requirements. | Do not scrape or automate the consumer website. Revisit only if a supported, permitted API is available under the user's existing access. |
+The Suite maintenance helper has a matching local adapter in [Brightdesk Suite PR #41](https://github.com/connormolloy12/Brightdesk-suite/pull/41), built on the other workstream's [PR #25](https://github.com/connormolloy12/Brightdesk-suite/pull/25). Both adapters implement the same contract, but they are separate files and separate workflows. This is not a live cross-repository session.
+
+## Provider availability under the free-only rule
+
+| Assistant / provider | What is actually available | Brightdesk decision |
+|---|---|---|
+| ChatGPT | ChatGPT remains the user's primary interactive coordinator. ChatGPT account access and OpenAI API billing are separate. | Do not try to automate this chat or use an API key. No API billing or payment method is enabled. |
+| Google Gemini | Google documents a limited free Gemini API tier for selected models. Its free tier states submitted content may be used to improve Google products. | No adapter is enabled. A future free-tier adapter must be explicitly approved and limited to public information; never send private repository data. |
+| DeepSeek | Consumer chat access is distinct from its metered API. | No API adapter or paid API use. Keep the consumer service manual-only unless a genuinely free supported API becomes available. |
+| Claude | Claude's consumer free plan is distinct from API access; API use is billed through prepaid usage credits. | No API adapter or paid API use. Keep the consumer service manual-only. |
+| Microsoft Copilot | The consumer Copilot app is not a generic model API endpoint. | No website scraping or browser-session automation. Keep manual use only unless a supported free API becomes available. |
+| Brightdesk local Qwen | Local Qwen3 through llama.cpp, with no per-request model API charge. | Implemented and tested; opt-in only, loopback-only, no external service. |
+
+The free-only requirement means the cloud consumer apps cannot all be connected programmatically just because their chat websites offer free access. Their supported APIs have separate access, pricing, and data terms. Brightdesk will not bypass those limits, scrape consumer chat sites, or introduce paid usage.
 
 ## Collaboration flow
 
-1. Brightdesk receives a task and classifies its sensitivity and required capability.
-2. The coordinator selects only enabled providers whose policy and quota permit the task.
-3. The coordinator sends the minimum necessary, approved context; secrets, tokens, private source, customer content, and internal reports are excluded unless separately approved.
-4. Providers return structured advisory outputs with provenance and usage metadata.
-5. Brightdesk validates outputs with deterministic tests, repository evidence, and independent review. Conflicting answers are preserved for comparison rather than silently merged.
-6. ChatGPT/Brightdesk synthesises the result and proposes changes.
-7. Repository writes occur only through the existing least-privilege, reviewed GitHub workflow. Changes are committed to a feature branch and submitted as a pull request; merges and releases remain owner-controlled.
+1. A Brightdesk workflow classifies the task and its data.
+2. The coordinator selects only providers explicitly enabled by policy.
+3. The coordinator blocks data classes that are not allowed. The default allowed classes are public and sanitized; private repository content remains blocked.
+4. A provider receives only the approved minimum context.
+5. Responses are recorded with provider/model identity, adapter version, task ID, input/output hashes, timestamp, and validation status.
+6. Deterministic tests and repository evidence remain the authority for code changes.
+7. ChatGPT and the owner review proposed work. Repository changes are pushed to feature branches and pull requests; merges and releases remain owner-controlled.
+
+## Rust, embeddings, and programming languages
+
+- Rust is exposed to Node.js through Node-API 8 and runs in the Node.js/Electron main or developer-tool process, never in an untrusted renderer.
+- Rust performs bounded source processing/chunking, source statistics, provider-vector normalization, cosine similarity, and deterministic ranking.
+- Rust does not call chat models, create semantic embeddings, access GitHub, or hold credentials.
+- A real embedding model must implement the separate `embed(text)` interface before vectors are available. The Rust engine only processes vectors returned by that provider.
+- Existing language tooling and future repository integrations remain separate from customer-app runtime dependencies.
 
 ## Security and cost controls
 
-- All provider adapters are disabled by default until explicitly configured.
-- No provider key is committed to Git, included in installers, passed into Rust, or printed in logs.
-- Store credentials only in the OS keychain or an approved secret store; read them at runtime.
-- Default to no private-source upload. Apply data classification, redaction, size limits, and explicit provider allowlists before dispatch.
-- Enforce hard per-provider request/token limits, concurrency caps, timeouts, backoff, and a zero-spend mode. Reject metered providers when no explicitly approved billing configuration exists.
-- Do not use browser automation, reverse-engineered endpoints, shared cookies, or account-session scraping to connect consumer chat websites.
-- A provider outage or quota limit must not block Brightdesk's local functionality or its own AI workflows.
+- `zeroSpend` remains true by default; metered providers are blocked unless a separately approved policy explicitly changes that.
+- All providers are disabled unless both the adapter and provider allowlist opt in.
+- No API key or GitHub credential is committed, passed into Rust, included in installers, or placed in prompts.
+- No private source, customer content, internal report, or unreviewed log is sent to a cloud provider.
+- Pattern redaction alone is not proof that private data is safe to upload.
+- Local Qwen must bind only to loopback. It must not be exposed on a public interface.
+- Local inference has no per-request model API fee. Self-hosted runner use and local hardware are separate operational requirements.
+- Provider quota exhaustion or outages must not block local Brightdesk functionality.
+- No provider may edit source, merge a PR, change repository permissions, or publish a release.
 
-## Implementation sequence
+## Implementation status
 
-1. [x] Add provider-neutral model and embedding contracts in Brightdesk-AI, including task/result, provenance, policy, and quota metadata.
-2. [x] Add adapter contract tests and mock providers; these tests make no network calls and require no credentials.
-3. [ ] Add Gemini only as the first opt-in adapter after owner approval, with explicit free-tier data warnings and safe-input filtering.
-4. Keep Claude API and DeepSeek API adapters dormant unless their respective API terms, quotas, and any cost are explicitly approved.
-5. Do not integrate consumer Microsoft Copilot through unsupported website automation; reassess supported Microsoft APIs separately.
-6. Extend the same provider contracts to future Brightdesk repositories without coupling customer apps to Brightdesk-AI.
+1. [x] Provider-neutral model coordinator and provenance.
+2. [x] Separate embedding-provider contract.
+3. [x] Rust Node-API 8 engine, JavaScript fallback, and native-required tests.
+4. [x] Local Qwen chat adapter, explicit coordinator opt-in, and policy tests.
+5. [x] Suite-side Qwen adapter proposed in PR #41; Node.js 24.22.2 verification is still outstanding there.
+6. [ ] A free cloud Gemini adapter is not implemented; it requires explicit approval of its free-tier data terms and public-only scope.
+7. [ ] DeepSeek, Claude, and Microsoft Copilot are not connected programmatically under the current free-only constraints.
+8. [ ] A semantic embedding model is not connected yet; the interface and Rust vector-processing layer are ready for one.
 
 ## Acceptance criteria
 
-- Brightdesk works with zero external AI accounts and zero provider API keys.
-- All adapters can be tested with mocks and have no default network side effects.
-- Free-tier exhaustion, provider failure, and missing credentials produce clear non-fatal statuses.
-- Sensitive inputs are blocked or redacted before external dispatch.
-- Every external response is attributable to its provider/model and is validated before use.
-- Existing Rust, language, embedding, repository, and customer-app boundaries remain intact.
-- No paid service, billing account, subscription, public source exposure, merge, or release is introduced by this integration.
+- Brightdesk works without external AI accounts, API keys, subscriptions, or payment methods.
+- Local Qwen works only when explicitly enabled and its loopback server is running.
+- External providers remain off unless separately approved and policy-allowed.
+- Private data is blocked by default.
+- Chat and embeddings remain separate contracts.
+- Every model response has provenance and is validated before it can influence code changes.
+- Office Suite customer apps continue to work without Brightdesk-AI.
+- No paid service, private-source upload, automatic merge, or release is introduced.

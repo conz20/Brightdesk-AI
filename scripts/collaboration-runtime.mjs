@@ -46,6 +46,16 @@ export function createBrightdeskCollaborator({
     }
   });
 
+  const developmentTeam = createDevelopmentTeam({
+    providers,
+    policy: {
+      zeroSpend: true,
+      timeoutMs: 120_000
+    },
+    builderProviderId: env.BRIGHTDESK_DEVELOPMENT_BUILDER || localQwen.id,
+    reviewerProviderId: env.BRIGHTDESK_DEVELOPMENT_REVIEWER || gemini.id
+  });
+
   const publicProviderStatus = Object.freeze([
     Object.freeze({
       id: localQwen.id,

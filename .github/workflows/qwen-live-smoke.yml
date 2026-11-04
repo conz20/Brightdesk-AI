@@ -159,7 +159,7 @@ jobs:
 
           // Prove that Qwen can perform a real, bounded private-code development task.
           // The generated patch is inspected only; no file is written or command executed.
-          const workPath = "scripts/local-qwen-provider.mjs";
+          const workPath = "test/fixtures/qwen-live-smoke.mjs";
           const workInfo = await lstat(workPath);
           assert.ok(workInfo.isFile() && !workInfo.isSymbolicLink());
           const sourceContent = await readFile(workPath, "utf8");
@@ -171,14 +171,14 @@ jobs:
           });
           const development = await team.run({
             id: "live-qwen-development-smoke",
-            title: "Document the local Qwen model alias",
-            objective: "Add one concise comment immediately above DEFAULT_MODEL explaining that the model name is the llama.cpp server alias and must match the ID returned by /v1/models. Do not change runtime behaviour.",
-            context: "Private Brightdesk-AI code. Make the smallest possible change. Return only a structured unified-diff proposal for the approved file.",
+            title: "Add the model alias comment to the smoke fixture",
+            objective: "Insert exactly this comment immediately above the existing export line: // This constant must match the llama.cpp server model alias. Keep the export line unchanged. Do not change any other text.",
+            context: "A one-line fixture for testing local model-generated patches. The supplied source content is authoritative. Return the smallest possible unified diff.",
             acceptanceCriteria: [
-              "Only scripts/local-qwen-provider.mjs is proposed.",
-              "The diff adds a comment identifying DEFAULT_MODEL as the llama.cpp server alias.",
-              "The comment says the value must match the server model ID.",
-              "No executable code or runtime behaviour is changed."
+              "Only test/fixtures/qwen-live-smoke.mjs is proposed.",
+              "Add exactly the comment: // This constant must match the llama.cpp server model alias.",
+              "Preserve the export statement exactly as supplied.",
+              "No other lines are added or removed."
             ],
             allowedPaths: [workPath],
             sourceFiles: [{ path: workPath, exists: true, content: sourceContent }],
@@ -196,7 +196,12 @@ jobs:
           assert.equal(development.applied, false);
           assert.equal(development.proposal.files.length, 1);
           assert.equal(development.proposal.files[0].path, workPath);
-          assert.match(development.proposal.files[0].unifiedDiff, /llama\.cpp|model ID|server alias/i);
+          const proposedDiff = development.proposal.files[0].unifiedDiff;
+          const addedLines = proposedDiff.split("\n").filter(line => line.startsWith("+") && !line.startsWith("+++"));
+          const removedLines = proposedDiff.split("\n").filter(line => line.startsWith("-") && !line.startsWith("---"));
+          assert.deepEqual(addedLines, ["+// This constant must match the llama.cpp server model alias."]);
+          assert.deepEqual(removedLines, []);
+          assert.ok(proposedDiff.split("\n").includes(' export const smokeModelAlias = "brightdesk-qwen3-local";'));
 
           console.log(
             "Qwen completed a live private-code development task and returned a bounded patch proposal; it was not applied."

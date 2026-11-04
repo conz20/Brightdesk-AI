@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
   APPLICATIONS,
+  REPOSITORIES,
   classifyHttpResult,
   classifyGitHubResponse,
   buildAuditReport,
@@ -993,4 +994,19 @@ test("ordinary GitHub permission failures remain inaccessible", async () => {
   );
 
   assert.equal(await classifyGitHubResponse(response), "inaccessible");
+});
+
+test("existing Brightdesk repositories are inventoried with their current private visibility", () => {
+  assert.deepEqual(
+    REPOSITORIES.map((repository) => [repository.name, repository.private]),
+    [
+      ["Brightdesk-suite", true],
+      ["Brightdesk-Pages", true],
+      ["Brightdesk-Sheets", true],
+      ["Brightdesk-Decks", true],
+      ["Brightdesk-Notes", true],
+      ["Brightdesk-Database", true],
+      ["Brightdesk-Forms", true]
+    ]
+  );
 });

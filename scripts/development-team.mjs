@@ -247,15 +247,6 @@ export function createDevelopmentTeam({
         ? workItem.id.trim()
         : "development-task";
 
-      if (dataClass !== "public") {
-        return Object.freeze({
-          taskId,
-          status: "blocked-by-policy",
-          reasonCode: "DATA_CLASS_BLOCKED",
-          applied: false
-        });
-      }
-
       const input = serialise({
         title: workItem.title,
         objective: workItem.objective,

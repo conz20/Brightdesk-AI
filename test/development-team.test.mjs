@@ -285,3 +285,45 @@ test("accepts JSON patch and review objects wrapped in Qwen reasoning or markdow
   assert.equal(result.review.verdict, "approve");
   assert.equal(result.applied, false);
 });
+
+test("retries one malformed builder response with a concrete JSON patch example", async () => {
+  let calls = 0;
+  let repairPrompt = "";
+  const qwen = provider("brightdesk-local-qwen", request => {
+    calls += 1;
+    if (calls === 1) return "I will add a comment above the model constant.";
+    repairPrompt = request.task;
+    return JSON.stringify(validProposal);
+  });
+  const team = createDevelopmentTeam({
+    providers: [qwen],
+    policy: { zeroSpend: true }
+  });
+
+  const result = await team.run(task);
+  assert.equal(calls, 2);
+  assert.match(repairPrompt, /INVALID_PROPOSAL_FORMAT/);
+  assert.match(repairPrompt, /unifiedDiff/);
+  assert.match(repairPrompt, /src\\/validator\\.mjs/);
+  assert.equal(result.status, "review-unavailable");
+  assert.equal(result.proposal.summary, validProposal.summary);
+  assert.equal(result.applied, false);
+});
+
+test("limits malformed builder recovery to one retry", async () => {
+  let calls = 0;
+  const qwen = provider("brightdesk-local-qwen", () => {
+    calls += 1;
+    return "I will fix the code now.";
+  });
+  const team = createDevelopmentTeam({
+    providers: [qwen],
+    policy: { zeroSpend: true }
+  });
+
+  const result = await team.run(task);
+  assert.equal(calls, 2);
+  assert.equal(result.status, "invalid-proposal");
+  assert.equal(result.reasonCode, "INVALID_PROPOSAL_FORMAT");
+  assert.equal(result.applied, false);
+});

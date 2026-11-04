@@ -156,3 +156,21 @@ ChatGPT remains the user's interactive coordinator. ChatGPT account access is se
 ## Repository portfolio boundary — 4 November 2026
 
 The Rust Node-API engine remains part of the private Brightdesk-AI developer tool. Its read-only auditor is configured for the seven existing Brightdesk code repositories (Suite plus the six current standalone apps), and uses Rust locally to analyse fetched package manifests. This does not install Rust or the AI control plane into customer applications. Four remaining app repositories (Lists, Planner, To Do, Workspace) have not been created separately and remain inside the Suite.
+
+## Ecosystem quality and presentation standard
+
+Brightdesk-AI is the private engineering control plane, not an eleventh customer product. It must help maintainers measure and improve the quality of the ten approved products without changing their scope or overstating their readiness.
+
+### Quality evidence required
+
+- Treat README artwork, concept previews, declared scripts and repository metadata as documentation—not proof that a workflow runs.
+- Report each repository and each acceptance gate separately: source present, tests discovered, tests executed, tests passed, visual checks completed, accessibility checked, and installer verified.
+- Preserve incomplete, inaccessible and failed results. Never convert missing evidence into a pass.
+- Keep AI control-plane assets, reports, prompts, credentials and private source out of customer repositories and installers.
+- Require product-specific examples to correspond to real, tested workflows and label concept imagery separately from captured build screenshots.
+
+### Design review rubric
+
+Review the suite and every app against shared hierarchy, typography, spacing, colour, iconography, responsive desktop layout, keyboard access, focus visibility, accessible names, empty/error/success states and realistic sample content. Score only evidence actually inspected. A design score must not imply functional acceptance, and functional tests must not imply visual or accessibility acceptance.
+
+The approved product scope remains Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace. The suite is the integration host; Brightdesk-AI remains private maintenance infrastructure.

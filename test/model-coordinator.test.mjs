@@ -181,3 +181,56 @@ test("includes response format in the coordinator input provenance hash", async 
   assert.equal(structured.status, "completed");
   assert.notEqual(plain.inputHash, structured.inputHash);
 });
+
+
+test("forwards a bounded response schema and includes it in the provenance hash", async () => {
+  let receivedSchema;
+  const schema = {
+    type: "object",
+    properties: { answer: { type: "string" } },
+    required: ["answer"]
+  };
+  const provider = mockProvider("schema-provider", {
+    async generate(request) {
+      receivedSchema = request.responseSchema;
+      return '{"answer":"ok"}';
+    }
+  });
+  const coordinator = createModelCoordinator({
+    providers: [provider],
+    policy: { enabledProviders: [provider.id] }
+  });
+  const plain = await coordinator.collaborate({
+    task: "Return JSON",
+    input: "public input",
+    responseFormat: "json"
+  });
+  const structured = await coordinator.collaborate({
+    task: "Return JSON",
+    input: "public input",
+    responseFormat: "json",
+    responseSchema: schema
+  });
+
+  assert.deepEqual(receivedSchema, schema);
+  assert.notEqual(plain.inputHash, structured.inputHash);
+});
+
+test("rejects invalid or oversized response schemas before provider dispatch", async () => {
+  let requests = 0;
+  const provider = mockProvider("schema-limit-provider", {
+    async generate() { requests += 1; return "{}"; }
+  });
+  const coordinator = createModelCoordinator({
+    providers: [provider],
+    policy: { enabledProviders: [provider.id] }
+  });
+  await assert.rejects(coordinator.collaborate({
+    task: "Return JSON", input: "public", responseFormat: "json", responseSchema: []
+  }), /responseSchema/);
+  await assert.rejects(coordinator.collaborate({
+    task: "Return JSON", input: "public", responseFormat: "json",
+    responseSchema: { type: "object", description: "x".repeat(20_000) }
+  }), /responseSchema/);
+  assert.equal(requests, 0);
+});

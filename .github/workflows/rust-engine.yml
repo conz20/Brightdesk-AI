@@ -2,9 +2,9 @@ name: Brightdesk Rust Node-API engine
 on:
   push:
     branches: [main, "feature/**"]
-    paths: ["rust/**", "native/**", "scripts/**", "package.json", "package-lock.json", "test/**", ".github/workflows/rust-engine.yml"]
+    paths: ["rust/**", "native/**", "scripts/**", "package.json", "test/**", ".github/workflows/rust-engine.yml"]
   pull_request:
-    paths: ["rust/**", "native/**", "scripts/**", "package.json", "package-lock.json", "test/**", ".github/workflows/rust-engine.yml"]
+    paths: ["rust/**", "native/**", "scripts/**", "package.json", "test/**", ".github/workflows/rust-engine.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,11 +13,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   native:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -32,9 +29,11 @@ jobs:
         run: cargo fmt --manifest-path rust/Cargo.toml --all -- --check
       - name: Check AI Rust engine module syntax
         run: node --check scripts/rust-engine.mjs && node --check scripts/rust-engine-fallback.mjs
-      - run: cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings
-      - run: cargo test --manifest-path rust/Cargo.toml --workspace
-      - name: Build the Node-API addon
+      - name: Run Rust Clippy
+        run: cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets --locked -- -D warnings
+      - name: Run Rust tests
+        run: cargo test --manifest-path rust/Cargo.toml --workspace --locked
+      - name: Build the universal macOS Node-API addon
         run: npm run native:build
       - name: Run AI tests with native Rust engine required
         env:

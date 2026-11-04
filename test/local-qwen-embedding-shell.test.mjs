@@ -19,7 +19,7 @@ test("embedding bootstrap pins the model and forces safe CPU-only loopback servi
   assert.match(source, /--n-gpu-layers 0/);
   assert.match(source, /--host 127\.0\.0\.1/);
   assert.match(source, /PORT="8081"/);
-  assert.match(source, /--port "\\$PORT"/);
-  assert.match(source, /kill "\\$old_pid"/);
-  assert.match(source, /kill -0 "\\$SERVER_PID"/);
+  assert.match(source, /--port "\$PORT"/);
+  assert.match(source, /kill "\$old_pid"/);
+  assert.match(source, /kill -0 "\$SERVER_PID"/);
 });

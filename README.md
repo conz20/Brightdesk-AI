@@ -129,3 +129,10 @@ The Node.js layer supplies provider-neutral adapter contracts and a JavaScript f
 The native integration passed the private macOS runner verification in [workflow run #64](https://github.com/connormolloy12/Brightdesk-AI/actions/runs/41756648839) on 4 November 2026, including Rust formatting, Clippy, Rust tests, the universal macOS Node-API build, and the Node.js suite with the native engine required.
 
 Brightdesk-AI remains private and separate from the customer Office Suite. It is not included in customer installers and does not add source-writing, automatic-merge, or release-publishing permissions. See [Rust and model integration](docs/RUST_MODEL_INTEGRATION.md) and the [Suite AI interoperability contract](docs/BRIGHTDESK_SUITE_AI_INTEROPERABILITY.md).
+
+
+## Suite local Qwen interoperability — 4 November 2026
+
+The Suite-side local Qwen adapter is proposed in [Brightdesk-suite PR #41](https://github.com/connormolloy12/Brightdesk-suite/pull/41), as a separate follow-up to the existing [maintenance foundation PR #25](https://github.com/connormolloy12/Brightdesk-suite/pull/25). It implements the same Node.js `generate(...)` provider shape documented above. Its factory is disabled by default and it only contacts the fixed loopback llama.cpp endpoint.
+
+This is contract compatibility, not a live cross-repository session or a runtime dependency. The Suite helper and Brightdesk-AI coordinator remain separate workflows. The adapter's six focused tests passed locally under Node.js 22.16.0; the Suite repository's required Node.js 24.22.2 verification is still pending. Qwen remains a chat model; embeddings stay on the separate `embed(text)` contract.

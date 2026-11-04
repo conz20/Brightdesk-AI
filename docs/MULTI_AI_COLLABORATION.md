@@ -1,63 +1,125 @@
 # Brightdesk multi-AI collaboration
 
-**Status: architecture, provider policy, provider-neutral coordinator, and mock tests are in place; live provider connections are not enabled yet.**
+**Status: provider-neutral coordination, native Rust processing, the local Qwen adapter, the opt-in Gemini adapter, and mocked integration tests are implemented. Real provider use is still opt-in and depends on the local Qwen service and/or a user-managed Gemini API key.**
 
 ## Goal
 
-Brightdesk-AI is the coordinator for optional external AI collaborators. It can delegate bounded tasks to configured providers, collect their responses, compare disagreements, and return a provenance-aware result to the Brightdesk workflow. ChatGPT remains the user's primary planning and coordination surface. Brightdesk's own AI, agents, jobs, Rust engine, embeddings, and existing programming-language stack remain in place and are never replaced by external providers.
+Brightdesk-AI is a separate private development tool that coordinates optional AI collaborators. It can delegate the same bounded task to more than one provider, collect independent responses, compare disagreements, and return provenance-aware results. ChatGPT remains the user's primary planning and coordination surface. The coordinator, Rust engine, embeddings, and existing programming-language stack remain in place; external providers supplement them rather than replacing them.
+
+Brightdesk-AI is not one of the ten customer applications. Customer-facing Brightdesk applications must work independently of this tool, its models, and all provider accounts.
 
 External models are assistants, not authorities. They cannot independently approve source changes, merge pull requests, change permissions, or publish releases.
 
 ## Provider model
 
-Use one provider-neutral Node.js contract for language-model requests and a separate embedding contract. Provider adapters translate provider-specific requests and responses. Rust remains the local deterministic engine for bounded source processing, vector normalization, similarity, and ranking; it does not call providers or hold credentials.
+Use one provider-neutral Node.js `generate(...)` contract for chat models and a separate `embed(text)` contract for embedding models. Provider adapters translate provider-specific requests and responses. The Rust Node-API library remains local and deterministic: it handles bounded source processing, vector normalization, similarity, and ranking. Rust does not call providers or hold credentials.
 
-Each task records provider, model, adapter version, task ID, input hash, output hash, timestamp, and validation result. The coordinator should support parallel independent reviews, a second-model critique, synthesis, timeouts, retries, rate limits, and graceful fallback when a free quota is exhausted.
+The coordinator can run multiple enabled chat providers in parallel. Each result records provider, model, adapter version, task ID, input hash, output hash, timestamp, validation state, and a stable provider status. Rate limits, timeouts, unavailable servers, and provider errors are returned as non-fatal result statuses rather than silently discarded.
 
-## Provider availability and free-use rules
+## Available provider adapters
 
-| Provider | Integration route | Free-use reality | Brightdesk policy |
+| Provider | Adapter and connection | Cost / data notes | Default behaviour |
 |---|---|---|---|
-| Google Gemini | Gemini Developer API adapter | Google offers a free API tier for selected models with limits. Google states free-tier content may be used to improve its products. | Preferred first live API adapter, but only for public or explicitly sanitised/approved inputs. Never send private repository source or customer data by default. |
-| DeepSeek | OpenAI-compatible API adapter | The consumer chat service may be free, but the hosted API is metered and requires a funded balance; do not assume the API is free. | Implement adapter contract only; keep disabled unless the owner explicitly approves a cost-bearing API account. |
-| Claude | Anthropic Messages API adapter | Claude Free web/app access is separate from API access. API use is billed; new accounts may receive only limited trial credits. | Keep adapter optional. Do not treat a Claude Free subscription as API credentials or bypass its usage limits. |
-| Microsoft Copilot | Product-specific integration only | The consumer Copilot app is not a generic model API endpoint. Microsoft 365 / enterprise integrations have separate product and licensing requirements. | Do not scrape or automate the consumer website. Revisit only if a supported, permitted API is available under the user's existing access. |
+| Local Qwen3 | `scripts/local-qwen-provider.mjs`; fixed `http://127.0.0.1:8080/v1/chat/completions` endpoint used by the local llama.cpp service. | Local inference; no provider API key or remote fallback. | Disabled until explicitly enabled. Requires the local Qwen server to be running on the same machine. |
+| Google Gemini | `scripts/providers/gemini-interactions.mjs`; Gemini Interactions API using `gemini-2.5-flash-lite`. | Google lists free input/output on its free tier, but states that free-tier content may be used to improve its products. Free-tier quotas and eligibility can change. | Disabled until explicitly enabled. Requires a user-managed `GEMINI_API_KEY`; adapter accepts **public data only**. |
+| DeepSeek | No live adapter is enabled. | The hosted API is metered; a free consumer chat account is not API credit. | Do not enable without explicit approval of cost and API terms. |
+| Claude | No live adapter is enabled. | Claude Free web/app access is separate from API access; API usage is billed. | Do not enable without explicit approval of cost and API terms. |
+
+The local Qwen adapter and Gemini adapter use the same provider contract. The coordinator can request independent reviews from both and preserve both results. If the local server is stopped or Gemini reaches a rate limit, the other provider can still return a result.
+
+### Gemini free-tier safety
+
+The Gemini adapter is deliberately narrow:
+
+- It is disabled by default and only accepts the allowlisted `gemini-2.5-flash-lite` model.
+- It sends requests to the documented Gemini Interactions API, sets `store: false`, does not enable tools, and never passes the API key to Rust or into prompts.
+- It only dispatches `dataClass: "public"`. The coordinator forwards the task's data classification, and the adapter rejects other classifications before making a network request.
+- Its `pricingMode` is treated as metered unless the runtime caller explicitly sets `freeTierConfirmed: true`. Only make that declaration after checking that the Google AI Studio project is actually on the free tier and reviewing Google's current data terms. This is an explicit configuration assertion, not an automatic billing check.
+- The free tier's zero token price does not mean private data is appropriate to send. Google states free-tier content may be used to improve its products. Do not send private source, credentials, customer data, internal reports, or merely-redacted material.
+
+An API key is read at runtime from `GEMINI_API_KEY`. Never paste it into chat, commit it, put it in a test fixture, or add it to a public workflow. Keep the coordinator's `zeroSpend: true` policy; a provider not explicitly confirmed as free remains blocked by the default policy.
+
+### Local Qwen safety
+
+The Qwen adapter can contact only the fixed loopback address `127.0.0.1:8080`. It does not accept a caller-supplied URL and has no remote fallback. It is disabled by default and makes no request until both the provider and its ID are explicitly enabled. If the local server is not running, the adapter returns a stable unavailable status. It does not start the model process automatically.
+
+### Embeddings stay separate
+
+Chat models and embedding models are not interchangeable. Qwen chat output is not an embedding. A real embedding provider must implement `embed(text)`; `scripts/embedding-bridge.mjs` passes those provider-generated vectors to Rust for validation, normalization, cosine similarity, and stable ranking. No chat response is converted into a pretend vector.
+
+## Example: Qwen + Gemini review
+
+This is a local runtime configuration example, not a live credential or an enabled repository workflow:
+
+```js
+import { createModelCoordinator } from "./scripts/model-coordinator.mjs";
+import { createLocalQwenProvider } from "./scripts/local-qwen-provider.mjs";
+import { createGeminiProvider } from "./scripts/providers/gemini-interactions.mjs";
+
+const qwen = createLocalQwenProvider({ enabled: true });
+const gemini = createGeminiProvider({
+  enabled: true,
+  freeTierConfirmed: true // only after confirming the project is on Google's free tier
+});
+
+const coordinator = createModelCoordinator({
+  providers: [qwen, gemini],
+  policy: {
+    enabledProviders: [qwen.id, gemini.id],
+    allowedDataClasses: ["public"],
+    zeroSpend: true,
+    maxProviders: 2
+  }
+});
+
+const review = await coordinator.collaborate({
+  task: "Independently review this public code excerpt and identify risks.",
+  input: "export function add(a, b) { return a + b; }",
+  dataClass: "public",
+  promptTemplateVersion: "multi-review-v1"
+});
+```
+
+The local Qwen server must already be running at the fixed loopback endpoint. Gemini additionally requires `GEMINI_API_KEY` to be set in the local process environment. Do not set a key in GitHub Actions just to make this example pass. Keep the initial real-provider smoke test limited to a harmless public prompt.
 
 ## Collaboration flow
 
 1. Brightdesk receives a task and classifies its sensitivity and required capability.
 2. The coordinator selects only enabled providers whose policy and quota permit the task.
-3. The coordinator sends the minimum necessary, approved context; secrets, tokens, private source, customer content, and internal reports are excluded unless separately approved.
-4. Providers return structured advisory outputs with provenance and usage metadata.
-5. Brightdesk validates outputs with deterministic tests, repository evidence, and independent review. Conflicting answers are preserved for comparison rather than silently merged.
-6. ChatGPT/Brightdesk synthesises the result and proposes changes.
-7. Repository writes occur only through the existing least-privilege, reviewed GitHub workflow. Changes are committed to a feature branch and submitted as a pull request; merges and releases remain owner-controlled.
+3. The coordinator sends the minimum necessary context. Gemini is restricted to public data; private source and credentials are blocked by default.
+4. Providers return advisory outputs with provenance and usage metadata.
+5. Brightdesk compares disagreements and validates recommendations with repository evidence and deterministic tests.
+6. ChatGPT/Brightdesk synthesises the result and proposes any change.
+7. Repository writes remain isolated to reviewed feature branches and pull requests. The owner controls merges and releases.
 
 ## Security and cost controls
 
-- All provider adapters are disabled by default until explicitly configured.
+- All provider adapters are disabled by default.
 - No provider key is committed to Git, included in installers, passed into Rust, or printed in logs.
-- Store credentials only in the OS keychain or an approved secret store; read them at runtime.
-- Default to no private-source upload. Apply data classification, redaction, size limits, and explicit provider allowlists before dispatch.
-- Enforce hard per-provider request/token limits, concurrency caps, timeouts, backoff, and a zero-spend mode. Reject metered providers when no explicitly approved billing configuration exists.
+- Credentials are supplied at runtime via an OS keychain or approved local secret store/environment.
+- Data classification, explicit provider allowlists, prompt-size limits, output-token limits, timeouts, and the zero-spend policy are enforced before dispatch.
+- Free-tier exhaustion and provider outages must not block local functionality or other providers.
 - Do not use browser automation, reverse-engineered endpoints, shared cookies, or account-session scraping to connect consumer chat websites.
-- A provider outage or quota limit must not block Brightdesk's local functionality or its own AI workflows.
+- Provider output is untrusted advice. It cannot execute tools, edit source, approve changes, merge pull requests, or publish releases.
 
 ## Implementation sequence
 
-1. [x] Add provider-neutral model and embedding contracts in Brightdesk-AI, including task/result, provenance, policy, and quota metadata.
-2. [x] Add adapter contract tests and mock providers; these tests make no network calls and require no credentials.
-3. [ ] Add Gemini only as the first opt-in adapter after owner approval, with explicit free-tier data warnings and safe-input filtering.
-4. Keep Claude API and DeepSeek API adapters dormant unless their respective API terms, quotas, and any cost are explicitly approved.
-5. Do not integrate consumer Microsoft Copilot through unsupported website automation; reassess supported Microsoft APIs separately.
-6. Extend the same provider contracts to future Brightdesk repositories without coupling customer apps to Brightdesk-AI.
+1. [x] Add provider-neutral model and embedding contracts, provenance, policy, and quota metadata.
+2. [x] Add mock providers and tests with no default network side effects.
+3. [x] Add the local Qwen adapter for the existing loopback llama.cpp service.
+4. [x] Add the opt-in Gemini Interactions adapter with public-only filtering, free-tier controls, and mocked HTTP tests.
+5. [x] Verify that Qwen and Gemini can return independent results through the same coordinator using mocked endpoints.
+6. [ ] Run a real local-Qwen smoke test when the local server is running.
+7. [ ] Run a real Gemini smoke test only after the owner configures a key locally and confirms the free-tier data terms.
+8. [ ] Add a dedicated embedding provider only when a real embedding model and its data/cost policy are selected.
+9. Keep any metered API integrations dormant unless their terms, quotas, and costs are explicitly approved.
 
 ## Acceptance criteria
 
-- Brightdesk works with zero external AI accounts and zero provider API keys.
-- All adapters can be tested with mocks and have no default network side effects.
-- Free-tier exhaustion, provider failure, and missing credentials produce clear non-fatal statuses.
-- Sensitive inputs are blocked or redacted before external dispatch.
+- Brightdesk customer applications work with zero external AI accounts and zero provider API keys.
+- Tests use injected mock transports; they do not call live model services.
+- Free-tier exhaustion, provider failure, missing credentials, and stopped local servers produce clear non-fatal statuses.
+- Gemini never receives anything other than public-classified input.
 - Every external response is attributable to its provider/model and is validated before use.
-- Existing Rust, language, embedding, repository, and customer-app boundaries remain intact.
-- No paid service, billing account, subscription, public source exposure, merge, or release is introduced by this integration.
+- Rust remains deterministic and has no provider credentials or network access.
+- No paid service, billing account, subscription, public source exposure, automatic merge, or release is introduced by this collaboration layer.

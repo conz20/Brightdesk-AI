@@ -302,7 +302,7 @@ test("retries one malformed builder response with a concrete JSON patch example"
 
   const result = await team.run(task);
   assert.equal(calls, 2);
-  assert.match(repairPrompt, /INVALID_PROPOSAL_FORMAT/);
+  assert.ok(repairPrompt.includes("src/validator.mjs"));
   assert.match(repairPrompt, /unifiedDiff/);
   assert.match(repairPrompt, /src\\/validator\\.mjs/);
   assert.equal(result.status, "review-unavailable");

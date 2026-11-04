@@ -184,7 +184,16 @@ jobs:
             sourceFiles: [{ path: workPath, exists: true, content: sourceContent }],
             dataClass: "private"
           });
-          assert.equal(development.status, "review-unavailable");
+          console.log(
+            "Local Qwen development result: %s; validation reason: %s",
+            development.status,
+            development.reasonCode ?? "none"
+          );
+          assert.equal(
+            development.status,
+            "review-unavailable",
+            "Development status: " + development.status + "; reason: " + (development.reasonCode ?? "none")
+          );
           assert.equal(development.reasonCode, "REMOTE_REVIEW_BLOCKED_FOR_NON_PUBLIC_DATA");
           assert.equal(development.applied, false);
           assert.equal(development.proposal.files.length, 1);

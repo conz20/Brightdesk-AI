@@ -39,13 +39,13 @@ jobs:
           - project: Brightdesk-Forms
             ref: aad4058d8aad43fbb2d2b65560176563cfbc3968
           - project: Brightdesk-Lists
-            ref: main
+            ref: feature/seed-product-source
           - project: Brightdesk-Planner
-            ref: main
+            ref: feature/seed-product-source
           - project: Brightdesk-To-Do
-            ref: main
+            ref: feature/seed-product-source
           - project: Brightdesk-Workspace
-            ref: main
+            ref: feature/seed-product-source
           - project: Brightdesk-suite
             ref: 6a7c1a761b88edb50331dbd0a93ee4fb836d066e
     steps:

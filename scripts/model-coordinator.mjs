@@ -113,7 +113,8 @@ export function createModelCoordinator({
               task,
               input,
               model: selectedModel,
-              promptTemplateVersion
+              promptTemplateVersion,
+              dataClass
             }),
             timeoutMs
           );

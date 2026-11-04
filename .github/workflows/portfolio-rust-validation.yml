@@ -3,7 +3,7 @@ name: Brightdesk portfolio Rust verification
 on:
   workflow_dispatch:
   push:
-    branches: [feature/rust-engine-model-bridge]
+    branches: [main, feature/rust-engine-model-bridge]
     paths: [".github/workflows/portfolio-rust-validation.yml"]
 
 permissions:
@@ -36,18 +36,39 @@ jobs:
             ref: cd205ea6b5c32425e080cfa23602d4816d972c9b
           - project: Brightdesk-Forms
             ref: aad4058d8aad43fbb2d2b65560176563cfbc3968
+          - project: Brightdesk-suite
+            ref: 6a7c1a761b88edb50331dbd0a93ee4fb836d066e
     steps:
-      - name: Check the read-only portfolio token
+      - name: Verify read access to ${{ matrix.project }}
         shell: bash
         env:
           PORTFOLIO_TOKEN: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
+          SOURCE_REPOSITORY: connormolloy12/${{ matrix.project }}
+          SOURCE_REF: ${{ matrix.ref }}
         run: |
+          set -euo pipefail
           if [[ -z "$PORTFOLIO_TOKEN" ]]; then
             echo "::error::BRIGHTDESK_ECOSYSTEM_READ is not configured in Brightdesk-AI secrets."
             exit 1
           fi
 
-      - name: Check out ${{ matrix.project }} at its Rust PR head
+          response_file="$(mktemp)"
+          trap 'rm -f "$response_file"' EXIT
+          status="$(curl --silent --show-error --output "$response_file" --write-out '%{http_code}' \
+            --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer $PORTFOLIO_TOKEN" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/$SOURCE_REPOSITORY/contents/package.json?ref=$SOURCE_REF")"
+
+          if [[ "$status" != "200" ]]; then
+            echo "::error::The portfolio token cannot read $SOURCE_REPOSITORY at $SOURCE_REF (GitHub HTTP $status)."
+            echo "::error::Check that the fine-grained token includes this repository and has Contents: Read-only. Keep the token read-only; do not grant write access."
+            cat "$response_file"
+            exit 1
+          fi
+          echo "Read-only Contents access confirmed for $SOURCE_REPOSITORY."
+
+      - name: Check out ${{ matrix.project }} at its Rust integration revision
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: connormolloy12/${{ matrix.project }}
@@ -91,7 +112,15 @@ jobs:
         working-directory: source
         run: npm run native:build
 
-      - name: Run the complete application suite with native Rust required
+      - name: Run standalone app Rust and embedding tests with native engine required
+        if: matrix.project != 'Brightdesk-suite'
+        working-directory: source
+        env:
+          BRIGHTDESK_REQUIRE_NATIVE_ENGINE: "1"
+        run: node --test tests/rust-engine.test.mjs tests/embedding-bridge.test.js
+
+      - name: Run the complete Brightdesk Suite tests with native engine required
+        if: matrix.project == 'Brightdesk-suite'
         working-directory: source
         env:
           BRIGHTDESK_REQUIRE_NATIVE_ENGINE: "1"

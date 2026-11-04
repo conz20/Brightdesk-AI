@@ -1,12 +1,14 @@
 # Brightdesk-AI
 
+<p align="center"><img src="docs/brightdesk-portfolio-architecture.svg" alt="Brightdesk portfolio architecture: ten customer applications and a separate private AI engineering control plane" width="100%"></p>
+
 Brightdesk-AI is the private development and maintenance control plane for the Brightdesk ecosystem. It is not a customer application and must never be included in customer installers, app packages, update feeds, or telemetry.
 
 ## Fixed product scope
 
 Brightdesk is limited to ten applications: Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace.
 
-Brightdesk-suite is the shared-suite repository, not an additional application. Do not create the four remaining application repositories until the owner has created or explicitly approved them.
+Brightdesk-suite is the shared-suite repository, not an additional application. The ten application repositories are now established. Do not create duplicate product repositories or add products outside this approved set.
 
 ## Product version relationship
 

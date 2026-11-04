@@ -280,3 +280,20 @@ test("provider rejects an unapproved model override before making a request", as
   );
   assert.equal(requests, 0);
 });
+
+test("requests llama.cpp constrained JSON only for explicitly structured output", async () => {
+  let body;
+  const provider = createLocalQwenProvider({
+    enabled: true,
+    fetchImpl: async (_url, options) => {
+      body = JSON.parse(options.body);
+      return response('{"ok":true}');
+    }
+  });
+  await provider.generate({
+    task: "Return JSON only",
+    input: "A public structured-output test",
+    responseFormat: "json"
+  });
+  assert.deepEqual(body.response_format, { type: "json_object" });
+});

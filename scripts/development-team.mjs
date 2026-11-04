@@ -393,6 +393,7 @@ export function createDevelopmentTeam({
             taskId,
             status: "invalid-proposal",
             reasonCode: firstError.code ?? "INVALID_PROPOSAL",
+            reasonMessage: firstError.message,
             builder: builderResult,
             applied: false
           });
@@ -437,6 +438,7 @@ export function createDevelopmentTeam({
             taskId,
             status: "invalid-proposal",
             reasonCode: repairError.code ?? "INVALID_PROPOSAL",
+            reasonMessage: repairError.message,
             builder: builderResult,
             applied: false
           });

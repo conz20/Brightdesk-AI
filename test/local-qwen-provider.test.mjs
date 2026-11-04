@@ -60,7 +60,7 @@ test("enabled Qwen calls only the fixed loopback endpoint and returns plain text
   assert.equal(options.headers["Content-Type"], "application/json");
   assert.equal(options.signal.aborted, false);
   const body = JSON.parse(options.body);
-  assert.equal(body.model, "Qwen3-0.6B-Q8_0");
+  assert.equal(body.model, "brightdesk-qwen3-local");
   assert.deepEqual(body.messages, [
     { role: "system", content: "Explain this failure in plain language." },
     { role: "user", content: '{"failure":"fixture missing"}' }

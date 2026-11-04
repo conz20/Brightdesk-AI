@@ -122,6 +122,57 @@ function validateRelativePath(path) {
   return path;
 }
 
+function hasValidUnifiedHunks(diff) {
+  const lines = diff.replace(/\r\n/g, "\n").split("\n");
+  if (lines.length < 4) return false;
+
+  let index = 2;
+  let hunkCount = 0;
+  let changedLines = 0;
+
+  while (index < lines.length) {
+    if (lines[index] === "" && index === lines.length - 1) break;
+    const header = lines[index].match(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?:.*)$/);
+    if (!header) return false;
+
+    const expectedOld = header[2] === undefined ? 1 : Number(header[2]);
+    const expectedNew = header[4] === undefined ? 1 : Number(header[4]);
+    let actualOld = 0;
+    let actualNew = 0;
+    index += 1;
+
+    while (index < lines.length && !lines[index].startsWith("@@ ")) {
+      const line = lines[index];
+      if (line === "" && index === lines.length - 1) {
+        index += 1;
+        break;
+      }
+      if (line === "\\ No newline at end of file") {
+        index += 1;
+        continue;
+      }
+      if (line.startsWith(" ")) {
+        actualOld += 1;
+        actualNew += 1;
+      } else if (line.startsWith("-")) {
+        actualOld += 1;
+        changedLines += 1;
+      } else if (line.startsWith("+")) {
+        actualNew += 1;
+        changedLines += 1;
+      } else {
+        return false;
+      }
+      index += 1;
+    }
+
+    if (actualOld !== expectedOld || actualNew !== expectedNew) return false;
+    hunkCount += 1;
+  }
+
+  return hunkCount > 0 && changedLines > 0;
+}
+
 function validateProposal(raw, allowedPaths) {
   const parsed = parseJsonObject(raw, "INVALID_PROPOSAL_FORMAT", "The implementation proposal", ["summary", "files", "tests", "risks"]);
   const allowedKeys = new Set(["summary", "files", "tests", "risks"]);
@@ -150,12 +201,12 @@ function validateProposal(raw, allowedPaths) {
       throw fail("A proposed file path appears more than once.", "INVALID_PROPOSAL_SCHEMA");
     }
     seen.add(path);
-    const validOldHeader = file.unifiedDiff.includes("--- a/" + path) ||
-      file.unifiedDiff.includes("--- /dev/null");
-    const validNewHeader = file.unifiedDiff.includes("+++ b/" + path);
+    const diffLines = file.unifiedDiff.replace(/\r\n/g, "\n").split("\n");
+    const validOldHeader = diffLines[0] === "--- a/" + path || diffLines[0] === "--- /dev/null";
+    const validNewHeader = diffLines[1] === "+++ b/" + path;
     if (Buffer.byteLength(file.unifiedDiff, "utf8") > 24_000 ||
-        !validOldHeader || !validNewHeader) {
-      throw fail("The proposed diff does not match its approved file path or size limit.", "INVALID_DIFF");
+        !validOldHeader || !validNewHeader || !hasValidUnifiedHunks(file.unifiedDiff)) {
+      throw fail("The proposed diff has invalid headers, hunk counts, or exceeds the size limit.", "INVALID_DIFF");
     }
     return Object.freeze({ path, unifiedDiff: file.unifiedDiff });
   });

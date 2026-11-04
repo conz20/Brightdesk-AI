@@ -304,7 +304,7 @@ test("retries one malformed builder response with a concrete JSON patch example"
   assert.equal(calls, 2);
   assert.ok(repairPrompt.includes("src/validator.mjs"));
   assert.match(repairPrompt, /unifiedDiff/);
-  assert.match(repairPrompt, /src\\/validator\\.mjs/);
+  assert.ok(repairPrompt.includes("src/validator.mjs"));
   assert.equal(result.status, "review-unavailable");
   assert.equal(result.proposal.summary, validProposal.summary);
   assert.equal(result.applied, false);

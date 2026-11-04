@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: brightdesk-ai-qwen-live-smoke
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   live-qwen:

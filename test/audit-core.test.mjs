@@ -1,12 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import {
   APPLICATIONS,
   classifyHttpResult,
   buildAuditReport,
   normalizeInventory,
   summarizeManifest,
-  summarizeTestCoverage
+  summarizeTestCoverage,
+  discoverTestFiles,
+  selectTestDirectories
 } from "../scripts/audit-core.mjs";
 
 test("the approved portfolio contains exactly the ten fixed applications", () => {
@@ -202,14 +205,14 @@ test("test coverage summary recognises Node automatic test discovery", () => {
 test("test coverage summary identifies test files omitted by an explicit npm test command", () => {
   const summary = summarizeTestCoverage(
     "node --test tests/a.test.js tests/b.test.js",
-    ["a.test.js", "b.test.js", "c.test.js", "dictionary-service-live.test.js"]
+    ["tests/a.test.js", "tests/b.test.js", "tests/c.test.js", "tests/dictionary-service-live.test.js"]
   );
 
   assert.deepEqual(summary, {
     discovery: "explicit",
-    discoveredTestFiles: ["a.test.js", "b.test.js", "c.test.js", "dictionary-service-live.test.js"],
-    selectedTestFiles: ["a.test.js", "b.test.js"],
-    unselectedTestFiles: ["c.test.js", "dictionary-service-live.test.js"]
+    discoveredTestFiles: ["tests/a.test.js", "tests/b.test.js", "tests/c.test.js", "tests/dictionary-service-live.test.js"],
+    selectedTestFiles: ["tests/a.test.js", "tests/b.test.js"],
+    unselectedTestFiles: ["tests/c.test.js", "tests/dictionary-service-live.test.js"]
   });
 });
 
@@ -219,6 +222,35 @@ test("test coverage summary does not guess coverage for an unrecognised command"
   assert.deepEqual(summary, {
     discovery: "unknown",
     discoveredTestFiles: ["a.test.js", "b.test.js"],
+    selectedTestFiles: [],
+    unselectedTestFiles: []
+  });
+});
+
+
+test("test coverage remains unknown for explicit files outside indexed roots", () => {
+  const summary = summarizeTestCoverage("node --test src/example.test.mjs", [
+    "nested/a.test.mjs"
+  ]);
+
+  assert.deepEqual(summary, {
+    discovery: "unknown",
+    discoveredTestFiles: ["nested/a.test.mjs"],
+    selectedTestFiles: [],
+    unselectedTestFiles: []
+  });
+});
+
+
+test("test coverage summary does not treat shell globs as exact file selections", () => {
+  const summary = summarizeTestCoverage("node --test test/**/*.test.mjs", [
+    "nested/a.test.mjs",
+    "nested/b.test.mjs"
+  ]);
+
+  assert.deepEqual(summary, {
+    discovery: "unknown",
+    discoveredTestFiles: ["nested/a.test.mjs", "nested/b.test.mjs"],
     selectedTestFiles: [],
     unselectedTestFiles: []
   });
@@ -304,4 +336,628 @@ test("audit report exposes incomplete test inventory instead of assuming full co
   assert.match(report, /Brightdesk-Decks.*partial/);
   assert.match(report, /test inventory status=inaccessible/);
   assert.doesNotMatch(report, /files not selected=none/);
+});
+
+
+test("recursive test discovery finds nested files and returns stable relative paths", async () => {
+  const directories = new Map([
+    ["test", [
+      { type: "file", path: "test/root.test.mjs" },
+      { type: "dir", path: "test/nested" }
+    ]],
+    ["test/nested", [
+      { type: "file", path: "test/nested/child.test.mjs" }
+    ]]
+  ]);
+  const discovered = await discoverTestFiles(
+    "test",
+    async (directory) => directories.get(directory) ?? []
+  );
+
+  assert.deepEqual(discovered, ["nested/child.test.mjs", "root.test.mjs"]);
+});
+
+test("recursive test discovery rejects paths outside the selected test directory", async () => {
+  await assert.rejects(
+    discoverTestFiles("test", async () => [
+      { type: "dir", path: "docs" }
+    ]),
+    /outside the selected test directory/
+  );
+});
+
+
+test("recursive test discovery stops when a directory reaches the API entry limit", async () => {
+  await assert.rejects(
+    discoverTestFiles("test", async () => [
+      { type: "file", path: "test/a.test.mjs" },
+      { type: "file", path: "test/b.test.mjs" }
+    ], { maxEntriesPerDirectory: 2 }),
+    /API entry limit/
+  );
+});
+
+test("recursive test discovery enforces directory-count and depth limits", async () => {
+  const readNested = async (directory) => directory === "test"
+    ? [{ type: "dir", path: "test/one" }]
+    : [{ type: "dir", path: "test/one/two" }];
+
+  await assert.rejects(
+    discoverTestFiles("test", readNested, { maxDepth: 1 }),
+    /depth limit/
+  );
+  await assert.rejects(
+    discoverTestFiles("test", readNested, { maxDirectories: 1 }),
+    /directory limit/
+  );
+});
+
+test("explicit nested test paths select exact paths when basenames collide", () => {
+  const summary = summarizeTestCoverage("node --test test/nested/a.test.mjs", [
+    "test/a.test.mjs",
+    "test/nested/a.test.mjs"
+  ]);
+
+  assert.deepEqual(summary, {
+    discovery: "explicit",
+    discoveredTestFiles: ["test/a.test.mjs", "test/nested/a.test.mjs"],
+    selectedTestFiles: ["test/nested/a.test.mjs"],
+    unselectedTestFiles: ["test/a.test.mjs"]
+  });
+});
+
+
+test("test coverage distinguishes matching paths in both root test directories", () => {
+  const summary = summarizeTestCoverage(
+    "node --test test/common.test.mjs tests/common.test.mjs",
+    ["test/common.test.mjs", "tests/common.test.mjs"]
+  );
+
+  assert.deepEqual(summary, {
+    discovery: "explicit",
+    discoveredTestFiles: ["test/common.test.mjs", "tests/common.test.mjs"],
+    selectedTestFiles: ["test/common.test.mjs", "tests/common.test.mjs"],
+    unselectedTestFiles: []
+  });
+});
+
+
+test("test coverage summary preserves nested folders named test", () => {
+  const summary = summarizeTestCoverage("node --test test/test/a.test.mjs", [
+    "test/test/a.test.mjs"
+  ]);
+
+  assert.deepEqual(summary, {
+    discovery: "explicit",
+    discoveredTestFiles: ["test/test/a.test.mjs"],
+    selectedTestFiles: ["test/test/a.test.mjs"],
+    unselectedTestFiles: []
+  });
+});
+
+
+test("test-directory selection includes both test and tests roots", () => {
+  assert.deepEqual(selectTestDirectories(["src", "test", "tests"]), ["tests", "test"]);
+  assert.deepEqual(selectTestDirectories(["src"]), []);
+  assert.throws(() => selectTestDirectories(null), /rootEntries must be an array/);
+});
+
+
+test("test coverage does not infer selection from a bare test directory argument", () => {
+  const summary = summarizeTestCoverage("node --test test", [
+    "test/selected.test.mjs",
+    "tests/not-selected.test.mjs"
+  ]);
+
+  assert.deepEqual(summary, {
+    discovery: "unknown",
+    discoveredTestFiles: ["test/selected.test.mjs", "tests/not-selected.test.mjs"],
+    selectedTestFiles: [],
+    unselectedTestFiles: []
+  });
+});
+
+
+test("test coverage deduplicates the same explicitly selected file", () => {
+  const summary = summarizeTestCoverage(
+    "node --test test/selected.test.mjs test/selected.test.mjs",
+    ["test/selected.test.mjs", "tests/other.test.mjs"]
+  );
+
+  assert.deepEqual(summary, {
+    discovery: "explicit",
+    discoveredTestFiles: ["test/selected.test.mjs", "tests/other.test.mjs"],
+    selectedTestFiles: ["test/selected.test.mjs"],
+    unselectedTestFiles: ["tests/other.test.mjs"]
+  });
+});
+
+
+test("test coverage does not infer selection from a nested directory argument", () => {
+  const summary = summarizeTestCoverage("node --test test/unit", [
+    "test/unit/one.test.mjs",
+    "test/integration/two.test.mjs"
+  ]);
+
+  assert.deepEqual(summary, {
+    discovery: "unknown",
+    discoveredTestFiles: ["test/unit/one.test.mjs", "test/integration/two.test.mjs"],
+    selectedTestFiles: [],
+    unselectedTestFiles: []
+  });
+});
+
+
+test("test coverage keeps trailing-slash directory arguments unknown", () => {
+  const summary = summarizeTestCoverage("node --test test/unit/", [
+    "test/unit/one.test.mjs",
+    "test/integration/two.test.mjs"
+  ]);
+
+  assert.deepEqual(summary, {
+    discovery: "unknown",
+    discoveredTestFiles: ["test/unit/one.test.mjs", "test/integration/two.test.mjs"],
+    selectedTestFiles: [],
+    unselectedTestFiles: []
+  });
+});
+
+
+test("test coverage remains unknown for paths that traverse outside a test root", () => {
+  const summary = summarizeTestCoverage("node --test test/../src/example.test.mjs", [
+    "test/valid.test.mjs"
+  ]);
+
+  assert.deepEqual(summary, {
+    discovery: "unknown",
+    discoveredTestFiles: ["test/valid.test.mjs"],
+    selectedTestFiles: [],
+    unselectedTestFiles: []
+  });
+});
+
+
+test("repository-wide discovery finds nested test folders and Node test naming patterns", async () => {
+  const rootEntries = [
+    { type: "dir", path: "node_modules" },
+    { type: "dir", path: "src" },
+    { type: "dir", path: "test" },
+    { type: "dir", path: "tests" },
+    { type: "file", path: "root.test.cjs" },
+    { type: "file", path: "test-runner.mjs" }
+  ];
+  const directories = new Map([
+    ["src", [
+      { type: "dir", path: "src/test" },
+      { type: "dir", path: "src/unit" }
+    ]],
+    ["src/unit", [
+      { type: "file", path: "src/unit/check_test.mjs" }
+    ]],
+    ["src/test", [
+      { type: "file", path: "src/test/ordinary.cjs" },
+      { type: "file", path: "src/test/notes.txt" }
+    ]],
+    ["test", [
+      { type: "file", path: "test/helper.js" },
+      { type: "file", path: "test/README.md" }
+    ]],
+    ["tests", [
+      { type: "file", path: "tests/feature.test.mjs" },
+      { type: "file", path: "tests/feature.spec.js" }
+    ]]
+  ]);
+  const readCalls = [];
+  const discovered = await discoverTestFiles(
+    ".",
+    async (directory) => {
+      readCalls.push(directory);
+      return directories.get(directory) ?? [];
+    },
+    { initialEntries: rootEntries }
+  );
+
+  assert.deepEqual(discovered, [
+    "root.test.cjs",
+    "src/test/ordinary.cjs",
+    "src/unit/check_test.mjs",
+    "test-runner.mjs",
+    "test/helper.js",
+    "tests/feature.spec.js",
+    "tests/feature.test.mjs"
+  ]);
+  assert.equal(readCalls.includes("node_modules"), false);
+});
+
+test("Node 24 automatic discovery applies native filename patterns and test folders", () => {
+  const summary = summarizeTestCoverage("node --test", [
+    "src/a.test.cjs",
+    "src/check_test.mjs",
+    "src/test/helper.js",
+    "tests/feature.spec.js",
+    "src/test/index.ts",
+    "test-foo.mjs",
+    "other.spec.js"
+  ]);
+
+  assert.deepEqual(summary.selectedTestFiles, [
+    "src/a.test.cjs",
+    "src/check_test.mjs",
+    "src/test/helper.js",
+    "src/test/index.ts",
+    "test-foo.mjs"
+  ]);
+  assert.deepEqual(summary.unselectedTestFiles, ["tests/feature.spec.js", "other.spec.js"]);
+});
+
+test("Node 24 automatic discovery excludes TypeScript when strip-types is disabled", () => {
+  const summary = summarizeTestCoverage("node --test --no-strip-types", [
+    "src/a.test.js",
+    "src/b.test.ts",
+    "src/test/helper.mts"
+  ]);
+
+  assert.deepEqual(summary.selectedTestFiles, ["src/a.test.js"]);
+});
+
+test("explicit Node test files outside test directories are selected by exact repository path", () => {
+  const summary = summarizeTestCoverage("node --test src/unit/example.test.cjs", [
+    "src/unit/example.test.cjs",
+    "test/other.test.js"
+  ]);
+
+  assert.deepEqual(summary, {
+    discovery: "explicit",
+    discoveredTestFiles: ["src/unit/example.test.cjs", "test/other.test.js"],
+    selectedTestFiles: ["src/unit/example.test.cjs"],
+    unselectedTestFiles: ["test/other.test.js"]
+  });
+});
+
+test("test coverage is unknown when an explicit test file is absent from the inventory", () => {
+  const summary = summarizeTestCoverage(
+    "node --test test/known.test.js test/missing.test.js",
+    ["test/known.test.js"]
+  );
+
+  assert.deepEqual(summary, {
+    discovery: "unknown",
+    discoveredTestFiles: ["test/known.test.js"],
+    selectedTestFiles: [],
+    unselectedTestFiles: []
+  });
+});
+
+test("test coverage is unknown when an explicit directory has no indexed test files", () => {
+  const summary = summarizeTestCoverage("node --test test/unit", [
+    "test/integration/example.test.js"
+  ]);
+
+  assert.equal(summary.discovery, "unknown");
+});
+
+test("test coverage is unknown for quoted paths containing whitespace", () => {
+  const summary = summarizeTestCoverage('node --test "test folder/example.test.js"', [
+    "test/example.test.js"
+  ]);
+
+  assert.equal(summary.discovery, "unknown");
+});
+
+test("test coverage is unknown for unparsed positional Node test arguments", () => {
+  const summary = summarizeTestCoverage("node --test $TEST_FILE", [
+    "test/example.test.js"
+  ]);
+
+  assert.equal(summary.discovery, "unknown");
+});
+
+
+test("Node test sharding is reported as unknown file coverage", () => {
+  const summary = summarizeTestCoverage("node --test --test-shard=1/3", [
+    "test/a.test.js",
+    "test/b.test.js",
+    "test/c.test.js"
+  ]);
+
+  assert.equal(summary.discovery, "unknown");
+});
+
+test("Node failed-test reruns are reported as unknown file coverage", () => {
+  const summary = summarizeTestCoverage("node --test --test-rerun-failures=failures.json", [
+    "test/a.test.js",
+    "test/b.test.js"
+  ]);
+
+  assert.equal(summary.discovery, "unknown");
+});
+
+
+test("test coverage does not interpret the npm test command as a directory path", () => {
+  const summary = summarizeTestCoverage("npm test", [
+    "test/example.test.js"
+  ]);
+
+  assert.equal(summary.discovery, "unknown");
+});
+
+
+test("bounded test inventory failures carry an explicit partial-evidence code", async () => {
+  let caught;
+  try {
+    await discoverTestFiles(
+      "test",
+      async () => [{ type: "dir", path: "test/nested" }],
+      { maxDirectories: 1 }
+    );
+  } catch (error) {
+    caught = error;
+  }
+
+  assert.equal(caught?.code, "TEST_INVENTORY_LIMIT");
+});
+
+
+test("test coverage is unknown when a Node option consumes a JavaScript module path", () => {
+  const summary = summarizeTestCoverage(
+    "node --test --import test/setup.mjs",
+    ["test/setup.mjs", "test/example.test.js"]
+  );
+
+  assert.equal(summary.discovery, "unknown");
+  assert.deepEqual(summary.selectedTestFiles, []);
+});
+
+
+test("Node test sharding with underscore option aliases is unknown file coverage", () => {
+  const summary = summarizeTestCoverage("node --test --test_shard=1/2", [
+    "test/a.test.js",
+    "test/b.test.js"
+  ]);
+
+  assert.equal(summary.discovery, "unknown");
+});
+
+test("obsolete experimental TypeScript-strip option does not imply valid automatic coverage", () => {
+  const summary = summarizeTestCoverage("node --test --no-experimental-strip-types", [
+    "test/a.test.js",
+    "test/b.test.ts"
+  ]);
+
+  assert.equal(summary.discovery, "unknown");
+});
+
+test("the Node 24 no-strip-types flag excludes TypeScript from automatic discovery", () => {
+  const summary = summarizeTestCoverage("node --test --no-strip-types", [
+    "test/a.test.js",
+    "test/b.test.ts"
+  ]);
+
+  assert.deepEqual(summary.selectedTestFiles, ["test/a.test.js"]);
+});
+
+
+test("automatic Node discovery reports spec candidates that Node will not execute by default", () => {
+  const summary = summarizeTestCoverage("node --test", [
+    "test/standard.test.js",
+    "tests/legacy.spec.js"
+  ]);
+
+  assert.deepEqual(summary, {
+    discovery: "automatic",
+    discoveredTestFiles: ["test/standard.test.js", "tests/legacy.spec.js"],
+    selectedTestFiles: ["test/standard.test.js"],
+    unselectedTestFiles: ["tests/legacy.spec.js"]
+  });
+});
+
+
+test("audit report lists spec candidates omitted by automatic Node discovery", () => {
+  const report = buildAuditReport({
+    checkedAt: "2026-11-04T00:00:00.000Z",
+    tokenConfigured: true,
+    results: [{
+      name: "Brightdesk-Pages",
+      status: "ok",
+      visibility: "public",
+      visibilityPrivate: false,
+      defaultBranch: "main",
+      rootEntries: ["package.json", "test", "src"],
+      manifestStatus: "ok",
+      manifestSummary: {
+        version: "0.1.0",
+        nodeEngine: "24.22.2",
+        packageLockPresent: true,
+        hasTestScript: true,
+        hasPreflightScript: false,
+        hasLicenseVerification: false,
+        hasLockVerification: false,
+        buildTargets: [],
+        verificationTargets: [],
+        releaseMayPublish: false
+      },
+      testInventoryStatus: "ok",
+      testSummary: {
+        discovery: "automatic",
+        discoveredTestFiles: ["test/standard.test.js", "tests/legacy.spec.js"],
+        selectedTestFiles: ["test/standard.test.js"],
+        unselectedTestFiles: ["tests/legacy.spec.js"]
+      }
+    }]
+  });
+
+  assert.match(report, /files not selected=tests\/legacy\.spec\.js/);
+});
+
+
+test("recursive test discovery rejects absolute and drive-qualified roots", async () => {
+  await assert.rejects(
+    discoverTestFiles("/test", async () => []),
+    /repository-relative path/
+  );
+  await assert.rejects(
+    discoverTestFiles("C:/test", async () => []),
+    /repository-relative path/
+  );
+});
+
+
+test("test coverage is unknown when an extensionless module follows a Node option", () => {
+  const summary = summarizeTestCoverage(
+    "node --test --require test/setup",
+    ["test/setup/helper.test.js", "test/real.test.js"]
+  );
+
+  assert.equal(summary.discovery, "unknown");
+  assert.deepEqual(summary.selectedTestFiles, []);
+});
+
+
+test("test coverage is unknown when NODE_OPTIONS is assigned inside the package script", () => {
+  const summary = summarizeTestCoverage(
+    'NODE_OPTIONS="--test-shard=1/2" node --test',
+    ["test/a.test.js", "test/b.test.js"]
+  );
+
+  assert.equal(summary.discovery, "unknown");
+  assert.deepEqual(summary.selectedTestFiles, []);
+});
+
+
+test("test coverage is unknown for case-insensitive NODE_OPTIONS assignments", () => {
+  const summary = summarizeTestCoverage(
+    'node_options="--test-shard=1/2" node --test',
+    ["test/a.test.js", "test/b.test.js"]
+  );
+
+  assert.equal(summary.discovery, "unknown");
+});
+
+
+test("test coverage is unknown when a Node loader path appears before --test", () => {
+  const summary = summarizeTestCoverage(
+    "node --import ./test/setup.mjs --test",
+    ["test/setup.mjs", "test/real.test.js"]
+  );
+
+  assert.equal(summary.discovery, "unknown");
+  assert.deepEqual(summary.selectedTestFiles, []);
+});
+
+test("test coverage is unknown when an extensionless Node loader path appears before --test", () => {
+  const summary = summarizeTestCoverage(
+    "node --require test/setup --test",
+    ["test/setup/helper.test.js", "test/real.test.js"]
+  );
+
+  assert.equal(summary.discovery, "unknown");
+  assert.deepEqual(summary.selectedTestFiles, []);
+});
+
+
+
+
+test("test coverage does not mistake an npm argument for the Node executable", () => {
+  const summary = summarizeTestCoverage("npm test -- --test", [
+    "test/a.test.js"
+  ]);
+
+  assert.equal(summary.discovery, "unknown");
+  assert.deepEqual(summary.selectedTestFiles, []);
+});
+
+test("test coverage does not mistake a wrapped tool argument for Node test discovery", () => {
+  const summary = summarizeTestCoverage("npx custom-runner --test", [
+    "test/a.test.js"
+  ]);
+
+  assert.equal(summary.discovery, "unknown");
+  assert.deepEqual(summary.selectedTestFiles, []);
+});
+
+test("Node explicit TypeScript test files are unknown when type stripping is disabled", () => {
+  const summary = summarizeTestCoverage(
+    "node --test --no-strip-types test/example.test.ts",
+    ["test/example.test.ts"]
+  );
+
+  assert.equal(summary.discovery, "unknown");
+  assert.deepEqual(summary.selectedTestFiles, []);
+});
+
+
+test("test coverage does not classify a non-Node executable with --test as Node discovery", () => {
+  const summary = summarizeTestCoverage("custom-runner --test", [
+    "test/a.test.js"
+  ]);
+
+  assert.equal(summary.discovery, "unknown");
+  assert.deepEqual(summary.selectedTestFiles, []);
+});
+
+
+test("test coverage is unknown when a pre-test Node option is supplied with an equals value", () => {
+  const summary = summarizeTestCoverage(
+    "node --import=./test/setup.mjs --test",
+    ["test/setup.mjs", "test/actual.test.js"]
+  );
+
+  assert.equal(summary.discovery, "unknown");
+  assert.deepEqual(summary.selectedTestFiles, []);
+});
+
+
+test("Node explicit TypeScript test is unknown when no-strip-types follows the file", () => {
+  const summary = summarizeTestCoverage(
+    "node --test test/example.test.ts --no-strip-types",
+    ["test/example.test.ts"]
+  );
+
+  assert.equal(summary.discovery, "unknown");
+  assert.deepEqual(summary.selectedTestFiles, []);
+});
+
+
+test("Node automatic discovery excludes hidden files and hidden directories", () => {
+  const summary = summarizeTestCoverage("node --test", [
+    "test/.hidden.test.js",
+    "test/.hidden/inner.js",
+    "test/visible.test.js"
+  ]);
+
+  assert.deepEqual(summary, {
+    discovery: "automatic",
+    discoveredTestFiles: [
+      "test/.hidden.test.js",
+      "test/.hidden/inner.js",
+      "test/visible.test.js"
+    ],
+    selectedTestFiles: ["test/visible.test.js"],
+    unselectedTestFiles: ["test/.hidden.test.js", "test/.hidden/inner.js"]
+  });
+});
+
+
+test("self-hosted workflows only execute pull requests from the owner and audit trusted main-branch events", async () => {
+  const workflow = await readFile(
+    new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url),
+    "utf8"
+  );
+  const auditJobStart = workflow.indexOf("\n  audit:\n");
+  assert.notEqual(auditJobStart, -1);
+  const testJob = workflow.slice(workflow.indexOf("  test:\n"), auditJobStart);
+  const auditJob = workflow.slice(auditJobStart);
+
+  assert.match(testJob, /github\.event_name == 'pull_request'/);
+  assert.match(testJob, /github\.event\.pull_request\.user\.login == 'connormolloy12'/);
+  assert.match(testJob, /github\.event_name == 'workflow_dispatch'/);
+  assert.match(testJob, /github\.actor == 'connormolloy12'/);
+  assert.match(testJob, /github\.ref == 'refs\/heads\/main'/);
+
+  assert.match(auditJob, /github\.event_name == 'schedule'/);
+  assert.match(auditJob, /github\.event_name == 'workflow_dispatch'/);
+  assert.match(auditJob, /github\.actor == 'connormolloy12'/);
+  assert.match(auditJob, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(auditJob, /BRIGHTDESK_ECOSYSTEM_READ:/);
+  assert.match(auditJob, /persist-credentials: false/);
 });

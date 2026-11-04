@@ -184,10 +184,11 @@ jobs:
             sourceFiles: [{ path: workPath, exists: true, content: sourceContent }],
             dataClass: "private"
           });
-          console.log(
-            "Local Qwen development result: %s; validation reason: %s",
+          process.stderr.write(
+            "Local Qwen development result: status=%s reason=%s outputCharacters=%d\\n",
             development.status,
-            development.reasonCode ?? "none"
+            development.reasonCode ?? "none",
+            development.builder?.results?.find(item => item.status === "completed")?.output?.length ?? 0
           );
           assert.equal(
             development.status,

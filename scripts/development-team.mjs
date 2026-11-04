@@ -25,23 +25,64 @@ function serialise(value, label) {
   }
 }
 
-function parseJsonObject(value, code, label) {
+function extractJsonObjects(text) {
+  const candidates = [text];
+  let start = -1;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text[index];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (character === "\\") escaped = true;
+      else if (character === '"') inString = false;
+      continue;
+    }
+    if (character === '"') {
+      inString = true;
+    } else if (character === "{") {
+      if (depth === 0) start = index;
+      depth += 1;
+    } else if (character === "}" && depth > 0) {
+      depth -= 1;
+      if (depth === 0 && start >= 0) {
+        candidates.push(text.slice(start, index + 1));
+        start = -1;
+      }
+    }
+  }
+  return candidates;
+}
+
+function parseJsonObject(value, code, label, requiredKeys) {
   if (typeof value !== "string" || Buffer.byteLength(value, "utf8") > MAX_PROPOSAL_BYTES) {
     throw fail(label + " is missing or exceeds the response size limit.", code);
   }
-  const trimmed = value.trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "");
-  let parsed;
-  try {
-    parsed = JSON.parse(trimmed);
-  } catch {
-    throw fail(label + " must be one JSON object.", code);
-  }
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw fail(label + " must be one JSON object.", code);
-  }
-  return parsed;
-}
 
+  const withoutThinking = value.replace(/<think>[\s\S]*?<\/think>/gi, "");
+  const unwrapped = withoutThinking.trim()
+    .replace(/^\x60{3}(?:json)?\s*/i, "")
+    .replace(/\s*\x60{3}$/, "");
+  const candidates = extractJsonObjects(unwrapped);
+
+  for (const candidate of candidates) {
+    let parsed;
+    try {
+      parsed = JSON.parse(candidate);
+    } catch {
+      continue;
+    }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) continue;
+    if (requiredKeys && !requiredKeys.every(key => Object.prototype.hasOwnProperty.call(parsed, key))) {
+      continue;
+    }
+    return parsed;
+  }
+
+  throw fail(label + " must contain one valid JSON object with the required fields.", code);
+}
 function stringList(value, label, maxItems = MAX_LIST_ITEMS, maxLength = 500) {
   if (!Array.isArray(value) || value.length > maxItems ||
       value.some(item => typeof item !== "string" || !item.trim() || item.length > maxLength)) {
@@ -82,7 +123,7 @@ function validateRelativePath(path) {
 }
 
 function validateProposal(raw, allowedPaths) {
-  const parsed = parseJsonObject(raw, "INVALID_PROPOSAL_FORMAT", "The implementation proposal");
+  const parsed = parseJsonObject(raw, "INVALID_PROPOSAL_FORMAT", "The implementation proposal", ["summary", "files", "tests", "risks"]);
   const allowedKeys = new Set(["summary", "files", "tests", "risks"]);
   if (Object.keys(parsed).some(key => !allowedKeys.has(key))) {
     throw fail("The implementation proposal contains unsupported fields.", "INVALID_PROPOSAL_SCHEMA");
@@ -128,7 +169,7 @@ function validateProposal(raw, allowedPaths) {
 }
 
 function validateReview(raw) {
-  const parsed = parseJsonObject(raw, "INVALID_REVIEW_FORMAT", "The independent review");
+  const parsed = parseJsonObject(raw, "INVALID_REVIEW_FORMAT", "The independent review", ["verdict", "findings", "requiredChanges"]);
   const allowedKeys = new Set(["verdict", "findings", "requiredChanges"]);
   if (Object.keys(parsed).some(key => !allowedKeys.has(key)) ||
       !["approve", "changes-requested"].includes(parsed.verdict)) {

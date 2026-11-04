@@ -37,6 +37,14 @@ The adapters are contract-compatible but are not a shared package or runtime dep
 
 The Brightdesk-AI local adapter and coordinator tests are included in [Brightdesk-AI PR #17](https://github.com/connormolloy12/Brightdesk-AI/pull/17). Its latest private Mac runner checks passed: Rust formatting, Clippy, Rust tests, native build, and 92/92 Node.js tests with the native engine required; the audit unit tests also passed 92/92. The Suite adapter is in draft PR #41; the latest nine provider/bootstrap regression tests pass on Node.js 24.22.2 in [Suite workflow run #41761550501](https://github.com/connormolloy12/Brightdesk-suite/actions/runs/41761550501). The Suite-side adapter also passed a real local inference smoke test on the private macOS ARM64 runner in [run #41762607034](https://github.com/connormolloy12/Brightdesk-suite/actions/runs/41762607034): the pinned llama.cpp b10343 binary and Qwen3-0.6B-Q8_0 model were checksum-verified, llama-server advertised the expected `brightdesk-qwen3-local` model ID, and the Suite provider returned a non-empty response.
 
+## Local Qwen semantic embeddings
+
+The private AI runtime has a separate Qwen3-Embedding 0.6B provider. It is not a chat model and does not use the chat-completions endpoint. It uses the fixed loopback endpoint `http://127.0.0.1:8081/v1/embeddings`, with model alias `brightdesk-qwen3-embedding-0.6b`.
+
+Start it on macOS Apple Silicon with `bash scripts/start-local-qwen-embedding.sh`. Enable it in the runtime with `BRIGHTDESK_ENABLE_LOCAL_QWEN_EMBEDDINGS=1`. The runtime exposes `embed(text)` and `rank(query, candidates, limit)`. Query and document purposes are passed separately; Rust performs vector normalization and deterministic ranking. The embedding provider remains disabled unless its own flag is set.
+
+The parent branch's real embedding smoke test passed with the checksum-pinned model and native Rust engine. The combined collaboration branch must pass its fresh tests after this integration.
+
 ## Brightdesk-AI multi-agent development workflow
 
 Brightdesk-AI now includes a supervised worker/reviewer workflow in addition to parallel collaboration:

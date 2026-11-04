@@ -92,12 +92,16 @@ export function createGeminiProvider({
     pricingMode: freeTierConfirmed === true ? "free" : "metered",
     enabled: isEnabled,
 
-    async generate({ task, input, model: requestedModel, dataClass = "public" } = {}) {
+    async generate({ task, input, model: requestedModel, dataClass = "public", responseFormat } = {}) {
       if (!isEnabled) {
         throw providerError("The Gemini provider is disabled.", "PROVIDER_DISABLED");
       }
       if (dataClass !== "public") {
         throw providerError("Gemini free-tier dispatch is limited to public data.", "DATA_CLASS_BLOCKED");
+      }
+
+      if (responseFormat !== undefined && responseFormat !== "json") {
+        throw providerError("The requested Gemini response format is not supported.", "INVALID_RESPONSE_FORMAT");
       }
 
       const systemTask = promptText(task, "task");
@@ -131,6 +135,9 @@ export function createGeminiProvider({
               "Give a concise, evidence-based advisory response.\n\nTask:\n" + systemTask,
             input: userInput,
             generation_config: { max_output_tokens: maxOutputTokens },
+            response_format: responseFormat === "json"
+              ? { type: "text", mime_type: "application/json" }
+              : undefined,
             store: false,
             stream: false
           }),

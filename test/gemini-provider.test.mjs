@@ -195,3 +195,55 @@ test("blocks sanitized and private data before any Gemini request", async () => 
   );
   assert.equal(requests, 0);
 });
+
+
+test("requests JSON output from Gemini only when structured output is requested", async () => {
+  let requestBody;
+  const provider = createGeminiProvider({
+    enabled: true,
+    freeTierConfirmed: true,
+    apiKey: "test-key",
+    fetchImpl: async (_url, options) => {
+      requestBody = JSON.parse(options.body);
+      return response({
+        status: "completed",
+        steps: [{
+          type: "model_output",
+          content: [{ type: "text", text: '{"verdict":"approve","findings":[],"requiredChanges":[]}' }]
+        }]
+      });
+    }
+  });
+
+  const result = await provider.generate({
+    task: "Return a structured review.",
+    input: "Public code excerpt.",
+    responseFormat: "json"
+  });
+
+  assert.match(result, /"verdict":"approve"/);
+  assert.deepEqual(requestBody.response_format, {
+    type: "text",
+    mime_type: "application/json"
+  });
+});
+
+test("rejects an unsupported Gemini response format before making a request", async () => {
+  let requests = 0;
+  const provider = createGeminiProvider({
+    enabled: true,
+    freeTierConfirmed: true,
+    apiKey: "test-key",
+    fetchImpl: async () => { requests += 1; return response({}); }
+  });
+
+  await assert.rejects(
+    provider.generate({
+      task: "Review",
+      input: "Public excerpt.",
+      responseFormat: "xml"
+    }),
+    error => error.code === "INVALID_RESPONSE_FORMAT"
+  );
+  assert.equal(requests, 0);
+});

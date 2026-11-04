@@ -9,7 +9,7 @@ const validProposal = {
     unifiedDiff: [
       "--- a/src/validator.mjs",
       "+++ b/src/validator.mjs",
-      "@@ -1,1 +1,2 @@",
+      "@@ -1,1 +1,3 @@",
       "-export function validate(value) { return Boolean(value); }",
       "+export function validate(value) {",
       "+  return typeof value === \"string\" && value.trim().length > 0;",
@@ -393,4 +393,60 @@ test("sends strict task-specific JSON schemas to the builder and reviewer", asyn
   assert.deepEqual(reviewer.responseSchema.properties.verdict.enum, ["approve", "changes-requested"]);
   assert.equal(builder.responseFormat, "json");
   assert.equal(reviewer.responseFormat, "json");
+});
+
+
+test("rejects unified diffs whose hunk line counts do not match the body", async () => {
+  const malformed = {
+    ...validProposal,
+    files: [{
+      path: "src/validator.mjs",
+      unifiedDiff: [
+        "--- a/src/validator.mjs",
+        "+++ b/src/validator.mjs",
+        "@@ -1,1 +1,2 @@",
+        "-const value = 1;",
+        "+const value = 2;"
+      ].join("\n")
+    }]
+  };
+  const team = createDevelopmentTeam({
+    providers: [provider("brightdesk-local-qwen", JSON.stringify(malformed))],
+    policy: { zeroSpend: true }
+  });
+  const result = await team.run(task);
+  assert.equal(result.status, "invalid-proposal");
+  assert.equal(result.reasonCode, "INVALID_DIFF");
+  assert.equal(result.applied, false);
+});
+
+test("accepts a structurally valid new-file unified diff", async () => {
+  const path = "src/generated.mjs";
+  const proposal = {
+    ...validProposal,
+    files: [{
+      path,
+      unifiedDiff: [
+        "--- /dev/null",
+        "+++ b/src/generated.mjs",
+        "@@ -0,0 +1,1 @@",
+        "+export const ready = true;"
+      ].join("\n")
+    }]
+  };
+  const team = createDevelopmentTeam({
+    providers: [
+      provider("brightdesk-local-qwen", JSON.stringify(proposal)),
+      provider("gemini", review("approve"))
+    ],
+    policy: { zeroSpend: true }
+  });
+  const result = await team.run({
+    ...task,
+    allowedPaths: [path],
+    sourceFiles: [{ path, exists: false, content: "" }]
+  });
+  assert.equal(result.status, "awaiting-owner-approval");
+  assert.equal(result.proposal.files[0].path, path);
+  assert.equal(result.applied, false);
 });

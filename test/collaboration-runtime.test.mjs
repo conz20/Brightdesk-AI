@@ -198,7 +198,7 @@ function proposal() {
         "@@ -1 +1 @@",
         "-const value = true;",
         "+const value = false;"
-      ].join("\\n")
+      ].join("\n")
     }],
     tests: ["Cover the validation edge case"],
     risks: []

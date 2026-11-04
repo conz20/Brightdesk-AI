@@ -186,3 +186,92 @@ test("collaboration CLI never includes the Gemini API key in output", async () =
   assert.equal(output.includes("do-not-print-this-key"), false);
   assert.match(output, /Safe output\./);
 });
+
+function proposal() {
+  return JSON.stringify({
+    summary: "Improve the validation guard.",
+    files: [{
+      path: "scripts/local-qwen-provider.mjs",
+      unifiedDiff: [
+        "--- a/scripts/local-qwen-provider.mjs",
+        "+++ b/scripts/local-qwen-provider.mjs",
+        "@@ -1 +1 @@",
+        "-const value = true;",
+        "+const value = false;"
+      ].join("\\n")
+    }],
+    tests: ["Cover the validation edge case"],
+    risks: []
+  });
+}
+
+test("runtime exposes a development team with local Qwen as private-code builder", async () => {
+  let localRequests = 0;
+  let geminiRequests = 0;
+  const runtime = createBrightdeskCollaborator({
+    env: {
+      BRIGHTDESK_ENABLE_LOCAL_QWEN: "1",
+      BRIGHTDESK_ENABLE_GEMINI: "1",
+      BRIGHTDESK_GEMINI_FREE_TIER_CONFIRMED: "1",
+      GEMINI_API_KEY: "test-key"
+    },
+    fetchImpl: async (url, options) => {
+      if (String(url).startsWith("http://127.0.0.1:8080")) {
+        localRequests += 1;
+        return qwenResponse(proposal());
+      }
+      geminiRequests += 1;
+      return geminiResponse(JSON.stringify({ verdict: "approve", findings: [], requiredChanges: [] }));
+    }
+  });
+
+  const result = await runtime.develop({
+    id: "private-code-job",
+    title: "Harden the local provider",
+    objective: "Improve local provider validation.",
+    context: "Private repository code sample.",
+    acceptanceCriteria: ["Reject the invalid input"],
+    allowedPaths: ["scripts/local-qwen-provider.mjs"],
+    dataClass: "private"
+  });
+
+  assert.equal(result.status, "review-unavailable");
+  assert.equal(result.reasonCode, "REMOTE_REVIEW_BLOCKED_FOR_NON_PUBLIC_DATA");
+  assert.equal(result.proposal.files[0].path, "scripts/local-qwen-provider.mjs");
+  assert.equal(result.applied, false);
+  assert.equal(localRequests, 1);
+  assert.equal(geminiRequests, 0);
+});
+
+test("runtime can use Gemini as implementer and local Qwen as public-task reviewer", async () => {
+  const runtime = createBrightdeskCollaborator({
+    env: {
+      BRIGHTDESK_ENABLE_LOCAL_QWEN: "1",
+      BRIGHTDESK_ENABLE_GEMINI: "1",
+      BRIGHTDESK_GEMINI_FREE_TIER_CONFIRMED: "1",
+      BRIGHTDESK_DEVELOPMENT_BUILDER: "gemini",
+      BRIGHTDESK_DEVELOPMENT_REVIEWER: "brightdesk-local-qwen",
+      GEMINI_API_KEY: "test-key"
+    },
+    fetchImpl: async (url, options) => {
+      if (String(url).startsWith("https://generativelanguage.googleapis.com")) {
+        return geminiResponse(proposal());
+      }
+      return qwenResponse(JSON.stringify({ verdict: "approve", findings: [], requiredChanges: [] }));
+    }
+  });
+
+  const result = await runtime.develop({
+    id: "public-code-job",
+    title: "Improve the sample",
+    objective: "Tighten one public helper.",
+    context: "This is a synthetic public example.",
+    acceptanceCriteria: ["The helper rejects invalid input"],
+    allowedPaths: ["scripts/local-qwen-provider.mjs"],
+    dataClass: "public"
+  });
+
+  assert.equal(result.status, "awaiting-owner-approval");
+  assert.equal(result.review.verdict, "approve");
+  assert.equal(result.applied, false);
+});

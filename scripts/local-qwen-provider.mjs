@@ -4,13 +4,31 @@ const DEFAULT_MODEL = "brightdesk-qwen3-local";
 const ADAPTER_VERSION = "1.0.0";
 const MAX_SYSTEM_BYTES = 16_000;
 const MAX_INPUT_BYTES = 24_000;
-const DEFAULT_TIMEOUT_MS = 120_000;
+const DEFAULT_TIMEOUT_MS = 120_000;\nconst MAX_RESPONSE_SCHEMA_BYTES = 12_000;
 
 function providerError(message, code, status) {
   const error = new Error(message);
   error.code = code;
   if (Number.isInteger(status)) error.status = status;
   return error;
+}
+
+function normaliseResponseSchema(responseSchema, responseFormat) {
+  if (responseSchema === undefined) return undefined;
+  if (responseFormat !== "json") {
+    throw providerError('responseSchema requires responseFormat: "json".', "INVALID_RESPONSE_FORMAT");
+  }
+  let encoded;
+  try { encoded = JSON.stringify(responseSchema); }
+  catch { throw providerError("The response schema is invalid.", "INVALID_RESPONSE_SCHEMA"); }
+  if (typeof encoded !== "string" || Buffer.byteLength(encoded, "utf8") > MAX_RESPONSE_SCHEMA_BYTES) {
+    throw providerError("The response schema is invalid or exceeds the size limit.", "INVALID_RESPONSE_SCHEMA");
+  }
+  const parsed = JSON.parse(encoded);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw providerError("The response schema must be a JSON Schema object.", "INVALID_RESPONSE_SCHEMA");
+  }
+  return parsed;
 }
 
 function toPromptText(value, label) {
@@ -54,7 +72,7 @@ export function createLocalQwenProvider({
     pricingMode: "free",
     enabled: isEnabled,
 
-    async generate({ task, input, model, responseFormat } = {}) {
+    async generate({ task, input, model, responseFormat, responseSchema } = {}) {
       if (!isEnabled) {
         throw providerError("The local Qwen provider is disabled.", "PROVIDER_DISABLED");
       }
@@ -67,7 +85,7 @@ export function createLocalQwenProvider({
         throw providerError("The requested local response format is not supported.", "INVALID_RESPONSE_FORMAT");
       }
 
-      const userPrompt = toPromptText(input, "input");
+      const safeResponseSchema = normaliseResponseSchema(responseSchema, responseFormat);\n      const userPrompt = toPromptText(input, "input");
       if (!userPrompt.trim()) {
         throw providerError("The local Qwen input must be non-empty.", "INVALID_PROVIDER_INPUT");
       }
@@ -95,7 +113,7 @@ export function createLocalQwenProvider({
               { role: "system", content: task },
               { role: "user", content: userPrompt }
             ],
-            response_format: responseFormat === "json" ? { type: "json_object" } : undefined,
+            response_format: responseFormat === "json"\n              ? (safeResponseSchema ? { type: "json_object", schema: safeResponseSchema } : { type: "json_object" })\n              : undefined,
             temperature: 0.15,
             max_tokens: 500,
             stream: false

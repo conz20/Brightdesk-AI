@@ -4,6 +4,15 @@
 
 Brightdesk-AI is the private development and maintenance control plane for the Brightdesk ecosystem. It is not a customer application and must never be included in customer installers, app packages, update feeds, or telemetry.
 
+## Current repository portfolio — 5 November 2026
+
+The latest connected GitHub inventory confirms **12 private Brightdesk repositories**: the shared Brightdesk-suite repository, all ten standalone application repositories, and this separate Brightdesk-AI engineering repository. The ten standalone apps are Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace.
+
+This current inventory supersedes older 4 November audit notes below that reported Lists, Planner, To Do and Workspace as not yet created separately. Those notes remain historical snapshots of the portfolio at the time they were recorded; they are not the current repository count.
+
+This check confirms repository existence and visibility only. It does not prove that every standalone repository has passed its latest test suite, installer build, installation, accessibility review or release gate. Brightdesk-AI remains private and is not shipped to customers.
+
+
 ## Fixed product scope
 
 Brightdesk is limited to ten applications: Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace.
@@ -30,7 +39,7 @@ The PR's exact source tree was tested on the owner-managed private Mac runner us
 
 See the [Node.js 24.22.2 test-runner documentation](https://nodejs.org/docs/v24.22.2/api/test.html#running-tests-from-the-command-line) for the automatic discovery rules.
 
-The four remaining application repository lookups returned HTTP 404. Treat them as not found/not accessible; do not create them automatically.
+Historical 4 November 2026 inventory note: four application repository lookups returned HTTP 404 at that time. The 5 November inventory above supersedes this earlier repository-existence result.
 
 The latest connector-based inventory is recorded in [the 4 November 2026 read-only audit](reports/CONNECTOR_ECOSYSTEM_AUDIT_2026-11-04.md). It records current visibility, package capabilities, recursive test candidates, explicit test omissions, and remaining access limitations. This is not a scheduled/manual GitHub Actions audit run.
 
@@ -153,6 +162,6 @@ The Suite maintenance assistant has a matching adapter proposed in [Brightdesk S
 ChatGPT remains the user's interactive coordinator. ChatGPT account access is separate from API billing; no OpenAI API usage is configured. Gemini's free API tier has separate data-use terms, while DeepSeek and Claude API usage are metered/prepaid. The consumer Microsoft Copilot app is not a generic model API. No cloud provider is enabled. Local Qwen is the only implemented model adapter under the current free-only setup.
 
 
-## Repository portfolio boundary — 4 November 2026
+## Historical repository portfolio boundary — 4 November 2026
 
 The Rust Node-API engine remains part of the private Brightdesk-AI developer tool. Its read-only auditor is configured for the seven existing Brightdesk code repositories (Suite plus the six current standalone apps), and uses Rust locally to analyse fetched package manifests. This does not install Rust or the AI control plane into customer applications. Four remaining app repositories (Lists, Planner, To Do, Workspace) have not been created separately and remain inside the Suite.

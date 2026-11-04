@@ -297,3 +297,27 @@ test("requests llama.cpp constrained JSON only for explicitly structured output"
   });
   assert.deepEqual(body.response_format, { type: "json_object" });
 });
+
+
+test("passes a JSON Schema to llama.cpp for constrained local Qwen output", async () => {
+  let body;
+  const schema = {
+    type: "object",
+    properties: { summary: { type: "string" } },
+    required: ["summary"]
+  };
+  const provider = createLocalQwenProvider({
+    enabled: true,
+    fetchImpl: async (_url, options) => {
+      body = JSON.parse(options.body);
+      return response('{"summary":"ok"}');
+    }
+  });
+  await provider.generate({
+    task: "Return JSON only",
+    input: "Public schema-output test",
+    responseFormat: "json",
+    responseSchema: schema
+  });
+  assert.deepEqual(body.response_format, { type: "json_object", schema });
+});

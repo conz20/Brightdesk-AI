@@ -327,3 +327,23 @@ test("limits malformed builder recovery to one retry", async () => {
   assert.equal(result.reasonCode, "INVALID_PROPOSAL_FORMAT");
   assert.equal(result.applied, false);
 });
+
+test("requests constrained JSON from the local builder and reviewer", async () => {
+  const formats = [];
+  const builder = provider("brightdesk-local-qwen", request => {
+    formats.push(request.responseFormat);
+    return JSON.stringify(validProposal);
+  });
+  const reviewer = provider("reviewer", request => {
+    formats.push(request.responseFormat);
+    return review("approve");
+  });
+  const team = createDevelopmentTeam({
+    providers: [builder, reviewer],
+    policy: { zeroSpend: true },
+    reviewerProviderId: "reviewer"
+  });
+  const result = await team.run({ ...task, dataClass: "public" });
+  assert.equal(result.status, "awaiting-owner-approval");
+  assert.deepEqual(formats, ["json", "json"]);
+});

@@ -168,6 +168,42 @@ function validateProposal(raw, allowedPaths) {
   });
 }
 
+function createProposalResponseSchema(allowedPaths) {
+  return {
+    type: "object",
+    properties: {
+      summary: { type: "string" },
+      files: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            path: { type: "string", enum: [...allowedPaths] },
+            unifiedDiff: { type: "string" }
+          },
+          required: ["path", "unifiedDiff"],
+          additionalProperties: false
+        }
+      },
+      tests: { type: "array", items: { type: "string" } },
+      risks: { type: "array", items: { type: "string" } }
+    },
+    required: ["summary", "files", "tests", "risks"],
+    additionalProperties: false
+  };
+}
+
+const REVIEW_RESPONSE_SCHEMA = Object.freeze({
+  type: "object",
+  properties: {
+    verdict: { type: "string", enum: ["approve", "changes-requested"] },
+    findings: { type: "array", items: { type: "string" } },
+    requiredChanges: { type: "array", items: { type: "string" } }
+  },
+  required: ["verdict", "findings", "requiredChanges"],
+  additionalProperties: false
+});
+
 function validateReview(raw) {
   const parsed = parseJsonObject(raw, "INVALID_REVIEW_FORMAT", "The independent review", ["verdict", "findings", "requiredChanges"]);
   const allowedKeys = new Set(["verdict", "findings", "requiredChanges"]);
@@ -327,6 +363,7 @@ export function createDevelopmentTeam({
       }
 
       const builderCoordinator = makeSingleProviderCoordinator(builder, { ...policy, timeoutMs }, dataClass);
+      const proposalResponseSchema = createProposalResponseSchema(allowedPaths);
       const patchExample = JSON.stringify({
         summary: "Short description of the proposed change.",
         files: [{
@@ -365,6 +402,7 @@ export function createDevelopmentTeam({
         input,
         dataClass,
         responseFormat: "json",
+        responseSchema: proposalResponseSchema,
         promptTemplateVersion: "development-builder-v1"
       });
 
@@ -416,6 +454,7 @@ export function createDevelopmentTeam({
           input,
           dataClass,
           responseFormat: "json",
+          responseSchema: proposalResponseSchema,
           promptTemplateVersion: "development-builder-format-retry-v1"
         });
 
@@ -494,6 +533,7 @@ export function createDevelopmentTeam({
         input: serialise({ workItem: JSON.parse(input), proposal }, "Review context"),
         dataClass: "public",
         responseFormat: "json",
+        responseSchema: REVIEW_RESPONSE_SCHEMA,
         promptTemplateVersion: "development-reviewer-v1"
       });
 

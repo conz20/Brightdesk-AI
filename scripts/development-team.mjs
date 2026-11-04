@@ -139,12 +139,15 @@ function providerLookup(providers, providerId) {
   return providers.find(provider => provider?.id === providerId && provider.enabled === true);
 }
 
-function makeSingleProviderCoordinator(provider, policy) {
+function makeSingleProviderCoordinator(provider, policy, dataClass) {
+  const allowedDataClasses = provider.id === DEFAULT_BUILDER
+    ? ["public", "sanitized", "private"]
+    : ["public"];
   return createModelCoordinator({
     providers: [provider],
     policy: {
       enabledProviders: [provider.id],
-      allowedDataClasses: ["public"],
+      allowedDataClasses,
       zeroSpend: policy.zeroSpend !== false,
       allowMeteredProviders: false,
       maxProviders: 1,
@@ -207,6 +210,9 @@ export function createDevelopmentTeam({
       }
       const allowedPaths = [...new Set(workItem.allowedPaths.map(validateRelativePath))];
       const dataClass = workItem.dataClass ?? "public";
+      if (!["public", "sanitized", "private"].includes(dataClass)) {
+        throw new TypeError("dataClass must be public, sanitized, or private.");
+      }
       const taskId = typeof workItem.id === "string" && workItem.id.trim()
         ? workItem.id.trim()
         : "development-task";
@@ -240,6 +246,14 @@ export function createDevelopmentTeam({
           applied: false
         });
       }
+      if (dataClass !== "public" && builder.id !== DEFAULT_BUILDER) {
+        return Object.freeze({
+          taskId,
+          status: "blocked-by-policy",
+          reasonCode: "REMOTE_PROVIDER_PRIVATE_DATA_BLOCKED",
+          applied: false
+        });
+      }
       if (builder.pricingMode === "metered" && policy.zeroSpend !== false) {
         return Object.freeze({
           taskId,
@@ -249,7 +263,7 @@ export function createDevelopmentTeam({
         });
       }
 
-      const builderCoordinator = makeSingleProviderCoordinator(builder, { ...policy, timeoutMs });
+      const builderCoordinator = makeSingleProviderCoordinator(builder, { ...policy, timeoutMs }, dataClass);
       const builderResult = await builderCoordinator.collaborate({
         taskId,
         task: [
@@ -293,6 +307,19 @@ export function createDevelopmentTeam({
         });
       }
 
+      // Free-tier cloud reviewers are allowed to receive public material only.
+      // Sanitised or private repository context stays on local Qwen.
+      if (dataClass !== "public") {
+        return Object.freeze({
+          taskId,
+          status: "review-unavailable",
+          reasonCode: "REMOTE_REVIEW_BLOCKED_FOR_NON_PUBLIC_DATA",
+          builder: builderResult,
+          proposal,
+          applied: false
+        });
+      }
+
       const reviewer = providerLookup(providers, reviewerProviderId);
       if (!reviewer || reviewer.id === builder.id) {
         return Object.freeze({
@@ -315,7 +342,7 @@ export function createDevelopmentTeam({
         });
       }
 
-      const reviewerCoordinator = makeSingleProviderCoordinator(reviewer, { ...policy, timeoutMs });
+      const reviewerCoordinator = makeSingleProviderCoordinator(reviewer, { ...policy, timeoutMs }, "public");
       const reviewerResult = await reviewerCoordinator.collaborate({
         taskId: taskId + "-review",
         task: [

@@ -13,7 +13,7 @@ export const APPLICATIONS = Object.freeze([
 
 export const REPOSITORIES = Object.freeze([
   { name: "Brightdesk-suite", purpose: "shared-suite", private: true },
-  { name: "Brightdesk-Pages", purpose: "application", private: false },
+  { name: "Brightdesk-Pages", purpose: "application", private: true },
   { name: "Brightdesk-Sheets", purpose: "application", private: true },
   { name: "Brightdesk-Decks", purpose: "application", private: true },
   { name: "Brightdesk-Notes", purpose: "application", private: true },

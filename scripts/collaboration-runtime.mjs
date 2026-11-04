@@ -1,6 +1,7 @@
 import { createLocalQwenProvider } from "./local-qwen-provider.mjs";
 import { createGeminiProvider } from "./providers/gemini-interactions.mjs";
 import { createModelCoordinator } from "./model-coordinator.mjs";
+import { createDevelopmentTeam } from "./development-team.mjs";
 
 /**
  * Creates the supported multi-provider runtime for one public collaboration task.
@@ -88,6 +89,10 @@ export function createBrightdeskCollaborator({
         ...request,
         dataClass: request.dataClass ?? "public"
       });
+    },
+
+    async develop(workItem) {
+      return developmentTeam.run(workItem);
     }
   });
 }

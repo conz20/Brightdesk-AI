@@ -247,3 +247,36 @@ test("rejects an unsupported Gemini response format before making a request", as
   );
   assert.equal(requests, 0);
 });
+
+
+test("passes a JSON Schema to Gemini Interactions for constrained output", async () => {
+  let requestBody;
+  const schema = {
+    type: "object",
+    properties: { verdict: { type: "string", enum: ["approve", "changes-requested"] } },
+    required: ["verdict"]
+  };
+  const provider = createGeminiProvider({
+    enabled: true,
+    freeTierConfirmed: true,
+    apiKey: "test-key",
+    fetchImpl: async (_url, options) => {
+      requestBody = JSON.parse(options.body);
+      return response({
+        status: "completed",
+        steps: [{ type: "model_output", content: [{ type: "text", text: '{"verdict":"approve"}' }] }]
+      });
+    }
+  });
+  await provider.generate({
+    task: "Return a structured review",
+    input: "Public code",
+    responseFormat: "json",
+    responseSchema: schema
+  });
+  assert.deepEqual(requestBody.response_format, {
+    type: "text",
+    mime_type: "application/json",
+    schema
+  });
+});

@@ -45,7 +45,7 @@ jobs:
           - project: Brightdesk-To-Do
             ref: main
           - project: Brightdesk-Workspace
-            ref: main
+            ref: 14358f343758defea5629d6691ef58c2f79aa169
           - project: Brightdesk-suite
             ref: 6a7c1a761b88edb50331dbd0a93ee4fb836d066e
     steps:

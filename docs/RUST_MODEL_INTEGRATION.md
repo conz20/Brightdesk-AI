@@ -31,7 +31,15 @@ Language-model adapters for architecture, code review, testing, documentation, a
 - `npm test` runs the Node.js tests and can use the JavaScript fallback when the native addon is unavailable. For native verification, run `npm run native:build` first and set `BRIGHTDESK_REQUIRE_NATIVE_ENGINE=1` when running the tests.
 - `npm run audit` builds the addon first and then runs the read-only GitHub inventory.
 
-The generated `native/brightdesk_engine.node` and `rust/target/` are local build outputs and are not committed. CI tests Linux, Windows, and macOS using Node.js 24.22.2 and pinned Rust 1.99.1.
+The generated `native/brightdesk_engine.node` and `rust/target/` are local build outputs and are not committed. The current native CI has been verified on the owner-managed macOS ARM64 runner with Node.js 24.22.2 and pinned Rust 1.99.1. Linux and Windows native builds are not yet verified; the JavaScript fallback keeps the API usable where the native addon is not built. Do not describe cross-platform native support as verified until dedicated Linux and Windows builds pass.
+
+## Cross-repository use
+
+The private auditor's approved repository inventory currently covers seven existing Brightdesk code repositories: Brightdesk-suite, Brightdesk-Pages, Brightdesk-Sheets, Brightdesk-Decks, Brightdesk-Notes, Brightdesk-Database, and Brightdesk-Forms. For each readable repository, `scripts/audit.mjs` uses read-only GitHub API access to inspect metadata, root entries, the package manifest, and test-file inventory. It passes the retrieved `package.json` text to Rust `analyzeSource(...)` for local byte, line, and token statistics.
+
+This is how the Rust engine contributes across the existing repository portfolio without being copied into every application. The native addon remains inside private Brightdesk-AI. Product repositories do not gain a Rust runtime dependency, do not bundle the addon, and do not depend on Brightdesk-AI to start or operate. The inventory requires a separately scoped read-only credential to inspect all private repositories; until the scheduled/manual main-branch inventory runs successfully with that access, do not claim the live cross-repository scan has completed.
+
+Lists, Planner, To Do, and Workspace are still suite apps rather than separate standalone repositories.
 
 ## Isolation and trust
 

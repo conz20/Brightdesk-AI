@@ -124,8 +124,10 @@ jobs:
 
           node --input-type=module <<'NODE'
           import assert from "node:assert/strict";
+          import { lstat, readFile } from "node:fs/promises";
           import { createLocalQwenProvider } from "./scripts/local-qwen-provider.mjs";
           import { createModelCoordinator } from "./scripts/model-coordinator.mjs";
+          import { createDevelopmentTeam } from "./scripts/development-team.mjs";
 
           const provider = createLocalQwenProvider({ enabled: true });
           assert.equal(provider.model, "brightdesk-qwen3-local");
@@ -155,8 +157,45 @@ jobs:
           });
           assert.equal(blocked.status, "blocked-by-policy");
 
+          // Prove that Qwen can perform a real, bounded private-code development task.
+          // The generated patch is inspected only; no file is written or command executed.
+          const workPath = "scripts/local-qwen-provider.mjs";
+          const workInfo = await lstat(workPath);
+          assert.ok(workInfo.isFile() && !workInfo.isSymbolicLink());
+          const sourceContent = await readFile(workPath, "utf8");
+          const team = createDevelopmentTeam({
+            providers: [provider],
+            policy: { zeroSpend: true, timeoutMs: 120_000 },
+            builderProviderId: provider.id,
+            reviewerProviderId: "gemini"
+          });
+          const development = await team.run({
+            id: "live-qwen-development-smoke",
+            title: "Document the local Qwen model alias",
+            objective: "Add one concise comment immediately above DEFAULT_MODEL explaining that the model name is the llama.cpp server alias and must match the ID returned by /v1/models. Do not change runtime behaviour.",
+            context: "Private Brightdesk-AI code. Make the smallest possible change. Return only a structured unified-diff proposal for the approved file.",
+            acceptanceCriteria: [
+              "Only scripts/local-qwen-provider.mjs is proposed.",
+              "The diff adds a comment identifying DEFAULT_MODEL as the llama.cpp server alias.",
+              "The comment says the value must match the server model ID.",
+              "No executable code or runtime behaviour is changed."
+            ],
+            allowedPaths: [workPath],
+            sourceFiles: [{ path: workPath, exists: true, content: sourceContent }],
+            dataClass: "private"
+          });
+          assert.equal(development.status, "review-unavailable");
+          assert.equal(development.reasonCode, "REMOTE_REVIEW_BLOCKED_FOR_NON_PUBLIC_DATA");
+          assert.equal(development.applied, false);
+          assert.equal(development.proposal.files.length, 1);
+          assert.equal(development.proposal.files[0].path, workPath);
+          assert.match(development.proposal.files[0].unifiedDiff, /llama\.cpp|model ID|server alias/i);
+
           console.log(
-            "Brightdesk-AI coordinator live Qwen inference succeeded (%d response characters); private data was blocked.",
+            "Qwen completed a live private-code development task and returned a bounded patch proposal; it was not applied."
+          );
+          console.log(
+            "Brightdesk-AI coordinator live Qwen inference succeeded (%d response characters); private external dispatch was blocked.",
             result.results[0].output.trim().length
           );
           NODE

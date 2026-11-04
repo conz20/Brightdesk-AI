@@ -1,0 +1,161 @@
+name: Brightdesk-AI local Qwen live smoke test
+
+on:
+  push:
+    branches:
+      - feature/rust-engine-model-bridge
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brightdesk-ai-qwen-live-smoke
+  cancel-in-progress: true
+
+jobs:
+  live-qwen:
+    name: Run the local Qwen provider through the AI coordinator
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 30
+    steps:
+      - name: Check out the current AI branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+
+      - name: Set up Node.js 24.22.2
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24.22.2
+
+      - name: Verify the pinned Node.js runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = "v24.22.2"
+          node --version
+
+      - name: Start the checksum-verified local Qwen server and test the coordinator
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "$(uname -m)" != "arm64" ]]; then
+            echo "This smoke test requires the owner-managed Apple Silicon runner." >&2
+            exit 1
+          fi
+
+          MODEL_DIR="$RUNNER_TEMP/brightdesk-ai-qwen-live"
+          WORK_DIR="$MODEL_DIR/llama"
+          MODEL_FILE="$MODEL_DIR/Qwen3-0.6B-Q8_0.gguf"
+          SERVER_LOG="$MODEL_DIR/llama-server.log"
+          LLAMA_ARCHIVE="$MODEL_DIR/llama-b10343-bin-macos-arm64.tar.gz"
+          LLAMA_URL="https://github.com/ggml-org/llama.cpp/releases/download/b10343/llama-b10343-bin-macos-arm64.tar.gz"
+          LLAMA_SHA256="7834cb85f67b9f878974e7dd904c78b4b64ba81facb2ad77726a480fbd676d26"
+          MODEL_URL="https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/Qwen3-0.6B-Q8_0.gguf"
+          MODEL_SHA256="9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031"
+          MODEL_ALIAS="brightdesk-qwen3-local"
+          SERVER_PID=""
+
+          cleanup() {
+            if [[ -n "$SERVER_PID" ]]; then
+              kill "$SERVER_PID" 2>/dev/null || true
+              wait "$SERVER_PID" 2>/dev/null || true
+            fi
+            rm -rf "$MODEL_DIR"
+          }
+          trap cleanup EXIT
+
+          mkdir -p "$WORK_DIR"
+          curl --fail --location --retry 3 --retry-delay 2 "$LLAMA_URL" --output "$LLAMA_ARCHIVE"
+          printf '%s  %s\n' "$LLAMA_SHA256" "$LLAMA_ARCHIVE" | shasum --algorithm 256 --check
+          tar -xzf "$LLAMA_ARCHIVE" -C "$WORK_DIR"
+
+          LLAMA_SERVER="$(find "$WORK_DIR" -type f -name llama-server -print -quit)"
+          if [[ -z "$LLAMA_SERVER" || ! -f "$LLAMA_SERVER" ]]; then
+            echo "The verified macOS llama.cpp archive did not contain llama-server." >&2
+            exit 1
+          fi
+          chmod +x "$LLAMA_SERVER"
+
+          while IFS= read -r library_file; do
+            library_dir="$(dirname "$library_file")"
+            export DYLD_LIBRARY_PATH="$library_dir${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"
+          done < <(find "$WORK_DIR" -type f -name '*.dylib' -print | sort -u)
+
+          curl --fail --location --retry 3 --retry-delay 2 "$MODEL_URL" --output "$MODEL_FILE"
+          printf '%s  %s\n' "$MODEL_SHA256" "$MODEL_FILE" | shasum --algorithm 256 --check
+
+          "$LLAMA_SERVER" \
+            --model "$MODEL_FILE" \
+            --alias "$MODEL_ALIAS" \
+            --host 127.0.0.1 \
+            --port 8080 \
+            --ctx-size 4096 \
+            --threads 2 \
+            --n-gpu-layers 0 \
+            > "$SERVER_LOG" 2>&1 &
+          SERVER_PID="$!"
+
+          ready="false"
+          for attempt in $(seq 1 120); do
+            if curl --silent --fail http://127.0.0.1:8080/health >/dev/null; then
+              ready="true"
+              break
+            fi
+            if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+              echo "llama-server exited before becoming ready." >&2
+              tail -n 80 "$SERVER_LOG" >&2 || true
+              exit 1
+            fi
+            sleep 2
+          done
+
+          if [[ "$ready" != "true" ]]; then
+            echo "llama-server did not become ready." >&2
+            tail -n 80 "$SERVER_LOG" >&2 || true
+            exit 1
+          fi
+
+          actual_alias="$(curl --silent --show-error --fail http://127.0.0.1:8080/v1/models | node -e 'let body="";process.stdin.setEncoding("utf8");process.stdin.on("data",chunk=>body+=chunk);process.stdin.on("end",()=>{const payload=JSON.parse(body);process.stdout.write(payload?.data?.[0]?.id ?? "");});')"
+          if [[ "$actual_alias" != "$MODEL_ALIAS" ]]; then
+            echo "The live llama.cpp model ID did not match the shared provider alias." >&2
+            exit 1
+          fi
+
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          import { createLocalQwenProvider } from "./scripts/local-qwen-provider.mjs";
+          import { createModelCoordinator } from "./scripts/model-coordinator.mjs";
+
+          const provider = createLocalQwenProvider({ enabled: true });
+          assert.equal(provider.model, "brightdesk-qwen3-local");
+
+          const coordinator = createModelCoordinator({
+            providers: [provider],
+            policy: { enabledProviders: [provider.id], zeroSpend: true },
+            idFactory: () => "live-qwen-smoke"
+          });
+
+          const result = await coordinator.collaborate({
+            task: "Give a short confirmation that the local model is responding.",
+            input: "This is a public, non-sensitive live smoke test. Reply briefly.",
+            dataClass: "public"
+          });
+
+          assert.equal(result.status, "completed");
+          assert.equal(result.results.length, 1);
+          assert.equal(result.results[0].model, "brightdesk-qwen3-local");
+          assert.equal(typeof result.results[0].output, "string");
+          assert.ok(result.results[0].output.trim().length > 0);
+
+          const blocked = await coordinator.collaborate({
+            task: "This private task must not be sent to any provider.",
+            input: "Synthetic private test marker.",
+            dataClass: "private"
+          });
+          assert.equal(blocked.status, "blocked-by-policy");
+
+          console.log(
+            "Brightdesk-AI coordinator live Qwen inference succeeded (%d response characters); private data was blocked.",
+            result.results[0].output.trim().length
+          );
+          NODE

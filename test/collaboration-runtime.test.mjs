@@ -324,5 +324,5 @@ test("runtime exposes separate local query and document embeddings through Rust"
   );
   assert.equal(ranking.length, 2);
   assert.equal(calls[1].body.input.startsWith("Instruct: Given a code search query"), true);
-  assert.equal(calls.length, 5);
+  assert.equal(calls.length, 4);
 });

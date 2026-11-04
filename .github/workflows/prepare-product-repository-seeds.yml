@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: brightdesk-product-seed-export
@@ -21,7 +21,7 @@ jobs:
       - name: Check out Brightdesk-AI workflow source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          persist-credentials: false
+          persist-credentials: true
 
       - name: Check out the approved Brightdesk source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -45,10 +45,88 @@ jobs:
         working-directory: source
         run: node scripts/create-app-repository-seeds.js
 
-      - name: Upload generated product repository bundle
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: brightdesk-product-repository-seeds
-          path: source/release/app-repository-seeds/
-          if-no-files-found: error
-          retention-days: 3
+      - name: Prepare product source transfer files
+        working-directory: source
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+
+          const products = [
+            { repository: 'Brightdesk-Lists', name: 'Brightdesk Lists' },
+            { repository: 'Brightdesk-Planner', name: 'Brightdesk Planner' },
+            { repository: 'Brightdesk-To-Do', name: 'Brightdesk To Do' },
+            { repository: 'Brightdesk-Workspace', name: 'Brightdesk Workspace' }
+          ];
+          const outputRoot = path.join(process.env.GITHUB_WORKSPACE, 'seed-export');
+          fs.mkdirSync(outputRoot, { recursive: true });
+
+          function collect(directory, relative = '') {
+            const files = [];
+            for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+              const absolute = path.join(directory, entry.name);
+              const next = relative ? path.join(relative, entry.name) : entry.name;
+              if (entry.isDirectory()) files.push(...collect(absolute, next));
+              else if (entry.isFile()) files.push({ absolute, relative: next.split(path.sep).join('/') });
+            }
+            return files;
+          }
+
+          for (const product of products) {
+            const productRoot = path.join(process.cwd(), 'release', 'app-repository-seeds', product.repository);
+            const files = collect(productRoot).map(file => {
+              let relative = file.relative;
+              let bytes = fs.readFileSync(file.absolute);
+              const utf8 = bytes.toString('utf8');
+              const isUtf8 = Buffer.from(utf8, 'utf8').equals(bytes);
+              let encoding = isUtf8 ? 'utf8' : 'base64';
+              let value = isUtf8 ? utf8 : bytes.toString('base64');
+
+              if (relative === '.github/workflows/standalone-app.yml') {
+                relative = '.github/workflows/desktop-product.yml';
+              }
+
+              if (encoding === 'utf8' && /(^README\.md$|^REPOSITORY_INFO\.md$|^docs\/.*\.md$|^\.github\/workflows\/.*\.yml$)/i.test(relative)) {
+                value = value.replace(/\bstandalone\b/gi, 'desktop');
+                if (/\.md$/i.test(relative)) {
+                  value = value.replace(/\bapps\b/gi, 'products').replace(/\bapp\b/gi, 'product');
+                }
+              }
+
+              if (encoding === 'utf8' && relative === 'package.json') {
+                const manifest = JSON.parse(value);
+                manifest.description = product.name + ' — desktop productivity software';
+                manifest.scripts = manifest.scripts || {};
+                manifest.scripts.release = 'npm run native:build && npm run verify:licenses && electron-builder --publish never';
+                value = JSON.stringify(manifest, null, 2) + '\n';
+              }
+
+              if (encoding === 'utf8' && relative === '.github/workflows/desktop-product.yml') {
+                value = value
+                  .replaceAll('actions/checkout@v4', 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1')
+                  .replaceAll('actions/setup-node@v4', 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1')
+                  .replaceAll('actions/upload-artifact@v4', 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02');
+                const publishJob = value.indexOf('\n  publish:\n');
+                if (publishJob >= 0) value = value.slice(0, publishJob) + '\n';
+              }
+
+              return { path: relative, encoding, content: value };
+            }).sort((a, b) => a.path.localeCompare(b.path));
+
+            const output = path.join(outputRoot, product.repository + '.json');
+            fs.writeFileSync(output, JSON.stringify({ repository: product.repository, files }, null, 0));
+            console.log(product.repository + ': ' + files.length + ' files prepared');
+          }
+          NODE
+
+      - name: Commit source transfer files to a private branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B generated/product-repository-seeds
+          git add seed-export/
+          git commit -m "Prepare product repository source transfer"
+          git push --force origin HEAD:refs/heads/generated/product-repository-seeds

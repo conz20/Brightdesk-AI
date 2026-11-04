@@ -84,6 +84,7 @@ export function createModelCoordinator({
       input,
       dataClass = "public",
       model,
+      responseFormat,
       promptTemplateVersion = "unspecified",
       taskId
     }) {
@@ -114,7 +115,8 @@ export function createModelCoordinator({
               input,
               model: selectedModel,
               promptTemplateVersion,
-              dataClass
+              dataClass,
+              responseFormat
             }),
             timeoutMs
           );

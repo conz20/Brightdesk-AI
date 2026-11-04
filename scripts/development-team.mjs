@@ -50,7 +50,7 @@ function stringList(value, label, maxItems = MAX_LIST_ITEMS, maxLength = 500) {
   return value.map(item => item.trim());
 }
 
-function sourceFileFileHasInvalidKeys(sourceFile) {
+function hasUnsupportedSourceFileKeys(sourceFile) {
   return Object.keys(sourceFile).some(key => !["path", "exists", "content"].includes(key));
 }
 
@@ -109,9 +109,11 @@ function validateProposal(raw, allowedPaths) {
       throw fail("A proposed file path appears more than once.", "INVALID_PROPOSAL_SCHEMA");
     }
     seen.add(path);
+    const validOldHeader = file.unifiedDiff.includes("--- a/" + path) ||
+      file.unifiedDiff.includes("--- /dev/null");
+    const validNewHeader = file.unifiedDiff.includes("+++ b/" + path);
     if (Buffer.byteLength(file.unifiedDiff, "utf8") > 24_000 ||
-        !file.unifiedDiff.includes("--- a/" + path) ||
-        !file.unifiedDiff.includes("+++ b/" + path)) {
+        !validOldHeader || !validNewHeader) {
       throw fail("The proposed diff does not match its approved file path or size limit.", "INVALID_DIFF");
     }
     return Object.freeze({ path, unifiedDiff: file.unifiedDiff });
@@ -223,7 +225,7 @@ export function createDevelopmentTeam({
         if (!sourceFile || typeof sourceFile !== "object" || Array.isArray(sourceFile) ||
             typeof sourceFile.path !== "string" || !allowedPaths.includes(sourceFile.path) ||
             typeof sourceFile.exists !== "boolean" || typeof sourceFile.content !== "string" ||
-            sourceFile.content.length > 12_000 || sourceFileFileHasInvalidKeys(sourceFile)) {
+            sourceFile.content.length > 12_000 || hasUnsupportedSourceFileKeys(sourceFile)) {
           throw new TypeError("sourceFiles must contain bounded content for explicitly approved paths.");
         }
         validateRelativePath(sourceFile.path);
@@ -300,7 +302,8 @@ export function createDevelopmentTeam({
           "Produce a proposed code change, not a report about what someone else should do.",
           "Return exactly one JSON object with keys: summary, files, tests, risks.",
           "Each files entry must have only path and unifiedDiff. Use exact paths from the approved list.",
-          "The unifiedDiff must contain matching --- a/<path> and +++ b/<path> headers.",
+          "The input includes sourceFiles for the explicitly approved paths. Read those exact file contents before proposing a change.",
+          "The unifiedDiff must contain matching --- a/<path> and +++ b/<path> headers, or --- /dev/null and +++ b/<path> for a new file.",
           "Do not include shell commands, executable scripts, secrets, credentials, or workflow/CI changes.",
           "Do not claim tests were run. List tests that should be added or run.",
           "Do not edit files, call tools, commit, or merge anything.",

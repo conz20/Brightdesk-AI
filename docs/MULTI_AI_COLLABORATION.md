@@ -20,7 +20,7 @@ The coordinator can run multiple enabled chat providers in parallel. Each result
 
 | Provider | Adapter and connection | Cost / data notes | Default behaviour |
 |---|---|---|---|
-| Local Qwen3 | `scripts/local-qwen-provider.mjs`; fixed `http://127.0.0.1:8080/v1/chat/completions` endpoint used by the local llama.cpp service. | Local inference; no provider API key or remote fallback. | Disabled until explicitly enabled. Requires the local Qwen server to be running on the same machine. |
+| Local Qwen3 | `scripts/local-qwen-provider.mjs`; fixed `http://127.0.0.1:8080/v1/chat/completions` endpoint and the verified `brightdesk-qwen3-local` model alias for `Qwen3-0.6B-Q8_0.gguf`. | Local inference; no provider API key or remote fallback. | Disabled until explicitly enabled. Requires the local Qwen server to be running on the same machine. |
 | Google Gemini | `scripts/providers/gemini-interactions.mjs`; Gemini Interactions API using `gemini-3.1-flash-lite`. | Google lists free input/output on its free tier, but states that free-tier content may be used to improve its products. Free-tier quotas and eligibility can change. | Disabled until explicitly enabled. Requires a user-managed `GEMINI_API_KEY`; adapter accepts **public data only**. |
 | DeepSeek | No live adapter is enabled. | The hosted API is metered; a free consumer chat account is not API credit. | Do not enable without explicit approval of cost and API terms. |
 | Claude | No live adapter is enabled. | Claude Free web/app access is separate from API access; API usage is billed. | Do not enable without explicit approval of cost and API terms. |

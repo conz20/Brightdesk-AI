@@ -172,3 +172,20 @@ test("provider enforces bounded timeout configuration", () => {
     /fetch implementation/
   );
 });
+
+test("provider rejects an unapproved model override before making a request", async () => {
+  let requests = 0;
+  const provider = createLocalQwenProvider({
+    enabled: true,
+    fetchImpl: async () => { requests += 1; return response("unexpected"); }
+  });
+  await assert.rejects(
+    provider.generate({
+      task: "Explain",
+      input: "context",
+      model: "unapproved-model"
+    }),
+    { code: "MODEL_NOT_ALLOWED" }
+  );
+  assert.equal(requests, 0);
+});

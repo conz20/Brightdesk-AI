@@ -103,7 +103,7 @@ export function createModelCoordinator({
       }
 
       const boundedProviders = eligibleProviders.slice(0, maxProviders);
-      const inputHash = sha256({ task, input, dataClass, promptTemplateVersion });
+      const inputHash = sha256({ task, input, dataClass, promptTemplateVersion, responseFormat });
       const results = await Promise.all(boundedProviders.map(async provider => {
         const selectedModel = model ?? provider.model;
         const timestamp = new Date(now()).toISOString();

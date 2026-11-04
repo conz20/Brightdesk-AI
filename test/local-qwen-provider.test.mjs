@@ -23,7 +23,7 @@ test("local Qwen is a disabled-by-default, zero-cost chat provider", async () =>
   });
 
   assert.equal(provider.id, "brightdesk-local-qwen");
-  assert.equal(provider.model, "Qwen3-0.6B-Q8_0");
+  assert.equal(provider.model, "brightdesk-qwen3-local");
   assert.equal(provider.adapterVersion, "1.0.0");
   assert.equal(provider.pricingMode, "free");
   assert.equal(provider.enabled, false);

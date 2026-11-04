@@ -4,32 +4,34 @@
 
 Keep the two Brightdesk AI workstreams interoperable without making either one a dependency of the ten customer apps.
 
-- **Brightdesk Suite local maintenance assistant** — the separate work in [Brightdesk-suite PR #25](https://github.com/connormolloy12/Brightdesk-suite/pull/25), currently based on a local Qwen3 model served by llama.cpp.
+- **Brightdesk Suite local maintenance assistant** — the local Qwen3/llama.cpp helper in [Brightdesk-suite PR #25](https://github.com/connormolloy12/Brightdesk-suite/pull/25), with its provider adapter proposed separately in [Brightdesk-suite PR #41](https://github.com/connormolloy12/Brightdesk-suite/pull/41).
 - **Brightdesk-AI coordinator** — the private developer/control-plane project in this repository. It provides provider policy, task coordination, provenance, and the Rust Node-API 8 processing engine.
 
 The Suite maintenance assistant is not a customer-facing app. Brightdesk-AI is not bundled into Brightdesk customer installers. Neither system should block the Office Suite when unavailable.
 
 ## Shared chat-model contract
 
-The Suite-side Qwen3 server exposes an OpenAI-compatible local chat-completions endpoint. It can be represented to the Brightdesk-AI coordinator as a normal Node.js model provider:
+The Suite-side Qwen3 server exposes an OpenAI-compatible local chat-completions endpoint. The adapter in `Brightdesk-suite/scripts/brightdesk-ai/local-qwen-provider.js` implements the same provider shape used by `createModelCoordinator(...)`:
 
 ```js
 {
   id: "brightdesk-local-qwen",
-  model: "Qwen3-0.6B-Q8_0",
-  adapterVersion: "1",
+  model: "brightdesk-qwen3-local",
+  adapterVersion: "1.0.0",
   pricingMode: "free",
-  enabled: true,
+  enabled: false, // factory default; caller must explicitly enable
   generate: async ({ taskId, task, input, model, promptTemplateVersion }) => {
-    // Send the approved task to the local llama.cpp chat-completions endpoint.
-    // Return the model's text or structured result.
+    // Sends the task and input only to the local llama.cpp server.
+    // Returns the model's answer as plain text.
   }
 }
 ```
 
-The coordinator only considers providers that are explicitly listed in `policy.enabledProviders` and have `enabled: true`. Keep `zeroSpend: true`. A local adapter must only contact a loopback endpoint (127.0.0.1, localhost, or ::1); it must not silently fall back to a remote API.
+The Suite maintenance response script explicitly enables the provider for its local maintenance workflow. The adapter defaults to disabled for all other callers. The coordinator separately requires the provider ID in `policy.enabledProviders`, `enabled: true`, and retains its `zeroSpend: true` default. A provider is not active merely because its adapter file exists.
 
-This is an interface contract, not a new dependency between repositories. The Suite-side helper can implement the small adapter locally; the customer apps do not import Brightdesk-AI.
+The adapter uses the fixed loopback endpoint `http://127.0.0.1:8080/v1/chat/completions`. It does not accept a configurable remote URL and has no remote fallback.
+
+This is a shared Node.js contract, not a package or runtime dependency between repositories. The Suite helper implements the adapter locally; customer apps do not import Brightdesk-AI. The Suite helper and the Brightdesk-AI coordinator still run as separate workflows/processes. This PR does not claim that one workflow can call the other workflow's loopback server or that a live cross-repository model session is active.
 
 ## Keep chat and embeddings separate
 
@@ -49,15 +51,19 @@ A real local embedding model can be added later as a separate opt-in adapter, wi
 - Private material stays on the local maintenance path unless a separately reviewed, provider-specific policy explicitly permits it. Remote providers must never receive private repository data by default.
 - GitHub tokens and provider credentials remain in the Node.js/workflow layer. They are never passed into Rust or model prompts.
 - The Qwen local server must bind to loopback and must not be exposed on a public interface.
+- Local inference has no per-request model API fee. GitHub Actions runner usage is separate and remains subject to GitHub's usage limits and billing rules; do not call a private-repository workflow cost-free without verifying its runner allocation.
 
 The current Suite PR #25 draft uses an Ubuntu-hosted workflow and an Ubuntu x64 llama.cpp binary. Do not assume that this is cost-free on a private repository. Also, do not switch that script directly to the existing Apple Silicon Mac runner without adapting and verifying its platform-specific llama.cpp build first.
 
 ## Integration acceptance
 
-The two workstreams are aligned when:
+The two workstreams are contract-compatible when:
 
-1. The Suite-side local Qwen helper can be wrapped by the chat-model provider contract above.
-2. The adapter is explicit opt-in, loopback-only, and remains zero-spend.
-3. The Suite workflow continues to treat logs, code, issues, and PR text as untrusted input.
-4. Embeddings, if added, use a separate `embed(text)` adapter; Rust only normalizes and ranks provider-produced vectors.
-5. Both systems remain useful independently, with no new customer-app dependency, automatic source edits, merges, or releases.
+1. The Suite-side adapter exposes the provider fields and `generate(...)` method shown above.
+2. The Suite maintenance workflow explicitly opts in; the provider factory otherwise remains disabled.
+3. The adapter can contact only the fixed loopback llama.cpp endpoint and does not fall back to a remote provider.
+4. The Suite workflow continues to treat logs, code, issues, and PR text as untrusted input.
+5. Embeddings, if added, use a separate `embed(text)` adapter; Rust only normalizes and ranks provider-produced vectors.
+6. Both systems remain useful independently, with no customer-app dependency, automatic source edits, merges, or releases.
+
+The Suite-side implementation is in draft PR #41 and has six focused tests passing locally under Node.js 22.16.0. The repository-pinned Node.js 24.22.2 verification is still required before that PR is merge-ready. It remains a separate draft so it does not modify the active PR #25 branch.

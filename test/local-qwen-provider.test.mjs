@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createLocalQwenProvider } from "../scripts/local-qwen-provider.mjs";
+import { createLocalQwenEmbeddingProvider } from "../scripts/local-qwen-embedding-provider.mjs";
 import { createModelCoordinator } from "../scripts/model-coordinator.mjs";
 
 function response(content, status = 200) {
@@ -205,7 +206,7 @@ test("enabled Qwen embedding provider uses only loopback and adds query instruct
   assert.equal(options.method, "POST");
   const body = JSON.parse(options.body);
   assert.equal(body.model, provider.model);
-  assert.match(body.input, /^Instruct: Given a code search query, retrieve relevant code snippets that answer the query\\nQuery: /);
+  assert.match(body.input, /^Instruct: Given a code search query, retrieve relevant code snippets that answer the query\nQuery: /);
   assert.equal(body.encoding_format, "float");
 });
 

@@ -31,6 +31,33 @@ export function classifyHttpResult(status) {
   return "error";
 }
 
+/**
+ * Classify a GitHub API response without mistaking rate limiting for a
+ * repository permission failure. GitHub can use HTTP 403 for both cases.
+ */
+export async function classifyGitHubResponse(response) {
+  if (!response || !Number.isInteger(response.status)) {
+    throw new TypeError("response must be a Fetch API Response");
+  }
+
+  if (response.status !== 403) return classifyHttpResult(response.status);
+
+  const remaining = response.headers?.get?.("x-ratelimit-remaining");
+  const retryAfter = response.headers?.get?.("retry-after");
+  if (remaining === "0" || retryAfter) return "error";
+
+  let message = "";
+  try {
+    const payload = await response.clone().json();
+    if (typeof payload?.message === "string") message = payload.message;
+  } catch {
+    // A non-JSON error body is not evidence of a rate limit.
+  }
+
+  if (/rate limit|abuse detection/i.test(message)) return "error";
+  return classifyHttpResult(response.status);
+}
+
 export function normalizeInventory(results) {
   if (!Array.isArray(results)) throw new TypeError("Repository results must be an array");
   const allowed = new Set(REPOSITORIES.map((repo) => repo.name));

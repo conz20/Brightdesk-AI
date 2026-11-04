@@ -223,3 +223,41 @@ test("does not send the implementation proposal to a reviewer outside the task a
   assert.equal(result.status, "blocked-by-policy");
   assert.equal(requests, 0);
 });
+
+test("passes only source files explicitly named in the task allowlist to the builder", async () => {
+  let builderInput = "";
+  const qwen = provider("brightdesk-local-qwen", request => {
+    builderInput = request.input;
+    return JSON.stringify(validProposal);
+  });
+  const team = createDevelopmentTeam({
+    providers: [qwen],
+    policy: { zeroSpend: true }
+  });
+
+  await team.run({
+    ...task,
+    sourceFiles: [{
+      path: "src/validator.mjs",
+      exists: true,
+      content: "export function validate(value) { return Boolean(value); }"
+    }]
+  });
+
+  assert.match(builderInput, /export function validate/);
+  assert.match(builderInput, /src\/validator\.mjs/);
+});
+
+test("rejects source-file content outside the approved path list", async () => {
+  const team = createDevelopmentTeam({
+    providers: [provider("brightdesk-local-qwen", JSON.stringify(validProposal))],
+    policy: { zeroSpend: true }
+  });
+  await assert.rejects(
+    team.run({
+      ...task,
+      sourceFiles: [{ path: "README.md", exists: true, content: "not allowed" }]
+    }),
+    /sourceFiles/
+  );
+});

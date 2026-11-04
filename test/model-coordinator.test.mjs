@@ -153,3 +153,31 @@ test("forwards an explicitly requested JSON response format to providers", async
   assert.equal(result.status, "completed");
   assert.equal(received, "json");
 });
+
+
+test("includes response format in the coordinator input provenance hash", async () => {
+  const provider = mockProvider("hash-format-provider", {
+    async generate() { return "same model response"; }
+  });
+  const coordinator = createModelCoordinator({
+    providers: [provider],
+    policy: { enabledProviders: [provider.id] },
+    idFactory: () => "format-hash-test"
+  });
+
+  const plain = await coordinator.collaborate({
+    task: "Review public code.",
+    input: "export const value = 1;",
+    dataClass: "public"
+  });
+  const structured = await coordinator.collaborate({
+    task: "Review public code.",
+    input: "export const value = 1;",
+    dataClass: "public",
+    responseFormat: "json"
+  });
+
+  assert.equal(plain.status, "completed");
+  assert.equal(structured.status, "completed");
+  assert.notEqual(plain.inputHash, structured.inputHash);
+});

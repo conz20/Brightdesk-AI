@@ -138,15 +138,32 @@ test("blocks secret and workflow paths even when the task allowlist contains the
   assert.equal(result.reasonCode, "PROTECTED_PATH");
 });
 
-test("blocks sanitized and private task data before sending it to providers", async () => {
-  let requests = 0;
-  const qwen = provider("brightdesk-local-qwen", () => { requests += 1; return "{}"; });
-  const gemini = provider("gemini", () => { requests += 1; return review(); });
+test("keeps sanitised and private task context on local Qwen and never sends it to Gemini", async () => {
+  let localRequests = 0;
+  let remoteRequests = 0;
+  const qwen = provider("brightdesk-local-qwen", () => { localRequests += 1; return JSON.stringify(validProposal); });
+  const gemini = provider("gemini", () => { remoteRequests += 1; return review(); });
   const team = createDevelopmentTeam({ providers: [qwen, gemini], policy: { zeroSpend: true } });
   for (const dataClass of ["sanitized", "private"]) {
     const result = await team.run({ ...task, dataClass });
-    assert.equal(result.status, "blocked-by-policy");
+    assert.equal(result.status, "review-unavailable");
+    assert.equal(result.reasonCode, "REMOTE_REVIEW_BLOCKED_FOR_NON_PUBLIC_DATA");
   }
+  assert.equal(localRequests, 2);
+  assert.equal(remoteRequests, 0);
+});
+
+test("does not allow a cloud model to build from private repository context", async () => {
+  let requests = 0;
+  const gemini = provider("gemini", () => { requests += 1; return JSON.stringify(validProposal); });
+  const team = createDevelopmentTeam({
+    providers: [gemini],
+    policy: { zeroSpend: true },
+    builderProviderId: "gemini"
+  });
+  const result = await team.run({ ...task, dataClass: "private" });
+  assert.equal(result.status, "blocked-by-policy");
+  assert.equal(result.reasonCode, "REMOTE_PROVIDER_PRIVATE_DATA_BLOCKED");
   assert.equal(requests, 0);
 });
 

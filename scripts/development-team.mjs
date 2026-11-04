@@ -364,6 +364,7 @@ export function createDevelopmentTeam({
         task: builderInstructions,
         input,
         dataClass,
+        responseFormat: "json",
         promptTemplateVersion: "development-builder-v1"
       });
 
@@ -413,6 +414,7 @@ export function createDevelopmentTeam({
           task: builderInstructions + "\n\n" + repairTask,
           input,
           dataClass,
+          responseFormat: "json",
           promptTemplateVersion: "development-builder-format-retry-v1"
         });
 
@@ -489,6 +491,7 @@ export function createDevelopmentTeam({
         ].join("\n"),
         input: serialise({ workItem: JSON.parse(input), proposal }, "Review context"),
         dataClass: "public",
+        responseFormat: "json",
         promptTemplateVersion: "development-reviewer-v1"
       });
 

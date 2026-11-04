@@ -263,3 +263,25 @@ test("rejects source-file content outside the approved path list", async () => {
     /sourceFiles/
   );
 });
+
+test("accepts JSON patch and review objects wrapped in Qwen reasoning or markdown fences", async () => {
+  const qwenOutput =
+    "<think>Check the approved path and produce the requested unified diff.</think>\\n" +
+    "Here is the implementation proposal:\\n" +
+    "```json\\n" + JSON.stringify(validProposal) + "\\n```";
+  const geminiOutput =
+    "Independent review result:\\n" + review("approve");
+  const team = createDevelopmentTeam({
+    providers: [
+      provider("brightdesk-local-qwen", qwenOutput),
+      provider("gemini", geminiOutput)
+    ],
+    policy: { zeroSpend: true }
+  });
+
+  const result = await team.run(task);
+  assert.equal(result.status, "awaiting-owner-approval");
+  assert.equal(result.proposal.summary, validProposal.summary);
+  assert.equal(result.review.verdict, "approve");
+  assert.equal(result.applied, false);
+});

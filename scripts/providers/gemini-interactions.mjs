@@ -1,6 +1,6 @@
 const ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions";
 const PROVIDER_ID = "gemini";
-const DEFAULT_MODEL = "gemini-2.5-flash-lite";
+const DEFAULT_MODEL = "gemini-3.1-flash-lite";
 const ALLOWED_MODELS = new Set([DEFAULT_MODEL]);
 const MAX_TASK_BYTES = 16_000;
 const MAX_INPUT_BYTES = 48_000;

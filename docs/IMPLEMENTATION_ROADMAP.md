@@ -195,3 +195,22 @@ In trusted maintenance run [41718905454](https://github.com/connormolloy12/Brigh
 Stages 4–6 remain incomplete. Brightdesk-AI has no operational source-writing repair worker, automatic merge, or release publisher. The existing private AI remains read-only. Keep the Rust-related pull requests and work separate from this documentation update. Do not enable paid services, broaden permissions, expose private source or logs, or publish releases to force progress.
 
 Brightdesk Office Suite remains at customer version **0.1.0**. Brightdesk-AI remains private and is not shipped to customers.
+
+## Latest Brightdesk-AI update — 4 November 2026
+
+Brightdesk-AI PR #20 is the current non-Rust maintenance change. Its branch `fix/recursive-test-inventory` now contains the recursive test-inventory improvements, conservative Node.js 24 discovery analysis, GitHub API rate-limit classification, self-hosted runner restrictions, and immutable action updates. It remains **open and unmerged**.
+
+Verified in [Brightdesk-AI Actions run 41756510831](https://github.com/connormolloy12/Brightdesk-AI/actions/runs/41756510831):
+
+- The owner-managed Mac runner (version 2.338.2) used Node.js 24.22.2 and npm 11.19.1.
+- The repository's actual `npm test` command passed **67 tests, 0 failures, 0 skipped**.
+- The tests cover recursive inventory, Node.js discovery rules, workflow security conditions, rate-limit classification, and the pinned upload action.
+- The read-only cross-repository inventory job was skipped because the event was a pull request. This run therefore does not provide a new ecosystem audit report or validate the separate inventory job.
+
+The PR workflow pins `actions/checkout` v7.0.1, `actions/setup-node` v7.1.0, and `actions/upload-artifact` v7.0.2 to immutable commit SHAs. It restricts private Mac runner execution to owner-authored pull requests, scheduled runs on `main`, and owner-triggered manual runs on `main`; the cross-repository audit is restricted to scheduled or owner-triggered manual runs on `main`.
+
+The README and PR description record the current implementation boundary. These PR changes are not active on `main` until the owner approves the merge. `main` has not been changed. No Rust source, Rust PR, other repository, credential, permission expansion, paid service, or customer release was modified.
+
+**Repository protection limitation:** The `main` branch metadata currently reports `protected: false`. The connected GitHub integration could not read classic protection details, and the private-repository rulesets API returned an upgrade restriction. GitHub's [branch-protection documentation](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches) and [rulesets documentation](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets) state that these controls for private repositories require Pro, Team, or Enterprise. Keep this repository private and do not add paid usage. GitHub-enforced required reviews/checks are not confirmed; owner approval remains manual.
+
+**Next gate:** owner review and approval of PR #20. After it is merged, run the separately restricted read-only repository inventory on `main` and inspect its private report. Product installer, real installation/runtime, and accessibility gates remain separate and incomplete. Rust linkage remains a later step after this foundation is completed and approved.

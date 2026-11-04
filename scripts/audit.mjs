@@ -1,5 +1,5 @@
 import { writeFile } from "node:fs/promises";
-import { buildAuditReport, classifyHttpResult, REPOSITORIES, summarizeManifest, summarizeTestCoverage } from "./audit-core.mjs";
+import { buildAuditReport, classifyGitHubResponse, classifyHttpResult, discoverTestFiles, REPOSITORIES, summarizeManifest, summarizeTestCoverage } from "./audit-core.mjs";
 
 const owner = process.env.GITHUB_OWNER ?? "connormolloy12";
 const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || process.env.GITHUB_TOKEN || "";
@@ -24,7 +24,7 @@ async function inspectRepository(repo) {
 
   try {
     const metadataResponse = await request(apiPath);
-    const metadataStatus = classifyHttpResult(metadataResponse.status);
+    const metadataStatus = await classifyGitHubResponse(metadataResponse);
 
     if (metadataStatus !== "ok") {
       return {
@@ -68,7 +68,7 @@ async function inspectRepository(repo) {
       };
     }
 
-    const rootEntries = contents.slice(0, 40).map((entry) => entry.name);
+    const rootEntries = contents.map((entry) => entry.name);
     const baseResult = {
       name: repo.name,
       visibility: metadata.private ? "private" : "public",
@@ -78,6 +78,15 @@ async function inspectRepository(repo) {
       updatedAt: metadata.updated_at ?? null,
       rootEntries
     };
+
+    if (contents.length >= 1000) {
+      return {
+        ...baseResult,
+        status: "partial",
+        manifestStatus: "incomplete",
+        reason: "Root directory listing reached GitHub's 1,000-entry Contents API limit; completeness cannot be confirmed"
+      };
+    }
 
     if (!rootEntries.includes("package.json")) {
       return {
@@ -96,7 +105,7 @@ async function inspectRepository(repo) {
       return {
         ...baseResult,
         status: "partial",
-        manifestStatus: classifyHttpResult(manifestResponse.status),
+        manifestStatus: await classifyGitHubResponse(manifestResponse),
         reason: "Repository metadata and root listing were readable, but package.json returned HTTP " +
           manifestResponse.status
       };
@@ -116,53 +125,47 @@ async function inspectRepository(repo) {
     const manifest = JSON.parse(manifestText);
     const manifestSummary = summarizeManifest(manifest, rootEntries);
 
-    const testDirectory = rootEntries.includes("tests")
-      ? "tests"
-      : rootEntries.includes("test")
-        ? "test"
-        : null;
+    let testFiles;
+    try {
+      testFiles = await discoverTestFiles(".", async (directoryPath) => {
+        const encodedPath = directoryPath
+          ? "/" + directoryPath.split("/").map(encodeURIComponent).join("/")
+          : "";
+        const response = await request(
+          apiPath + "/contents" + encodedPath + "?ref=" + encodeURIComponent(metadata.default_branch)
+        );
 
-    if (!testDirectory) {
+        if (!response.ok) {
+          const error = new Error(
+            (directoryPath || "root") + " directory returned HTTP " + response.status
+          );
+          error.httpStatus = response.status;
+          error.httpClassification = await classifyGitHubResponse(response);
+          throw error;
+        }
+
+        const entries = await response.json();
+        if (!Array.isArray(entries)) {
+          throw new Error(
+            "GitHub returned an unexpected " + (directoryPath || "root") + " directory response"
+          );
+        }
+        return entries;
+      }, { initialEntries: contents });
+    } catch (error) {
       return {
         ...baseResult,
         status: "partial",
         manifestStatus: "ok",
         manifestSummary,
-        testInventoryStatus: "missing",
-        reason: "Package manifest was readable, but no tests or test directory was found"
+        testInventoryStatus: Number.isInteger(error?.httpStatus)
+          ? (error.httpClassification ?? classifyHttpResult(error.httpStatus))
+          : error?.code === "TEST_INVENTORY_LIMIT"
+            ? "partial"
+            : "error",
+        reason: error instanceof Error ? error.message : "Unknown test inventory error"
       };
     }
-
-    const testsResponse = await request(
-      apiPath + "/contents/" + testDirectory + "?ref=" + encodeURIComponent(metadata.default_branch)
-    );
-
-    if (!testsResponse.ok) {
-      return {
-        ...baseResult,
-        status: "partial",
-        manifestStatus: "ok",
-        manifestSummary,
-        testInventoryStatus: classifyHttpResult(testsResponse.status),
-        reason: testDirectory + " directory returned HTTP " + testsResponse.status
-      };
-    }
-
-    const testEntries = await testsResponse.json();
-    if (!Array.isArray(testEntries)) {
-      return {
-        ...baseResult,
-        status: "error",
-        manifestStatus: "ok",
-        manifestSummary,
-        testInventoryStatus: "error",
-        reason: "GitHub returned an unexpected " + testDirectory + " directory response"
-      };
-    }
-
-    const testFiles = testEntries
-      .filter((entry) => entry && entry.type === "file" && typeof entry.name === "string")
-      .map((entry) => entry.name);
 
     return {
       ...baseResult,

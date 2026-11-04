@@ -31,6 +31,33 @@ export function classifyHttpResult(status) {
   return "error";
 }
 
+/**
+ * Classify a GitHub API response without mistaking rate limiting for a
+ * repository permission failure. GitHub can use HTTP 403 for both cases.
+ */
+export async function classifyGitHubResponse(response) {
+  if (!response || !Number.isInteger(response.status)) {
+    throw new TypeError("response must be a Fetch API Response");
+  }
+
+  if (response.status !== 403) return classifyHttpResult(response.status);
+
+  const remaining = response.headers?.get?.("x-ratelimit-remaining");
+  const retryAfter = response.headers?.get?.("retry-after");
+  if (remaining === "0" || retryAfter) return "error";
+
+  let message = "";
+  try {
+    const payload = await response.clone().json();
+    if (typeof payload?.message === "string") message = payload.message;
+  } catch {
+    // A non-JSON error body is not evidence of a rate limit.
+  }
+
+  if (/rate limit|abuse detection/i.test(message)) return "error";
+  return classifyHttpResult(response.status);
+}
+
 export function normalizeInventory(results) {
   if (!Array.isArray(results)) throw new TypeError("Repository results must be an array");
   const allowed = new Set(REPOSITORIES.map((repo) => repo.name));
@@ -120,7 +147,7 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
         "  - test inventory=" + summary.discovery +
         "; files discovered=" + summary.discoveredTestFiles.length +
         "; files selected by the test script=" + summary.selectedTestFiles.length +
-        "; files not selected=" + (summary.discovery === "explicit"
+        "; files not selected=" + (summary.discovery === "explicit" || summary.discovery === "automatic"
           ? (summary.unselectedTestFiles.join(", ") || "none")
           : "not determined")
       );
@@ -186,38 +213,270 @@ export function summarizeManifest(manifest, rootEntries = []) {
 }
 
 
+
+const SCRIPT_FILE_EXTENSIONS = [
+  ".js", ".cjs", ".mjs", ".ts", ".cts", ".mts"
+];
+
+const TEST_FILE_STEMS = [".test", ".spec", "-test", "_test"];
+const NODE_TEST_FILE_STEMS = [".test", "-test", "_test"];
+
+function normalizeTestPath(value) {
+  return value.replace(/\\/g, "/").replace(/^\.\/+/, "");
+}
+
+function scriptFileExtension(value) {
+  return SCRIPT_FILE_EXTENSIONS.find((extension) => value.endsWith(extension)) ?? null;
+}
+
+function isScriptFilePath(value) {
+  return typeof value === "string" && scriptFileExtension(normalizeTestPath(value)) !== null;
+}
+
+function isInsideTestDirectory(repositoryPath) {
+  return normalizeTestPath(repositoryPath).split("/").slice(0, -1).includes("test");
+}
+
+function isTestFilePath(value, repositoryPath = value) {
+  const normalized = normalizeTestPath(value);
+  const extension = scriptFileExtension(normalized);
+  if (!extension) return false;
+  if (isInsideTestDirectory(repositoryPath)) return true;
+
+  const fileName = normalized.slice(normalized.lastIndexOf("/") + 1);
+  const stem = fileName.slice(0, -extension.length);
+  return stem === "test" || stem.startsWith("test-") ||
+    TEST_FILE_STEMS.some((suffix) => stem.endsWith(suffix));
+}
+
+function isNodeDefaultTestFilePath(value, { noStripTypes = false } = {}) {
+  const normalized = normalizeTestPath(value);
+  const extension = scriptFileExtension(normalized);
+  if (!extension) return false;
+  if (normalized.split("/").some((segment) => segment.startsWith("."))) return false;
+  if (noStripTypes && [".ts", ".cts", ".mts"].includes(extension)) return false;
+  if (isInsideTestDirectory(normalized)) return true;
+
+  const fileName = normalized.slice(normalized.lastIndexOf("/") + 1);
+  const stem = fileName.slice(0, -extension.length);
+  return stem === "test" || stem.startsWith("test-") ||
+    NODE_TEST_FILE_STEMS.some((suffix) => stem.endsWith(suffix));
+}
+
+export function selectTestDirectories(rootEntries) {
+  if (!Array.isArray(rootEntries)) {
+    throw new TypeError("rootEntries must be an array");
+  }
+  return ["tests", "test"].filter((directory) => rootEntries.includes(directory));
+}
+
+export async function discoverTestFiles(rootDirectory, readDirectory, {
+  maxDirectories = 100,
+  maxDepth = 12,
+  maxEntriesPerDirectory = 1000,
+  initialEntries = null
+} = {}) {
+  if (typeof rootDirectory !== "string" || !rootDirectory.trim()) {
+    throw new TypeError("rootDirectory must be a non-empty string");
+  }
+  if (typeof readDirectory !== "function") {
+    throw new TypeError("readDirectory must be a function");
+  }
+  if (!Number.isInteger(maxDirectories) || maxDirectories < 1 ||
+      !Number.isInteger(maxDepth) || maxDepth < 0 ||
+      !Number.isInteger(maxEntriesPerDirectory) || maxEntriesPerDirectory < 1) {
+    throw new TypeError("directory discovery limits must be valid positive integers");
+  }
+  if (initialEntries !== null && !Array.isArray(initialEntries)) {
+    throw new TypeError("initialEntries must be an array when supplied");
+  }
+
+  const normalizedRoot = normalizeTestPath(rootDirectory);
+  if (normalizedRoot.startsWith("/") || /^[A-Za-z]:/.test(normalizedRoot)) {
+    throw new TypeError("rootDirectory must be a safe repository-relative path");
+  }
+  const root = normalizedRoot === "."
+    ? ""
+    : normalizedRoot.replace(/\/+$/, "");
+  if (!root && normalizedRoot !== ".") {
+    throw new TypeError("rootDirectory must be a safe repository-relative path");
+  }
+  if (root && root.split("/").some((part) => !part || part === "." || part === "..")) {
+    throw new TypeError("rootDirectory must be a safe repository-relative path");
+  }
+
+  const pending = [{ path: root, depth: 0, entries: root === "" ? initialEntries : null }];
+  const visited = new Set();
+  const files = [];
+
+  while (pending.length > 0) {
+    const current = pending.shift();
+    if (visited.has(current.path)) continue;
+    if (visited.size >= maxDirectories) {
+      const error = new Error("Test directory discovery exceeded the configured directory limit");
+      error.code = "TEST_INVENTORY_LIMIT";
+      throw error;
+    }
+    visited.add(current.path);
+
+    const entries = current.entries ?? await readDirectory(current.path);
+    if (!Array.isArray(entries)) {
+      throw new TypeError("Directory reader must return an array of entries");
+    }
+    if (entries.length >= maxEntriesPerDirectory) {
+      const error = new Error("Test directory listing reached the API entry limit and may be incomplete");
+      error.code = "TEST_INVENTORY_LIMIT";
+      throw error;
+    }
+
+    for (const entry of entries) {
+      if (!entry || typeof entry !== "object" || typeof entry.path !== "string") {
+        throw new TypeError("Directory listing contains an invalid entry");
+      }
+
+      const entryPath = normalizeTestPath(entry.path);
+      const segments = entryPath.split("/");
+      if (segments.some((part) => !part || part === "." || part === "..")) {
+        throw new Error("A discovered path is outside the selected test directory");
+      }
+
+      const parentPrefix = current.path ? current.path + "/" : "";
+      if (!entryPath.startsWith(parentPrefix)) {
+        throw new Error("A discovered path is outside the selected test directory");
+      }
+      const childName = entryPath.slice(parentPrefix.length);
+      if (!childName || childName.includes("/")) {
+        throw new Error("Directory listing contains a path that is not an immediate child");
+      }
+
+      if (entry.type === "dir") {
+        // Node's default test discovery deliberately skips node_modules.
+        if (childName === "node_modules") continue;
+
+        const nextDepth = current.depth + 1;
+        if (nextDepth > maxDepth) {
+          const error = new Error("Test directory discovery exceeded the configured depth limit");
+          error.code = "TEST_INVENTORY_LIMIT";
+          throw error;
+        }
+        pending.push({ path: entryPath, depth: nextDepth, entries: null });
+      } else if (entry.type === "file") {
+        const relativePath = root ? entryPath.slice(root.length + 1) : entryPath;
+        if (isTestFilePath(relativePath, entryPath)) files.push(relativePath);
+      } else {
+        throw new Error("Directory listing contains an unsupported entry type");
+      }
+    }
+  }
+
+  return [...new Set(files)].sort();
+}
+
 export function summarizeTestCoverage(testCommand, testEntries = []) {
   const command = typeof testCommand === "string" ? testCommand.trim() : "";
   const discoveredTestFiles = Array.isArray(testEntries)
-    ? testEntries.filter((name) =>
-        typeof name === "string" &&
-        [".test.js", ".test.mjs", ".test.cjs", ".spec.js", ".spec.mjs", "-test.js", "_test.js"]
-          .some((suffix) => name.endsWith(suffix))
-      )
+    ? [...new Set(testEntries
+        .filter((name) => typeof name === "string" && isTestFilePath(name, name))
+        .map((name) => normalizeTestPath(name)))]
     : [];
-  const tokens = command.split(" ").map((token) => token.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
-  const explicitPaths = tokens.filter((token) => token.startsWith("tests/") || token.startsWith("test/"));
-  const explicitNames = explicitPaths.map((filePath) => filePath.slice(filePath.lastIndexOf("/") + 1));
+  const tokens = command.split(/\s+/)
+    .map((token) => normalizeTestPath(token.trim().replace(/^["']|["']$/g, "")))
+    .filter(Boolean);
+  const testFlagIndex = tokens.indexOf("--test");
+  const executableName = (tokens[0] ?? "").split("/").at(-1)?.toLowerCase();
+  const isNodeExecutable = ["node", "node.exe", "nodejs"].includes(executableName);
+  const nodeTestCommand = isNodeExecutable && testFlagIndex > 0;
+  const preTestArguments = nodeTestCommand ? tokens.slice(1, testFlagIndex) : [];
+  const commandArguments = nodeTestCommand ? tokens.slice(testFlagIndex + 1) : [];
+  const hasPreTestArguments = preTestArguments.length > 0;
+  const hasQuotedWhitespace = /"[^"]*\s[^"]*"|'[^']*\s[^']*'/.test(command);
+  const hasNodeOptionsOverride = /\bNODE_OPTIONS\s*=/i.test(command);
+
+  // Node's CLI accepts test files and glob patterns as positional arguments.
+  // A bare directory path is not proof that all files below it are selected.
+  const explicitFilePaths = nodeTestCommand
+    ? commandArguments.filter((token) => !token.startsWith("-") && isScriptFilePath(token))
+    : tokens.filter((token) =>
+      (token.startsWith("tests/") || token.startsWith("test/")) && isScriptFilePath(token)
+    );
+  const pathArguments = explicitFilePaths;
+  const hasUnexpandedGlob = pathArguments.some((token) => /[*?\[\]{}]/.test(token));
+  const hasUnsafeTestPath = pathArguments.some((token) =>
+    token !== "." && token.split("/").some((segment) =>
+      !segment || segment === "." || segment === ".."
+    )
+  );
+  const hasUnexpectedNodeArgument = nodeTestCommand && commandArguments.some((token) =>
+    !token.startsWith("-") && !isScriptFilePath(token)
+  );
+  const hasAmbiguousOptionPath = nodeTestCommand && commandArguments.some((token, index) =>
+    index > 0 &&
+    (isScriptFilePath(token) || token.includes("/") || token.startsWith(".")) &&
+    commandArguments[index - 1].startsWith("-") &&
+    commandArguments[index - 1] !== "--test"
+  );
+  const normalizedOptions = tokens.map((token) => token.replace(/_/g, "-"));
+  const hasSelectiveNodeTestMode = normalizedOptions.some((token) =>
+    token === "--test-shard" ||
+    token.startsWith("--test-shard=") ||
+    token === "--test-rerun-failures" ||
+    token.startsWith("--test-rerun-failures=")
+  );
+  const hasObsoleteTypeStripOption = normalizedOptions.includes("--no-experimental-strip-types");
+  const noStripTypes = normalizedOptions.includes("--no-strip-types");
+  const hasDisabledExplicitTypeScript = noStripTypes && explicitFilePaths.some((filePath) =>
+    [".ts", ".cts", ".mts"].some((extension) => normalizeTestPath(filePath).endsWith(extension))
+  );
+
+  const available = new Set(discoveredTestFiles);
+  const resolveExplicitFile = (filePath) => {
+    const normalizedPath = normalizeTestPath(filePath);
+    return available.has(normalizedPath) ? normalizedPath : null;
+  };
+
+  const hasUnindexedTestPath = explicitFilePaths.some((filePath) =>
+    resolveExplicitFile(filePath) === null
+  );
   let discovery = "unknown";
   let selectedTestFiles = [];
 
   if (!command) {
     discovery = "not-declared";
-  } else if (tokens.includes("--test") && explicitNames.length === 0) {
+  } else if (
+    hasQuotedWhitespace ||
+    hasNodeOptionsOverride ||
+    hasPreTestArguments ||
+    hasUnexpandedGlob ||
+    hasUnsafeTestPath ||
+    hasUnexpectedNodeArgument ||
+    hasAmbiguousOptionPath ||
+    hasSelectiveNodeTestMode ||
+    hasObsoleteTypeStripOption ||
+    hasDisabledExplicitTypeScript ||
+    hasUnindexedTestPath
+  ) {
+    // Shell expansion, complex quoting, unindexed paths and unsupported arguments
+    // cannot be resolved safely from the package script text alone.
+    discovery = "unknown";
+  } else if (nodeTestCommand && explicitFilePaths.length === 0) {
+    // Only treat a positional-argument-free Node test command as automatic discovery.
+    // Directory arguments, globs and other unresolved positional values stay unknown.
     discovery = "automatic";
-    selectedTestFiles = [...discoveredTestFiles];
-  } else if (explicitNames.length > 0) {
+    selectedTestFiles = discoveredTestFiles.filter((filePath) =>
+      isNodeDefaultTestFilePath(filePath, { noStripTypes })
+    );
+  } else if (explicitFilePaths.length > 0) {
     discovery = "explicit";
-    const available = new Set(discoveredTestFiles);
-    selectedTestFiles = explicitNames.filter((name) => available.has(name));
+    selectedTestFiles = explicitFilePaths.map(resolveExplicitFile).filter(Boolean);
   }
 
+  selectedTestFiles = [...new Set(selectedTestFiles)];
   const selected = new Set(selectedTestFiles);
   return {
     discovery,
     discoveredTestFiles,
     selectedTestFiles,
-    unselectedTestFiles: discovery === "explicit"
+    unselectedTestFiles: discovery === "explicit" || discovery === "automatic"
       ? discoveredTestFiles.filter((name) => !selected.has(name))
       : []
   };

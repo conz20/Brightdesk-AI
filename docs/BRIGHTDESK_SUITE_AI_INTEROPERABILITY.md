@@ -2,21 +2,21 @@
 
 ## Purpose
 
-Keep the two Brightdesk AI workstreams interoperable without making either one a dependency of the ten customer apps.
+Keep the two Brightdesk AI workstreams compatible without making either one a dependency of the ten customer apps.
 
-- **Brightdesk Suite local maintenance assistant** — the local Qwen3/llama.cpp helper in [Brightdesk-suite PR #25](https://github.com/connormolloy12/Brightdesk-suite/pull/25), with its provider adapter proposed separately in [Brightdesk-suite PR #41](https://github.com/connormolloy12/Brightdesk-suite/pull/41).
-- **Brightdesk-AI coordinator** — the private developer/control-plane project in this repository. It provides provider policy, task coordination, provenance, and the Rust Node-API 8 processing engine.
+- **Brightdesk Suite local maintenance assistant** — the local Qwen3/llama.cpp helper in [Brightdesk-suite PR #25](https://github.com/connormolloy12/Brightdesk-suite/pull/25), with its Suite-side provider adapter proposed separately in [PR #41](https://github.com/connormolloy12/Brightdesk-suite/pull/41).
+- **Brightdesk-AI coordinator** — the private developer/control-plane project in this repository. It provides provider policy, task coordination, provenance, and the Rust Node-API 8 processing engine. Its matching local adapter is `scripts/local-qwen-provider.mjs`.
 
 The Suite maintenance assistant is not a customer-facing app. Brightdesk-AI is not bundled into Brightdesk customer installers. Neither system should block the Office Suite when unavailable.
 
 ## Shared chat-model contract
 
-The Suite-side Qwen3 server exposes an OpenAI-compatible local chat-completions endpoint. The adapter in `Brightdesk-suite/scripts/brightdesk-ai/local-qwen-provider.js` implements the same provider shape used by `createModelCoordinator(...)`:
+Both repositories implement the same Node.js provider shape used by `createModelCoordinator(...)`:
 
 ```js
 {
   id: "brightdesk-local-qwen",
-  model: "brightdesk-qwen3-local",
+  model: "Qwen3-0.6B-Q8_0",
   adapterVersion: "1.0.0",
   pricingMode: "free",
   enabled: false, // factory default; caller must explicitly enable
@@ -27,17 +27,37 @@ The Suite-side Qwen3 server exposes an OpenAI-compatible local chat-completions 
 }
 ```
 
-The Suite maintenance response script explicitly enables the provider for its local maintenance workflow. The adapter defaults to disabled for all other callers. The coordinator separately requires the provider ID in `policy.enabledProviders`, `enabled: true`, and retains its `zeroSpend: true` default. A provider is not active merely because its adapter file exists.
+The Brightdesk-AI adapter is in `scripts/local-qwen-provider.mjs`; the Suite adapter is in `Brightdesk-suite/scripts/brightdesk-ai/local-qwen-provider.js`. Both use the fixed loopback endpoint `http://127.0.0.1:8080/v1/chat/completions`, apply prompt and timeout bounds, and have no remote URL option or remote fallback.
 
-The adapter uses the fixed loopback endpoint `http://127.0.0.1:8080/v1/chat/completions`. It does not accept a configurable remote URL and has no remote fallback.
+The provider factory is disabled by default. A caller must explicitly create it with `enabled: true`, and the coordinator must separately include its ID in `policy.enabledProviders`. The coordinator's `zeroSpend: true` default remains in force. A provider is not active merely because its adapter file exists.
 
-Brightdesk-AI now also includes its own adapter at `scripts/local-qwen-provider.mjs`, which targets the same fixed loopback endpoint. Its provider ID is `brightdesk-local-qwen`; the model label is `Qwen3-0.6B-Q8_0`, matching the local model file used by the launcher. The Suite-side adapter and Brightdesk-AI adapter are separate implementations of the same contract; neither imports the other repository.
+The adapters are contract-compatible but are not a shared package or runtime dependency. The Suite helper and Brightdesk-AI coordinator still run as separate workflows/processes. When both run on the same computer, they can each talk to the same loopback llama.cpp server; one isolated GitHub Actions workflow cannot automatically reach another workflow's localhost server. The Suite-side adapter has passed a real local Qwen smoke test, but the Brightdesk-AI-side adapter still needs its own local smoke test.
 
-When both tools run on the same computer and the local Qwen server is active, either coordinator can send a request to that one local server. This is shared access to a local model service, not a runtime dependency between repositories or one workflow calling another workflow. The Brightdesk-AI coordinator can combine the local Qwen response with an independently enabled Gemini response. Its local Qwen adapter is disabled by default, just like the Suite-side adapter. No live local model smoke test is claimed until a real server process is running and returns a response.
+The Brightdesk-AI local adapter and coordinator tests are included in [Brightdesk-AI PR #17](https://github.com/connormolloy12/Brightdesk-AI/pull/17). Its latest private Mac runner checks passed: Rust formatting, Clippy, Rust tests, native build, and 92/92 Node.js tests with the native engine required; the audit unit tests also passed 92/92. The Suite adapter is in draft PR #41; all seven focused tests pass on Node.js 24.22.2 in [Suite workflow run #41761550501](https://github.com/connormolloy12/Brightdesk-suite/actions/runs/41761550501). The Suite-side adapter also passed a real local inference smoke test on the private macOS ARM64 runner in [run #41762607034](https://github.com/connormolloy12/Brightdesk-suite/actions/runs/41762607034): the pinned llama.cpp b10343 binary and Qwen3-0.6B-Q8_0 model were checksum-verified, llama-server advertised the expected `brightdesk-qwen3-local` model ID, and the Suite provider returned a non-empty response.
+
+## Brightdesk-AI multi-agent development workflow
+
+Brightdesk-AI now includes a supervised worker/reviewer workflow in addition to parallel collaboration:
+
+- The local Qwen adapter is the default implementation worker. It can receive explicitly classified public, sanitised, or private source because the request stays on the fixed loopback endpoint.
+- Gemini 3.1 Flash-Lite is an optional independent reviewer for public-only tasks. The free-tier confirmation is a local configuration assertion; the runtime does not inspect Google's billing account.
+- Sanitised and private tasks stay with local Qwen. The workflow does not forward those tasks, source files, diffs, or outputs to Gemini.
+- The `npm run develop` command reads only the exact allowlisted source files from the repository root. It rejects traversal, symlinks, secret files, workflows, and oversized context.
+- The builder must return bounded unified diffs for the approved paths. A separate reviewer must return a structured verdict for public tasks.
+- The result is still a model-generated proposal. The workflow does not write source files, execute shell commands, commit, open a PR, or merge. The owner applies a reviewed patch and runs the repository tests separately.
+
+Example private development command (from the Brightdesk-AI repository root, with the local Qwen server already running):
+
+```sh
+export BRIGHTDESK_ENABLE_LOCAL_QWEN=1
+npm run develop < examples/development-task.json
+```
+
+For public work only, Gemini may be configured as a reviewer with `BRIGHTDESK_ENABLE_GEMINI=1`, `BRIGHTDESK_GEMINI_FREE_TIER_CONFIRMED=1`, and a locally supplied `GEMINI_API_KEY`. The key must not be committed or added to GitHub. No real Gemini call is claimed until a local smoke test is performed.
 
 ## Keep chat and embeddings separate
 
-The Qwen3 chat model is a language-model provider. It is **not** an embedding provider.
+Qwen3 is a language/chat model. It is **not** an embedding model.
 
 - Chat models implement `generate(...)` through the model-coordinator contract.
 - Embedding models implement a separate `embed(text)` contract through `createEmbeddingBridge(provider)`.
@@ -48,24 +68,22 @@ A real local embedding model can be added later as a separate opt-in adapter, wi
 
 ## Data and cost boundaries
 
-- The model coordinator defaults to zero spend and permits only the configured data classes (currently public and sanitized by default).
-- Do not label private repository logs or source as sanitized merely to pass a policy check. Pattern-based redaction alone is not proof that all private data or secrets have been removed.
-- Private material stays on the local maintenance path unless a separately reviewed, provider-specific policy explicitly permits it. Remote providers must never receive private repository data by default.
+- The model coordinator defaults to zero spend and permits only configured data classes (currently public and sanitized by default).
+- Remote providers are limited to public data. Private and sanitised source may be sent only to the explicitly enabled local Qwen loopback service; do not label private logs or source as sanitized merely to pass a policy check. Pattern-based redaction alone is not proof that all private data or secrets have been removed.
+- No private or merely-redacted source is sent to Gemini or any other remote provider by the development workflow.
 - GitHub tokens and provider credentials remain in the Node.js/workflow layer. They are never passed into Rust or model prompts.
 - The Qwen local server must bind to loopback and must not be exposed on a public interface.
-- Local inference has no per-request model API fee. GitHub Actions runner usage is separate and remains subject to GitHub's usage limits and billing rules; do not call a private-repository workflow cost-free without verifying its runner allocation.
+- Local inference has no per-request model API fee. GitHub Actions runner usage is separate and must use the owner-managed self-hosted runner for these private checks; do not assume private GitHub-hosted runner usage is free.
 
-The current Suite PR #25 draft uses an Ubuntu-hosted workflow and an Ubuntu x64 llama.cpp binary. Do not assume that this is cost-free on a private repository. Also, do not switch that script directly to the existing Apple Silicon Mac runner without adapting and verifying its platform-specific llama.cpp build first.
+The current Suite PR #25 draft uses an Ubuntu-hosted workflow and an Ubuntu x64 llama.cpp binary. Do not assume that workflow is cost-free. Do not switch it directly to the existing Apple Silicon Mac runner without adapting and verifying the platform-specific llama.cpp build first. The separate Suite PR #41 has passed its seven focused provider tests and a real Qwen inference smoke test on Node.js 24.22.2 using the private Mac runner. The nine UI failures were observed on the PR #25 base branch, which has diverged from current main: main has 92 commits not on the feature branch, while the feature branch has 30 commits not on main; the current-main Suite and six standalone app test jobs passed in [run 41631207648](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41631207648). PR #25 still needs a safe update and a fresh full-suite verification.
 
 ## Integration acceptance
 
 The two workstreams are contract-compatible when:
 
-1. The Suite-side adapter exposes the provider fields and `generate(...)` method shown above.
+1. Both adapters expose the provider fields and `generate(...)` method shown above.
 2. The Suite maintenance workflow explicitly opts in; the provider factory otherwise remains disabled.
-3. The adapter can contact only the fixed loopback llama.cpp endpoint and does not fall back to a remote provider.
-4. The Suite workflow continues to treat logs, code, issues, and PR text as untrusted input.
+3. The adapters can contact only the fixed loopback llama.cpp endpoint and do not fall back to a remote provider.
+4. The coordinator separately requires explicit provider allowlisting and blocks private data by default.
 5. Embeddings, if added, use a separate `embed(text)` adapter; Rust only normalizes and ranks provider-produced vectors.
 6. Both systems remain useful independently, with no customer-app dependency, automatic source edits, merges, or releases.
-
-The Suite-side implementation is in draft PR #41 and has six focused tests passing locally under Node.js 22.16.0. The repository-pinned Node.js 24.22.2 verification is still required before that PR is merge-ready. It remains a separate draft so it does not modify the active PR #25 branch.

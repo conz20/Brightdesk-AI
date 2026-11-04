@@ -54,13 +54,17 @@ export function createLocalQwenProvider({
     pricingMode: "free",
     enabled: isEnabled,
 
-    async generate({ task, input, model } = {}) {
+    async generate({ task, input, model, responseFormat } = {}) {
       if (!isEnabled) {
         throw providerError("The local Qwen provider is disabled.", "PROVIDER_DISABLED");
       }
 
       if (typeof task !== "string" || !task.trim()) {
         throw providerError("The local Qwen task must be non-empty text.", "INVALID_PROVIDER_INPUT");
+      }
+
+      if (responseFormat !== undefined && responseFormat !== "json") {
+        throw providerError("The requested local response format is not supported.", "INVALID_RESPONSE_FORMAT");
       }
 
       const userPrompt = toPromptText(input, "input");
@@ -91,6 +95,7 @@ export function createLocalQwenProvider({
               { role: "system", content: task },
               { role: "user", content: userPrompt }
             ],
+            response_format: responseFormat === "json" ? { type: "json_object" } : undefined,
             temperature: 0.15,
             max_tokens: 500,
             stream: false

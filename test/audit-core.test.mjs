@@ -22,22 +22,6 @@ test("the approved portfolio contains exactly the ten fixed applications", () =>
   assert.equal(APPLICATIONS.length, 10);
 });
 
-
-test("existing Brightdesk repositories are inventoried with their current private visibility", () => {
-  assert.deepEqual(
-    REPOSITORIES.map((repository) => [repository.name, repository.private]),
-    [
-      ["Brightdesk-suite", true],
-      ["Brightdesk-Pages", true],
-      ["Brightdesk-Sheets", true],
-      ["Brightdesk-Decks", true],
-      ["Brightdesk-Notes", true],
-      ["Brightdesk-Database", true],
-      ["Brightdesk-Forms", true]
-    ]
-  );
-});
-
 test("uncreated application repositories are reported without inventing repositories", () => {
   const inventory = normalizeInventory([]);
   const missing = inventory.applications.filter((item) => item.status === "repository-not-created");
@@ -1010,4 +994,19 @@ test("ordinary GitHub permission failures remain inaccessible", async () => {
   );
 
   assert.equal(await classifyGitHubResponse(response), "inaccessible");
+});
+
+test("existing Brightdesk repositories are inventoried with their current private visibility", () => {
+  assert.deepEqual(
+    REPOSITORIES.map((repository) => [repository.name, repository.private]),
+    [
+      ["Brightdesk-suite", true],
+      ["Brightdesk-Pages", true],
+      ["Brightdesk-Sheets", true],
+      ["Brightdesk-Decks", true],
+      ["Brightdesk-Notes", true],
+      ["Brightdesk-Database", true],
+      ["Brightdesk-Forms", true]
+    ]
+  );
 });

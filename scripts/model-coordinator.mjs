@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 
 const DEFAULT_ALLOWED_DATA_CLASSES = Object.freeze(["public", "sanitized"]);
 const VALID_PRICING_MODES = new Set(["free", "metered"]);
+const MAX_RESPONSE_SCHEMA_BYTES = 12_000;
 
 function serialise(value, label) {
   let result;
@@ -9,6 +10,22 @@ function serialise(value, label) {
   catch { throw new TypeError(label + " must be JSON-serialisable."); }
   if (typeof result !== "string") throw new TypeError(label + " must be JSON-serialisable.");
   return result;
+}
+
+function normaliseResponseSchema(responseSchema, responseFormat) {
+  if (responseSchema === undefined) return undefined;
+  if (responseFormat !== "json") {
+    throw new TypeError('responseSchema requires responseFormat: "json".');
+  }
+  const encoded = serialise(responseSchema, "responseSchema");
+  if (Buffer.byteLength(encoded, "utf8") > MAX_RESPONSE_SCHEMA_BYTES) {
+    throw new TypeError("responseSchema exceeds the 12 KB limit.");
+  }
+  const parsed = JSON.parse(encoded);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new TypeError("responseSchema must be a JSON Schema object.");
+  }
+  return parsed;
 }
 
 function sha256(value) {
@@ -84,6 +101,8 @@ export function createModelCoordinator({
       input,
       dataClass = "public",
       model,
+      responseFormat,
+      responseSchema,
       promptTemplateVersion = "unspecified",
       taskId
     }) {
@@ -91,6 +110,7 @@ export function createModelCoordinator({
       if (typeof task !== "string" || task.trim().length === 0) {
         throw new TypeError("task must be a non-empty string.");
       }
+      const safeResponseSchema = normaliseResponseSchema(responseSchema, responseFormat);
       if (!allowedDataClasses.has(dataClass)) {
         return Object.freeze({ taskId: id, status: "blocked-by-policy", reasonCode: "DATA_CLASS_BLOCKED", results: [] });
       }
@@ -102,7 +122,7 @@ export function createModelCoordinator({
       }
 
       const boundedProviders = eligibleProviders.slice(0, maxProviders);
-      const inputHash = sha256({ task, input, dataClass, promptTemplateVersion });
+      const inputHash = sha256({ task, input, dataClass, promptTemplateVersion, responseFormat, responseSchema: safeResponseSchema });
       const results = await Promise.all(boundedProviders.map(async provider => {
         const selectedModel = model ?? provider.model;
         const timestamp = new Date(now()).toISOString();
@@ -113,7 +133,10 @@ export function createModelCoordinator({
               task,
               input,
               model: selectedModel,
-              promptTemplateVersion
+              promptTemplateVersion,
+              dataClass,
+              responseFormat,
+              responseSchema: safeResponseSchema
             }),
             timeoutMs
           );

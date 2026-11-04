@@ -263,3 +263,79 @@ test("Qwen embedding provider enforces request timeout and reports HTTP failure 
   );
   assert.throws(() => createLocalQwenEmbeddingProvider({ timeoutMs: 30001 }), /timeoutMs/);
 });
+
+test("provider rejects an unapproved model override before making a request", async () => {
+  let requests = 0;
+  const provider = createLocalQwenProvider({
+    enabled: true,
+    fetchImpl: async () => { requests += 1; return response("unexpected"); }
+  });
+  await assert.rejects(
+    provider.generate({
+      task: "Explain",
+      input: "context",
+      model: "unapproved-model"
+    }),
+    { code: "MODEL_NOT_ALLOWED" }
+  );
+  assert.equal(requests, 0);
+});
+
+test("requests llama.cpp constrained JSON only for explicitly structured output", async () => {
+  let body;
+  const provider = createLocalQwenProvider({
+    enabled: true,
+    fetchImpl: async (_url, options) => {
+      body = JSON.parse(options.body);
+      return response('{"ok":true}');
+    }
+  });
+  await provider.generate({
+    task: "Return JSON only",
+    input: "A public structured-output test",
+    responseFormat: "json"
+  });
+  assert.deepEqual(body.response_format, { type: "json_object" });
+});
+
+
+test("passes a JSON Schema to llama.cpp for constrained local Qwen output", async () => {
+  let body;
+  const schema = {
+    type: "object",
+    properties: { summary: { type: "string" } },
+    required: ["summary"]
+  };
+  const provider = createLocalQwenProvider({
+    enabled: true,
+    fetchImpl: async (_url, options) => {
+      body = JSON.parse(options.body);
+      return response('{"summary":"ok"}');
+    }
+  });
+  await provider.generate({
+    task: "Return JSON only",
+    input: "Public schema-output test",
+    responseFormat: "json",
+    responseSchema: schema
+  });
+  assert.deepEqual(body.response_format, { type: "json_object", schema });
+});
+
+
+test("disables Qwen3 thinking mode for concise structured patch responses", async () => {
+  let body;
+  const provider = createLocalQwenProvider({
+    enabled: true,
+    fetchImpl: async (_url, options) => {
+      body = JSON.parse(options.body);
+      return response('{"ok":true}');
+    }
+  });
+  await provider.generate({
+    task: "Return JSON only",
+    input: "A public structured-output test",
+    responseFormat: "json"
+  });
+  assert.deepEqual(body.chat_template_kwargs, { enable_thinking: false });
+});

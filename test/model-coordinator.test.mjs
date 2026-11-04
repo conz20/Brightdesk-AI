@@ -111,3 +111,126 @@ test("provider timeouts are bounded and reported without exposing error text", a
   assert.equal(result.results[0].status, "timed-out");
   assert.equal(result.results[0].reasonCode, "PROVIDER_TIMEOUT");
 });
+
+test("passes the task data classification to each provider", async () => {
+  let received;
+  const provider = mockProvider("classification-check", {
+    async generate(request) {
+      received = request.dataClass;
+      return { answer: "classified" };
+    }
+  });
+  const coordinator = createModelCoordinator({
+    providers: [provider],
+    policy: { enabledProviders: ["classification-check"], allowedDataClasses: ["public", "sanitized"] }
+  });
+  const result = await coordinator.collaborate({
+    task: "review",
+    input: "sanitized excerpt",
+    dataClass: "sanitized"
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(received, "sanitized");
+});
+
+test("forwards an explicitly requested JSON response format to providers", async () => {
+  let received;
+  const provider = mockProvider("json-provider", {
+    async generate(request) {
+      received = request.responseFormat;
+      return '{"ok":true}';
+    }
+  });
+  const coordinator = createModelCoordinator({
+    providers: [provider],
+    policy: { enabledProviders: ["json-provider"] }
+  });
+  const result = await coordinator.collaborate({
+    task: "Return JSON",
+    input: "public input",
+    responseFormat: "json"
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(received, "json");
+});
+
+
+test("includes response format in the coordinator input provenance hash", async () => {
+  const provider = mockProvider("hash-format-provider", {
+    async generate() { return "same model response"; }
+  });
+  const coordinator = createModelCoordinator({
+    providers: [provider],
+    policy: { enabledProviders: [provider.id] },
+    idFactory: () => "format-hash-test"
+  });
+
+  const plain = await coordinator.collaborate({
+    task: "Review public code.",
+    input: "export const value = 1;",
+    dataClass: "public"
+  });
+  const structured = await coordinator.collaborate({
+    task: "Review public code.",
+    input: "export const value = 1;",
+    dataClass: "public",
+    responseFormat: "json"
+  });
+
+  assert.equal(plain.status, "completed");
+  assert.equal(structured.status, "completed");
+  assert.notEqual(plain.inputHash, structured.inputHash);
+});
+
+
+test("forwards a bounded response schema and includes it in the provenance hash", async () => {
+  let receivedSchema;
+  const schema = {
+    type: "object",
+    properties: { answer: { type: "string" } },
+    required: ["answer"]
+  };
+  const provider = mockProvider("schema-provider", {
+    async generate(request) {
+      receivedSchema = request.responseSchema;
+      return '{"answer":"ok"}';
+    }
+  });
+  const coordinator = createModelCoordinator({
+    providers: [provider],
+    policy: { enabledProviders: [provider.id] }
+  });
+  const plain = await coordinator.collaborate({
+    task: "Return JSON",
+    input: "public input",
+    responseFormat: "json"
+  });
+  const structured = await coordinator.collaborate({
+    task: "Return JSON",
+    input: "public input",
+    responseFormat: "json",
+    responseSchema: schema
+  });
+
+  assert.deepEqual(receivedSchema, schema);
+  assert.notEqual(plain.inputHash, structured.inputHash);
+});
+
+test("rejects invalid or oversized response schemas before provider dispatch", async () => {
+  let requests = 0;
+  const provider = mockProvider("schema-limit-provider", {
+    async generate() { requests += 1; return "{}"; }
+  });
+  const coordinator = createModelCoordinator({
+    providers: [provider],
+    policy: { enabledProviders: [provider.id] }
+  });
+  await assert.rejects(coordinator.collaborate({
+    task: "Return JSON", input: "public", responseFormat: "json", responseSchema: []
+  }), /responseSchema/);
+  await assert.rejects(coordinator.collaborate({
+    task: "Return JSON", input: "public", responseFormat: "json",
+    responseSchema: { type: "object", description: "x".repeat(20_000) }
+  }), /responseSchema/);
+  assert.equal(requests, 0);
+});

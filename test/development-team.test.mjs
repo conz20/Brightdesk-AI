@@ -1,0 +1,208 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createDevelopmentTeam } from "../scripts/development-team.mjs";
+
+const validProposal = {
+  summary: "Fix the input validation edge case.",
+  files: [{
+    path: "src/validator.mjs",
+    unifiedDiff: [
+      "--- a/src/validator.mjs",
+      "+++ b/src/validator.mjs",
+      "@@ -1,1 +1,2 @@",
+      "-export function validate(value) { return Boolean(value); }",
+      "+export function validate(value) {",
+      "+  return typeof value === \"string\" && value.trim().length > 0;",
+      "+}"
+    ].join("\n")
+  }],
+  tests: ["Reject empty strings", "Accept non-empty strings"],
+  risks: ["Callers that previously relied on truthy non-strings may change."]
+};
+
+function provider(id, output, { enabled = true, pricingMode = "free" } = {}) {
+  return {
+    id,
+    model: id + "-model",
+    adapterVersion: "1.0.0",
+    pricingMode,
+    enabled,
+    async generate(request) {
+      return typeof output === "function" ? output(request) : output;
+    }
+  };
+}
+
+function review(verdict = "approve") {
+  return JSON.stringify({
+    verdict,
+    findings: verdict === "approve" ? [] : ["The empty-string case needs a regression test."],
+    requiredChanges: verdict === "approve" ? [] : ["Add a regression test for whitespace-only input."]
+  });
+}
+
+const task = {
+  id: "task-validate-input",
+  title: "Fix input validation",
+  objective: "Reject empty or whitespace-only strings.",
+  context: "The validator currently accepts whitespace-only values.",
+  acceptanceCriteria: ["Whitespace-only input is rejected", "A normal string is accepted"],
+  allowedPaths: ["src/validator.mjs"],
+  dataClass: "public"
+};
+
+test("Qwen proposes a bounded patch and Gemini independently reviews it", async () => {
+  let reviewerInput = "";
+  const qwen = provider("brightdesk-local-qwen", JSON.stringify(validProposal));
+  const gemini = provider("gemini", request => {
+    reviewerInput = request.input;
+    return review("approve");
+  });
+  const team = createDevelopmentTeam({
+    providers: [qwen, gemini],
+    policy: { zeroSpend: true },
+    builderProviderId: "brightdesk-local-qwen",
+    reviewerProviderId: "gemini"
+  });
+
+  const result = await team.run(task);
+
+  assert.equal(result.status, "awaiting-owner-approval");
+  assert.equal(result.taskId, task.id);
+  assert.equal(result.proposal.summary, validProposal.summary);
+  assert.equal(result.proposal.files[0].path, "src/validator.mjs");
+  assert.equal(result.review.verdict, "approve");
+  assert.match(reviewerInput, /Fix input validation/);
+  assert.match(reviewerInput, /src\/validator\.mjs/);
+  assert.match(reviewerInput, /Whitespace-only input is rejected/);
+  assert.equal(result.applied, false);
+});
+
+test("reviewer can request changes without applying the proposal", async () => {
+  const team = createDevelopmentTeam({
+    providers: [
+      provider("brightdesk-local-qwen", JSON.stringify(validProposal)),
+      provider("gemini", review("changes-requested"))
+    ],
+    policy: { zeroSpend: true }
+  });
+  const result = await team.run(task);
+  assert.equal(result.status, "changes-requested");
+  assert.equal(result.review.verdict, "changes-requested");
+  assert.equal(result.applied, false);
+});
+
+test("a missing reviewer leaves a valid proposal awaiting independent review", async () => {
+  const team = createDevelopmentTeam({
+    providers: [provider("brightdesk-local-qwen", JSON.stringify(validProposal))],
+    policy: { zeroSpend: true }
+  });
+  const result = await team.run(task);
+  assert.equal(result.status, "review-unavailable");
+  assert.equal(result.proposal.files.length, 1);
+  assert.equal(result.applied, false);
+});
+
+test("blocks a provider proposal that writes outside the task allowlist", async () => {
+  const unsafe = {
+    ...validProposal,
+    files: [{
+      path: "../../.github/workflows/release.yml",
+      unifiedDiff: "--- a/../../.github/workflows/release.yml\n+++ b/../../.github/workflows/release.yml\n@@ -1 +1 @@\n-old\n+new"
+    }]
+  };
+  const team = createDevelopmentTeam({
+    providers: [provider("brightdesk-local-qwen", JSON.stringify(unsafe))],
+    policy: { zeroSpend: true }
+  });
+  const result = await team.run(task);
+  assert.equal(result.status, "invalid-proposal");
+  assert.equal(result.reasonCode, "PATH_NOT_ALLOWED");
+  assert.equal(result.applied, false);
+});
+
+test("blocks secret and workflow paths even when the task allowlist contains them", async () => {
+  const secret = {
+    ...validProposal,
+    files: [{
+      path: ".env",
+      unifiedDiff: "--- a/.env\n+++ b/.env\n@@ -1 +1 @@\n-OLD\n+NEW"
+    }]
+  };
+  const team = createDevelopmentTeam({
+    providers: [provider("brightdesk-local-qwen", JSON.stringify(secret))],
+    policy: { zeroSpend: true }
+  });
+  const result = await team.run({ ...task, allowedPaths: [".env"] });
+  assert.equal(result.status, "invalid-proposal");
+  assert.equal(result.reasonCode, "PROTECTED_PATH");
+});
+
+test("blocks sanitized and private task data before sending it to providers", async () => {
+  let requests = 0;
+  const qwen = provider("brightdesk-local-qwen", () => { requests += 1; return "{}"; });
+  const gemini = provider("gemini", () => { requests += 1; return review(); });
+  const team = createDevelopmentTeam({ providers: [qwen, gemini], policy: { zeroSpend: true } });
+  for (const dataClass of ["sanitized", "private"]) {
+    const result = await team.run({ ...task, dataClass });
+    assert.equal(result.status, "blocked-by-policy");
+  }
+  assert.equal(requests, 0);
+});
+
+test("metered provider cannot be selected under zero-spend policy", async () => {
+  const team = createDevelopmentTeam({
+    providers: [provider("gemini", JSON.stringify(validProposal), { pricingMode: "metered" })],
+    policy: { zeroSpend: true },
+    builderProviderId: "gemini"
+  });
+  const result = await team.run(task);
+  assert.equal(result.status, "builder-unavailable");
+  assert.equal(result.reasonCode, "METERED_PROVIDER_BLOCKED");
+});
+
+test("rejects malformed and incomplete work items", async () => {
+  const team = createDevelopmentTeam({
+    providers: [provider("brightdesk-local-qwen", JSON.stringify(validProposal))],
+    policy: { zeroSpend: true }
+  });
+  await assert.rejects(team.run({ ...task, title: "" }), /title/);
+  await assert.rejects(team.run({ ...task, allowedPaths: [] }), /allowedPaths/);
+  await assert.rejects(team.run({ ...task, acceptanceCriteria: [] }), /acceptanceCriteria/);
+});
+
+test("rejects malformed model proposal JSON without running commands or applying files", async () => {
+  const team = createDevelopmentTeam({
+    providers: [provider("brightdesk-local-qwen", "Here are some suggested shell commands.")],
+    policy: { zeroSpend: true }
+  });
+  const result = await team.run(task);
+  assert.equal(result.status, "invalid-proposal");
+  assert.equal(result.reasonCode, "INVALID_PROPOSAL_FORMAT");
+  assert.equal(result.applied, false);
+});
+
+test("reviewer output must have an approved structured verdict", async () => {
+  const team = createDevelopmentTeam({
+    providers: [
+      provider("brightdesk-local-qwen", JSON.stringify(validProposal)),
+      provider("gemini", "Looks okay to me.")
+    ],
+    policy: { zeroSpend: true }
+  });
+  const result = await team.run(task);
+  assert.equal(result.status, "review-unavailable");
+  assert.equal(result.reasonCode, "INVALID_REVIEW_FORMAT");
+});
+
+test("does not send the implementation proposal to a reviewer outside the task allowlist", async () => {
+  let requests = 0;
+  const team = createDevelopmentTeam({
+    providers: [provider("brightdesk-local-qwen", JSON.stringify(validProposal)), provider("gemini", () => { requests += 1; return review(); })],
+    policy: { zeroSpend: true },
+    reviewerProviderId: "gemini"
+  });
+  const result = await team.run({ ...task, dataClass: "sanitized" });
+  assert.equal(result.status, "blocked-by-policy");
+  assert.equal(requests, 0);
+});

@@ -15,15 +15,21 @@ export function createBrightdeskCollaborator({
     throw new TypeError("env must be an environment-like object.");
   }
 
+  const localQwenRequested = env.BRIGHTDESK_ENABLE_LOCAL_QWEN === "1";
+  const geminiRequested = env.BRIGHTDESK_ENABLE_GEMINI === "1";
+  const geminiApiKey = typeof env.GEMINI_API_KEY === "string" ? env.GEMINI_API_KEY.trim() : "";
+  const geminiFreeTierConfirmed = env.BRIGHTDESK_GEMINI_FREE_TIER_CONFIRMED === "1";
+
   const localQwen = createLocalQwenProvider({
-    enabled: env.BRIGHTDESK_ENABLE_LOCAL_QWEN === "1",
+    enabled: localQwenRequested,
     fetchImpl
   });
 
+  // A missing Gemini key disables only Gemini; it must not stop local Qwen.
   const gemini = createGeminiProvider({
-    enabled: env.BRIGHTDESK_ENABLE_GEMINI === "1",
-    freeTierConfirmed: env.BRIGHTDESK_GEMINI_FREE_TIER_CONFIRMED === "1",
-    apiKey: env.GEMINI_API_KEY,
+    enabled: geminiRequested && geminiApiKey.length > 0,
+    freeTierConfirmed: geminiFreeTierConfirmed,
+    apiKey: geminiApiKey,
     fetchImpl
   });
 
@@ -34,17 +40,35 @@ export function createBrightdeskCollaborator({
       enabledProviders: providers.filter(provider => provider.enabled).map(provider => provider.id),
       allowedDataClasses: ["public"],
       zeroSpend: true,
-      maxProviders: 2
+      maxProviders: 2,
+      timeoutMs: 120_000
     }
   });
 
-  const publicProviderStatus = Object.freeze(providers.map(provider => Object.freeze({
-    id: provider.id,
-    model: provider.model,
-    adapterVersion: provider.adapterVersion,
-    pricingMode: provider.pricingMode,
-    enabled: provider.enabled
-  })));
+  const publicProviderStatus = Object.freeze([
+    Object.freeze({
+      id: localQwen.id,
+      model: localQwen.model,
+      adapterVersion: localQwen.adapterVersion,
+      pricingMode: localQwen.pricingMode,
+      enabled: localQwen.enabled,
+      status: localQwenRequested ? "enabled" : "disabled"
+    }),
+    Object.freeze({
+      id: gemini.id,
+      model: gemini.model,
+      adapterVersion: gemini.adapterVersion,
+      pricingMode: gemini.pricingMode,
+      enabled: gemini.enabled,
+      status: !geminiRequested
+        ? "disabled"
+        : geminiApiKey.length === 0
+          ? "missing-api-key"
+          : !geminiFreeTierConfirmed
+            ? "blocked-by-zero-spend-policy"
+            : "enabled"
+    })
+  ]);
 
   return Object.freeze({
     providers: publicProviderStatus,

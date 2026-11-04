@@ -47,6 +47,27 @@ The Qwen adapter can contact only the fixed loopback address `127.0.0.1:8080`. I
 
 Chat models and embedding models are not interchangeable. Qwen chat output is not an embedding. A real embedding provider must implement `embed(text)`; `scripts/embedding-bridge.mjs` passes those provider-generated vectors to Rust for validation, normalization, cosine similarity, and stable ranking. No chat response is converted into a pretend vector.
 
+### Local Qwen embedding provider
+
+Brightdesk-AI now has a separate local semantic-embedding adapter:
+
+- Provider: `brightdesk-local-qwen-embedding`
+- Model alias: `brightdesk-qwen3-embedding-0.6b`
+- Loopback endpoint: `http://127.0.0.1:8081/v1/embeddings`
+- Adapter: `scripts/local-qwen-embedding-provider.mjs`
+- Bootstrap: `bash scripts/start-local-qwen-embedding.sh`
+- Enable flag: `BRIGHTDESK_ENABLE_LOCAL_QWEN_EMBEDDINGS=1`
+
+The bootstrap is currently verified for macOS Apple Silicon. It downloads pinned llama.cpp and Qwen3-Embedding 0.6B files, verifies their SHA-256 checksums, and starts a CPU-only, loopback-only embedding server. No hosted embedding API or API key is involved.
+
+The runtime exposes embeddings separately from chat:
+
+- `runtime.embed(text)` creates a normalized document vector.
+- `runtime.rank(query, candidates, limit)` embeds the query with query instructions, embeds each candidate as a document, and lets Rust normalize and rank the vectors.
+- The embedding provider stays disabled unless its own environment flag is explicitly enabled. It is not added to the chat-provider list and its output is never treated as chat text.
+
+The parent branch's live embedding smoke test passed on the private Mac runner: it built the native Rust engine, started the checksum-pinned local embedding model, generated real vectors, and verified Rust normalization. The stacked collaboration branch must complete its own CI after integrating this adapter.
+
 ## Rust engine and repository boundary
 
 - Rust is exposed to Node.js through Node-API 8 inside the private Brightdesk-AI developer/control plane, never in an untrusted renderer.

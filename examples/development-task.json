@@ -1,7 +1,7 @@
 {
   "id": "harden-local-qwen-model-selection",
   "title": "Reject unsupported model overrides in the local Qwen adapter",
-  "objective": "The local provider currently accepts any non-empty model name. Restrict it to its configured Qwen3-0.6B-Q8_0 model and return MODEL_NOT_ALLOWED before making a request when another model is requested.",
+  "objective": "The local provider currently accepts any non-empty model name. Restrict it to its configured brightdesk-qwen3-local model alias for Qwen3-0.6B-Q8_0.gguf and return MODEL_NOT_ALLOWED before making a request when another model is requested.",
   "context": "This is a private Brightdesk-AI repository. The CLI will read the two allowlisted files locally and pass their contents only to the loopback local Qwen service. Do not send this task or source code to cloud providers.",
   "acceptanceCriteria": [
     "The configured Qwen model remains accepted.",

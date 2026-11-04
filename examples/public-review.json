@@ -1,0 +1,6 @@
+{
+  "task": "Review this public code snippet for obvious bugs and edge cases. Give a short explanation and suggest tests. Do not modify files.",
+  "input": "export function add(a, b) { return a + b; }",
+  "dataClass": "public",
+  "promptTemplateVersion": "public-review-v1"
+}

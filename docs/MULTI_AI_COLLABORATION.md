@@ -82,6 +82,28 @@ const review = await coordinator.collaborate({
 
 The local Qwen server must already be running at the fixed loopback endpoint. Gemini additionally requires `GEMINI_API_KEY` to be set in the local process environment. Do not set a key in GitHub Actions just to make this example pass. Keep the initial real-provider smoke test limited to a harmless public prompt.
 
+### Run through the CLI
+
+The private repository now exposes `npm run collaborate`. It reads one JSON request from standard input, selects only the providers explicitly enabled in the local environment, and prints their separate results and provenance as JSON.
+
+For local Qwen only, enable the local provider:
+
+```sh
+export BRIGHTDESK_ENABLE_LOCAL_QWEN=1
+npm run collaborate < public-review.json
+```
+
+To include Gemini as well, first verify the project is on Google's free tier and that you accept its free-tier data terms. In the same local terminal session, set the key without echoing it:
+
+```sh
+read -s "GEMINI_API_KEY?Gemini API key: "; export GEMINI_API_KEY; echo
+export BRIGHTDESK_ENABLE_GEMINI=1
+export BRIGHTDESK_GEMINI_FREE_TIER_CONFIRMED=1
+npm run collaborate < public-review.json
+```
+
+Keep `public-review.json` limited to material that is already public. The runtime only permits `dataClass: "public"`; it blocks private and sanitised classifications before either provider is called. The API key is read from the local process environment and is not printed in the result.
+
 ## Collaboration flow
 
 1. Brightdesk receives a task and classifies its sensitivity and required capability.

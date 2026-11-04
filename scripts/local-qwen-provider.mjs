@@ -4,7 +4,8 @@ const DEFAULT_MODEL = "brightdesk-qwen3-local";
 const ADAPTER_VERSION = "1.0.0";
 const MAX_SYSTEM_BYTES = 16_000;
 const MAX_INPUT_BYTES = 24_000;
-const DEFAULT_TIMEOUT_MS = 120_000;\nconst MAX_RESPONSE_SCHEMA_BYTES = 12_000;
+const DEFAULT_TIMEOUT_MS = 120_000;
+const MAX_RESPONSE_SCHEMA_BYTES = 12_000;
 
 function providerError(message, code, status) {
   const error = new Error(message);
@@ -85,7 +86,8 @@ export function createLocalQwenProvider({
         throw providerError("The requested local response format is not supported.", "INVALID_RESPONSE_FORMAT");
       }
 
-      const safeResponseSchema = normaliseResponseSchema(responseSchema, responseFormat);\n      const userPrompt = toPromptText(input, "input");
+      const safeResponseSchema = normaliseResponseSchema(responseSchema, responseFormat);
+      const userPrompt = toPromptText(input, "input");
       if (!userPrompt.trim()) {
         throw providerError("The local Qwen input must be non-empty.", "INVALID_PROVIDER_INPUT");
       }
@@ -113,7 +115,9 @@ export function createLocalQwenProvider({
               { role: "system", content: task },
               { role: "user", content: userPrompt }
             ],
-            response_format: responseFormat === "json"\n              ? (safeResponseSchema ? { type: "json_object", schema: safeResponseSchema } : { type: "json_object" })\n              : undefined,
+            response_format: responseFormat === "json"
+              ? (safeResponseSchema ? { type: "json_object", schema: safeResponseSchema } : { type: "json_object" })
+              : undefined,
             temperature: 0.15,
             max_tokens: 500,
             stream: false

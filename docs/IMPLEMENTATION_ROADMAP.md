@@ -218,7 +218,7 @@ The README and roadmap have been updated to describe the merged state. No Rust s
 
 ## Rust native engine and Suite AI interoperability — 4 November 2026
 
-The owner-managed private Mac runner has verified the Node-API 8 Rust engine, including Rust formatting, Clippy, Rust tests, the universal macOS native addon build, and Node.js tests with the native engine required. The latest completed verification for the earlier PR head is [workflow #68](https://github.com/connormolloy12/Brightdesk-AI/actions/runs/41758294889); the audit's Node.js unit suite passed in [workflow #157](https://github.com/connormolloy12/Brightdesk-AI/actions/runs/41758295184). Fresh checks are required after integrating the latest `main` into this branch.
+The owner-managed private Mac runner has verified the current Rust/Qwen code revision. [Rust workflow #86](https://github.com/connormolloy12/Brightdesk-AI/actions/runs/41760018915) passed formatting, Clippy, Rust tests, the universal macOS Node-API build, and all 91 Node.js tests with the native engine required (91 passed, 0 failed, 0 skipped). This includes the local Qwen provider and coordinator policy tests. [Audit workflow #165](https://github.com/connormolloy12/Brightdesk-AI/actions/runs/41760018928) also passed its Node.js unit suite; its read-only cross-repository inventory was intentionally skipped for the pull-request event. The later branch commits only update documentation; no source code changed after these checks.
 
 The Rust branch is now based on `main`, which already contains the merged PR #20 test-inventory and workflow-hardening work. [PR #17](https://github.com/connormolloy12/Brightdesk-AI/pull/17) remains open and unmerged for owner review.
 

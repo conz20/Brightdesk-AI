@@ -21,7 +21,7 @@ The coordinator can run multiple enabled chat providers in parallel. Each result
 | Provider | Adapter and connection | Cost / data notes | Default behaviour |
 |---|---|---|---|
 | Local Qwen3 | `scripts/local-qwen-provider.mjs`; fixed `http://127.0.0.1:8080/v1/chat/completions` endpoint used by the local llama.cpp service. | Local inference; no provider API key or remote fallback. | Disabled until explicitly enabled. Requires the local Qwen server to be running on the same machine. |
-| Google Gemini | `scripts/providers/gemini-interactions.mjs`; Gemini Interactions API using `gemini-2.5-flash-lite`. | Google lists free input/output on its free tier, but states that free-tier content may be used to improve its products. Free-tier quotas and eligibility can change. | Disabled until explicitly enabled. Requires a user-managed `GEMINI_API_KEY`; adapter accepts **public data only**. |
+| Google Gemini | `scripts/providers/gemini-interactions.mjs`; Gemini Interactions API using `gemini-3.1-flash-lite`. | Google lists free input/output on its free tier, but states that free-tier content may be used to improve its products. Free-tier quotas and eligibility can change. | Disabled until explicitly enabled. Requires a user-managed `GEMINI_API_KEY`; adapter accepts **public data only**. |
 | DeepSeek | No live adapter is enabled. | The hosted API is metered; a free consumer chat account is not API credit. | Do not enable without explicit approval of cost and API terms. |
 | Claude | No live adapter is enabled. | Claude Free web/app access is separate from API access; API usage is billed. | Do not enable without explicit approval of cost and API terms. |
 
@@ -31,7 +31,7 @@ The local Qwen adapter and Gemini adapter use the same provider contract. The co
 
 The Gemini adapter is deliberately narrow:
 
-- It is disabled by default and only accepts the allowlisted `gemini-2.5-flash-lite` model.
+- It is disabled by default and only accepts the allowlisted `gemini-3.1-flash-lite` model.
 - It sends requests to the documented Gemini Interactions API, sets `store: false`, does not enable tools, and never passes the API key to Rust or into prompts.
 - It only dispatches `dataClass: "public"`. The coordinator forwards the task's data classification, and the adapter rejects other classifications before making a network request.
 - Its `pricingMode` is treated as metered unless the runtime caller explicitly sets `freeTierConfirmed: true`. Only make that declaration after checking that the Google AI Studio project is actually on the free tier and reviewing Google's current data terms. This is an explicit configuration assertion, not an automatic billing check.

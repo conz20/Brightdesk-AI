@@ -16,7 +16,7 @@ Both repositories implement the same Node.js provider shape used by `createModel
 ```js
 {
   id: "brightdesk-local-qwen",
-  model: "Qwen3-0.6B-Q8_0",
+  model: "brightdesk-qwen3-local",
   adapterVersion: "1.0.0",
   pricingMode: "free",
   enabled: false, // factory default; caller must explicitly enable
@@ -28,6 +28,8 @@ Both repositories implement the same Node.js provider shape used by `createModel
 ```
 
 The Brightdesk-AI adapter is in `scripts/local-qwen-provider.mjs`; the Suite adapter is in `Brightdesk-suite/scripts/brightdesk-ai/local-qwen-provider.js`. Both use the fixed loopback endpoint `http://127.0.0.1:8080/v1/chat/completions`, apply prompt and timeout bounds, and have no remote URL option or remote fallback.
+
+Both adapters send the `brightdesk-qwen3-local` model alias expected by llama.cpp. The downloaded model file behind that alias is `Qwen3-0.6B-Q8_0.gguf`. The Suite launcher has passed a real local inference smoke test; the Brightdesk-AI adapter still requires its own smoke test against the same server.
 
 The provider factory is disabled by default. A caller must explicitly create it with `enabled: true`, and the coordinator must separately include its ID in `policy.enabledProviders`. The coordinator's `zeroSpend: true` default remains in force. A provider is not active merely because its adapter file exists.
 

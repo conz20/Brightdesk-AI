@@ -132,3 +132,24 @@ test("passes the task data classification to each provider", async () => {
   assert.equal(result.status, "completed");
   assert.equal(received, "sanitized");
 });
+
+test("forwards an explicitly requested JSON response format to providers", async () => {
+  let received;
+  const provider = mockProvider("json-provider", {
+    async generate(request) {
+      received = request.responseFormat;
+      return '{"ok":true}';
+    }
+  });
+  const coordinator = createModelCoordinator({
+    providers: [provider],
+    policy: { enabledProviders: ["json-provider"] }
+  });
+  const result = await coordinator.collaborate({
+    task: "Return JSON",
+    input: "public input",
+    responseFormat: "json"
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(received, "json");
+});

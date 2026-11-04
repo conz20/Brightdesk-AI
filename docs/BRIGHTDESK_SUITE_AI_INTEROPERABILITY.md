@@ -31,7 +31,9 @@ The Suite maintenance response script explicitly enables the provider for its lo
 
 The adapter uses the fixed loopback endpoint `http://127.0.0.1:8080/v1/chat/completions`. It does not accept a configurable remote URL and has no remote fallback.
 
-This is a shared Node.js contract, not a package or runtime dependency between repositories. The Suite helper implements the adapter locally; customer apps do not import Brightdesk-AI. The Suite helper and the Brightdesk-AI coordinator still run as separate workflows/processes. This PR does not claim that one workflow can call the other workflow's loopback server or that a live cross-repository model session is active.
+Brightdesk-AI now also includes its own adapter at `scripts/local-qwen-provider.mjs`, which targets the same fixed loopback endpoint. Its provider ID is `brightdesk-local-qwen`; the model label is `Qwen3-0.6B-Q8_0`, matching the local model file used by the launcher. The Suite-side adapter and Brightdesk-AI adapter are separate implementations of the same contract; neither imports the other repository.
+
+When both tools run on the same computer and the local Qwen server is active, either coordinator can send a request to that one local server. This is shared access to a local model service, not a runtime dependency between repositories or one workflow calling another workflow. The Brightdesk-AI coordinator can combine the local Qwen response with an independently enabled Gemini response. Its local Qwen adapter is disabled by default, just like the Suite-side adapter. No live local model smoke test is claimed until a real server process is running and returns a response.
 
 ## Keep chat and embeddings separate
 

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createLocalQwenProvider } from "../scripts/local-qwen-provider.mjs";
+import { createLocalQwenEmbeddingProvider } from "../scripts/local-qwen-embedding-provider.mjs";
 import { createModelCoordinator } from "../scripts/model-coordinator.mjs";
 
 function response(content, status = 200) {
@@ -171,6 +172,96 @@ test("provider enforces bounded timeout configuration", () => {
     () => createLocalQwenProvider({ fetchImpl: null }),
     /fetch implementation/
   );
+});
+
+test("local Qwen embedding provider is disabled by default and has no network side effect", async () => {
+  let requests = 0;
+  const provider = createLocalQwenEmbeddingProvider({
+    fetchImpl: async () => { requests += 1; throw new Error("network must not run"); }
+  });
+  assert.equal(provider.id, "brightdesk-local-qwen-embedding");
+  assert.equal(provider.model, "brightdesk-qwen3-embedding-0.6b");
+  assert.equal(provider.enabled, false);
+  await assert.rejects(provider.embed("code search"), { code: "PROVIDER_DISABLED" });
+  assert.equal(requests, 0);
+});
+
+test("enabled Qwen embedding provider uses only loopback and adds query instructions", async () => {
+  let url;
+  let options;
+  const vector = [0.25, 0.5, 0.75];
+  const provider = createLocalQwenEmbeddingProvider({
+    enabled: true,
+    fetchImpl: async (target, init) => {
+      url = target;
+      options = init;
+      return { ok: true, status: 200, async json() {
+        return { data: [{ index: 0, embedding: vector }], model: "brightdesk-qwen3-embedding-0.6b" };
+      } };
+    }
+  });
+  const result = await provider.embed("find the user authentication function", { purpose: "query" });
+  assert.deepEqual(result, vector);
+  assert.equal(url, "http://127.0.0.1:8081/v1/embeddings");
+  assert.equal(options.method, "POST");
+  const body = JSON.parse(options.body);
+  assert.equal(body.model, provider.model);
+  assert.match(body.input, /^Instruct: Given a code search query, retrieve relevant code snippets that answer the query\nQuery: /);
+  assert.equal(body.encoding_format, "float");
+});
+
+test("Qwen embedding provider sends document text without query prefix", async () => {
+  let requestBody;
+  const provider = createLocalQwenEmbeddingProvider({
+    enabled: true,
+    fetchImpl: async (_url, options) => {
+      requestBody = JSON.parse(options.body);
+      return { ok: true, status: 200, async json() { return { data: [{ embedding: [1, 0] }] }; } };
+    }
+  });
+  await provider.embed("export function authenticate() {}", { purpose: "document" });
+  assert.equal(requestBody.input, "export function authenticate() {}");
+});
+
+test("Qwen embedding provider rejects empty, oversized, or invalid-purpose input before network", async () => {
+  let requests = 0;
+  const provider = createLocalQwenEmbeddingProvider({
+    enabled: true,
+    fetchImpl: async () => { requests += 1; return { ok: true, async json() { return { data: [{ embedding: [1, 0] }] }; } }; }
+  });
+  await assert.rejects(provider.embed("  "), { code: "INVALID_PROVIDER_INPUT" });
+  await assert.rejects(provider.embed("x".repeat(8001)), { code: "PROMPT_TOO_LARGE" });
+  await assert.rejects(provider.embed("code", { purpose: "chat" }), { code: "INVALID_PROVIDER_INPUT" });
+  assert.equal(requests, 0);
+});
+
+test("Qwen embedding provider rejects malformed vectors and protects local errors", async () => {
+  const invalidProvider = createLocalQwenEmbeddingProvider({
+    enabled: true,
+    fetchImpl: async () => ({ ok: true, async json() { return { data: [{ embedding: [1, null, 0] }] }; } })
+  });
+  await assert.rejects(invalidProvider.embed("code"), { code: "INVALID_EMBEDDING_RESPONSE" });
+
+  const errorProvider = createLocalQwenEmbeddingProvider({
+    enabled: true,
+    fetchImpl: async () => { throw new Error("private endpoint detail"); }
+  });
+  await assert.rejects(
+    errorProvider.embed("code"),
+    error => error.code === "PROVIDER_UNAVAILABLE" && !error.message.includes("private endpoint detail")
+  );
+});
+
+test("Qwen embedding provider enforces request timeout and reports HTTP failure without body leakage", async () => {
+  const httpProvider = createLocalQwenEmbeddingProvider({
+    enabled: true,
+    fetchImpl: async () => ({ ok: false, status: 503, async text() { return "private body"; } })
+  });
+  await assert.rejects(
+    httpProvider.embed("code"),
+    error => error.code === "PROVIDER_HTTP_ERROR" && !error.message.includes("private body")
+  );
+  assert.throws(() => createLocalQwenEmbeddingProvider({ timeoutMs: 30001 }), /timeoutMs/);
 });
 
 test("provider rejects an unapproved model override before making a request", async () => {

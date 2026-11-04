@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import {
   APPLICATIONS,
   classifyHttpResult,
+  classifyGitHubResponse,
   buildAuditReport,
   normalizeInventory,
   summarizeManifest,
@@ -960,4 +961,32 @@ test("self-hosted workflows only execute pull requests from the owner and audit 
   assert.match(auditJob, /github\.ref == 'refs\/heads\/main'/);
   assert.match(auditJob, /BRIGHTDESK_ECOSYSTEM_READ:/);
   assert.match(auditJob, /persist-credentials: false/);
+});
+
+
+test("GitHub primary rate limits are reported as errors, not access restrictions", async () => {
+  const response = new Response(
+    JSON.stringify({ message: "API rate limit exceeded for this token" }),
+    { status: 403, headers: { "x-ratelimit-remaining": "0" } }
+  );
+
+  assert.equal(await classifyGitHubResponse(response), "error");
+});
+
+test("GitHub secondary rate limits are reported as errors, not access restrictions", async () => {
+  const response = new Response(
+    JSON.stringify({ message: "You have exceeded a secondary rate limit" }),
+    { status: 403, headers: { "retry-after": "60" } }
+  );
+
+  assert.equal(await classifyGitHubResponse(response), "error");
+});
+
+test("ordinary GitHub permission failures remain inaccessible", async () => {
+  const response = new Response(
+    JSON.stringify({ message: "Resource not accessible by integration" }),
+    { status: 403 }
+  );
+
+  assert.equal(await classifyGitHubResponse(response), "inaccessible");
 });

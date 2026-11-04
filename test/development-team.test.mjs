@@ -362,3 +362,35 @@ test("returns a safe validation reason when a patch fails the strict schema", as
   assert.equal(result.reasonMessage, "The implementation proposal contains unsupported fields.");
   assert.equal(result.applied, false);
 });
+
+
+test("sends strict task-specific JSON schemas to the builder and reviewer", async () => {
+  const requests = [];
+  const qwen = provider("brightdesk-local-qwen", request => {
+    requests.push({ provider: "builder", ...request });
+    return JSON.stringify(validProposal);
+  });
+  const gemini = provider("gemini", request => {
+    requests.push({ provider: "reviewer", ...request });
+    return review("approve");
+  });
+  const team = createDevelopmentTeam({
+    providers: [qwen, gemini],
+    policy: { zeroSpend: true },
+    builderProviderId: "brightdesk-local-qwen",
+    reviewerProviderId: "gemini"
+  });
+  const result = await team.run({ ...task, dataClass: "public" });
+
+  assert.equal(result.status, "awaiting-owner-approval");
+  const builder = requests.find(item => item.provider === "builder");
+  const reviewer = requests.find(item => item.provider === "reviewer");
+  assert.deepEqual(builder.responseSchema.required, ["summary", "files", "tests", "risks"]);
+  assert.deepEqual(
+    builder.responseSchema.properties.files.items.properties.path.enum,
+    task.allowedPaths
+  );
+  assert.deepEqual(reviewer.responseSchema.properties.verdict.enum, ["approve", "changes-requested"]);
+  assert.equal(builder.responseFormat, "json");
+  assert.equal(reviewer.responseFormat, "json");
+});

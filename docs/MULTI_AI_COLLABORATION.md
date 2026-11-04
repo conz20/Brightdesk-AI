@@ -90,7 +90,7 @@ For local Qwen only, enable the local provider:
 
 ```sh
 export BRIGHTDESK_ENABLE_LOCAL_QWEN=1
-npm run collaborate < public-review.json
+npm run collaborate < examples/public-review.json
 ```
 
 To include Gemini as well, first verify the project is on Google's free tier and that you accept its free-tier data terms. In the same local terminal session, set the key without echoing it:
@@ -99,10 +99,10 @@ To include Gemini as well, first verify the project is on Google's free tier and
 read -s "GEMINI_API_KEY?Gemini API key: "; export GEMINI_API_KEY; echo
 export BRIGHTDESK_ENABLE_GEMINI=1
 export BRIGHTDESK_GEMINI_FREE_TIER_CONFIRMED=1
-npm run collaborate < public-review.json
+npm run collaborate < examples/public-review.json
 ```
 
-Keep `public-review.json` limited to material that is already public. The runtime only permits `dataClass: "public"`; it blocks private and sanitised classifications before either provider is called. The API key is read from the local process environment and is not printed in the result.
+Keep `examples/public-review.json` limited to material that is already public. The runtime only permits `dataClass: "public"`; it blocks private and sanitised classifications before either provider is called. The API key is read from the local process environment and is not printed in the result.
 
 ## Collaboration flow
 

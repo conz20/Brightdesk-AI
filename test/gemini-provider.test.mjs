@@ -63,7 +63,7 @@ test("sends a stateless Interactions request and returns only model text", async
   const result = await provider.generate({
     task: "Review this public code excerpt",
     input: { code: "export const answer = 42;" },
-    model: "gemini-2.5-flash-lite"
+    model: "gemini-3.1-flash-lite"
   });
 
   assert.equal(result, "First part. Second part.");
@@ -71,7 +71,7 @@ test("sends a stateless Interactions request and returns only model text", async
   assert.equal(captured.options.method, "POST");
   assert.equal(captured.options.headers["x-goog-api-key"], "secret-test-key");
   assert.equal(captured.options.headers["Content-Type"], "application/json");
-  assert.equal(captured.body.model, "gemini-2.5-flash-lite");
+  assert.equal(captured.body.model, "gemini-3.1-flash-lite");
   assert.equal(captured.body.store, false);
   assert.equal(captured.body.stream, false);
   assert.equal(captured.body.generation_config.max_output_tokens, 512);

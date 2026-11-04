@@ -16,7 +16,7 @@ Both repositories implement the same Node.js provider shape used by `createModel
 ```js
 {
   id: "brightdesk-local-qwen",
-  model: "Qwen3-0.6B-Q8_0",
+  model: "brightdesk-qwen3-local",
   adapterVersion: "1.0.0",
   pricingMode: "free",
   enabled: false, // factory default; caller must explicitly enable

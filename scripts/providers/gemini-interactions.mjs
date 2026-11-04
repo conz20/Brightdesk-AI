@@ -92,9 +92,12 @@ export function createGeminiProvider({
     pricingMode: freeTierConfirmed === true ? "free" : "metered",
     enabled: isEnabled,
 
-    async generate({ task, input, model: requestedModel } = {}) {
+    async generate({ task, input, model: requestedModel, dataClass = "public" } = {}) {
       if (!isEnabled) {
         throw providerError("The Gemini provider is disabled.", "PROVIDER_DISABLED");
+      }
+      if (dataClass !== "public") {
+        throw providerError("Gemini free-tier dispatch is limited to public data.", "DATA_CLASS_BLOCKED");
       }
 
       const systemTask = promptText(task, "task");

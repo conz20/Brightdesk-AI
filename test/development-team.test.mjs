@@ -133,9 +133,10 @@ test("blocks secret and workflow paths even when the task allowlist contains the
     providers: [provider("brightdesk-local-qwen", JSON.stringify(secret))],
     policy: { zeroSpend: true }
   });
-  const result = await team.run({ ...task, allowedPaths: [".env"] });
-  assert.equal(result.status, "invalid-proposal");
-  assert.equal(result.reasonCode, "PROTECTED_PATH");
+  await assert.rejects(
+    team.run({ ...task, allowedPaths: [".env"] }),
+    error => error.code === "PROTECTED_PATH"
+  );
 });
 
 test("keeps sanitised and private task context on local Qwen and never sends it to Gemini", async () => {
@@ -220,7 +221,8 @@ test("does not send the implementation proposal to a reviewer outside the task a
     reviewerProviderId: "gemini"
   });
   const result = await team.run({ ...task, dataClass: "sanitized" });
-  assert.equal(result.status, "blocked-by-policy");
+  assert.equal(result.status, "review-unavailable");
+  assert.equal(result.reasonCode, "REMOTE_REVIEW_BLOCKED_FOR_NON_PUBLIC_DATA");
   assert.equal(requests, 0);
 });
 

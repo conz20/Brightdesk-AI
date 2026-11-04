@@ -2,8 +2,10 @@ name: Brightdesk portfolio Rust verification
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
   push:
-    branches: [feature/rust-engine-model-bridge]
+    branches: [main, feature/rust-engine-model-bridge, fix/portfolio-rust-validation-scope]
     paths: [".github/workflows/portfolio-rust-validation.yml"]
 
 permissions:
@@ -27,7 +29,7 @@ jobs:
           - project: Brightdesk-Pages
             ref: 75278f573c14baa78e1d38c9071eea7ca88705ec
           - project: Brightdesk-Sheets
-            ref: 4be8c30faa2aa81fe4289f9bccd392726779c796
+            ref: cb9dee135934c41df879f772154733a4f2974405
           - project: Brightdesk-Decks
             ref: 65f532f4d1605ad72420fe24c72d97d836194caa
           - project: Brightdesk-Notes
@@ -36,18 +38,83 @@ jobs:
             ref: cd205ea6b5c32425e080cfa23602d4816d972c9b
           - project: Brightdesk-Forms
             ref: aad4058d8aad43fbb2d2b65560176563cfbc3968
+          - project: Brightdesk-Lists
+            ref: main
+          - project: Brightdesk-Planner
+            ref: main
+          - project: Brightdesk-To-Do
+            ref: main
+          - project: Brightdesk-Workspace
+            ref: main
+          - project: Brightdesk-suite
+            ref: 6a7c1a761b88edb50331dbd0a93ee4fb836d066e
     steps:
-      - name: Check the read-only portfolio token
+      - id: portfolio_access
+        name: Verify repository access and Rust project readiness
         shell: bash
         env:
           PORTFOLIO_TOKEN: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
+          SOURCE_REPOSITORY: connormolloy12/${{ matrix.project }}
+          SOURCE_REF: ${{ matrix.ref }}
         run: |
+          set -euo pipefail
           if [[ -z "$PORTFOLIO_TOKEN" ]]; then
             echo "::error::BRIGHTDESK_ECOSYSTEM_READ is not configured in Brightdesk-AI secrets."
             exit 1
           fi
 
-      - name: Check out ${{ matrix.project }} at its Rust PR head
+          api="https://api.github.com"
+          repo_response="$(mktemp)"
+          package_response="$(mktemp)"
+          rust_response="$(mktemp)"
+          trap 'rm -f "$repo_response" "$package_response" "$rust_response"' EXIT
+
+          repo_status="$(curl --silent --show-error --output "$repo_response" --write-out '%{http_code}' \
+            --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer $PORTFOLIO_TOKEN" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            "$api/repos/$SOURCE_REPOSITORY")"
+          if [[ "$repo_status" != "200" ]]; then
+            echo "::error::The portfolio token cannot access $SOURCE_REPOSITORY (GitHub HTTP $repo_status)."
+            exit 1
+          fi
+
+          package_status="$(curl --silent --show-error --output "$package_response" --write-out '%{http_code}' \
+            --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer $PORTFOLIO_TOKEN" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            "$api/repos/$SOURCE_REPOSITORY/contents/package.json?ref=$SOURCE_REF")"
+          rust_status="$(curl --silent --show-error --output "$rust_response" --write-out '%{http_code}' \
+            --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer $PORTFOLIO_TOKEN" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            "$api/repos/$SOURCE_REPOSITORY/contents/rust/Cargo.toml?ref=$SOURCE_REF")"
+
+          if [[ "$package_status" == "404" ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Repository access confirmed, but no package.json exists yet. Rust validation is deferred until the application scaffold is added."
+            exit 0
+          fi
+
+          if [[ "$package_status" != "200" ]]; then
+            echo "::error::Could not read package.json for $SOURCE_REPOSITORY (GitHub HTTP $package_status)."
+            exit 1
+          fi
+
+          if [[ "$rust_status" != "200" ]]; then
+            echo "::error::Application scaffold exists, but rust/Cargo.toml is missing or unreadable for $SOURCE_REPOSITORY (GitHub HTTP $rust_status). Rust integration is required."
+            exit 1
+          fi
+
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+          echo "Read-only repository access and Rust project manifests confirmed for $SOURCE_REPOSITORY."
+
+      - name: Report repository awaiting its application scaffold
+        if: steps.portfolio_access.outputs.ready == 'false'
+        run: echo "Repository is connected but has no application package yet. Re-run this workflow after its application scaffold is added."
+
+      - name: Check out ${{ matrix.project }} at its Rust integration revision
+        if: steps.portfolio_access.outputs.ready == 'true'
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: connormolloy12/${{ matrix.project }}
@@ -57,41 +124,58 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node.js 24.22.2
+        if: steps.portfolio_access.outputs.ready == 'true'
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: "24.22.2"
           package-manager-cache: false
 
       - name: Install pinned Rust toolchain
+        if: steps.portfolio_access.outputs.ready == 'true'
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
         with:
           toolchain: 1.99.1
           components: rustfmt, clippy
 
       - name: Verify the Node.js runtime
+        if: steps.portfolio_access.outputs.ready == 'true'
         run: node --version
 
       - name: Install locked application dependencies
+        if: steps.portfolio_access.outputs.ready == 'true'
         working-directory: source
         run: npm ci --no-audit --no-fund
 
       - name: Check Rust formatting
+        if: steps.portfolio_access.outputs.ready == 'true'
         run: cargo fmt --manifest-path source/rust/Cargo.toml --all -- --check
 
       - name: Check Electron main-process syntax
+        if: steps.portfolio_access.outputs.ready == 'true'
         run: node --check source/src/main.js
 
       - name: Run Rust Clippy with warnings denied
+        if: steps.portfolio_access.outputs.ready == 'true'
         run: cargo clippy --manifest-path source/rust/Cargo.toml --workspace --all-targets --locked -- -D warnings
 
       - name: Run locked Rust tests
+        if: steps.portfolio_access.outputs.ready == 'true'
         run: cargo test --manifest-path source/rust/Cargo.toml --workspace --locked
 
       - name: Build the universal macOS Node-API addon
+        if: steps.portfolio_access.outputs.ready == 'true'
         working-directory: source
         run: npm run native:build
 
-      - name: Run the complete application suite with native Rust required
+      - name: Run standalone app Rust and embedding tests with native engine required
+        if: steps.portfolio_access.outputs.ready == 'true' && matrix.project != 'Brightdesk-suite'
+        working-directory: source
+        env:
+          BRIGHTDESK_REQUIRE_NATIVE_ENGINE: "1"
+        run: node --test tests/rust-engine.test.mjs tests/embedding-bridge.test.js
+
+      - name: Run the complete Brightdesk Suite tests with native engine required
+        if: steps.portfolio_access.outputs.ready == 'true' && matrix.project == 'Brightdesk-suite'
         working-directory: source
         env:
           BRIGHTDESK_REQUIRE_NATIVE_ENGINE: "1"

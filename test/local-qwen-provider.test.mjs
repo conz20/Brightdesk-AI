@@ -321,3 +321,21 @@ test("passes a JSON Schema to llama.cpp for constrained local Qwen output", asyn
   });
   assert.deepEqual(body.response_format, { type: "json_object", schema });
 });
+
+
+test("disables Qwen3 thinking mode for concise structured patch responses", async () => {
+  let body;
+  const provider = createLocalQwenProvider({
+    enabled: true,
+    fetchImpl: async (_url, options) => {
+      body = JSON.parse(options.body);
+      return response('{"ok":true}');
+    }
+  });
+  await provider.generate({
+    task: "Return JSON only",
+    input: "A public structured-output test",
+    responseFormat: "json"
+  });
+  assert.deepEqual(body.chat_template_kwargs, { enable_thinking: false });
+});

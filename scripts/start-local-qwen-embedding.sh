@@ -91,7 +91,8 @@ printf '%s  %s\n' "$MODEL_SHA256" "$MODEL_FILE" | shasum --algorithm 256 --check
   --n-gpu-layers 0 \
   -np 1 \
   > "$CACHE_DIR/server.log" 2>&1 &
-echo "$!" > "$CACHE_DIR/server.pid"
+SERVER_PID="$!"
+echo "$SERVER_PID" > "$CACHE_DIR/server.pid"
 
 for attempt in $(seq 1 60); do
   if curl --silent --fail "http://127.0.0.1:$PORT/health" >/dev/null; then
@@ -101,7 +102,7 @@ for attempt in $(seq 1 60); do
       exit 0
     fi
   fi
-  if ! kill -0 "$!" 2>/dev/null; then
+  if ! kill -0 "$SERVER_PID" 2>/dev/null; then
     echo "The local Qwen embedding server exited before becoming ready." >&2
     tail -n 80 "$CACHE_DIR/server.log" >&2 || true
     rm -f "$CACHE_DIR/server.pid"

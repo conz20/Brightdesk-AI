@@ -33,7 +33,7 @@ The provider factory is disabled by default. A caller must explicitly create it 
 
 The adapters are contract-compatible but are not a shared package or runtime dependency. The Suite helper and Brightdesk-AI coordinator still run as separate workflows/processes. A loopback service in one isolated workflow is not automatically reachable from the other workflow. This work does not claim that a live cross-repository model session is active.
 
-The Brightdesk-AI local adapter and coordinator tests are included in [Brightdesk-AI PR #17](https://github.com/connormolloy12/Brightdesk-AI/pull/17). Its latest recorded private Mac runner checks passed, including Node.js tests and the native Rust engine. The Suite adapter is in draft PR #41; six focused tests previously passed locally on Node.js 22.16.0, but the required Node.js 24.22.2 verification has not yet been completed.
+The Brightdesk-AI local adapter and coordinator tests are included in [Brightdesk-AI PR #17](https://github.com/connormolloy12/Brightdesk-AI/pull/17). Its latest private Mac runner checks passed: Rust formatting, Clippy, Rust tests, native build, and 92/92 Node.js tests with the native engine required; the audit unit tests also passed 92/92. The Suite adapter is in draft PR #41; all seven focused tests pass on Node.js 24.22.2 in [Suite workflow run #41761550501](https://github.com/connormolloy12/Brightdesk-suite/actions/runs/41761550501). A live model-response smoke test has not yet been performed.
 
 ## Keep chat and embeddings separate
 
@@ -55,7 +55,7 @@ A real local embedding model can be added later as a separate opt-in adapter, wi
 - The Qwen local server must bind to loopback and must not be exposed on a public interface.
 - Local inference has no per-request model API fee. GitHub Actions runner usage is separate and must use the owner-managed self-hosted runner for these private checks; do not assume private GitHub-hosted runner usage is free.
 
-The current Suite PR #25 draft uses an Ubuntu-hosted workflow and an Ubuntu x64 llama.cpp binary. Do not assume that workflow is cost-free. Do not switch it directly to the existing Apple Silicon Mac runner without adapting and verifying the platform-specific llama.cpp build first. The separate Suite PR #41 has not yet received a Node.js 24.22.2 CI verification.
+The current Suite PR #25 draft uses an Ubuntu-hosted workflow and an Ubuntu x64 llama.cpp binary. Do not assume that workflow is cost-free. Do not switch it directly to the existing Apple Silicon Mac runner without adapting and verifying the platform-specific llama.cpp build first. The separate Suite PR #41 has passed its seven focused provider tests on Node.js 24.22.2 using the private Mac runner. It remains draft because the inherited full Suite UI test run still has nine failures.
 
 ## Integration acceptance
 

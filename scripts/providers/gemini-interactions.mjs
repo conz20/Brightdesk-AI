@@ -5,7 +5,8 @@ const ALLOWED_MODELS = new Set([DEFAULT_MODEL]);
 const MAX_TASK_BYTES = 16_000;
 const MAX_INPUT_BYTES = 48_000;
 const MAX_TIMEOUT_MS = 120_000;
-const MAX_OUTPUT_TOKENS = 512;\nconst MAX_RESPONSE_SCHEMA_BYTES = 12_000;
+const MAX_OUTPUT_TOKENS = 512;
+const MAX_RESPONSE_SCHEMA_BYTES = 12_000;
 
 function providerError(message, code) {
   const error = new Error(message);
@@ -122,7 +123,8 @@ export function createGeminiProvider({
         throw providerError("The requested Gemini response format is not supported.", "INVALID_RESPONSE_FORMAT");
       }
 
-      const safeResponseSchema = normaliseResponseSchema(responseSchema, responseFormat);\n      const systemTask = promptText(task, "task");
+      const safeResponseSchema = normaliseResponseSchema(responseSchema, responseFormat);
+      const systemTask = promptText(task, "task");
       const userInput = promptText(input, "input");
       if (!systemTask.trim() || !userInput.trim()) {
         throw providerError("The Gemini task and input must not be empty.", "INVALID_PROVIDER_INPUT");

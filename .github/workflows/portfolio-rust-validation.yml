@@ -112,7 +112,15 @@ jobs:
         working-directory: source
         run: npm run native:build
 
-      - name: Run the complete application suite with native Rust required
+      - name: Run product Rust integration tests with native Rust required
+        if: matrix.project != 'Brightdesk-suite'
+        working-directory: source
+        env:
+          BRIGHTDESK_REQUIRE_NATIVE_ENGINE: "1"
+        run: node --test tests/rust-engine.test.mjs
+
+      - name: Run the complete Brightdesk Suite tests with native Rust required
+        if: matrix.project == 'Brightdesk-suite'
         working-directory: source
         env:
           BRIGHTDESK_REQUIRE_NATIVE_ENGINE: "1"

@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/rust-engine-model-bridge
+      - feature/gemini-provider-adapter-current
 
 permissions:
   contents: read

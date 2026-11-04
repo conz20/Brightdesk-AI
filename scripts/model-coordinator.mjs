@@ -102,6 +102,7 @@ export function createModelCoordinator({
       dataClass = "public",
       model,
       responseFormat,
+      responseSchema,
       promptTemplateVersion = "unspecified",
       taskId
     }) {
@@ -109,7 +110,8 @@ export function createModelCoordinator({
       if (typeof task !== "string" || task.trim().length === 0) {
         throw new TypeError("task must be a non-empty string.");
       }
-      const safeResponseSchema = normaliseResponseSchema(responseSchema, responseFormat);\n      if (!allowedDataClasses.has(dataClass)) {
+      const safeResponseSchema = normaliseResponseSchema(responseSchema, responseFormat);
+      if (!allowedDataClasses.has(dataClass)) {
         return Object.freeze({ taskId: id, status: "blocked-by-policy", reasonCode: "DATA_CLASS_BLOCKED", results: [] });
       }
       if (enabledProviders.length > 0 && eligibleProviders.length === 0) {
@@ -133,7 +135,8 @@ export function createModelCoordinator({
               model: selectedModel,
               promptTemplateVersion,
               dataClass,
-              responseFormat
+              responseFormat,
+              responseSchema: safeResponseSchema
             }),
             timeoutMs
           );

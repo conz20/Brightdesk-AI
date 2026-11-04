@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { Readable } from "node:stream";
+import { runCollaborationCli } from "../scripts/collaborate.mjs";
 import { createBrightdeskCollaborator } from "../scripts/collaboration-runtime.mjs";
 
 function qwenResponse(text) {
@@ -126,4 +128,50 @@ test("runtime reports missing Gemini credentials without making a network call",
     }),
     /Gemini API key is required/
   );
+});
+
+test("collaboration CLI reads JSON from stdin and prints provider provenance", async () => {
+  let output = "";
+  const stdin = Readable.from([JSON.stringify({
+    task: "Review a public sample",
+    input: "export const value = 1;",
+    dataClass: "public"
+  })]);
+  stdin.isTTY = false;
+
+  const result = await runCollaborationCli({
+    env: { BRIGHTDESK_ENABLE_LOCAL_QWEN: "1" },
+    stdin,
+    stdout: { write(value) { output += value; return true; } },
+    fetchImpl: async () => qwenResponse("CLI result.")
+  });
+
+  assert.equal(result.status, "completed");
+  const parsed = JSON.parse(output);
+  assert.equal(parsed.providers[0].id, "brightdesk-local-qwen");
+  assert.equal(parsed.results[0].output, "CLI result.");
+});
+
+test("collaboration CLI never includes the Gemini API key in output", async () => {
+  let output = "";
+  const stdin = Readable.from([JSON.stringify({
+    task: "Review a public sample",
+    input: "public excerpt",
+    dataClass: "public"
+  })]);
+  stdin.isTTY = false;
+
+  await runCollaborationCli({
+    env: {
+      BRIGHTDESK_ENABLE_GEMINI: "1",
+      BRIGHTDESK_GEMINI_FREE_TIER_CONFIRMED: "1",
+      GEMINI_API_KEY: "do-not-print-this-key"
+    },
+    stdin,
+    stdout: { write(value) { output += value; return true; } },
+    fetchImpl: async () => geminiResponse("Safe output.")
+  });
+
+  assert.equal(output.includes("do-not-print-this-key"), false);
+  assert.match(output, /Safe output\./);
 });

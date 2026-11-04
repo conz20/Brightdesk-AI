@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
   pull_request:
     branches: [main]
+  schedule:
+    - cron: '23 5 * * 1'
   push:
     branches: [main, feature/rust-engine-model-bridge, fix/portfolio-rust-validation-scope]
     paths: [".github/workflows/portfolio-rust-validation.yml"]
@@ -39,13 +41,13 @@ jobs:
           - project: Brightdesk-Forms
             ref: aad4058d8aad43fbb2d2b65560176563cfbc3968
           - project: Brightdesk-Lists
-            ref: main
+            ref: 20a1c235330a6306668ab8c64bfa572211a8988e
           - project: Brightdesk-Planner
-            ref: main
+            ref: 3e0af62443ab45a4fe050372d0c0fcd01ae6aa8a
           - project: Brightdesk-To-Do
-            ref: main
+            ref: c0f16c86453cc9babe5e73e587e382a2ae5c9a21
           - project: Brightdesk-Workspace
-            ref: 14358f343758defea5629d6691ef58c2f79aa169
+            ref: 2eb013e5e8c44f93e34ab32dc4ac03b86f2a4775
           - project: Brightdesk-suite
             ref: 6a7c1a761b88edb50331dbd0a93ee4fb836d066e
     steps:

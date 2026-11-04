@@ -120,14 +120,25 @@ test("runtime rejects private and sanitised content before either provider is ca
   assert.equal(requests, 0);
 });
 
-test("runtime reports missing Gemini credentials without making a network call", () => {
-  assert.throws(
-    () => createBrightdeskCollaborator({
-      env: { BRIGHTDESK_ENABLE_GEMINI: "1" },
-      fetchImpl: async () => { throw new Error("must not run"); }
-    }),
-    /Gemini API key is required/
-  );
+test("missing Gemini credentials disable only Gemini and do not block local Qwen", async () => {
+  let requests = 0;
+  const runtime = createBrightdeskCollaborator({
+    env: {
+      BRIGHTDESK_ENABLE_LOCAL_QWEN: "1",
+      BRIGHTDESK_ENABLE_GEMINI: "1"
+    },
+    fetchImpl: async () => { requests += 1; return qwenResponse("Local Qwen remains available."); }
+  });
+  assert.equal(runtime.providers[1].status, "missing-api-key");
+  const result = await runtime.collaborate({
+    task: "Review public sample",
+    input: "public excerpt",
+    dataClass: "public"
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(result.results.length, 1);
+  assert.equal(result.results[0].provider, "brightdesk-local-qwen");
+  assert.equal(requests, 1);
 });
 
 test("collaboration CLI reads JSON from stdin and prints provider provenance", async () => {

@@ -22,7 +22,6 @@ Each task records provider, model, adapter version, task ID, input hash, output 
 | DeepSeek | OpenAI-compatible API adapter | The consumer chat service may be free, but the hosted API is metered and requires a funded balance; do not assume the API is free. | Implement adapter contract only; keep disabled unless the owner explicitly approves a cost-bearing API account. |
 | Claude | Anthropic Messages API adapter | Claude Free web/app access is separate from API access. API use is billed; new accounts may receive only limited trial credits. | Keep adapter optional. Do not treat a Claude Free subscription as API credentials or bypass its usage limits. |
 | Microsoft Copilot | Product-specific integration only | The consumer Copilot app is not a generic model API endpoint. Microsoft 365 / enterprise integrations have separate product and licensing requirements. | Do not scrape or automate the consumer website. Revisit only if a supported, permitted API is available under the user's existing access. |
-| GitHub Copilot (distinct from Microsoft Copilot) | Official GitHub Copilot SDK using interactive GitHub sign-in | SDK authentication requires a Copilot subscription; Copilot Free is limited and may expose auto model selection only. | Optional integration if the user already has Copilot access. Use the official SDK and stored sign-in; no BYOK or paid model key. |
 
 ## Collaboration flow
 
@@ -49,10 +48,9 @@ Each task records provider, model, adapter version, task ID, input hash, output 
 1. [x] Add provider-neutral model and embedding contracts in Brightdesk-AI, including task/result, provenance, policy, and quota metadata.
 2. [x] Add adapter contract tests and mock providers; these tests make no network calls and require no credentials.
 3. [ ] Add Gemini only as the first opt-in adapter after owner approval, with explicit free-tier data warnings and safe-input filtering.
-4. Evaluate official GitHub Copilot SDK support only if the user's existing Copilot account permits it.
-5. Keep Claude API and DeepSeek API adapters dormant unless their respective API terms, quotas, and any cost are explicitly approved.
-6. Do not integrate consumer Microsoft Copilot through unsupported website automation; reassess supported Microsoft APIs separately.
-7. Extend the same provider contracts to future Brightdesk repositories without coupling customer apps to Brightdesk-AI.
+4. Keep Claude API and DeepSeek API adapters dormant unless their respective API terms, quotas, and any cost are explicitly approved.
+5. Do not integrate consumer Microsoft Copilot through unsupported website automation; reassess supported Microsoft APIs separately.
+6. Extend the same provider contracts to future Brightdesk repositories without coupling customer apps to Brightdesk-AI.
 
 ## Acceptance criteria
 

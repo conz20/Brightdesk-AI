@@ -50,6 +50,10 @@ function stringList(value, label, maxItems = MAX_LIST_ITEMS, maxLength = 500) {
   return value.map(item => item.trim());
 }
 
+function sourceFileFileHasInvalidKeys(sourceFile) {
+  return Object.keys(sourceFile).some(key => !["path", "exists", "content"].includes(key));
+}
+
 function isProtectedPath(path) {
   const lower = path.toLowerCase();
   const parts = lower.split("/");
@@ -209,6 +213,30 @@ export function createDevelopmentTeam({
         throw new TypeError("allowedPaths must contain 1 to 5 approved repository paths.");
       }
       const allowedPaths = [...new Set(workItem.allowedPaths.map(validateRelativePath))];
+      const sourceFiles = workItem.sourceFiles ?? [];
+      if (!Array.isArray(sourceFiles) || sourceFiles.length > MAX_FILES) {
+        throw new TypeError("sourceFiles must contain at most 5 approved file entries.");
+      }
+      const sourceFilePaths = new Set();
+      let sourceBytes = 0;
+      for (const sourceFile of sourceFiles) {
+        if (!sourceFile || typeof sourceFile !== "object" || Array.isArray(sourceFile) ||
+            typeof sourceFile.path !== "string" || !allowedPaths.includes(sourceFile.path) ||
+            typeof sourceFile.exists !== "boolean" || typeof sourceFile.content !== "string" ||
+            sourceFile.content.length > 12_000 || sourceFileFileHasInvalidKeys(sourceFile)) {
+          throw new TypeError("sourceFiles must contain bounded content for explicitly approved paths.");
+        }
+        validateRelativePath(sourceFile.path);
+        if (sourceFilePaths.has(sourceFile.path)) {
+          throw new TypeError("sourceFiles must not repeat a path.");
+        }
+        sourceFilePaths.add(sourceFile.path);
+        sourceBytes += Buffer.byteLength(sourceFile.content, "utf8");
+      }
+      if (sourceBytes > 16_000) {
+        throw fail("The approved source context exceeds the size limit.", "TASK_TOO_LARGE");
+      }
+
       const dataClass = workItem.dataClass ?? "public";
       if (!["public", "sanitized", "private"].includes(dataClass)) {
         throw new TypeError("dataClass must be public, sanitized, or private.");
@@ -231,7 +259,8 @@ export function createDevelopmentTeam({
         objective: workItem.objective,
         context: workItem.context ?? "",
         acceptanceCriteria: workItem.acceptanceCriteria,
-        allowedPaths
+        allowedPaths,
+        sourceFiles
       }, "Development task");
       if (Buffer.byteLength(input, "utf8") > MAX_TASK_BYTES) {
         throw fail("The development task exceeds the context size limit.", "TASK_TOO_LARGE");

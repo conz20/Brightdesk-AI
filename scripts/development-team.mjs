@@ -360,7 +360,7 @@ export function createDevelopmentTeam({
       ].join("\n");
 
       let builderResult = await builderCoordinator.collaborate({
-        taskId: id,
+        taskId,
         task: builderInstructions,
         input,
         dataClass,
@@ -409,7 +409,7 @@ export function createDevelopmentTeam({
           "Objective: " + workItem.objective
         ].join("\n");
         const repairResult = await builderCoordinator.collaborate({
-          taskId: id + "-format-retry",
+          taskId: taskId + "-format-retry",
           task: builderInstructions + "\n\n" + repairTask,
           input,
           dataClass,

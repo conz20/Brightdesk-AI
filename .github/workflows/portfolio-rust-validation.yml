@@ -36,10 +36,19 @@ jobs:
             ref: cd205ea6b5c32425e080cfa23602d4816d972c9b
           - project: Brightdesk-Forms
             ref: aad4058d8aad43fbb2d2b65560176563cfbc3968
+          - project: Brightdesk-Lists
+            ref: main
+          - project: Brightdesk-Planner
+            ref: main
+          - project: Brightdesk-To-Do
+            ref: main
+          - project: Brightdesk-Workspace
+            ref: main
           - project: Brightdesk-suite
             ref: 6a7c1a761b88edb50331dbd0a93ee4fb836d066e
     steps:
-      - name: Verify read access to ${{ matrix.project }}
+      - id: portfolio_access
+        name: Verify repository access and Rust project readiness
         shell: bash
         env:
           PORTFOLIO_TOKEN: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
@@ -52,23 +61,53 @@ jobs:
             exit 1
           fi
 
-          response_file="$(mktemp)"
-          trap 'rm -f "$response_file"' EXIT
-          status="$(curl --silent --show-error --output "$response_file" --write-out '%{http_code}' \
+          api="https://api.github.com"
+          repo_response="$(mktemp)"
+          package_response="$(mktemp)"
+          rust_response="$(mktemp)"
+          trap 'rm -f "$repo_response" "$package_response" "$rust_response"' EXIT
+
+          repo_status="$(curl --silent --show-error --output "$repo_response" --write-out '%{http_code}' \
             --header "Accept: application/vnd.github+json" \
             --header "Authorization: Bearer $PORTFOLIO_TOKEN" \
             --header "X-GitHub-Api-Version: 2022-11-28" \
-            "https://api.github.com/repos/$SOURCE_REPOSITORY/contents/package.json?ref=$SOURCE_REF")"
-
-          if [[ "$status" != "200" ]]; then
-            echo "::error::The portfolio token cannot read $SOURCE_REPOSITORY at $SOURCE_REF (GitHub HTTP $status)."
-            echo "::error::Check that the fine-grained token includes this repository and has Contents: Read-only. Keep the token read-only; do not grant write access."
-            cat "$response_file"
+            "$api/repos/$SOURCE_REPOSITORY")"
+          if [[ "$repo_status" != "200" ]]; then
+            echo "::error::The portfolio token cannot access $SOURCE_REPOSITORY (GitHub HTTP $repo_status)."
             exit 1
           fi
-          echo "Read-only Contents access confirmed for $SOURCE_REPOSITORY."
+
+          package_status="$(curl --silent --show-error --output "$package_response" --write-out '%{http_code}' \
+            --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer $PORTFOLIO_TOKEN" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            "$api/repos/$SOURCE_REPOSITORY/contents/package.json?ref=$SOURCE_REF")"
+          rust_status="$(curl --silent --show-error --output "$rust_response" --write-out '%{http_code}' \
+            --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer $PORTFOLIO_TOKEN" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            "$api/repos/$SOURCE_REPOSITORY/contents/rust/Cargo.toml?ref=$SOURCE_REF")"
+
+          if [[ "$package_status" == "404" || "$rust_status" == "404" ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Repository access confirmed. Rust validation is deferred until package.json and rust/Cargo.toml exist."
+            exit 0
+          fi
+
+          if [[ "$package_status" != "200" || "$rust_status" != "200" ]]; then
+            echo "::error::Could not verify the application manifests for $SOURCE_REPOSITORY (package.json HTTP $package_status; rust/Cargo.toml HTTP $rust_status)."
+            exit 1
+          fi
+
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+          echo "Read-only repository access and Rust project manifests confirmed for $SOURCE_REPOSITORY."
+
+      - name: Report repository awaiting its application scaffold
+        if: steps.portfolio_access.outputs.ready == 'false'
+        run: echo "Repository is connected. Rust validation will start automatically after its application and Rust manifests are added."
 
       - name: Check out ${{ matrix.project }} at its Rust integration revision
+        if: steps.portfolio_access.outputs.ready == 'true'
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: connormolloy12/${{ matrix.project }}
@@ -78,49 +117,58 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node.js 24.22.2
+        if: steps.portfolio_access.outputs.ready == 'true'
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: "24.22.2"
           package-manager-cache: false
 
       - name: Install pinned Rust toolchain
+        if: steps.portfolio_access.outputs.ready == 'true'
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
         with:
           toolchain: 1.99.1
           components: rustfmt, clippy
 
       - name: Verify the Node.js runtime
+        if: steps.portfolio_access.outputs.ready == 'true'
         run: node --version
 
       - name: Install locked application dependencies
+        if: steps.portfolio_access.outputs.ready == 'true'
         working-directory: source
         run: npm ci --no-audit --no-fund
 
       - name: Check Rust formatting
+        if: steps.portfolio_access.outputs.ready == 'true'
         run: cargo fmt --manifest-path source/rust/Cargo.toml --all -- --check
 
       - name: Check Electron main-process syntax
+        if: steps.portfolio_access.outputs.ready == 'true'
         run: node --check source/src/main.js
 
       - name: Run Rust Clippy with warnings denied
+        if: steps.portfolio_access.outputs.ready == 'true'
         run: cargo clippy --manifest-path source/rust/Cargo.toml --workspace --all-targets --locked -- -D warnings
 
       - name: Run locked Rust tests
+        if: steps.portfolio_access.outputs.ready == 'true'
         run: cargo test --manifest-path source/rust/Cargo.toml --workspace --locked
 
       - name: Build the universal macOS Node-API addon
+        if: steps.portfolio_access.outputs.ready == 'true'
         working-directory: source
         run: npm run native:build
 
       - name: Run standalone app Rust and embedding tests with native engine required
-        if: matrix.project != 'Brightdesk-suite'
+        if: steps.portfolio_access.outputs.ready == 'true' && matrix.project != 'Brightdesk-suite'
         working-directory: source
         env:
           BRIGHTDESK_REQUIRE_NATIVE_ENGINE: "1"
         run: node --test tests/rust-engine.test.mjs tests/embedding-bridge.test.js
 
       - name: Run the complete Brightdesk Suite tests with native engine required
-        if: matrix.project == 'Brightdesk-suite'
+        if: steps.portfolio_access.outputs.ready == 'true' && matrix.project == 'Brightdesk-suite'
         working-directory: source
         env:
           BRIGHTDESK_REQUIRE_NATIVE_ENGINE: "1"

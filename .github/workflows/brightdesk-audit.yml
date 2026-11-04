@@ -15,6 +15,9 @@ concurrency:
 
 jobs:
   test:
+    # Do not execute pull-request code on the private Mac runner unless the PR
+    # was opened by the repository owner.
+    if: github.event_name != 'pull_request' || github.event.pull_request.user.login == 'connormolloy12'
     name: Unit tests
     runs-on: self-hosted
     timeout-minutes: 5

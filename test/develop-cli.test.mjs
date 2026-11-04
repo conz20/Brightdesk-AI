@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Readable } from "node:stream";
-import { runDevelopmentCli } from "../scripts/develop.mjs";
+import { mkdtemp, mkdir, writeFile, symlink, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { loadApprovedSourceFiles, runDevelopmentCli } from "../scripts/develop.mjs";
 
 function localAnswer(text) {
   return {
@@ -77,4 +80,32 @@ test("development CLI never invokes a provider for private work when only Gemini
   assert.equal(result.status, "builder-unavailable");
   assert.equal(requests, 0);
   assert.equal(output.includes("test-key"), false);
+});
+
+test("loads only allowlisted regular source files from the repository root", async () => {
+  const root = await mkdtemp(join(tmpdir(), "brightdesk-dev-team-"));
+  try {
+    await mkdir(join(root, "src"));
+    await writeFile(join(root, "src", "validator.mjs"), "export const valid = true;");
+    const files = await loadApprovedSourceFiles(["src/validator.mjs", "src/new-file.mjs"], { cwd: root });
+    assert.deepEqual(files, [
+      { path: "src/validator.mjs", exists: true, content: "export const valid = true;" },
+      { path: "src/new-file.mjs", exists: false, content: "" }
+    ]);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("source loader rejects traversal, secret files, and symlinks", async () => {
+  const root = await mkdtemp(join(tmpdir(), "brightdesk-dev-team-"));
+  try {
+    await writeFile(join(root, "outside.txt"), "do not read");
+    await symlink(join(root, "outside.txt"), join(root, "linked.txt"));
+    await assert.rejects(loadApprovedSourceFiles(["../outside.txt"], { cwd: root }), /repository-relative/);
+    await assert.rejects(loadApprovedSourceFiles([".env"], { cwd: root }), /protected file/);
+    await assert.rejects(loadApprovedSourceFiles(["linked.txt"], { cwd: root }), /symlinks/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });

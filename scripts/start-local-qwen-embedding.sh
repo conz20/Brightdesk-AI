@@ -32,6 +32,14 @@ if [[ -f "$CACHE_DIR/server.pid" ]]; then
     echo "Brightdesk local Qwen embedding server is already running."
     exit 0
   fi
+  if [[ "$old_pid" =~ ^[0-9]+$ ]] && kill -0 "$old_pid" 2>/dev/null &&
+    ps -p "$old_pid" -o args= | grep -q '[l]lama-server'; then
+    kill "$old_pid" 2>/dev/null || true
+    for attempt in $(seq 1 10); do
+      kill -0 "$old_pid" 2>/dev/null || break
+      sleep 1
+    done
+  fi
   rm -f "$CACHE_DIR/server.pid"
 fi
 
@@ -92,6 +100,12 @@ for attempt in $(seq 1 60); do
       echo "Brightdesk local Qwen embedding server is ready on loopback port $PORT."
       exit 0
     fi
+  fi
+  if ! kill -0 "$!" 2>/dev/null; then
+    echo "The local Qwen embedding server exited before becoming ready." >&2
+    tail -n 80 "$CACHE_DIR/server.log" >&2 || true
+    rm -f "$CACHE_DIR/server.pid"
+    exit 1
   fi
   sleep 2
 done

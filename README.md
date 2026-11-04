@@ -95,19 +95,30 @@ This completes the outstanding Stage 3.3 Suite test gate. It does not complete S
 
 The next safe gate is a non-publishing cross-platform candidate build through the trusted maintenance controller, with no release publication. If the existing controller cannot run that matrix without new paid services or expanded permissions, record the exact limitation rather than enabling paid usage or broad credentials. Brightdesk remains at customer version 0.1.0, and all ten approved app names remain fixed.
 
+## Latest verified update — 4 November 2026
+
+The latest trusted maintenance run [41718905454](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41718905454) completed with an overall **failure** because the Brightdesk Suite macOS installer job was cancelled without a runner being assigned. Do not describe the workflow as fully successful.
+
+The same run provides these verified results:
+
+- All six existing private Suite/application repositories passed their Linux `npm test` jobs under Node.js 24.22.2.
+- Brightdesk Suite's Linux and Windows candidate installer jobs passed build, package/checksum verification, temporary installation, packaged startup/interface validation, and uninstall.
+- The Suite macOS job was cancelled with no runner and no executed steps. It is neither a pass nor a product test failure.
+- The installer matrix for Brightdesk-Sheets, Brightdesk-Decks, Brightdesk-Notes, Brightdesk-Database, and Brightdesk-Forms was skipped. Their installer status remains unverified.
+- No installer artifacts were uploaded and no customer release was published.
+
+Stage 3.4 is therefore **partially verified, not complete**. Stage 3.5 still requires manual product-workflow, persistence, upgrade, keyboard, screen-reader, contrast, scaling, and accessibility acceptance. Stages 4–6 remain incomplete; there is no operational source-writing repair worker, autonomous merge, or release publisher.
+
+Brightdesk-AI remains private and is not shipped with customer applications. Brightdesk Office Suite remains the only customer product, at version **0.1.0**. Keep publishing disabled and do not enable paid services or broaden permissions to force a skipped or runner-blocked check through.
 
 ## Rust, language-model and code-embedding engine
 
-A Rust engine is being introduced as the shared local code-intelligence and deterministic execution layer for Brightdesk-AI. It works alongside Node.js orchestration and future approved model/embedding adapters; it does not replace existing JavaScript workflows or become a customer-app dependency.
+Brightdesk-AI uses a Rust Node-API 8 library as its local code-intelligence and deterministic vector-processing engine. Node.js remains responsible for repository discovery, GitHub API access, workflow coordination, provider selection, and policy enforcement. GitHub and model credentials never enter Rust.
 
-The initial Rust workspace provides JSON Lines operations for health checks, source chunking, local lexical feature vectors and source statistics. A Node.js process bridge starts the compiled Rust binary with bounded execution time and structured errors. The bridge reports clearly when the binary has not been built.
+The native library provides bounded UTF-8-safe source chunking, source statistics, normalization of vectors produced by an injected embedding provider, cosine similarity, and stable candidate ranking. Rust does not generate semantic embeddings, call language models, or select external providers.
 
-**Important:** current local vectors are deterministic lexical features, not semantic neural embeddings. Real semantic embedding and language-model providers remain adapter interfaces to be selected and approved. No provider is enabled, no private source is sent to an external model, no API key is required, and no paid service is introduced.
+The Node.js layer supplies provider-neutral adapter contracts and a JavaScript fallback. No external model or embedding provider is enabled by default; the default policy remains zero-spend. Private source is not sent to external services. Any provider requires separate approval of its identity, data handling, and cost.
 
-See [the Rust/model integration design](docs/RUST_MODEL_INTEGRATION.md). Build and test from the repository root with `npm run rust:fmt`, `npm run rust:test`, `npm run rust:check`, and `npm run rust:build`. The Rust CI workflow runs formatting, Clippy, Rust tests, release compilation and Node bridge checks.
+The native integration passed the private macOS runner verification in [workflow run #55](https://github.com/connormolloy12/Brightdesk-AI/actions/runs/41751330348) on 4 November 2026, including Rust formatting, Clippy, Rust tests, the universal macOS Node-API build, and the Node.js suite with the native engine required.
 
-This work does not change Brightdesk's ten-app scope, customer version 0.1.0, or private control-plane boundary. Brightdesk-AI remains excluded from customer installers and application repositories.
-
-## Rust Node-API engine
-
-Brightdesk-AI now uses a direct Rust Node-API 8 library for local source analysis, embedding-vector normalization, cosine similarity, and stable ranking. The repository auditor passes package-manifest text through Rust locally and reports only byte, line, and token counts. Embedding models remain provider-neutral Node adapters; no model provider, credential, paid API, or remote source upload is enabled by this integration. Brightdesk-AI remains private and is never bundled into customer apps. See [Rust and model integration](docs/RUST_MODEL_INTEGRATION.md).
+Brightdesk-AI remains private and separate from the customer Office Suite. It is not included in customer installers and does not add source-writing, automatic-merge, or release-publishing permissions. See [Rust and model integration](docs/RUST_MODEL_INTEGRATION.md).

@@ -40,12 +40,16 @@ jobs:
             ref: aad4058d8aad43fbb2d2b65560176563cfbc3968
           - project: Brightdesk-Lists
             ref: feature/seed-product-source
+            source: seed
           - project: Brightdesk-Planner
             ref: feature/seed-product-source
+            source: seed
           - project: Brightdesk-To-Do
             ref: feature/seed-product-source
+            source: seed
           - project: Brightdesk-Workspace
             ref: feature/seed-product-source
+            source: seed
           - project: Brightdesk-suite
             ref: 6a7c1a761b88edb50331dbd0a93ee4fb836d066e
     steps:
@@ -56,8 +60,14 @@ jobs:
           PORTFOLIO_TOKEN: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
           SOURCE_REPOSITORY: connormolloy12/${{ matrix.project }}
           SOURCE_REF: ${{ matrix.ref }}
+          SOURCE_MODE: ${{ matrix.source }}
         run: |
           set -euo pipefail
+          if [[ "$SOURCE_MODE" == "seed" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "Using the verified private source transfer for $SOURCE_REPOSITORY."
+            exit 0
+          fi
           if [[ -z "$PORTFOLIO_TOKEN" ]]; then
             echo "::error::BRIGHTDESK_ECOSYSTEM_READ is not configured in Brightdesk-AI secrets."
             exit 1
@@ -109,7 +119,7 @@ jobs:
           echo "Read-only repository access and Rust project manifests confirmed for $SOURCE_REPOSITORY."
 
       - name: Check out ${{ matrix.project }} at its Rust integration revision
-        if: steps.portfolio_access.outputs.ready == 'true'
+        if: steps.portfolio_access.outputs.ready == 'true' && matrix.source != 'seed'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: connormolloy12/${{ matrix.project }}
@@ -117,6 +127,42 @@ jobs:
           token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
           path: source
           persist-credentials: false
+
+      - name: Check out generated product source transfer
+        if: steps.portfolio_access.outputs.ready == 'true' && matrix.source == 'seed'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: connormolloy12/Brightdesk-AI
+          ref: generated/product-repository-seeds
+          token: ${{ github.token }}
+          path: seed-data
+          persist-credentials: false
+
+      - name: Reconstruct the product source
+        if: steps.portfolio_access.outputs.ready == 'true' && matrix.source == 'seed'
+        shell: bash
+        env:
+          PRODUCT_REPOSITORY: ${{ matrix.project }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const payloadPath = path.join('seed-data', 'seed-export', process.env.PRODUCT_REPOSITORY + '.json');
+          const payload = JSON.parse(fs.readFileSync(payloadPath, 'utf8'));
+          const root = path.resolve('source');
+          fs.mkdirSync(root, { recursive: true });
+          let written = 0;
+          for (const file of payload.files) {
+            if (file.path === '.github/workflows/desktop-product.yml') continue;
+            const destination = path.resolve(root, file.path);
+            if (!destination.startsWith(root + path.sep)) throw new Error('Unsafe seed path: ' + file.path);
+            fs.mkdirSync(path.dirname(destination), { recursive: true });
+            const bytes = file.encoding === 'base64' ? Buffer.from(file.content, 'base64') : file.content;
+            fs.writeFileSync(destination, bytes);
+            written++;
+          }
+          console.log('Reconstructed ' + written + ' files for ' + payload.repository);
+          NODE
 
       - name: Set up Node.js 24.22.2
         if: steps.portfolio_access.outputs.ready == 'true'

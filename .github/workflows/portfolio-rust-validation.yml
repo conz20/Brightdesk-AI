@@ -91,9 +91,8 @@ jobs:
             "$api/repos/$SOURCE_REPOSITORY/contents/rust/Cargo.toml?ref=$SOURCE_REF")"
 
           if [[ "$package_status" == "404" ]]; then
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "Repository access confirmed, but no package.json exists yet. Rust validation is deferred until the application scaffold is added."
-            exit 0
+            echo "::error::$SOURCE_REPOSITORY has no package.json. This repository is only a placeholder and cannot count as a Rust-integrated product yet."
+            exit 1
           fi
 
           if [[ "$package_status" != "200" ]]; then
@@ -108,10 +107,6 @@ jobs:
 
           echo "ready=true" >> "$GITHUB_OUTPUT"
           echo "Read-only repository access and Rust project manifests confirmed for $SOURCE_REPOSITORY."
-
-      - name: Report repository awaiting its application scaffold
-        if: steps.portfolio_access.outputs.ready == 'false'
-        run: echo "Repository is connected but has no application package yet. Re-run this workflow after its application scaffold is added."
 
       - name: Check out ${{ matrix.project }} at its Rust integration revision
         if: steps.portfolio_access.outputs.ready == 'true'
@@ -128,7 +123,6 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: "24.22.2"
-          package-manager-cache: false
 
       - name: Install pinned Rust toolchain
         if: steps.portfolio_access.outputs.ready == 'true'

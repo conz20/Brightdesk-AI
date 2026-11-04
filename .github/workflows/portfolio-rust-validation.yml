@@ -5,7 +5,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, feature/rust-engine-model-bridge]
+    branches: [main, feature/rust-engine-model-bridge, fix/portfolio-rust-validation-scope]
     paths: [".github/workflows/portfolio-rust-validation.yml"]
 
 permissions:

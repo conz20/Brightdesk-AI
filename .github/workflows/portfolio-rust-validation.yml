@@ -1,6 +1,7 @@
 name: Brightdesk portfolio Rust verification
 
 on:
+  workflow_dispatch:
   push:
     branches: [feature/rust-engine-model-bridge]
     paths: [".github/workflows/portfolio-rust-validation.yml"]

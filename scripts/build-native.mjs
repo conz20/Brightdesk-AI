@@ -33,7 +33,7 @@ if (process.platform === "darwin") {
   const targets = ["aarch64-apple-darwin", "x86_64-apple-darwin"];
   run("rustup", ["target", "add", ...targets]);
   const artifacts = targets.map(target => {
-    run("cargo", ["build", "--manifest-path", manifest, "--workspace", "--release", "--target", target]);
+    run("cargo", ["build", "--manifest-path", manifest, "--workspace", "--release", "--locked", "--target", target]);
     const library = path.join(root, "rust", "target", target, "release", names.darwin);
     if (!fs.existsSync(library)) throw new Error("Rust did not produce " + target + ": " + library);
     return library;
@@ -41,7 +41,7 @@ if (process.platform === "darwin") {
   run("xcrun", ["lipo", "-create", ...artifacts, "-output", destination]);
 } else {
   run(process.platform === "win32" ? "cargo.exe" : "cargo", [
-    "build", "--manifest-path", manifest, "--workspace", "--release"
+    "build", "--manifest-path", manifest, "--workspace", "--release", "--locked"
   ]);
   const library = path.join(releaseDir, names[process.platform]);
   if (!fs.existsSync(library)) throw new Error("Rust did not produce: " + library);

@@ -30,6 +30,8 @@ See the [Node.js 24.22.2 test-runner documentation](https://nodejs.org/docs/v24.
 
 The four remaining application repository lookups returned HTTP 404. Treat them as not found/not accessible; do not create them automatically.
 
+The latest connector-based inventory is recorded in [the 4 November 2026 read-only audit](reports/CONNECTOR_ECOSYSTEM_AUDIT_2026-11-04.md). It records current visibility, package capabilities, recursive test candidates, explicit test omissions, and remaining access limitations. This is not a scheduled/manual GitHub Actions audit run.
+
 ## What is and is not verified
 
 The auditor inventories declarations and test-file selection. It does not execute application test scripts and therefore does not prove that application tests pass.

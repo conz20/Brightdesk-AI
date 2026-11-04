@@ -185,10 +185,7 @@ jobs:
             dataClass: "private"
           });
           process.stderr.write(
-            "Local Qwen development result: status=%s reason=%s outputCharacters=%d\\n",
-            development.status,
-            development.reasonCode ?? "none",
-            development.builder?.results?.find(item => item.status === "completed")?.output?.length ?? 0
+            `Local Qwen development result: status=${development.status} reason=${development.reasonCode ?? "none"} outputCharacters=${development.builder?.results?.find(item => item.status === "completed")?.output?.length ?? 0}\\n`
           );
           assert.equal(
             development.status,

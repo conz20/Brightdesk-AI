@@ -275,3 +275,54 @@ test("runtime can use Gemini as implementer and local Qwen as public-task review
   assert.equal(result.review.verdict, "approve");
   assert.equal(result.applied, false);
 });
+
+function embeddingResponse(vector) {
+  return {
+    ok: true,
+    status: 200,
+    async json() { return { data: [{ embedding: vector }] }; }
+  };
+}
+
+test("local Qwen embeddings remain disabled unless explicitly enabled", async () => {
+  let requests = 0;
+  const runtime = createBrightdeskCollaborator({
+    env: {},
+    fetchImpl: async () => { requests += 1; return embeddingResponse([1, 0]); }
+  });
+  assert.equal(runtime.embeddings.enabled, false);
+  assert.equal(runtime.embeddings.provider, "brightdesk-local-qwen-embedding");
+  await assert.rejects(
+    runtime.embeddings.embed("public code"),
+    error => error.code === "PROVIDER_DISABLED"
+  );
+  assert.equal(requests, 0);
+});
+
+test("runtime exposes separate local query and document embeddings through Rust", async () => {
+  const calls = [];
+  const runtime = createBrightdeskCollaborator({
+    env: { BRIGHTDESK_ENABLE_LOCAL_QWEN_EMBEDDINGS: "1" },
+    fetchImpl: async (url, options) => {
+      calls.push({ url, body: JSON.parse(options.body) });
+      return embeddingResponse(calls.length === 1 ? [3, 4] : [4, 3]);
+    }
+  });
+
+  assert.equal(runtime.embeddings.enabled, true);
+  assert.equal(runtime.embeddings.model, "brightdesk-qwen3-embedding-0.6b");
+  const vector = await runtime.embeddings.embed("export function add(a, b) {}");
+  assert.equal(vector.length, 2);
+  assert.ok(Math.abs(Math.hypot(...vector) - 1) < 1e-9);
+  assert.equal(calls[0].url, "http://127.0.0.1:8081/v1/embeddings");
+  assert.equal(calls[0].body.model, "brightdesk-qwen3-embedding-0.6b");
+
+  const ranking = await runtime.embeddings.rank(
+    "find the add helper",
+    ["export function add(a, b) {}", "export function remove(a) {}"],
+    2
+  );
+  assert.equal(ranking.length, 2);
+  assert.equal(calls[1].body.input.startsWith("Instruct: Given a code search query"), true);
+  assert.equal(calls.length, 5);
+});

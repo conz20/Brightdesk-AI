@@ -302,7 +302,7 @@ export function createDevelopmentTeam({
           "Objective: " + workItem.objective
         ].join("\n"),
         input,
-        dataClass: "public",
+        dataClass,
         promptTemplateVersion: "development-builder-v1"
       });
 

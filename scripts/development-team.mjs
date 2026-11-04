@@ -327,27 +327,47 @@ export function createDevelopmentTeam({
       }
 
       const builderCoordinator = makeSingleProviderCoordinator(builder, { ...policy, timeoutMs }, dataClass);
-      const builderResult = await builderCoordinator.collaborate({
-        taskId,
-        task: [
-          "You are the implementation worker on a supervised development team.",
-          "Produce a proposed code change, not a report about what someone else should do.",
-          "Return exactly one JSON object with keys: summary, files, tests, risks.",
-          "Each files entry must have only path and unifiedDiff. Use exact paths from the approved list.",
-          "The input includes sourceFiles for the explicitly approved paths. Read those exact file contents before proposing a change.",
-          "The unifiedDiff must contain matching --- a/<path> and +++ b/<path> headers, or --- /dev/null and +++ b/<path> for a new file.",
-          "Do not include shell commands, executable scripts, secrets, credentials, or workflow/CI changes.",
-          "Do not claim tests were run. List tests that should be added or run.",
-          "Do not edit files, call tools, commit, or merge anything.",
-          "Development assignment: " + workItem.title,
-          "Objective: " + workItem.objective
-        ].join("\n"),
+      const patchExample = JSON.stringify({
+        summary: "Short description of the proposed change.",
+        files: [{
+          path: allowedPaths[0],
+          unifiedDiff: [
+            "--- a/" + allowedPaths[0],
+            "+++ b/" + allowedPaths[0],
+            "@@ -1 +1 @@",
+            "-existing source line",
+            "+replacement source line"
+          ].join("\n")
+        }],
+        tests: [],
+        risks: []
+      });
+      const builderInstructions = [
+        "You are the implementation worker on a supervised development team.",
+        "Produce a proposed code change, not a report about what someone else should do.",
+        "Return exactly one JSON object with keys: summary, files, tests, risks.",
+        "Use this exact JSON shape as a format example; replace the example lines with real source lines:",
+        patchExample,
+        "Each files entry must have only path and unifiedDiff. Use exact paths from the approved list.",
+        "The input includes sourceFiles for the explicitly approved paths. Read those exact file contents before proposing a change.",
+        "The unifiedDiff must contain matching --- a/<path> and +++ b/<path> headers, or --- /dev/null and +++ b/<path> for a new file.",
+        "Inside the JSON string, escape each diff newline as \\\\n. Do not use markdown fences, prose, or extra fields.",
+        "Do not include shell commands, executable scripts, secrets, credentials, or workflow/CI changes.",
+        "Do not claim tests were run. List tests that should be added or run.",
+        "Do not edit files, call tools, commit, or merge anything.",
+        "Development assignment: " + workItem.title,
+        "Objective: " + workItem.objective
+      ].join("\n");
+
+      let builderResult = await builderCoordinator.collaborate({
+        taskId: id,
+        task: builderInstructions,
         input,
         dataClass,
         promptTemplateVersion: "development-builder-v1"
       });
 
-      const builderOutput = builderResult.results?.find(result => result.status === "completed")?.output;
+      let builderOutput = builderResult.results?.find(result => result.status === "completed")?.output;
       if (typeof builderOutput !== "string") {
         return Object.freeze({
           taskId,
@@ -361,14 +381,64 @@ export function createDevelopmentTeam({
       let proposal;
       try {
         proposal = validateProposal(builderOutput, allowedPaths);
-      } catch (error) {
-        return Object.freeze({
-          taskId,
-          status: "invalid-proposal",
-          reasonCode: error.code ?? "INVALID_PROPOSAL",
-          builder: builderResult,
-          applied: false
+      } catch (firstError) {
+        const recoverableFormatErrors = new Set([
+          "INVALID_PROPOSAL_FORMAT",
+          "INVALID_PROPOSAL_SCHEMA",
+          "INVALID_DIFF"
+        ]);
+        if (!recoverableFormatErrors.has(firstError.code)) {
+          return Object.freeze({
+            taskId,
+            status: "invalid-proposal",
+            reasonCode: firstError.code ?? "INVALID_PROPOSAL",
+            builder: builderResult,
+            applied: false
+          });
+        }
+
+        const repairTask = [
+          "Your previous response did not pass the strict patch validator.",
+          "Validation error code: " + firstError.code,
+          "This is one format-repair attempt. Re-read the original task and sourceFiles.",
+          "Return only one valid JSON object with summary, files, tests, risks.",
+          "Each file must use an exact approved path and a unifiedDiff with --- a/<path> and +++ b/<path> headers.",
+          "Use the exact output example and newline escaping from the previous instructions.",
+          "Do not discuss the previous response. Do not add markdown, prose, shell commands, tools, or extra fields.",
+          "Original development assignment: " + workItem.title,
+          "Objective: " + workItem.objective
+        ].join("\n");
+        const repairResult = await builderCoordinator.collaborate({
+          taskId: id + "-format-retry",
+          task: builderInstructions + "\n\n" + repairTask,
+          input,
+          dataClass,
+          promptTemplateVersion: "development-builder-format-retry-v1"
         });
+
+        builderResult = repairResult;
+        builderOutput = repairResult.results?.find(result => result.status === "completed")?.output;
+        if (typeof builderOutput !== "string") {
+          return Object.freeze({
+            taskId,
+            status: "builder-failed",
+            reasonCode: repairResult.results?.[0]?.reasonCode ?? repairResult.reasonCode ?? "BUILDER_RETRY_FAILED",
+            builder: repairResult,
+            applied: false
+          });
+        }
+
+        try {
+          proposal = validateProposal(builderOutput, allowedPaths);
+        } catch (repairError) {
+          return Object.freeze({
+            taskId,
+            status: "invalid-proposal",
+            reasonCode: repairError.code ?? "INVALID_PROPOSAL",
+            builder: builderResult,
+            applied: false
+          });
+        }
       }
 
       // Free-tier cloud reviewers are allowed to receive public material only.

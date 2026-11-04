@@ -293,7 +293,7 @@ test("local Qwen embeddings remain disabled unless explicitly enabled", async ()
   assert.equal(runtime.embeddings.enabled, false);
   assert.equal(runtime.embeddings.provider, "brightdesk-local-qwen-embedding");
   await assert.rejects(
-    runtime.embeddings.embed("public code"),
+    runtime.embed("public code"),
     error => error.code === "PROVIDER_DISABLED"
   );
   assert.equal(requests, 0);
@@ -311,13 +311,13 @@ test("runtime exposes separate local query and document embeddings through Rust"
 
   assert.equal(runtime.embeddings.enabled, true);
   assert.equal(runtime.embeddings.model, "brightdesk-qwen3-embedding-0.6b");
-  const vector = await runtime.embeddings.embed("export function add(a, b) {}");
+  const vector = await runtime.embed("export function add(a, b) {}");
   assert.equal(vector.length, 2);
   assert.ok(Math.abs(Math.hypot(...vector) - 1) < 1e-9);
   assert.equal(calls[0].url, "http://127.0.0.1:8081/v1/embeddings");
   assert.equal(calls[0].body.model, "brightdesk-qwen3-embedding-0.6b");
 
-  const ranking = await runtime.embeddings.rank(
+  const ranking = await runtime.rank(
     "find the add helper",
     ["export function add(a, b) {}", "export function remove(a) {}"],
     2

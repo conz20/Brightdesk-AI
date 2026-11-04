@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { analyzeSource } from "./rust-engine.mjs";
-import { buildAuditReport, classifyHttpResult, discoverTestFiles, REPOSITORIES, summarizeManifest, summarizeTestCoverage } from "./audit-core.mjs";
+import { buildAuditReport, classifyGitHubResponse, classifyHttpResult, discoverTestFiles, REPOSITORIES, summarizeManifest, summarizeTestCoverage } from "./audit-core.mjs";
 
 const owner = process.env.GITHUB_OWNER ?? "connormolloy12";
 const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || process.env.GITHUB_TOKEN || "";
@@ -25,7 +25,7 @@ async function inspectRepository(repo) {
 
   try {
     const metadataResponse = await request(apiPath);
-    const metadataStatus = classifyHttpResult(metadataResponse.status);
+    const metadataStatus = await classifyGitHubResponse(metadataResponse);
 
     if (metadataStatus !== "ok") {
       return {
@@ -106,7 +106,7 @@ async function inspectRepository(repo) {
       return {
         ...baseResult,
         status: "partial",
-        manifestStatus: classifyHttpResult(manifestResponse.status),
+        manifestStatus: await classifyGitHubResponse(manifestResponse),
         reason: "Repository metadata and root listing were readable, but package.json returned HTTP " +
           manifestResponse.status
       };
@@ -142,6 +142,7 @@ async function inspectRepository(repo) {
             (directoryPath || "root") + " directory returned HTTP " + response.status
           );
           error.httpStatus = response.status;
+          error.httpClassification = await classifyGitHubResponse(response);
           throw error;
         }
 
@@ -160,7 +161,7 @@ async function inspectRepository(repo) {
         manifestStatus: "ok",
         manifestSummary,
         testInventoryStatus: Number.isInteger(error?.httpStatus)
-          ? classifyHttpResult(error.httpStatus)
+          ? (error.httpClassification ?? classifyHttpResult(error.httpStatus))
           : error?.code === "TEST_INVENTORY_LIMIT"
             ? "partial"
             : "error",

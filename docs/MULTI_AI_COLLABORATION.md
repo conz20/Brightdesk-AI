@@ -66,7 +66,7 @@ The runtime exposes embeddings separately from chat:
 - `runtime.rank(query, candidates, limit)` embeds the query with query instructions, embeds each candidate as a document, and lets Rust normalize and rank the vectors.
 - The embedding provider stays disabled unless its own environment flag is explicitly enabled. It is not added to the chat-provider list and its output is never treated as chat text.
 
-The parent branch's live embedding smoke test passed on the private Mac runner: it built the native Rust engine, started the checksum-pinned local embedding model, generated real vectors, and verified Rust normalization. The stacked collaboration branch must complete its own CI after integrating this adapter.
+The local embedding adapter, CPU-only checksum-pinned bootstrap, and native Rust integration are implemented. Live embedding inference remains unverified until its dedicated smoke workflow completes on the owner-managed Mac runner.
 
 ## Rust engine and repository boundary
 
@@ -185,7 +185,7 @@ The example is marked `dataClass: "private"`; only local Qwen receives its allow
 5. [x] Verify that Qwen and Gemini can return independent results through the same coordinator using mocked endpoints.
 6. [ ] Run a real local-Qwen smoke test when the local server is running.
 7. [ ] Run a real Gemini smoke test only after the owner configures a key locally and confirms the free-tier data terms.
-8. [ ] Add a dedicated embedding provider only when a real embedding model and its data/cost policy are selected.
+8. [x] Add the separate local Qwen3-Embedding provider, checksum-pinned bootstrap, and Rust bridge.
 9. Keep any metered API integrations dormant unless their terms, quotas, and costs are explicitly approved.
 
 ## Acceptance criteria

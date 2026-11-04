@@ -1,6 +1,6 @@
 const ENDPOINT = "http://127.0.0.1:8080/v1/chat/completions";
 const PROVIDER_ID = "brightdesk-local-qwen";
-const DEFAULT_MODEL = "Qwen3-0.6B-Q8_0";
+const DEFAULT_MODEL = "brightdesk-qwen3-local";
 const ADAPTER_VERSION = "1.0.0";
 const MAX_SYSTEM_BYTES = 16_000;
 const MAX_INPUT_BYTES = 24_000;

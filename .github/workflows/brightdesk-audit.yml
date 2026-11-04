@@ -17,7 +17,10 @@ jobs:
   test:
     # Do not execute pull-request code on the private Mac runner unless the PR
     # was opened by the repository owner.
-    if: github.event_name != 'pull_request' || github.event.pull_request.user.login == 'connormolloy12'
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.user.login == 'connormolloy12') ||
+      (github.event_name == 'schedule' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && github.actor == 'connormolloy12' && github.ref == 'refs/heads/main')
     name: Unit tests
     runs-on: self-hosted
     timeout-minutes: 5
@@ -38,7 +41,9 @@ jobs:
 
   audit:
     name: Read-only repository inventory
-    if: github.event_name != 'pull_request'
+    if: >-
+      (github.event_name == 'schedule' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && github.actor == 'connormolloy12' && github.ref == 'refs/heads/main')
     needs: test
     runs-on: self-hosted
     timeout-minutes: 10

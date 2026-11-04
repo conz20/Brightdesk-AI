@@ -176,3 +176,22 @@ test("normalizes provider timeout errors", async () => {
     error => error.code === "PROVIDER_TIMEOUT" && !error.message.includes("internal timeout")
   );
 });
+
+test("blocks sanitized and private data before any Gemini request", async () => {
+  let requests = 0;
+  const provider = createGeminiProvider({
+    enabled: true,
+    freeTierConfirmed: true,
+    apiKey: "test-key",
+    fetchImpl: async () => { requests += 1; return response({}); }
+  });
+  await assert.rejects(
+    provider.generate({ task: "review", input: "redacted material", dataClass: "sanitized" }),
+    error => error.code === "DATA_CLASS_BLOCKED"
+  );
+  await assert.rejects(
+    provider.generate({ task: "review", input: "private material", dataClass: "private" }),
+    error => error.code === "DATA_CLASS_BLOCKED"
+  );
+  assert.equal(requests, 0);
+});

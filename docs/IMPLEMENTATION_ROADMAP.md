@@ -196,9 +196,26 @@ Stages 4–6 remain incomplete. Brightdesk-AI has no operational source-writing 
 
 Brightdesk Office Suite remains at customer version **0.1.0**. Brightdesk-AI remains private and is not shipped to customers.
 
+## Latest Brightdesk-AI update — 4 November 2026
+
+Brightdesk-AI PR #20 is the current non-Rust maintenance change. Its branch `fix/recursive-test-inventory` now contains the recursive test-inventory improvements, conservative Node.js 24 discovery analysis, GitHub API rate-limit classification, self-hosted runner restrictions, and immutable action updates. It remains **open and unmerged**.
+
+Verified in [Brightdesk-AI Actions run 41756510831](https://github.com/connormolloy12/Brightdesk-AI/actions/runs/41756510831):
+
+- The owner-managed Mac runner (version 2.338.2) used Node.js 24.22.2 and npm 11.19.1.
+- The repository's actual `npm test` command passed **67 tests, 0 failures, 0 skipped**.
+- The tests cover recursive inventory, Node.js discovery rules, workflow security conditions, rate-limit classification, and the pinned upload action.
+- The read-only cross-repository inventory job was skipped because the event was a pull request. This run therefore does not provide a new ecosystem audit report or validate the separate inventory job.
+
+The PR workflow pins `actions/checkout` v7.0.1, `actions/setup-node` v7.1.0, and `actions/upload-artifact` v7.0.2 to immutable commit SHAs. It restricts private Mac runner execution to owner-authored pull requests, scheduled runs on `main`, and owner-triggered manual runs on `main`; the cross-repository audit is restricted to scheduled or owner-triggered manual runs on `main`.
+
+The README and PR description record the current implementation boundary. These PR changes are not active on `main` until the owner approves the merge. `main` has not been changed. No Rust source, Rust PR, other repository, credential, permission expansion, paid service, or customer release was modified.
+
+**Next gate:** owner review and approval of PR #20. After it is merged, run the separately restricted read-only repository inventory on `main` and inspect its private report. Product installer, real installation/runtime, and accessibility gates remain separate and incomplete. Rust linkage remains a later step after this foundation is completed and approved.
+
 ## Rust and model integration — 4 November 2026
 
-**Status: Node-API 8 foundation implemented and verified on the private macOS runner in workflow run [#55](https://github.com/connormolloy12/Brightdesk-AI/actions/runs/41751330348). PR #17 remains open and unmerged.**
+**Status: Node-API 8 foundation implemented and verified on the private macOS runner in workflow run [#64](https://github.com/connormolloy12/Brightdesk-AI/actions/runs/41756648839). PR #17 remains open and unmerged, stacked on PR #20. Review/merge order is PR #20 first, then PR #17.**
 
 - Added the Rust workspace and `brightdesk-engine` crate with a Node-API 8 native interface.
 - Added bounded UTF-8-safe source chunking and local source statistics.
@@ -207,4 +224,4 @@ Brightdesk Office Suite remains at customer version **0.1.0**. Brightdesk-AI rem
 - Kept repository orchestration, provider selection, data-class policy, provenance, and zero-spend defaults in Node.js. Credentials are never passed into Rust.
 - Added pinned CI checks for formatting, Clippy, Rust tests, universal macOS native-addon compilation, and Node tests with the native engine required.
 
-No external model or embedding provider is enabled. No paid API, remote source upload, write-capable repair worker, automatic merge, or release publisher was added. Brightdesk-AI remains private and separate from customer applications. Read [RUST_MODEL_INTEGRATION.md](RUST_MODEL_INTEGRATION.md) for the architecture and limitations.
+No external model or embedding provider is enabled. No paid API, remote source upload, write-capable repair worker, automatic merge, or release publisher was added. Brightdesk-AI remains private and separate from customer applications. Read [RUST_MODEL_INTEGRATION.md](RUST_MODEL_INTEGRATION.md) for the architecture and limitations. The complementary local Qwen maintenance assistant in [Brightdesk-suite PR #25](https://github.com/connormolloy12/Brightdesk-suite/pull/25) is covered by [BRIGHTDESK_SUITE_AI_INTEROPERABILITY.md](BRIGHTDESK_SUITE_AI_INTEROPERABILITY.md).

@@ -90,14 +90,19 @@ jobs:
             --header "X-GitHub-Api-Version: 2022-11-28" \
             "$api/repos/$SOURCE_REPOSITORY/contents/rust/Cargo.toml?ref=$SOURCE_REF")"
 
-          if [[ "$package_status" == "404" || "$rust_status" == "404" ]]; then
+          if [[ "$package_status" == "404" ]]; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "Repository access confirmed. Rust validation is deferred until package.json and rust/Cargo.toml exist."
+            echo "Repository access confirmed, but no package.json exists yet. Rust validation is deferred until the application scaffold is added."
             exit 0
           fi
 
-          if [[ "$package_status" != "200" || "$rust_status" != "200" ]]; then
-            echo "::error::Could not verify the application manifests for $SOURCE_REPOSITORY (package.json HTTP $package_status; rust/Cargo.toml HTTP $rust_status)."
+          if [[ "$package_status" != "200" ]]; then
+            echo "::error::Could not read package.json for $SOURCE_REPOSITORY (GitHub HTTP $package_status)."
+            exit 1
+          fi
+
+          if [[ "$rust_status" != "200" ]]; then
+            echo "::error::Application scaffold exists, but rust/Cargo.toml is missing or unreadable for $SOURCE_REPOSITORY (GitHub HTTP $rust_status). Rust integration is required."
             exit 1
           fi
 
@@ -106,7 +111,7 @@ jobs:
 
       - name: Report repository awaiting its application scaffold
         if: steps.portfolio_access.outputs.ready == 'false'
-        run: echo "Repository is connected. Rust validation will start automatically after its application and Rust manifests are added."
+        run: echo "Repository is connected but has no application package yet. Re-run this workflow after its application scaffold is added."
 
       - name: Check out ${{ matrix.project }} at its Rust integration revision
         if: steps.portfolio_access.outputs.ready == 'true'

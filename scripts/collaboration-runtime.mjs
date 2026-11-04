@@ -2,6 +2,8 @@ import { createLocalQwenProvider } from "./local-qwen-provider.mjs";
 import { createGeminiProvider } from "./providers/gemini-interactions.mjs";
 import { createModelCoordinator } from "./model-coordinator.mjs";
 import { createDevelopmentTeam } from "./development-team.mjs";
+import { createLocalQwenEmbeddingProvider } from "./local-qwen-embedding-provider.mjs";
+import { createEmbeddingBridge } from "./embedding-bridge.mjs";
 
 /**
  * Creates the supported multi-provider runtime for one public collaboration task.
@@ -25,6 +27,12 @@ export function createBrightdeskCollaborator({
     enabled: localQwenRequested,
     fetchImpl
   });
+  const localQwenEmbeddingsRequested = env.BRIGHTDESK_ENABLE_LOCAL_QWEN_EMBEDDINGS === "1";
+  const localQwenEmbeddings = createLocalQwenEmbeddingProvider({
+    enabled: localQwenEmbeddingsRequested,
+    fetchImpl
+  });
+  const embeddingBridge = createEmbeddingBridge(localQwenEmbeddings);
 
   // A missing Gemini key disables only Gemini; it must not stop local Qwen.
   const gemini = createGeminiProvider({
@@ -83,6 +91,21 @@ export function createBrightdeskCollaborator({
 
   return Object.freeze({
     providers: publicProviderStatus,
+    embeddings: Object.freeze({
+      provider: localQwenEmbeddings.id,
+      model: localQwenEmbeddings.model,
+      adapterVersion: localQwenEmbeddings.adapterVersion,
+      pricingMode: localQwenEmbeddings.pricingMode,
+      enabled: localQwenEmbeddings.enabled
+    }),
+
+    async embed(text) {
+      return embeddingBridge.embed(text);
+    },
+
+    async rank(query, candidates, limit) {
+      return embeddingBridge.rank(query, candidates, limit);
+    },
 
     async collaborate(request) {
       if (!request || typeof request !== "object" || Array.isArray(request)) {

@@ -347,3 +347,18 @@ test("requests constrained JSON from the local builder and reviewer", async () =
   assert.equal(result.status, "awaiting-owner-approval");
   assert.deepEqual(formats, ["json", "json"]);
 });
+
+
+test("returns a safe validation reason when a patch fails the strict schema", async () => {
+  const invalid = { ...validProposal, explanation: "This field is not permitted." };
+  const team = createDevelopmentTeam({
+    providers: [provider("brightdesk-local-qwen", JSON.stringify(invalid))],
+    policy: { zeroSpend: true }
+  });
+
+  const result = await team.run(task);
+  assert.equal(result.status, "invalid-proposal");
+  assert.equal(result.reasonCode, "INVALID_PROPOSAL_SCHEMA");
+  assert.equal(result.reasonMessage, "The implementation proposal contains unsupported fields.");
+  assert.equal(result.applied, false);
+});

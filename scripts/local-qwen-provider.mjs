@@ -76,6 +76,9 @@ export function createLocalQwenProvider({
       if (typeof selectedModel !== "string" || !selectedModel.trim()) {
         throw providerError("The selected local model name is invalid.", "INVALID_PROVIDER_INPUT");
       }
+      if (selectedModel !== DEFAULT_MODEL) {
+        throw providerError("The requested local Qwen model is not approved.", "MODEL_NOT_ALLOWED");
+      }
 
       let response;
       try {

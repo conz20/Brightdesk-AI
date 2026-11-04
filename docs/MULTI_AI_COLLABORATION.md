@@ -47,6 +47,15 @@ The Qwen adapter can contact only the fixed loopback address `127.0.0.1:8080`. I
 
 Chat models and embedding models are not interchangeable. Qwen chat output is not an embedding. A real embedding provider must implement `embed(text)`; `scripts/embedding-bridge.mjs` passes those provider-generated vectors to Rust for validation, normalization, cosine similarity, and stable ranking. No chat response is converted into a pretend vector.
 
+## Rust engine and repository boundary
+
+- Rust is exposed to Node.js through Node-API 8 inside the private Brightdesk-AI developer/control plane, never in an untrusted renderer.
+- Rust performs bounded source processing/chunking, source statistics, provider-vector normalization, cosine similarity, and deterministic ranking. It does not call chat models, access GitHub, or hold credentials.
+- The read-only portfolio inventory covers the seven existing repositories: Brightdesk-suite, Pages, Sheets, Decks, Notes, Database, and Forms. For each repository the audit fetches metadata and test-file inventory via GitHub API and sends only the retrieved `package.json` text to local Rust `analyzeSource(...)` for byte/line/token statistics. This gives the central tool Rust-backed analysis across the current repository set without adding Rust files or dependencies to customer apps.
+- The portfolio audit needs a separately scoped read-only credential for the private repositories. Its live full-portfolio job has not yet been verified on the current branch.
+- Lists, Planner, To Do, and Workspace remain suite apps, not standalone repositories. No Rust runtime is added to those products.
+- Existing language tooling and future repository integrations remain separate from customer-app runtime dependencies.
+
 ## Example: Qwen + Gemini review
 
 This is a local runtime configuration example, not a live credential or an enabled repository workflow:

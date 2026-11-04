@@ -1,0 +1,114 @@
+name: Brightdesk-AI local Qwen embedding smoke test
+
+on:
+  push:
+    branches:
+      - feature/rust-engine-model-bridge
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brightdesk-ai-qwen-embedding-smoke-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  live-embedding:
+    name: Verify local semantic embeddings through Rust
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 45
+    steps:
+      - name: Check out the current AI branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+
+      - name: Set up Node.js 24.22.2
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24.22.2
+
+      - name: Verify the pinned Node.js runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = "v24.22.2"
+          node --version
+
+      - name: Install the pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: 1.99.1
+          components: rustfmt, clippy
+
+      - name: Build the universal native Rust engine
+        run: npm run native:build
+
+      - name: Check embedding modules and local bootstrap
+        run: |
+          node --check scripts/local-qwen-embedding-provider.mjs
+          node --check scripts/embedding-bridge.mjs
+          bash -n scripts/start-local-qwen-embedding.sh
+
+      - name: Start the checksum-pinned CPU-only embedding model
+        shell: bash
+        env:
+          BRIGHTDESK_QWEN_EMBEDDING_CACHE_DIR: ${{ runner.temp }}/brightdesk-qwen-embedding
+        run: bash scripts/start-local-qwen-embedding.sh
+
+      - name: Generate real local embeddings and verify Rust normalization
+        shell: bash
+        env:
+          BRIGHTDESK_REQUIRE_NATIVE_ENGINE: "1"
+          BRIGHTDESK_QWEN_EMBEDDING_CACHE_DIR: ${{ runner.temp }}/brightdesk-qwen-embedding
+        run: |
+          set -euo pipefail
+          cache_dir="$BRIGHTDESK_QWEN_EMBEDDING_CACHE_DIR"
+
+          cleanup() {
+            if [[ -f "$cache_dir/server.pid" ]]; then
+              pid="$(cat "$cache_dir/server.pid")"
+              if [[ "$pid" =~ ^[0-9]+$ ]]; then
+                kill "$pid" 2>/dev/null || true
+                for attempt in $(seq 1 10); do
+                  kill -0 "$pid" 2>/dev/null || break
+                  sleep 1
+                done
+              fi
+              rm -f "$cache_dir/server.pid"
+            fi
+            rm -rf "$cache_dir"
+          }
+          trap cleanup EXIT
+
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          import { createLocalQwenEmbeddingProvider } from "./scripts/local-qwen-embedding-provider.mjs";
+          import { createEmbeddingBridge } from "./scripts/embedding-bridge.mjs";
+
+          const provider = createLocalQwenEmbeddingProvider({ enabled: true });
+          assert.equal(provider.model, "brightdesk-qwen3-embedding-0.6b");
+
+          const queryVector = await provider.embed(
+            "Find the function that validates an authentication token.",
+            { purpose: "query" }
+          );
+          assert.equal(queryVector.length, 1024);
+          assert.ok(queryVector.every(Number.isFinite));
+
+          const bridge = createEmbeddingBridge(provider);
+          const normalizedDocumentVector = await bridge.embed(
+            "export function validateToken(token) { return token && token.length > 10; }"
+          );
+          assert.equal(normalizedDocumentVector.length, queryVector.length);
+          assert.ok(normalizedDocumentVector.every(Number.isFinite));
+
+          const magnitude = Math.sqrt(
+            normalizedDocumentVector.reduce((sum, value) => sum + value * value, 0)
+          );
+          assert.ok(Math.abs(magnitude - 1) < 1e-6, "Rust must return a unit-normalized embedding");
+
+          console.log(
+            "Qwen semantic embedding succeeded: %d dimensions; Rust normalized the real vector (L2=%.6f).",
+            normalizedDocumentVector.length,
+            magnitude
+          );
+          NODE

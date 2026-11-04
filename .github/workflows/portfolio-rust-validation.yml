@@ -1,0 +1,98 @@
+name: Brightdesk portfolio Rust verification
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/rust-engine-model-bridge]
+    paths: [".github/workflows/portfolio-rust-validation.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brightdesk-portfolio-rust-validation
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: github.actor == 'connormolloy12'
+    name: Verify ${{ matrix.project }} on macOS
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - project: Brightdesk-Pages
+            ref: 75278f573c14baa78e1d38c9071eea7ca88705ec
+          - project: Brightdesk-Sheets
+            ref: 4be8c30faa2aa81fe4289f9bccd392726779c796
+          - project: Brightdesk-Decks
+            ref: 65f532f4d1605ad72420fe24c72d97d836194caa
+          - project: Brightdesk-Notes
+            ref: 75f00b478c09df528f4572ffcb99c9a712d00cbf
+          - project: Brightdesk-Database
+            ref: cd205ea6b5c32425e080cfa23602d4816d972c9b
+          - project: Brightdesk-Forms
+            ref: aad4058d8aad43fbb2d2b65560176563cfbc3968
+    steps:
+      - name: Check the read-only portfolio token
+        shell: bash
+        env:
+          PORTFOLIO_TOKEN: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
+        run: |
+          if [[ -z "$PORTFOLIO_TOKEN" ]]; then
+            echo "::error::BRIGHTDESK_ECOSYSTEM_READ is not configured in Brightdesk-AI secrets."
+            exit 1
+          fi
+
+      - name: Check out ${{ matrix.project }} at its Rust PR head
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: connormolloy12/${{ matrix.project }}
+          ref: ${{ matrix.ref }}
+          token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
+          path: source
+          persist-credentials: false
+
+      - name: Set up Node.js 24.22.2
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24.22.2"
+          package-manager-cache: false
+
+      - name: Install pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: 1.99.1
+          components: rustfmt, clippy
+
+      - name: Verify the Node.js runtime
+        run: node --version
+
+      - name: Install locked application dependencies
+        working-directory: source
+        run: npm ci --no-audit --no-fund
+
+      - name: Check Rust formatting
+        run: cargo fmt --manifest-path source/rust/Cargo.toml --all -- --check
+
+      - name: Check Electron main-process syntax
+        run: node --check source/src/main.js
+
+      - name: Run Rust Clippy with warnings denied
+        run: cargo clippy --manifest-path source/rust/Cargo.toml --workspace --all-targets --locked -- -D warnings
+
+      - name: Run locked Rust tests
+        run: cargo test --manifest-path source/rust/Cargo.toml --workspace --locked
+
+      - name: Build the universal macOS Node-API addon
+        working-directory: source
+        run: npm run native:build
+
+      - name: Run the complete application suite with native Rust required
+        working-directory: source
+        env:
+          BRIGHTDESK_REQUIRE_NATIVE_ENGINE: "1"
+        run: npm test

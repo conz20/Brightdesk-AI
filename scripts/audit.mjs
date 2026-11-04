@@ -1,4 +1,5 @@
 import { writeFile } from "node:fs/promises";
+import { analyzeSource } from "./rust-engine.mjs";
 import { buildAuditReport, classifyGitHubResponse, classifyHttpResult, discoverTestFiles, REPOSITORIES, summarizeManifest, summarizeTestCoverage } from "./audit-core.mjs";
 
 const owner = process.env.GITHUB_OWNER ?? "connormolloy12";
@@ -124,6 +125,7 @@ async function inspectRepository(repo) {
     const manifestText = Buffer.from(manifestPayload.content, "base64").toString("utf8");
     const manifest = JSON.parse(manifestText);
     const manifestSummary = summarizeManifest(manifest, rootEntries);
+    baseResult.manifestSourceStats = analyzeSource(manifestText);
 
     let testFiles;
     try {
@@ -187,11 +189,18 @@ async function inspectRepository(repo) {
 const results = [];
 for (const repo of REPOSITORIES) results.push(await inspectRepository(repo));
 
-const report = buildAuditReport({
+const baseReport = buildAuditReport({
   checkedAt: new Date().toISOString(),
   results,
   tokenConfigured
 });
+const localRustStats = results.filter((item) => item.manifestSourceStats).map((item) => {
+  const stats = item.manifestSourceStats;
+  return "- " + item.name + ": " + stats.bytes + " bytes, " + stats.lines + " lines, " + stats.tokenCount + " tokens";
+});
+const report = baseReport + (localRustStats.length
+  ? "\n## Local Rust source analysis\n\n" + localRustStats.join("\n") + "\n"
+  : "");
 
 await writeFile("brightdesk-audit-report.md", report, "utf8");
 console.log(report);

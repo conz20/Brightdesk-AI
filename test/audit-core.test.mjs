@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
   APPLICATIONS,
+  REPOSITORIES,
   classifyHttpResult,
   classifyGitHubResponse,
   buildAuditReport,
@@ -19,6 +20,22 @@ test("the approved portfolio contains exactly the ten fixed applications", () =>
     "Lists", "Planner", "To Do", "Workspace"
   ]);
   assert.equal(APPLICATIONS.length, 10);
+});
+
+
+test("existing Brightdesk repositories are inventoried with their current private visibility", () => {
+  assert.deepEqual(
+    REPOSITORIES.map((repository) => [repository.name, repository.private]),
+    [
+      ["Brightdesk-suite", true],
+      ["Brightdesk-Pages", true],
+      ["Brightdesk-Sheets", true],
+      ["Brightdesk-Decks", true],
+      ["Brightdesk-Notes", true],
+      ["Brightdesk-Database", true],
+      ["Brightdesk-Forms", true]
+    ]
+  );
 });
 
 test("uncreated application repositories are reported without inventing repositories", () => {

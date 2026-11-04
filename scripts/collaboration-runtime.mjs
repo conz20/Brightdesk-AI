@@ -4,8 +4,6 @@ import { createModelCoordinator } from "./model-coordinator.mjs";
 import { createDevelopmentTeam } from "./development-team.mjs";
 import { createLocalQwenEmbeddingProvider } from "./local-qwen-embedding-provider.mjs";
 import { createEmbeddingBridge } from "./embedding-bridge.mjs";
-import { createLocalQwenEmbeddingProvider } from "./local-qwen-embedding-provider.mjs";
-import { createEmbeddingBridge } from "./embedding-bridge.mjs";
 
 /**
  * Creates the supported multi-provider runtime for one public collaboration task.
@@ -29,12 +27,6 @@ export function createBrightdeskCollaborator({
     enabled: localQwenRequested,
     fetchImpl
   });
-  const localQwenEmbeddingsRequested = env.BRIGHTDESK_ENABLE_LOCAL_QWEN_EMBEDDINGS === "1";
-  const localQwenEmbeddings = createLocalQwenEmbeddingProvider({
-    enabled: localQwenEmbeddingsRequested,
-    fetchImpl
-  });
-  const embeddingBridge = createEmbeddingBridge(localQwenEmbeddings);
   const localQwenEmbeddingsRequested = env.BRIGHTDESK_ENABLE_LOCAL_QWEN_EMBEDDINGS === "1";
   const localQwenEmbeddings = createLocalQwenEmbeddingProvider({
     enabled: localQwenEmbeddingsRequested,

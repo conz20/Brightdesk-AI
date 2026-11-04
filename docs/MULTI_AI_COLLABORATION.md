@@ -113,6 +113,28 @@ npm run collaborate < examples/public-review.json
 
 Keep `examples/public-review.json` limited to material that is already public. The runtime only permits `dataClass: "public"`; it blocks private and sanitised classifications before either provider is called. The API key is read from the local process environment and is not printed in the result.
 
+## Actual development jobs
+
+The collaboration layer also has a supervised development workflow, not only parallel chat:
+
+1. A work item defines the objective, acceptance criteria, data class, and exact files the worker is permitted to propose changes for.
+2. The local Qwen provider is the default implementation worker. The CLI reads only the allowlisted regular files from the current repository directory, with per-file and total size limits. It rejects symlinks, path traversal, secrets, workflow files, and other protected locations.
+3. The worker must return structured JSON containing a summary, unified diffs for the approved files, proposed tests, and risks.
+4. For public tasks only, a different enabled provider (Gemini by default) independently reviews the proposal and returns a structured verdict.
+5. Sanitised and private tasks stay on the local Qwen path; the Gemini reviewer is not called. Private Brightdesk source is never sent to a cloud model by this workflow.
+6. A successful result is still an untrusted proposal. This command never writes files, runs model-suggested shell commands, commits, opens a pull request, or merges. The owner reviews the patch, applies it separately, and runs the tests.
+
+### Run a development task
+
+From the Brightdesk-AI repository root, with the local Qwen llama.cpp server already running on loopback:
+
+```sh
+export BRIGHTDESK_ENABLE_LOCAL_QWEN=1
+npm run develop < examples/development-task.json
+```
+
+The example is marked `dataClass: "private"`; only local Qwen receives its allowlisted source files. Gemini remains excluded for that task even when configured. For a public-only task, Gemini can be enabled as the independent reviewer by setting `BRIGHTDESK_ENABLE_GEMINI=1`, `BRIGHTDESK_GEMINI_FREE_TIER_CONFIRMED=1`, and supplying `GEMINI_API_KEY` in the local environment. The model role can be changed with `BRIGHTDESK_DEVELOPMENT_BUILDER` and `BRIGHTDESK_DEVELOPMENT_REVIEWER`, but metered providers remain blocked by zero-spend policy.
+
 ## Collaboration flow
 
 1. Brightdesk receives a task and classifies its sensitivity and required capability.

@@ -111,3 +111,24 @@ test("provider timeouts are bounded and reported without exposing error text", a
   assert.equal(result.results[0].status, "timed-out");
   assert.equal(result.results[0].reasonCode, "PROVIDER_TIMEOUT");
 });
+
+test("passes the task data classification to each provider", async () => {
+  let received;
+  const provider = mockProvider("classification-check", {
+    async generate(request) {
+      received = request.dataClass;
+      return { answer: "classified" };
+    }
+  });
+  const coordinator = createModelCoordinator({
+    providers: [provider],
+    policy: { enabledProviders: ["classification-check"], allowedDataClasses: ["public", "sanitized"] }
+  });
+  const result = await coordinator.collaborate({
+    task: "review",
+    input: "sanitized excerpt",
+    dataClass: "sanitized"
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(received, "sanitized");
+});

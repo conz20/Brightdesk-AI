@@ -120,7 +120,8 @@ export function createLocalQwenProvider({
               : undefined,
             temperature: 0.15,
             max_tokens: 500,
-            stream: false
+            stream: false,
+            chat_template_kwargs: { enable_thinking: false }
           }),
           signal: AbortSignal.timeout(timeoutMs)
         });

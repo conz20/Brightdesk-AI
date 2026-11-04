@@ -46,13 +46,13 @@ jobs:
 
           MODEL_DIR="$RUNNER_TEMP/brightdesk-ai-qwen-live"
           WORK_DIR="$MODEL_DIR/llama"
-          MODEL_FILE="$MODEL_DIR/Qwen3-0.6B-Q8_0.gguf"
+          MODEL_FILE="$MODEL_DIR/Qwen3-4B-Q4_K_M.gguf"
           SERVER_LOG="$MODEL_DIR/llama-server.log"
           LLAMA_ARCHIVE="$MODEL_DIR/llama-b10343-bin-macos-arm64.tar.gz"
           LLAMA_URL="https://github.com/ggml-org/llama.cpp/releases/download/b10343/llama-b10343-bin-macos-arm64.tar.gz"
           LLAMA_SHA256="7834cb85f67b9f878974e7dd904c78b4b64ba81facb2ad77726a480fbd676d26"
-          MODEL_URL="https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/Qwen3-0.6B-Q8_0.gguf"
-          MODEL_SHA256="9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031"
+          MODEL_URL="https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/bc640142c66e1fdd12af0bd68f40445458f3869b/Qwen3-4B-Q4_K_M.gguf"
+          MODEL_SHA256="7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5"
           MODEL_ALIAS="brightdesk-qwen3-local"
           SERVER_PID=""
 
@@ -91,7 +91,7 @@ jobs:
             --host 127.0.0.1 \
             --port 8080 \
             --ctx-size 4096 \
-            --threads 2 \
+            --threads 4 \
             --n-gpu-layers 0 \
             > "$SERVER_LOG" 2>&1 &
           SERVER_PID="$!"
@@ -124,7 +124,7 @@ jobs:
 
           node --input-type=module <<'NODE'
           import assert from "node:assert/strict";
-          import { lstat, readFile } from "node:fs/promises";
+          import { lstat } from "node:fs/promises";
           import { createLocalQwenProvider } from "./scripts/local-qwen-provider.mjs";
           import { createModelCoordinator } from "./scripts/model-coordinator.mjs";
           import { createDevelopmentTeam } from "./scripts/development-team.mjs";
@@ -159,10 +159,15 @@ jobs:
 
           // Prove that Qwen can perform a real, bounded private-code development task.
           // The generated patch is inspected only; no file is written or command executed.
-          const workPath = "test/fixtures/qwen-live-smoke.mjs";
-          const workInfo = await lstat(workPath);
-          assert.ok(workInfo.isFile() && !workInfo.isSymbolicLink());
-          const sourceContent = await readFile(workPath, "utf8");
+          const workPath = "test/fixtures/qwen-live-generated.mjs";
+          let exists = true;
+          try {
+            await lstat(workPath);
+          } catch (error) {
+            if (error?.code !== "ENOENT") throw error;
+            exists = false;
+          }
+          assert.equal(exists, false, "The smoke-test target must not already exist.");
           const team = createDevelopmentTeam({
             providers: [provider],
             policy: { zeroSpend: true, timeoutMs: 120_000 },
@@ -171,17 +176,17 @@ jobs:
           });
           const development = await team.run({
             id: "live-qwen-development-smoke",
-            title: "Add the model alias comment to the smoke fixture",
-            objective: "Insert exactly this comment immediately above the existing export line: // This constant must match the llama.cpp server model alias. Keep the export line unchanged. Do not change any other text.",
-            context: "A one-line fixture for testing local model-generated patches. The supplied source content is authoritative. Return the smallest possible unified diff.",
+            title: "Create a minimal Qwen smoke-test module",
+            objective: 'Create exactly one new file at the approved path containing exactly this one line: export const smokeModelAlias = "brightdesk-qwen3-local"; Do not add comments or any other lines.',
+            context: "The target file does not exist. Create it from scratch. The output must be a unified diff adding one new file and one line only.",
             acceptanceCriteria: [
-              "Only test/fixtures/qwen-live-smoke.mjs is proposed.",
-              "Add exactly the comment: // This constant must match the llama.cpp server model alias.",
-              "Preserve the export statement exactly as supplied.",
-              "No other lines are added or removed."
+              "Only test/fixtures/qwen-live-generated.mjs is proposed.",
+              'The only line is: export const smokeModelAlias = "brightdesk-qwen3-local";',
+              "The patch uses /dev/null as the old-file header.",
+              "No lines are deleted."
             ],
             allowedPaths: [workPath],
-            sourceFiles: [{ path: workPath, exists: true, content: sourceContent }],
+            sourceFiles: [{ path: workPath, exists: false, content: "" }],
             dataClass: "private"
           });
           process.stderr.write(
@@ -199,9 +204,10 @@ jobs:
           const proposedDiff = development.proposal.files[0].unifiedDiff;
           const addedLines = proposedDiff.split("\n").filter(line => line.startsWith("+") && !line.startsWith("+++"));
           const removedLines = proposedDiff.split("\n").filter(line => line.startsWith("-") && !line.startsWith("---"));
-          assert.deepEqual(addedLines, ["+// This constant must match the llama.cpp server model alias."]);
+          assert.match(proposedDiff, /^--- \/dev\/null$/m);
+          assert.match(proposedDiff, /^\+\+\+ b\/test\/fixtures\/qwen-live-generated\.mjs$/m);
+          assert.deepEqual(addedLines, ['+export const smokeModelAlias = "brightdesk-qwen3-local";']);
           assert.deepEqual(removedLines, []);
-          assert.ok(proposedDiff.split("\n").includes(' export const smokeModelAlias = "brightdesk-qwen3-local";'));
 
           console.log(
             "Qwen completed a live private-code development task and returned a bounded patch proposal; it was not applied."

@@ -165,3 +165,7 @@ ChatGPT remains the user's interactive coordinator. ChatGPT account access is se
 ## Historical repository portfolio boundary — 4 November 2026
 
 The Rust Node-API engine remains part of the private Brightdesk-AI developer tool. Its read-only auditor is configured for the seven existing Brightdesk code repositories (Suite plus the six current standalone apps), and uses Rust locally to analyse fetched package manifests. This does not install Rust or the AI control plane into customer applications. Four remaining app repositories (Lists, Planner, To Do, Workspace) have not been created separately and remain inside the Suite.
+
+## Documentation freshness
+
+The root README is maintained alongside the product, not as an end-of-project task. Every pull request that changes application code, tests, UI, design assets, screenshots, icons, configuration, dependencies, packaging, or build/release workflows must also update this README in the same pull request. Keep feature status, screenshots and visual references, application icons, setup/build instructions, platform compatibility, and repository links aligned with the latest verified implementation. Describe planned or untested functionality as planned, never as completed. The **README freshness** GitHub Actions check requires a root `README.md` update whenever a pull request changes a non-Markdown file; a passing check confirms inclusion, while reviewers remain responsible for checking factual accuracy and current visuals.

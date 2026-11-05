@@ -188,7 +188,11 @@ jobs:
           if [[ -f tests/embedding-bridge.test.js ]]; then
             test_files+=("tests/embedding-bridge.test.js")
           fi
-          node --test "${test_files[@]}"
+          for test_file in "${test_files[@]}"; do
+            echo "::group::Run ${test_file}"
+            node --test "$test_file"
+            echo "::endgroup::"
+          done
 
       - name: Run the complete Brightdesk Suite tests with native engine required
         if: steps.portfolio_access.outputs.ready == 'true' && matrix.project == 'Brightdesk-suite'

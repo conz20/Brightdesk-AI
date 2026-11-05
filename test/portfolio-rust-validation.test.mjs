@@ -51,7 +51,7 @@ test("Database source-alignment changes get a separate full product test run", (
     /project: Brightdesk-Database[\s\S]*?source_alignment_ref: 46d0feeb9e7110c2025857b6a2d145eeed06d40a/,
     "the focused Database source PR must be pinned separately from its design PR"
   );
-  assert.match(workflow, /Check out Database's focused source-parity revision/);
-  assert.match(workflow, /Install locked Database source-parity dependencies/);
-  assert.match(workflow, /Run Database's complete suite on its focused source-parity revision/);
+  assert.match(workflow, /Check out the Database source-parity revision/);
+  assert.match(workflow, /Install Database source-parity dependencies/);
+  assert.match(workflow, /Run the Database source-parity test suite/);
 });

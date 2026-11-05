@@ -38,6 +38,19 @@ test("design contract rejects an unapproved or incomplete product lineup", () =>
   assert.throws(() => validateDesignContract({...contract, status:"draft"}), /approved/i);
 });
 
+
+test("design contract rejects missing accessibility and screenshot evidence requirements", () => {
+  const contract = loadApprovedDesignContract();
+  assert.throws(() => validateDesignContract({
+    ...contract,
+    sharedDesign: { ...contract.sharedDesign, accessibility: [] }
+  }), /Typography, accessibility and screenshot evidence/i);
+  assert.throws(() => validateDesignContract({
+    ...contract,
+    sharedDesign: { ...contract.sharedDesign, evidence: null }
+  }), /Typography, accessibility and screenshot evidence/i);
+});
+
 test("AI design mirror is a local copy of the canonical suite contract schema", async () => {
   const contract = loadApprovedDesignContract();
   const readme = await readFile(new URL("../README.md", import.meta.url), "utf8");

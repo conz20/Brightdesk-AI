@@ -44,10 +44,11 @@ test("ecosystem audit uses a unique run key so pending PR audits are not replace
 });
 
 
+
 test("Database source-alignment changes get a separate full product test run", () => {
   assert.match(
     workflow,
-    /project: Brightdesk-Database[\\s\\S]*?source_alignment_ref: 46d0feeb9e7110c2025857b6a2d145eeed06d40a/,
+    /project: Brightdesk-Database[\s\S]*?source_alignment_ref: 46d0feeb9e7110c2025857b6a2d145eeed06d40a/,
     "the focused Database source PR must be pinned separately from its design PR"
   );
   assert.match(workflow, /Check out Database's focused source-parity revision/);

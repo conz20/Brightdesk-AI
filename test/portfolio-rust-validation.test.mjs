@@ -163,5 +163,9 @@ test("README freshness uses the registered self-hosted macOS runner without host
     "checkout must be pinned to an immutable full-length commit SHA"
   );
   assert.doesNotMatch(readmeWorkflow, /uses:\s*actions\/checkout@v[0-9]/);
+  assert.match(
+    readmeWorkflow,
+    /uses:\s*actions\/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\b/
+  );
 
 });

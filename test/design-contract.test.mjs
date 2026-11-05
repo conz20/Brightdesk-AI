@@ -19,6 +19,10 @@ test("design guidance includes shared shell tokens and all ten original product 
   assert.equal(guidance.sharedDesign.colors.navStart, "#14233F");
   assert.equal(guidance.sharedDesign.colors.canvas, "#F3F6FA");
   assert.equal(guidance.applications.length, 10);
+  assert.equal(guidance.applications[0].iconPath, "src/assets/icons/pages.svg");
+  assert.equal(guidance.applications[0].previewPath, "assets/previews/pages-workspace.svg");
+  assert.ok(guidance.sharedDesign.accessibility.length >= 3);
+  assert.match(guidance.sharedDesign.evidence.conceptArtwork, /not a running-app screenshot/i);
   assert.equal(new Set(guidance.applications.map(item => item.accent)).size, 10);
   assert.ok(guidance.rules.some(rule => /do not invent, rename or add products/i.test(rule)));
 });

@@ -57,6 +57,25 @@ export function validateDesignContract(contract) {
       colors.surface !== "#FFFFFF") {
     throw new TypeError("Shared shell colours do not match the approved Brightdesk design.");
   }
+  const typography = contract.sharedDesign?.typography;
+  const accessibility = contract.sharedDesign?.accessibility;
+  const evidence = contract.sharedDesign?.evidence;
+  if (!isRecord(typography) ||
+      typeof typography.fontFamily !== "string" ||
+      !typography.fontFamily.trim() ||
+      typeof typography.hierarchy !== "string" ||
+      !typography.hierarchy.trim() ||
+      !Array.isArray(accessibility) ||
+      accessibility.length === 0 ||
+      accessibility.some(rule => typeof rule !== "string" || !rule.trim()) ||
+      !isRecord(evidence) ||
+      typeof evidence.conceptArtwork !== "string" ||
+      !evidence.conceptArtwork.trim() ||
+      typeof evidence.screenshots !== "string" ||
+      !evidence.screenshots.trim()) {
+    throw new TypeError("Typography, accessibility and screenshot evidence requirements must be complete.");
+  }
+
   if (!Array.isArray(contract.portfolioBoundaries.excludedProducts) ||
       !["Outlook", "OneDrive", "Teams"].every(name =>
         contract.portfolioBoundaries.excludedProducts.includes(name))) {
@@ -100,7 +119,8 @@ export function buildDesignGuidance(contract = loadApprovedDesignContract()) {
       "Do not use emoji, Unicode pictographs, initials or generic placeholders as application icons.",
       "Do not invent, rename or add products; the approved lineup contains exactly ten applications.",
       "Treat the suite visual standard and this approved contract as higher priority than generic design suggestions.",
-      "Never present concept artwork or a mockup as a screenshot from a running application."
+      "Never present concept artwork or a mockup as a screenshot from a running application.",
+      "Follow every accessibility and screenshot/evidence requirement in the approved design contract."
     ]
   });
 }

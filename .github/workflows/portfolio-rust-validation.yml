@@ -174,7 +174,21 @@ jobs:
         working-directory: source
         env:
           BRIGHTDESK_REQUIRE_NATIVE_ENGINE: "1"
-        run: node --test tests/rust-engine.test.mjs tests/embedding-bridge.test.js
+        run: |
+          set -euo pipefail
+          test_files=()
+          if [[ -f tests/rust-engine.test.mjs ]]; then
+            test_files+=("tests/rust-engine.test.mjs")
+          elif [[ -f tests/rust-engine.test.js ]]; then
+            test_files+=("tests/rust-engine.test.js")
+          else
+            echo "::error::No Rust native-engine test file was found."
+            exit 1
+          fi
+          if [[ -f tests/embedding-bridge.test.js ]]; then
+            test_files+=("tests/embedding-bridge.test.js")
+          fi
+          node --test "${test_files[@]}"
 
       - name: Run the complete Brightdesk Suite tests with native engine required
         if: steps.portfolio_access.outputs.ready == 'true' && matrix.project == 'Brightdesk-suite'

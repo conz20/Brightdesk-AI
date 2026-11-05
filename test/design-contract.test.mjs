@@ -15,9 +15,14 @@ test("private AI loads the approved ten-product design contract", () => {
 
 test("design guidance includes shared shell tokens and all ten original product accents", () => {
   const guidance = buildDesignGuidance(loadApprovedDesignContract());
+  const approved = loadApprovedDesignContract();
   assert.equal(guidance.contractVersion, "1.0.0");
+  assert.equal(guidance.sharedDesign.direction, approved.sharedDesign.direction);
   assert.equal(guidance.sharedDesign.colors.navStart, "#14233F");
   assert.equal(guidance.sharedDesign.colors.canvas, "#F3F6FA");
+  assert.equal(guidance.sharedDesign.typography.hierarchy, approved.sharedDesign.typography.hierarchy);
+  assert.deepEqual(guidance.sharedDesign.accessibility, approved.sharedDesign.accessibility);
+  assert.deepEqual(guidance.sharedDesign.evidence, approved.sharedDesign.evidence);
   assert.equal(guidance.applications.length, 10);
   assert.equal(guidance.applications[0].iconPath, "src/assets/icons/pages.svg");
   assert.equal(guidance.applications[0].previewPath, "assets/previews/pages-workspace.svg");
@@ -37,5 +42,5 @@ test("AI design mirror is a local copy of the canonical suite contract schema", 
   const contract = loadApprovedDesignContract();
   const readme = await readFile(new URL("../README.md", import.meta.url), "utf8");
   assert.match(readme, /BRIGHTDESK_DESIGN_CONTRACT\.json/);
-  assert.equal(contract.sourceOfTruth, "https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md");
+  assert.equal(contract.sourceOfTruth, "https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/BRIGHTDESK_DESIGN_CONTRACT.json");
 });

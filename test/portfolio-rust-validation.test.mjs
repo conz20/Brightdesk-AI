@@ -27,7 +27,7 @@ test("Workspace Rust validation is pinned to an immutable revision", () => {
     ?.split("- project: Brightdesk-suite")[0] ?? "";
   assert.match(
     workspaceEntry,
-    /^\\s*ref:\\s*[0-9a-f]{40}\\s*$/m,
+    /^\s*ref:\s*[0-9a-f]{40}\s*$/m,
     "Workspace validation must use an exact immutable source revision"
   );
 });
@@ -59,7 +59,7 @@ test("ecosystem audit uses a unique run key so pending PR audits are not replace
 test("Database source-alignment changes get a separate full product test run", () => {
   assert.match(
     workflow,
-    /project: Brightdesk-Database[\\s\\S]*?source_alignment_ref: 46d0feeb9e7110c2025857b6a2d145eeed06d40a/,
+    /project: Brightdesk-Database[\s\S]*?source_alignment_ref: 46d0feeb9e7110c2025857b6a2d145eeed06d40a/,
     "the focused Database source PR must be pinned separately from its design PR"
   );
   assert.match(workflow, /Check out the Database source-parity revision/);

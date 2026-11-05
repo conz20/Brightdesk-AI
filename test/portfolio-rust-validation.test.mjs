@@ -86,7 +86,7 @@ test("Forms source-alignment changes get a separate full product test run", () =
 test("Decks source-alignment changes get a separate full product test run", () => {
   const decksEntry = workflow
     .split("- project: Brightdesk-Decks")[1]
-    ?.split("\\n          - project:")[0] ?? "";
+    ?.split("\n          - project:")[0] ?? "";
   assert.match(
     decksEntry,
     /source_alignment_ref: 69ce10e2d9ebf10d0968c0808b9f2928660af653/,
@@ -100,7 +100,7 @@ test("Decks source-alignment changes get a separate full product test run", () =
 test("Notes source-alignment changes get a separate full product test run", () => {
   const notesEntry = workflow
     .split("- project: Brightdesk-Notes")[1]
-    ?.split("\\n          - project:")[0] ?? "";
+    ?.split("\n          - project:")[0] ?? "";
   assert.match(
     notesEntry,
     /source_alignment_ref: c6e279974d3bde5df7ab024fc7805b984a2cb919/,

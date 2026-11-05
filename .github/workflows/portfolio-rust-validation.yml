@@ -42,22 +42,22 @@ jobs:
             design_ref: 6818fe2c6d17279928b62770459257b4da11202a
           - project: Brightdesk-Database
             ref: b8c167270c221426624dc2eb8a0f3ee72f33f5ea
-            design_ref: b7b8a8015a8670cf20697452b3d309a148936432
+            design_ref: ac7a43ebad803e4a341f8a9fd4b83c36359f890e
           - project: Brightdesk-Forms
             ref: 89e8a5d33183db80620ed2ba689fef6372850da9
-            design_ref: f5904c95034854667189fb3f1eeff2b55e7246e9
+            design_ref: c5aeaeb029c469fdb32bb699aa3791f50141f6e3
           - project: Brightdesk-Lists
             ref: 67dfa3012da3e29806c4d991e8f4c6f519360ad6
-            design_ref: 042dd99161ae820f6cda85f1a23097bbcbe6c811
+            design_ref: 87e1692f2a61ba644cba606fd6719100a8362760
           - project: Brightdesk-Planner
             ref: b3575eb6fc36cfdd5aab65e7062ecc9c3cebc6f7
-            design_ref: de4c58a827fe128a2438a19767c0d9222d1fa783
+            design_ref: bf1962b0e47f92734b9c0113d98bb078a1ac71ce
           - project: Brightdesk-To-Do
             ref: a593d3dfaa2655ef83e8878fc27285e351673fff
-            design_ref: 1dad50e5927a34515fda5c88a30d1200c8d76d36
+            design_ref: 3a2bd0091b462f81d5379da43a6c1f0247b04311
           - project: Brightdesk-Workspace
             ref: e6ae5b814f966c281e7875922b344492f3191729
-            design_ref: c36bf375f9c2bc973e2ce9be76181eb105e21010
+            design_ref: 3bddf7348bc4eecee9201cccfa1a3f8d5523a0a9
           - project: Brightdesk-suite
             ref: 64b0884246d0c6b28ba5f699f45fd1e1f3cf805d
     steps:

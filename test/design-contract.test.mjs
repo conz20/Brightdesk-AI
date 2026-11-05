@@ -55,7 +55,7 @@ test("AI design mirror is a local copy of the canonical suite contract schema", 
   const contract = loadApprovedDesignContract();
   const readme = await readFile(new URL("../README.md", import.meta.url), "utf8");
   assert.match(readme, /BRIGHTDESK_DESIGN_CONTRACT\.json/);
-  assert.equal(contract.sourceOfTruth, "https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/BRIGHTDESK_DESIGN_CONTRACT.json");
+  assert.equal(contract.sourceOfTruth, "https://github.com/connormolloy12/Brightdesk-suite/blob/fix/all-ten-products-after-upgrade/docs/BRIGHTDESK_DESIGN_CONTRACT.json");
 });
 
 

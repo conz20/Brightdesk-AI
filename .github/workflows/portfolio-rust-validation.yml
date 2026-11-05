@@ -169,6 +169,29 @@ jobs:
         working-directory: source
         run: npm run native:build
 
+      - name: Exercise the loaded native Node-API exports
+        if: steps.portfolio_access.outputs.ready == 'true'
+        working-directory: source
+        env:
+          BRIGHTDESK_REQUIRE_NATIVE_ENGINE: "1"
+        run: |
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const engine = require('./src/rust-engine');
+          const info = engine.engineInfo();
+
+          assert.equal(info.native, true, 'Rust native engine must be loaded');
+          assert.equal(info.nodeApiVersion, 8, 'Node-API version 8 is required');
+          assert.deepEqual(engine.normalizeEmbedding([3, 4]), [0.6, 0.8]);
+          assert.equal(engine.cosineSimilarity([1, 0], [2, 0]), 1);
+          assert.deepEqual(
+            engine.rankEmbeddings([1, 0], [[0, 1], [1, 0], [2, 0]]).map(item => item.index),
+            [1, 2, 0]
+          );
+          assert.deepEqual(engine.chunkSource('Brightdesk Rust', 128), ['Brightdesk Rust']);
+          console.log('Native Node-API exports loaded and passed direct runtime assertions.');
+          NODE
+
       - name: Run standalone app Rust and embedding tests with native engine required
         if: steps.portfolio_access.outputs.ready == 'true' && matrix.project != 'Brightdesk-suite'
         working-directory: source

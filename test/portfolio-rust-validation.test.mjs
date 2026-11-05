@@ -169,3 +169,20 @@ test("README freshness uses the registered self-hosted macOS runner without host
   );
 
 });
+
+
+test("portfolio validation runs on both active validator branches", () => {
+  const pushSection = workflow
+    .split("\n  push:\n")[1]
+    ?.split("\npermissions:")[0] ?? "";
+  assert.match(
+    pushSection,
+    /maintenance\/validate-current-rust-portfolio-2026-11-05/,
+    "PR #24's validator branch must trigger the portfolio matrix on push"
+  );
+  assert.match(
+    pushSection,
+    /feature\/approved-design-contract/,
+    "PR #25's validator branch must trigger the portfolio matrix on push"
+  );
+});

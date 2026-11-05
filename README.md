@@ -64,6 +64,8 @@ The private `.github/workflows/portfolio-rust-validation.yml` matrix covers all 
 
 A portfolio result is complete only when all eleven matrix jobs finish successfully on the intended current commits. Queued, cancelled, unassigned-runner, skipped or older-commit jobs do not count as passes. Brightdesk-AI remains a private engineering tool; it is not required by or included in customer software.
 
+The Rust Node-API workflow uses a unique concurrency group for each workflow run and sets `cancel-in-progress: false`. A newer commit therefore does not automatically cancel an earlier queued Rust validation run. The regression tests check both settings. This protects queued work from being replaced, but it does not guarantee that GitHub will assign a runner; no-runner jobs remain unverified until their steps execute.
+
 ## What is and is not verified
 
 The auditor inventories declarations and test-file selection. It does not execute application test scripts and therefore does not prove that application tests pass.

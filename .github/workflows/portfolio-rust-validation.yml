@@ -30,7 +30,7 @@ jobs:
         include:
           - project: Brightdesk-Pages
             ref: 24a8809f209367da1c757fc79a741abafe1dfe70
-            design_ref: 88c8bf4b0d3ec0cee63bb7fb54bc2c1a3f9eae28
+            design_ref: e1efcbb29a981593b030567a810281d580003eaf
           - project: Brightdesk-Sheets
             ref: 84d6848e48055c2f8e33210c18fca1ec00e40527
             design_ref: 6869769e77371e989d3dba683042db691b11f665
@@ -59,7 +59,7 @@ jobs:
             ref: e6ae5b814f966c281e7875922b344492f3191729
             design_ref: f6d621f0226d877ff7ddcb3c32902e4add8fafbd
           - project: Brightdesk-suite
-            ref: b89f87b94e3e0e4defa1c1c17fd468240872750c
+            ref: 64b0884246d0c6b28ba5f699f45fd1e1f3cf805d
     steps:
       - id: portfolio_access
         name: Verify repository access and Rust project readiness

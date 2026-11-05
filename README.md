@@ -192,3 +192,7 @@ The Rust Node-API engine remains part of the private Brightdesk-AI developer too
 ## README freshness runner
 
 The README freshness workflow uses the existing self-hosted macOS ARM64 runner so the check does not depend on hosted Linux runner allocation. Its shell logic is compatible with macOS system Bash and avoids `mapfile`/`readarray`. The check is read-only and does not change customer product platform support.
+
+## Rust validation triggers
+
+The private Rust Node-API workflow runs on pushes to `main`, `feature/**`, and the active PR #24 maintenance branch `maintenance/validate-current-rust-portfolio-2026-11-05`, as well as relevant pull-request changes and manual dispatch. Regression coverage checks that the maintenance branch remains in the push trigger, so changes to Rust-engine tests on PR #24 start a new validation run.

@@ -19,3 +19,14 @@ test("only repositories without an application package are deferred", () => {
     /"\$package_status" == "404" \|\| "\$rust_status" == "404"/
   );
 });
+
+test("products with Rust already on main are validated against their current main revision", () => {
+  const workspaceEntry = workflow
+    .split("- project: Brightdesk-Workspace")[1]
+    ?.split("- project: Brightdesk-suite")[0] ?? "";
+  assert.match(
+    workspaceEntry,
+    /^\s*ref: main\s*$/m,
+    "Workspace already owns Rust on main; do not pin a stale pre-workflow commit"
+  );
+});

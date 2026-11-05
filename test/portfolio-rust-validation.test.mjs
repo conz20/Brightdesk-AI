@@ -81,3 +81,32 @@ test("Forms source-alignment changes get a separate full product test run", () =
   assert.match(workflow, /Install Forms source-parity dependencies/);
   assert.match(workflow, /Run the Forms source-parity test suite/);
 });
+
+
+test("Decks source-alignment changes get a separate full product test run", () => {
+  const decksEntry = workflow
+    .split("- project: Brightdesk-Decks")[1]
+    ?.split("\\n          - project:")[0] ?? "";
+  assert.match(
+    decksEntry,
+    /source_alignment_ref: a0e049a5402d8a53f0be3454ae87440f81619889/,
+    "the pinned Decks source module must be tested at its immutable source revision"
+  );
+  assert.match(workflow, /Check out the Decks source-parity revision/);
+  assert.match(workflow, /Install Decks source-parity dependencies/);
+  assert.match(workflow, /Run the Decks source-parity test suite/);
+});
+
+test("Notes source-alignment changes get a separate full product test run", () => {
+  const notesEntry = workflow
+    .split("- project: Brightdesk-Notes")[1]
+    ?.split("\\n          - project:")[0] ?? "";
+  assert.match(
+    notesEntry,
+    /source_alignment_ref: 733adb51adcd9586ee8b71dd4154d16da661f1b9/,
+    "the pinned Notes source module must be tested at its immutable source revision"
+  );
+  assert.match(workflow, /Check out the Notes source-parity revision/);
+  assert.match(workflow, /Install Notes source-parity dependencies/);
+  assert.match(workflow, /Run the Notes source-parity test suite/);
+});

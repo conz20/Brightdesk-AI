@@ -2,7 +2,7 @@
   "contractVersion": "1.0.0",
   "status": "approved",
   "approvedOn": "2026-11-05",
-  "sourceOfTruth": "https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/BRIGHTDESK_DESIGN_CONTRACT.json",
+  "sourceOfTruth": "https://github.com/connormolloy12/Brightdesk-suite/blob/fix/all-ten-products-after-upgrade/docs/BRIGHTDESK_DESIGN_CONTRACT.json",
   "sharedDesign": {
     "direction": "Original Brightdesk productivity workspace: restrained light canvas, deep navy navigation, white work surfaces, precise spacing, subtle borders and shadows.",
     "colors": {

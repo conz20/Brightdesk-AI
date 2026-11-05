@@ -16,9 +16,9 @@ This is a staged plan. A capability is not operational until implemented and tes
 - Inventory each app, repository, version, toolchain, tests, build targets, installer formats, and known gaps.
 - Keep the AI repository private and prevent its source or instructions from appearing in public runner output.
 
-Known repositories: Brightdesk-suite, Brightdesk-Pages, Brightdesk-Sheets, Brightdesk-Decks, Brightdesk-Notes, Brightdesk-Database, and Brightdesk-Forms. The four remaining approved application repositories are Lists, Planner, To Do, and Workspace; connect them only after the owner creates them or explicitly approves their creation.
+The current external product portfolio contains **11 repositories**: Brightdesk-suite plus all ten approved application repositories (Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace). All ten product repositories now exist. Brightdesk-AI is a separate private control-plane repository and is intentionally excluded from its own cross-repository token inventory.
 
-The verified read-only snapshot is in [ECOSYSTEM_REPOSITORY_AUDIT_2026-11-03.md](ECOSYSTEM_REPOSITORY_AUDIT_2026-11-03.md). All seven existing repositories returned metadata and root listings. Their manifests report version 0.1.0 and Node.js 24.22.2.
+The 3 November 2026 ecosystem snapshots below are historical and predate creation of the four later application repositories. They must not be treated as the current repository inventory. The current auditor map in `scripts/audit-core.mjs` contains all eleven external repositories; the latest repository visibility and package evidence must still come from a completed read-only audit run, not from a unit-test pass.
 
 The auditor now reads package manifests and compares discovered test filenames with declared npm test commands. It identifies explicit test selections that omit files and does not treat an inaccessible test directory as complete coverage.
 
@@ -76,6 +76,8 @@ The first trusted-push maintenance run [41608485072](https://github.com/connormo
 - Research Microsoft 365, Adobe, Minecraft, and ArtCraft using public evidence.
 - Convert useful findings into original Brightdesk specifications and testable acceptance criteria.
 - Assess each approved app against its own purpose and cross-app workflows.
+
+**Status:** Runtime and accessibility research remain planned. The approved visual design contract is now implemented as a separate tracked requirement: the canonical source lives in [Brightdesk-suite's visual standard](https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md) and [machine-readable contract](https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/BRIGHTDESK_DESIGN_CONTRACT.json). Brightdesk-AI keeps a private mirror in `config/brightdesk-design-contract.json`; its validator locks the ten applications, shared light/navy shell tokens, original product icons, per-product accents and accessibility/evidence rules. The supervised development builder receives the contract and its independent reviewer must check any UI/design proposal against it. The mirror is intentionally updated only when the owner approves a canonical Suite design change; it is not an automatic remote sync.
 
 **Status:** Planned. No runtime or accessibility pass is claimed yet.
 

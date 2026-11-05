@@ -20,14 +20,15 @@ test("only repositories without an application package are deferred", () => {
   );
 });
 
-test("products with Rust already on main are validated against their current main revision", () => {
+
+test("Workspace Rust validation is pinned to an immutable revision", () => {
   const workspaceEntry = workflow
     .split("- project: Brightdesk-Workspace")[1]
     ?.split("- project: Brightdesk-suite")[0] ?? "";
   assert.match(
     workspaceEntry,
-    /^\s*ref: main\s*$/m,
-    "Workspace already owns Rust on main; do not pin a stale pre-workflow commit"
+    /^\\s*ref:\\s*[0-9a-f]{40}\\s*$/m,
+    "Workspace validation must use an exact immutable source revision"
   );
 });
 
@@ -52,4 +53,16 @@ test("ecosystem audit uses a unique run key so pending PR audits are not replace
     "every audit workflow run must have its own concurrency group"
   );
   assert.match(auditWorkflow, /cancel-in-progress:\s*false/);
+});
+
+
+test("Database source-alignment changes get a separate full product test run", () => {
+  assert.match(
+    workflow,
+    /project: Brightdesk-Database[\\s\\S]*?source_alignment_ref: 46d0feeb9e7110c2025857b6a2d145eeed06d40a/,
+    "the focused Database source PR must be pinned separately from its design PR"
+  );
+  assert.match(workflow, /Check out the Database source-parity revision/);
+  assert.match(workflow, /Install Database source-parity dependencies/);
+  assert.match(workflow, /Run the Database source-parity test suite/);
 });

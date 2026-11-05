@@ -28,3 +28,17 @@ test("portfolio validation isolates every workflow run without cancelling matrix
   );
   assert.match(workflow, /cancel-in-progress:\s*false/);
 });
+
+const auditWorkflow = readFileSync(
+  new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url),
+  "utf8"
+);
+
+test("ecosystem audit uses a unique run key so pending PR audits are not replaced", () => {
+  assert.match(
+    auditWorkflow,
+    /group:\s*brightdesk-ecosystem-audit-\$\{\{\s*github\.run_id\s*\}\}/,
+    "every audit workflow run must have its own concurrency group"
+  );
+  assert.match(auditWorkflow, /cancel-in-progress:\s*false/);
+});

@@ -23,7 +23,6 @@ export const REPOSITORIES = Object.freeze([
   { name: "Brightdesk-Planner", purpose: "application", private: true },
   { name: "Brightdesk-To-Do", purpose: "application", private: true },
   { name: "Brightdesk-Workspace", purpose: "application", private: true },
-  { name: "Brightdesk-AI", purpose: "private-control-plane", private: true }
 ]);
 
 export const NOT_CREATED = Object.freeze([]);

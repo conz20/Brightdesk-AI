@@ -110,3 +110,34 @@ test("Notes source-alignment changes get a separate full product test run", () =
   assert.match(workflow, /Install Notes source-parity dependencies/);
   assert.match(workflow, /Run the Notes source-parity test suite/);
 });
+
+
+test("all source-alignment checkouts use live GitHub expressions", () => {
+  for (const project of ["Database", "Forms", "Decks", "Notes"]) {
+    const marker = `      - name: Check out the ${project} source-parity revision`;
+    const start = workflow.indexOf(marker);
+    assert.notEqual(start, -1, `${project} source-parity checkout must exist`);
+
+    const nextStep = workflow.indexOf("\\n      - name:", start + marker.length);
+    const checkout = workflow.slice(
+      start,
+      nextStep === -1 ? workflow.length : nextStep
+    );
+
+    assert.match(
+      checkout,
+      /ref:\\s*\\$\\{\\{\\s*matrix\\.source_alignment_ref\\s*\\}\\}/,
+      `${project} checkout must resolve the pinned source-alignment ref`
+    );
+    assert.match(
+      checkout,
+      /token:\\s*\\$\\{\\{\\s*secrets\\.BRIGHTDESK_ECOSYSTEM_READ\\s*\\}\\}/,
+      `${project} checkout must use the read-only portfolio token`
+    );
+    assert.doesNotMatch(
+      checkout,
+      /\\\\\\$\\{\\{/,
+      `${project} checkout must not escape GitHub expressions`
+    );
+  }
+});

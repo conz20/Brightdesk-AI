@@ -29,17 +29,17 @@ jobs:
       matrix:
         include:
           - project: Brightdesk-Pages
-            ref: 75278f573c14baa78e1d38c9071eea7ca88705ec
+            ref: 24a8809f209367da1c757fc79a741abafe1dfe70
           - project: Brightdesk-Sheets
-            ref: cb9dee135934c41df879f772154733a4f2974405
+            ref: 84d6848e48055c2f8e33210c18fca1ec00e40527
           - project: Brightdesk-Decks
-            ref: 65f532f4d1605ad72420fe24c72d97d836194caa
+            ref: e00d935697bb7deeb6f8ccfe0a9511123b610320
           - project: Brightdesk-Notes
-            ref: 75f00b478c09df528f4572ffcb99c9a712d00cbf
+            ref: 71817c1f436f1d38aff7a9d0686821841aba51a6
           - project: Brightdesk-Database
-            ref: cd205ea6b5c32425e080cfa23602d4816d972c9b
+            ref: b8c167270c221426624dc2eb8a0f3ee72f33f5ea
           - project: Brightdesk-Forms
-            ref: aad4058d8aad43fbb2d2b65560176563cfbc3968
+            ref: 89e8a5d33183db80620ed2ba689fef6372850da9
           - project: Brightdesk-Lists
             ref: 67dfa3012da3e29806c4d991e8f4c6f519360ad6
           - project: Brightdesk-Planner
@@ -47,7 +47,7 @@ jobs:
           - project: Brightdesk-To-Do
             ref: a593d3dfaa2655ef83e8878fc27285e351673fff
           - project: Brightdesk-Workspace
-            ref: 2eb013e5e8c44f93e34ab32dc4ac03b86f2a4775
+            ref: e6ae5b814f966c281e7875922b344492f3191729
           - project: Brightdesk-suite
             ref: 6a7c1a761b88edb50331dbd0a93ee4fb836d066e
     steps:

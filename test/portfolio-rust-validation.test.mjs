@@ -19,3 +19,12 @@ test("only repositories without an application package are deferred", () => {
     /"\$package_status" == "404" \|\| "\$rust_status" == "404"/
   );
 });
+
+test("portfolio validation isolates concurrent PR runs without cancelling matrix jobs", () => {
+  assert.match(
+    workflow,
+    /group:\s*brightdesk-portfolio-rust-validation-\$\{\{\s*github\.event\.pull_request\.number\s*\|\|\s*github\.ref\s*\}\}/,
+    "a newer PR must not replace a different PR's portfolio run"
+  );
+  assert.match(workflow, /cancel-in-progress:\s*false/);
+});

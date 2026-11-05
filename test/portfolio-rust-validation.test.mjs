@@ -89,7 +89,7 @@ test("Decks source-alignment changes get a separate full product test run", () =
     ?.split("\\n          - project:")[0] ?? "";
   assert.match(
     decksEntry,
-    /source_alignment_ref: a0e049a5402d8a53f0be3454ae87440f81619889/,
+    /source_alignment_ref: 69ce10e2d9ebf10d0968c0808b9f2928660af653/,
     "the pinned Decks source module must be tested at its immutable source revision"
   );
   assert.match(workflow, /Check out the Decks source-parity revision/);
@@ -103,7 +103,7 @@ test("Notes source-alignment changes get a separate full product test run", () =
     ?.split("\\n          - project:")[0] ?? "";
   assert.match(
     notesEntry,
-    /source_alignment_ref: 733adb51adcd9586ee8b71dd4154d16da661f1b9/,
+    /source_alignment_ref: c6e279974d3bde5df7ab024fc7805b984a2cb919/,
     "the pinned Notes source module must be tested at its immutable source revision"
   );
   assert.match(workflow, /Check out the Notes source-parity revision/);

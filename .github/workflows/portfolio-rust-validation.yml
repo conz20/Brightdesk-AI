@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: brightdesk-portfolio-rust-validation
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   validate:
@@ -59,7 +59,7 @@ jobs:
             ref: e6ae5b814f966c281e7875922b344492f3191729
             design_ref: f6d621f0226d877ff7ddcb3c32902e4add8fafbd
           - project: Brightdesk-suite
-            ref: abf69b55db6e0ad0af452b7078d729b432e72b10
+            ref: b89f87b94e3e0e4defa1c1c17fd468240872750c
     steps:
       - id: portfolio_access
         name: Verify repository access and Rust project readiness

@@ -57,6 +57,16 @@ export function validateDesignContract(contract) {
       colors.surface !== "#FFFFFF") {
     throw new TypeError("Shared shell colours do not match the approved Brightdesk design.");
   }
+  const homeExperience = contract.sharedDesign?.homeExperience;
+  if (!isRecord(homeExperience) ||
+      homeExperience.defaultView !== "app-centre" ||
+      homeExperience.allApprovedProductsVisible !== true ||
+      homeExperience.persistentReturnNavigation !== "All apps control in the suite sidebar and workspace header" ||
+      homeExperience.appCardActions !== "Open each included product directly" ||
+      homeExperience.downloadPolicy !== "Show Download only when a verified published installer URL exists; all ten products are currently included in the suite package.") {
+    throw new TypeError("The approved home experience must use the first-class app centre, direct Open actions and honest download policy.");
+  }
+
   const typography = contract.sharedDesign?.typography;
   const accessibility = contract.sharedDesign?.accessibility;
   const evidence = contract.sharedDesign?.evidence;
@@ -106,7 +116,8 @@ export function buildDesignGuidance(contract = loadApprovedDesignContract()) {
       typography: { ...contract.sharedDesign.typography },
       shell: { ...contract.sharedDesign.shell },
       accessibility: [...contract.sharedDesign.accessibility],
-      evidence: { ...contract.sharedDesign.evidence }
+      evidence: { ...contract.sharedDesign.evidence },
+      homeExperience: { ...contract.sharedDesign.homeExperience }
     },
     applications: contract.applications.map(({
       name, repository, accent, accentStrong, accentSoft, iconPath, previewPath

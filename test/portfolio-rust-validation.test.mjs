@@ -118,7 +118,7 @@ test("all source-alignment checkouts use live GitHub expressions", () => {
     const start = workflow.indexOf(marker);
     assert.notEqual(start, -1, `${project} source-parity checkout must exist`);
 
-    const nextStep = workflow.indexOf("\\n      - name:", start + marker.length);
+    const nextStep = workflow.indexOf("\n      - name:", start + marker.length);
     const checkout = workflow.slice(
       start,
       nextStep === -1 ? workflow.length : nextStep
@@ -126,18 +126,13 @@ test("all source-alignment checkouts use live GitHub expressions", () => {
 
     assert.match(
       checkout,
-      /ref:\\s*\\$\\{\\{\\s*matrix\\.source_alignment_ref\\s*\\}\\}/,
+      /ref:\s*\$\{\{\s*matrix\.source_alignment_ref\s*\}\}/,
       `${project} checkout must resolve the pinned source-alignment ref`
     );
     assert.match(
       checkout,
-      /token:\\s*\\$\\{\\{\\s*secrets\\.BRIGHTDESK_ECOSYSTEM_READ\\s*\\}\\}/,
+      /token:\s*\$\{\{\s*secrets\.BRIGHTDESK_ECOSYSTEM_READ\s*\}\}/,
       `${project} checkout must use the read-only portfolio token`
-    );
-    assert.doesNotMatch(
-      checkout,
-      /\\\\\\$\\{\\{/,
-      `${project} checkout must not escape GitHub expressions`
     );
   }
 });

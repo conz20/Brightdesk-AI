@@ -32,7 +32,7 @@ jobs:
             ref: e58489e6975fe46fd7a7fe13ff8f8db3ed442b25
             design_ref: 7b65e3b87af4ca792a682855db85879ba05a0be2
           - project: Brightdesk-Sheets
-            ref: 1f918c2760d93abcc54fbcb1a5340c23610213d4
+            ref: e1e431fed61782f167ead7163267132e89a01747
             design_ref: 20aea0cdf94bcbfd89bf8c0be2c0df1ac58b017d
           - project: Brightdesk-Decks
             ref: 6911f1addaed9ee670aa76a54232f2fb0f4bc481
@@ -45,7 +45,7 @@ jobs:
             design_ref: 6622f4a77a40e9da8e6fca66d7c7c31c0c60459a
             source_alignment_ref: 46d0feeb9e7110c2025857b6a2d145eeed06d40a
           - project: Brightdesk-Forms
-            ref: d517b07baed931be516487427f6b5295e9767997
+            ref: 4f413b91061ee296ef73d6a2e10648a08e9105d2
             design_ref: c5aeaeb029c469fdb32bb699aa3791f50141f6e3
             source_alignment_ref: 0960d0ceee9e00bc7f0f78a053289c3d4d3699ce
           - project: Brightdesk-Lists

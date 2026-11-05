@@ -186,3 +186,14 @@ test("portfolio validation runs on both active validator branches", () => {
     "PR #25's validator branch must trigger the portfolio matrix on push"
   );
 });
+
+test("Rust Node-API validation runs on the active maintenance branch", () => {
+  const pushSection = rustEngineWorkflow
+    .split("\n  push:\n")[1]
+    ?.split("\n  pull_request:")[0] ?? "";
+  assert.match(
+    pushSection,
+    /maintenance\/validate-current-rust-portfolio-2026-11-05/,
+    "Rust tests must run when the active PR24 maintenance branch receives test changes"
+  );
+});

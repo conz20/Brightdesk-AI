@@ -7,7 +7,7 @@ on:
   schedule:
     - cron: '23 5 * * 1'
   push:
-    branches: [main, feature/rust-engine-model-bridge, fix/portfolio-rust-validation-scope]
+    branches: [main, feature/rust-engine-model-bridge, fix/portfolio-rust-validation-scope, maintenance/validate-current-rust-portfolio-2026-11-05, feature/approved-design-contract]
     paths: [".github/workflows/portfolio-rust-validation.yml"]
 
 permissions:

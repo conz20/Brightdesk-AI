@@ -29,41 +29,41 @@ jobs:
       matrix:
         include:
           - project: Brightdesk-Pages
-            ref: e58489e6975fe46fd7a7fe13ff8f8db3ed442b25
-            design_ref: 7b65e3b87af4ca792a682855db85879ba05a0be2
+            ref: 35c404f7c821920c3af2bbbbf5430e07290f3440
+            design_ref: 67678cd201fe4bfff9a7da9872d3287f7b811813
           - project: Brightdesk-Sheets
-            ref: e1e431fed61782f167ead7163267132e89a01747
-            design_ref: 20aea0cdf94bcbfd89bf8c0be2c0df1ac58b017d
+            ref: 4c91966285639964d32528f88ee808f7d85ddf42
+            design_ref: 55aa93e59e8a9a258a024268aeda31e7b1b11cb4
           - project: Brightdesk-Decks
-            ref: 6911f1addaed9ee670aa76a54232f2fb0f4bc481
-            design_ref: 1f0e77eb9ad620e22b23624aefde3cb02c5c6ae2
+            ref: 5f4e4299f0cbf88c675afffbead61ff5683ce462
+            design_ref: e3d3a70eb7a68b143bcb7f771f1da271d634da2c
             source_alignment_ref: 69ce10e2d9ebf10d0968c0808b9f2928660af653
           - project: Brightdesk-Notes
-            ref: 9b834c5d59cd188fffc1bcb67dfea217b20c692a
-            design_ref: 6818fe2c6d17279928b62770459257b4da11202a
+            ref: ed7f09674a7ec3a61382be740b11ac46e050fe9e
+            design_ref: 9f2b307eedf9d879b3778f4fdfe1949f330d1e4c
             source_alignment_ref: c6e279974d3bde5df7ab024fc7805b984a2cb919
           - project: Brightdesk-Database
-            ref: afd1535718a2fe2aeb4239d642661d6257e3da25
-            design_ref: 6622f4a77a40e9da8e6fca66d7c7c31c0c60459a
+            ref: 0b107f0e890d3f80f20bc6ac118a77351082e295
+            design_ref: 4ef8d5145cdc3fa905c5aed57fc8a290a3cdf5fc
             source_alignment_ref: 46d0feeb9e7110c2025857b6a2d145eeed06d40a
           - project: Brightdesk-Forms
-            ref: 4f413b91061ee296ef73d6a2e10648a08e9105d2
-            design_ref: c5aeaeb029c469fdb32bb699aa3791f50141f6e3
+            ref: 9b4ad89f3fdeac272d2b99b2972779be8fb8e937
+            design_ref: 8b13d0feb05916464c51390975efcf72ad99957b
             source_alignment_ref: 0960d0ceee9e00bc7f0f78a053289c3d4d3699ce
           - project: Brightdesk-Lists
             ref: 85f72a39afff8a2631889c38b3e235984b5ed174
-            design_ref: 87e1692f2a61ba644cba606fd6719100a8362760
+            design_ref: 7dd1dcd3772ff4f69f50504dcada1368d893efaa
           - project: Brightdesk-Planner
             ref: 8bd21404d62d09152011a8e72c45eae62c2e22bc
-            design_ref: bf1962b0e47f92734b9c0113d98bb078a1ac71ce
+            design_ref: 4bc92891da88f6c490363d0537e5cc9aa87d8c29
           - project: Brightdesk-To-Do
             ref: ab58d3c39fecb57b191989f49ae08d878bcfd3c1
-            design_ref: 3a2bd0091b462f81d5379da43a6c1f0247b04311
+            design_ref: b7e1e2851bf6e9722f47d50cb7f165ea0fae2205
           - project: Brightdesk-Workspace
             ref: e86f2f140430a7954b49077251479eec4dbeb17f
-            design_ref: 3bddf7348bc4eecee9201cccfa1a3f8d5523a0a9
+            design_ref: 58d088fb659bb93187605a038f7a689ed730b8a5
           - project: Brightdesk-suite
-            ref: 02760a6cd2e9eae3b81224e23f15747b9840cf9b
+            ref: 198f08f00a6c2e00d3864c63f9d194d46eb702db
     steps:
       - id: portfolio_access
         name: Verify repository access and Rust project readiness
@@ -230,6 +230,22 @@ jobs:
             node --test "$test_file"
             echo "::endgroup::"
           done
+
+      - name: Verify product-specific AppImage artifact naming on the Rust revision
+        if: steps.portfolio_access.outputs.ready == 'true' && matrix.project != 'Brightdesk-suite'
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test_files=()
+          for test_file in tests/appimage-artifact-name.test.js tests/product-build-config.test.js; do
+            if [[ -f "$test_file" ]]; then test_files+=("$test_file"); fi
+          done
+          if [[ "${#test_files[@]}" -eq 0 ]]; then
+            echo "::error::No product-specific Linux artifact-name regression test was found."
+            exit 1
+          fi
+          node --test "${test_files[@]}"
 
       - name: Check out the latest approved UI design revision
         if: steps.portfolio_access.outputs.ready == 'true' && matrix.project != 'Brightdesk-suite'

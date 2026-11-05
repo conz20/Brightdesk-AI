@@ -14,8 +14,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: brightdesk-portfolio-rust-validation
-  cancel-in-progress: true
+  group: brightdesk-portfolio-rust-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
 
 jobs:
   validate:
@@ -30,34 +30,34 @@ jobs:
         include:
           - project: Brightdesk-Pages
             ref: 24a8809f209367da1c757fc79a741abafe1dfe70
-            design_ref: e1efcbb29a981593b030567a810281d580003eaf
+            design_ref: 7b65e3b87af4ca792a682855db85879ba05a0be2
           - project: Brightdesk-Sheets
             ref: 84d6848e48055c2f8e33210c18fca1ec00e40527
-            design_ref: 6869769e77371e989d3dba683042db691b11f665
+            design_ref: 7b6fc885ec464a6312071639ed4f1e8ac242416a
           - project: Brightdesk-Decks
             ref: e00d935697bb7deeb6f8ccfe0a9511123b610320
-            design_ref: 8182ce60cfc3dc7a6c896d9812e2568a2e840ea7
+            design_ref: 1f0e77eb9ad620e22b23624aefde3cb02c5c6ae2
           - project: Brightdesk-Notes
             ref: 71817c1f436f1d38aff7a9d0686821841aba51a6
-            design_ref: e69a36ac869dd3dc77783fd26f77e47f8315a2ad
+            design_ref: 6818fe2c6d17279928b62770459257b4da11202a
           - project: Brightdesk-Database
             ref: b8c167270c221426624dc2eb8a0f3ee72f33f5ea
-            design_ref: 6c79efa2d5feafbb1717853d0fa16aadfd45fdd4
+            design_ref: b7b8a8015a8670cf20697452b3d309a148936432
           - project: Brightdesk-Forms
             ref: 89e8a5d33183db80620ed2ba689fef6372850da9
-            design_ref: 595321c81689e2ed23e10d0469d35ebb1365de6c
+            design_ref: f5904c95034854667189fb3f1eeff2b55e7246e9
           - project: Brightdesk-Lists
             ref: 67dfa3012da3e29806c4d991e8f4c6f519360ad6
-            design_ref: 9977f71524ea00da2be1851d04eddc6461c625b8
+            design_ref: 042dd99161ae820f6cda85f1a23097bbcbe6c811
           - project: Brightdesk-Planner
             ref: b3575eb6fc36cfdd5aab65e7062ecc9c3cebc6f7
-            design_ref: 6640385020b43bf4b5e2845dfc1b99b8acd46559
+            design_ref: de4c58a827fe128a2438a19767c0d9222d1fa783
           - project: Brightdesk-To-Do
             ref: a593d3dfaa2655ef83e8878fc27285e351673fff
-            design_ref: b30bee6054b3f5c7f544c8c2df65aca272e671b5
+            design_ref: 1dad50e5927a34515fda5c88a30d1200c8d76d36
           - project: Brightdesk-Workspace
             ref: e6ae5b814f966c281e7875922b344492f3191729
-            design_ref: f6d621f0226d877ff7ddcb3c32902e4add8fafbd
+            design_ref: c36bf375f9c2bc973e2ce9be76181eb105e21010
           - project: Brightdesk-suite
             ref: 64b0884246d0c6b28ba5f699f45fd1e1f3cf805d
     steps:

@@ -156,12 +156,12 @@ test("all source-alignment checkouts use live GitHub expressions", () => {
 
     assert.match(
       checkout,
-      /ref:\\s*\\$\\{\\{\\s*matrix\\.source_alignment_ref\\s*\\}\\}/,
+      /ref:\s*\$\{\{\s*matrix\.source_alignment_ref\s*\}\}/,
       `${project} checkout must resolve the pinned source-alignment ref`
     );
     assert.match(
       checkout,
-      /token:\\s*\\$\\{\\{\\s*secrets\\.BRIGHTDESK_ECOSYSTEM_READ\\s*\\}\\}/,
+      /token:\s*\$\{\{\s*secrets\.BRIGHTDESK_ECOSYSTEM_READ\s*\}\}/,
       `${project} checkout must use the read-only portfolio token`
     );
   }

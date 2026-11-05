@@ -57,3 +57,46 @@ test("AI design mirror is a local copy of the canonical suite contract schema", 
   assert.match(readme, /BRIGHTDESK_DESIGN_CONTRACT\.json/);
   assert.equal(contract.sourceOfTruth, "https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/BRIGHTDESK_DESIGN_CONTRACT.json");
 });
+
+
+test("the private AI design mirror carries the canonical Suite home experience", () => {
+  const expected = {
+    defaultView: "app-centre",
+    allApprovedProductsVisible: true,
+    persistentReturnNavigation: "All apps control in the suite sidebar and workspace header",
+    appCardActions: "Open each included product directly",
+    downloadPolicy: "Show Download only when a verified published installer URL exists; all ten products are currently included in the suite package."
+  };
+  const contract = loadApprovedDesignContract();
+  const guidance = buildDesignGuidance(contract);
+  assert.deepEqual(contract.sharedDesign.homeExperience, expected);
+  assert.deepEqual(guidance.sharedDesign.homeExperience, expected);
+});
+
+test("the approved design contract rejects incomplete or misleading home behaviour", () => {
+  const contract = loadApprovedDesignContract();
+  assert.throws(() => validateDesignContract({
+    ...contract,
+    sharedDesign: { ...contract.sharedDesign, homeExperience: undefined }
+  }), /home experience/i);
+  assert.throws(() => validateDesignContract({
+    ...contract,
+    sharedDesign: {
+      ...contract.sharedDesign,
+      homeExperience: {
+        ...contract.sharedDesign.homeExperience,
+        defaultView: "workspace"
+      }
+    }
+  }), /home experience/i);
+  assert.throws(() => validateDesignContract({
+    ...contract,
+    sharedDesign: {
+      ...contract.sharedDesign,
+      homeExperience: {
+        ...contract.sharedDesign.homeExperience,
+        appCardActions: "Install"
+      }
+    }
+  }), /home experience/i);
+});

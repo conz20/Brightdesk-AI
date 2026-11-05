@@ -19,3 +19,105 @@ test("only repositories without an application package are deferred", () => {
     /"\$package_status" == "404" \|\| "\$rust_status" == "404"/
   );
 });
+
+
+test("Workspace Rust validation is pinned to an immutable revision", () => {
+  const workspaceEntry = workflow
+    .split("- project: Brightdesk-Workspace")[1]
+    ?.split("- project: Brightdesk-suite")[0] ?? "";
+  assert.match(
+    workspaceEntry,
+    /^\s*ref:\s*[0-9a-f]{40}\s*$/m,
+    "Workspace validation must use an exact immutable source revision"
+  );
+});
+
+test("portfolio verification uses a unique concurrency group for each workflow run", () => {
+  assert.match(
+    workflow,
+    /group:\s*brightdesk-portfolio-rust-validation-\$\{\{\s*github\.run_id\s*\}\}/,
+    "a later run must not cancel an earlier pending portfolio validation"
+  );
+  assert.match(workflow, /cancel-in-progress:\s*false/);
+});
+
+const auditWorkflow = readFileSync(
+  new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url),
+  "utf8"
+);
+
+const rustEngineWorkflow = readFileSync(
+  new URL("../.github/workflows/rust-engine.yml", import.meta.url),
+  "utf8"
+);
+
+test("ecosystem audit uses a unique run key so pending PR audits are not replaced", () => {
+  assert.match(
+    auditWorkflow,
+    /group:\s*brightdesk-ecosystem-audit-\$\{\{\s*github\.run_id\s*\}\}/,
+    "every audit workflow run must have its own concurrency group"
+  );
+  assert.match(auditWorkflow, /cancel-in-progress:\s*false/);
+});
+
+
+
+test("Rust Node-API validation preserves queued runs rather than cancelling same-branch work", () => {
+  assert.match(
+    rustEngineWorkflow,
+    /group:\s*brightdesk-ai-rust-native-\$\{\{\s*github\.run_id\s*\}\}/,
+    "each native validation run must have its own concurrency group"
+  );
+  assert.match(rustEngineWorkflow, /cancel-in-progress:\s*false/);
+});
+test("Database source-alignment changes get a separate full product test run", () => {
+  assert.match(
+    workflow,
+    /project: Brightdesk-Database[\s\S]*?source_alignment_ref: 46d0feeb9e7110c2025857b6a2d145eeed06d40a/,
+    "the focused Database source PR must be pinned separately from its design PR"
+  );
+  assert.match(workflow, /Check out the Database source-parity revision/);
+  assert.match(workflow, /Install Database source-parity dependencies/);
+  assert.match(workflow, /Run the Database source-parity test suite/);
+});
+
+
+test("Forms source-alignment changes get a separate full product test run", () => {
+  assert.match(
+    workflow,
+    /project: Brightdesk-Forms[\s\S]*?source_alignment_ref: 0960d0ceee9e00bc7f0f78a053289c3d4d3699ce/,
+    "the focused Forms source PR must be pinned separately from its design PR"
+  );
+  assert.match(workflow, /Check out the Forms source-parity revision/);
+  assert.match(workflow, /Install Forms source-parity dependencies/);
+  assert.match(workflow, /Run the Forms source-parity test suite/);
+});
+
+
+test("Decks source-alignment changes get a separate full product test run", () => {
+  const decksEntry = workflow
+    .split("- project: Brightdesk-Decks")[1]
+    ?.split("\\n          - project:")[0] ?? "";
+  assert.match(
+    decksEntry,
+    /source_alignment_ref: a0e049a5402d8a53f0be3454ae87440f81619889/,
+    "the pinned Decks source module must be tested at its immutable source revision"
+  );
+  assert.match(workflow, /Check out the Decks source-parity revision/);
+  assert.match(workflow, /Install Decks source-parity dependencies/);
+  assert.match(workflow, /Run the Decks source-parity test suite/);
+});
+
+test("Notes source-alignment changes get a separate full product test run", () => {
+  const notesEntry = workflow
+    .split("- project: Brightdesk-Notes")[1]
+    ?.split("\\n          - project:")[0] ?? "";
+  assert.match(
+    notesEntry,
+    /source_alignment_ref: 733adb51adcd9586ee8b71dd4154d16da661f1b9/,
+    "the pinned Notes source module must be tested at its immutable source revision"
+  );
+  assert.match(workflow, /Check out the Notes source-parity revision/);
+  assert.match(workflow, /Install Notes source-parity dependencies/);
+  assert.match(workflow, /Run the Notes source-parity test suite/);
+});

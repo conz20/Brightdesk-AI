@@ -1,5 +1,6 @@
 import { Buffer } from "node:buffer";
 import { createModelCoordinator } from "./model-coordinator.mjs";
+import { buildDesignGuidance } from "./design-contract.mjs";
 
 const MAX_TASK_BYTES = 24_000;
 const MAX_PROPOSAL_BYTES = 64_000;
@@ -8,6 +9,7 @@ const MAX_LIST_ITEMS = 15;
 const MAX_TIMEOUT_MS = 120_000;
 const DEFAULT_BUILDER = "brightdesk-local-qwen";
 const DEFAULT_REVIEWER = "gemini";
+const APPROVED_DESIGN_GUIDANCE = buildDesignGuidance();
 
 function fail(message, code) {
   const error = new Error(message);
@@ -381,7 +383,8 @@ export function createDevelopmentTeam({
         context: workItem.context ?? "",
         acceptanceCriteria: workItem.acceptanceCriteria,
         allowedPaths,
-        sourceFiles
+        sourceFiles,
+        designGuidance: APPROVED_DESIGN_GUIDANCE
       }, "Development task");
       if (Buffer.byteLength(input, "utf8") > MAX_TASK_BYTES) {
         throw fail("The development task exceeds the context size limit.", "TASK_TOO_LARGE");
@@ -438,6 +441,8 @@ export function createDevelopmentTeam({
         patchExample,
         "Each files entry must have only path and unifiedDiff. Use exact paths from the approved list.",
         "The input includes sourceFiles for the explicitly approved paths. Read those exact file contents before proposing a change.",
+        "The input also includes designGuidance, the approved Brightdesk UI contract for all ten products. For UI, styling, icon, README visual or screenshot changes, follow its shared shell tokens and exact product identity. Do not invent a theme or product.",
+        "Apply every designGuidance.sharedDesign.accessibility requirement. Preserve its evidence rules: concepts must be labelled as concepts, and screenshots must come from a checked running desktop build.",
         "The unifiedDiff must contain matching --- a/<path> and +++ b/<path> headers, or --- /dev/null and +++ b/<path> for a new file.",
         "Inside the JSON string, escape each diff newline as \\\\n. Do not use markdown fences, prose, or extra fields.",
         "Do not include shell commands, executable scripts, secrets, credentials, or workflow/CI changes.",
@@ -579,7 +584,9 @@ export function createDevelopmentTeam({
           "Return exactly one JSON object with keys: verdict, findings, requiredChanges.",
           "verdict must be approve or changes-requested.",
           "Do not claim tests were run. Do not execute or apply any proposed patch.",
-          "Reject unsupported claims, missing tests, out-of-scope paths, or unsafe changes."
+          "Reject unsupported claims, missing tests, out-of-scope paths, or unsafe changes.",
+          "For visual/UI changes, independently compare the proposal with the original work item designGuidance. Require navy navigation, a light canvas, original product icons and the correct product accent; reject invented products, generic icon placeholders or concept art presented as a real screenshot.",
+          "Check all accessibility rules and screenshot evidence requirements in designGuidance.sharedDesign; reject proposals that ignore keyboard focus, semantic labels, contrast, reduced motion, responsive clipping, or claim mockups as verified screenshots."
         ].join("\n"),
         input: serialise({ workItem: JSON.parse(input), proposal }, "Review context"),
         dataClass: "public",

@@ -19,3 +19,120 @@ test("only repositories without an application package are deferred", () => {
     /"\$package_status" == "404" \|\| "\$rust_status" == "404"/
   );
 });
+
+test("portfolio validation isolates every workflow run without cancelling matrix jobs", () => {
+  assert.match(
+    workflow,
+    /group:\s*brightdesk-portfolio-rust-validation-\$\{\{\s*github\.run_id\s*\}\}/,
+    "one workflow run must never replace another pending run"
+  );
+  assert.match(workflow, /cancel-in-progress:\s*false/);
+});
+
+const auditWorkflow = readFileSync(
+  new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url),
+  "utf8"
+);
+
+const rustEngineWorkflow = readFileSync(
+  new URL("../.github/workflows/rust-engine.yml", import.meta.url),
+  "utf8"
+);
+
+test("ecosystem audit uses a unique run key so pending PR audits are not replaced", () => {
+  assert.match(
+    auditWorkflow,
+    /group:\s*brightdesk-ecosystem-audit-\$\{\{\s*github\.run_id\s*\}\}/,
+    "every audit workflow run must have its own concurrency group"
+  );
+  assert.match(auditWorkflow, /cancel-in-progress:\s*false/);
+});
+
+
+
+
+test("Rust Node-API validation preserves queued runs rather than cancelling same-branch work", () => {
+  assert.match(
+    rustEngineWorkflow,
+    /group:\s*brightdesk-ai-rust-native-\$\{\{\s*github\.run_id\s*\}\}/,
+    "each native validation run must have its own concurrency group"
+  );
+  assert.match(rustEngineWorkflow, /cancel-in-progress:\s*false/);
+});
+test("Database source-alignment changes get a separate full product test run", () => {
+  assert.match(
+    workflow,
+    /project: Brightdesk-Database[\s\S]*?source_alignment_ref: 46d0feeb9e7110c2025857b6a2d145eeed06d40a/,
+    "the focused Database source PR must be pinned separately from its design PR"
+  );
+  assert.match(workflow, /Check out the Database source-parity revision/);
+  assert.match(workflow, /Install Database source-parity dependencies/);
+  assert.match(workflow, /Run the Database source-parity test suite/);
+});
+
+
+test("Forms source-alignment changes get a separate full product test run", () => {
+  assert.match(
+    workflow,
+    /project: Brightdesk-Forms[\s\S]*?source_alignment_ref: 0960d0ceee9e00bc7f0f78a053289c3d4d3699ce/,
+    "the focused Forms source PR must be pinned separately from its design PR"
+  );
+  assert.match(workflow, /Check out the Forms source-parity revision/);
+  assert.match(workflow, /Install Forms source-parity dependencies/);
+  assert.match(workflow, /Run the Forms source-parity test suite/);
+});
+
+
+test("Decks source-alignment changes get a separate full product test run", () => {
+  const decksEntry = workflow
+    .split("- project: Brightdesk-Decks")[1]
+    ?.split("\\n          - project:")[0] ?? "";
+  assert.match(
+    decksEntry,
+    /source_alignment_ref: 69ce10e2d9ebf10d0968c0808b9f2928660af653/,
+    "the pinned Decks source module must be tested at its immutable source revision"
+  );
+  assert.match(workflow, /Check out the Decks source-parity revision/);
+  assert.match(workflow, /Install Decks source-parity dependencies/);
+  assert.match(workflow, /Run the Decks source-parity test suite/);
+});
+
+test("Notes source-alignment changes get a separate full product test run", () => {
+  const notesEntry = workflow
+    .split("- project: Brightdesk-Notes")[1]
+    ?.split("\\n          - project:")[0] ?? "";
+  assert.match(
+    notesEntry,
+    /source_alignment_ref: c6e279974d3bde5df7ab024fc7805b984a2cb919/,
+    "the pinned Notes source module must be tested at its immutable source revision"
+  );
+  assert.match(workflow, /Check out the Notes source-parity revision/);
+  assert.match(workflow, /Install Notes source-parity dependencies/);
+  assert.match(workflow, /Run the Notes source-parity test suite/);
+});
+
+
+test("all source-alignment checkouts use live GitHub expressions", () => {
+  for (const project of ["Database", "Forms", "Decks", "Notes"]) {
+    const marker = `      - name: Check out the ${project} source-parity revision`;
+    const start = workflow.indexOf(marker);
+    assert.notEqual(start, -1, `${project} source-parity checkout must exist`);
+
+    const nextStep = workflow.indexOf("\n      - name:", start + marker.length);
+    const checkout = workflow.slice(
+      start,
+      nextStep === -1 ? workflow.length : nextStep
+    );
+
+    assert.match(
+      checkout,
+      /ref:\s*\$\{\{\s*matrix\.source_alignment_ref\s*\}\}/,
+      `${project} checkout must resolve the pinned source-alignment ref`
+    );
+    assert.match(
+      checkout,
+      /token:\s*\$\{\{\s*secrets\.BRIGHTDESK_ECOSYSTEM_READ\s*\}\}/,
+      `${project} checkout must use the read-only portfolio token`
+    );
+  }
+});

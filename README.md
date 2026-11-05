@@ -51,6 +51,29 @@ Historical 4 November 2026 inventory note: four application repository lookups r
 
 The latest connector-based inventory is recorded in [the 4 November 2026 read-only audit](reports/CONNECTOR_ECOSYSTEM_AUDIT_2026-11-04.md). It records current visibility, package capabilities, recursive test candidates, explicit test omissions, and remaining access limitations. This is not a scheduled/manual GitHub Actions audit run.
 
+## Product source-parity and portfolio validation
+
+The current Suite source lock covers **13 pinned feature modules across all ten approved product repositories**:
+
+- Pages: `src/page-layout.js`
+- Sheets: `src/formula.js`
+- Decks: `src/slides-service.js`
+- Notes: `src/notes-service.js`
+- Database: `src/database-service.js` and `src/database-workspace.js`
+- Forms: `src/forms-service.js` and `src/forms-workspace.js`
+- Lists: `src/lists-service.js`
+- Planner: `src/planner-service.js`
+- To Do: `src/todo-service.js`
+- Workspace: `src/workspace-editor.js` and `src/workspace-service.js`
+
+The Suite's `docs/PRODUCT_SOURCE_LOCK.json` records the immutable Git blob for each vendored module. Eight entries are sourced from product `main` branches; five entries are pinned to four unmerged product source-alignment PR revisions: Forms PR #15 (`0960d0ceee9e00bc7f0f78a053289c3d4d3699ce`), Database PR #15 (`46d0feeb9e7110c2025857b6a2d145eeed06d40a`), Decks PR #15 (`69ce10e2d9ebf10d0968c0808b9f2928660af653`), and Notes PR #15 (`c6e279974d3bde5df7ab024fc7805b984a2cb919`). Those product PRs remain unmerged and separate from their `main` branches. On 5 November 2026, direct GitHub blob comparisons confirmed that all 13 upstream files, Suite vendor copies and lock `sourceBlobSha` values match. The latest Suite PR #60 head is `3c9e2fbfa836e76e92bcb53a52ffbc0853fb5481`. Since the direct blob comparison at `6bda1f44257edcd37b09f3cd0d4ee77ffe612b93`, four later Suite PR commits have touched only `PROJECT_MEMORY.md`, `README.md` and `tests/product-source-parity.test.js`; the source lock (`e725c57023288d1fb9f22f5d4d497782f2453ea0`) and all thirteen vendored feature modules are unchanged. The latest of those commits updates only `PROJECT_MEMORY.md`. GitHub's comparison with `main` reports the Suite branch is 109 commits ahead and 9 commits behind, and GitHub reports `mergeable: false`. The branch needs a non-destructive synchronization with `main`, conflict resolution and fresh current-head Node.js 24.22.2 checks before any merge; do not force-push or force-merge. Those two commits changed tests/documentation only, not the locked feature-module files; both feature files were rechecked at the updated refs and still match the Suite copies and lock hashes. This is source-file identity for the 13 pinned modules only, not proof of complete source-tree/UI parity, product PR merges, runtime acceptance or installer readiness.
+
+The private `.github/workflows/portfolio-rust-validation.yml` matrix covers all ten products plus Brightdesk-suite. It checks each product's pinned Rust integration revision, the approved UI design revision and (for Forms, Database, Decks and Notes) the exact product source-alignment revision used by the Suite lock. Each targeted source-alignment revision receives its own dependency install and full product test command. For Decks and Notes, the workflow follows the current source-alignment PR heads so their newest tests are exercised; the Suite's source lock intentionally remains pinned to the immutable commits containing the exact shared feature modules. The later Decks/Notes commits since those lock pins changed tests and documentation only, not the locked feature-module files. The regression suite also verifies that all four source-parity checkout steps use live, unescaped GitHub expressions for the immutable source ref and read-only portfolio token. The Suite job validates the exact immutable Suite PR commit with the native Rust engine required.
+
+A portfolio result is complete only when all eleven matrix jobs finish successfully on the intended current commits. Queued, cancelled, unassigned-runner, skipped or older-commit jobs do not count as passes. Brightdesk-AI remains a private engineering tool; it is not required by or included in customer software.
+
+The Rust Node-API workflow uses a unique concurrency group for each workflow run and sets `cancel-in-progress: false`. A newer commit therefore does not automatically cancel an earlier queued Rust validation run. The regression tests check both settings. This protects queued work from being replaced, but it does not guarantee that GitHub will assign a runner; no-runner jobs remain unverified until their steps execute.
+
 ## What is and is not verified
 
 The auditor inventories declarations and test-file selection. It does not execute application test scripts and therefore does not prove that application tests pass.

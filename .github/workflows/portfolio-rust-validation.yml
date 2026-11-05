@@ -33,7 +33,7 @@ jobs:
             design_ref: 7b65e3b87af4ca792a682855db85879ba05a0be2
           - project: Brightdesk-Sheets
             ref: 84d6848e48055c2f8e33210c18fca1ec00e40527
-            design_ref: 7b6fc885ec464a6312071639ed4f1e8ac242416a
+            design_ref: 20aea0cdf94bcbfd89bf8c0be2c0df1ac58b017d
           - project: Brightdesk-Decks
             ref: e00d935697bb7deeb6f8ccfe0a9511123b610320
             design_ref: 1f0e77eb9ad620e22b23624aefde3cb02c5c6ae2

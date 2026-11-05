@@ -1013,7 +1013,11 @@ test("existing Brightdesk repositories are inventoried with their current privat
       ["Brightdesk-Decks", true],
       ["Brightdesk-Notes", true],
       ["Brightdesk-Database", true],
-      ["Brightdesk-Forms", true]
+      ["Brightdesk-Forms", true],
+      ["Brightdesk-Lists", true],
+      ["Brightdesk-Planner", true],
+      ["Brightdesk-To-Do", true],
+      ["Brightdesk-Workspace", true]
     ]
   );
 });

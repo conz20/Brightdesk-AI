@@ -22,7 +22,7 @@ Brightdesk-suite is the shared-suite repository, not an additional application. 
 
 ## Approved Brightdesk visual design knowledge
 
-Brightdesk-AI reads the approved design rules from its private copy at [config/brightdesk-design-contract.json](config/brightdesk-design-contract.json). The canonical owner-controlled source is [Brightdesk-suite/docs/BRIGHTDESK_VISUAL_STANDARD.md](https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md) and its machine-readable companion [BRIGHTDESK_DESIGN_CONTRACT.json](https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/BRIGHTDESK_DESIGN_CONTRACT.json).
+Brightdesk-AI reads the approved design rules from its private copy at [config/brightdesk-design-contract.json](config/brightdesk-design-contract.json). The canonical owner-controlled source is [Brightdesk-suite/docs/BRIGHTDESK_VISUAL_STANDARD.md](https://github.com/connormolloy12/Brightdesk-suite/blob/fix/all-ten-products-after-upgrade/docs/BRIGHTDESK_VISUAL_STANDARD.md) and its machine-readable companion [BRIGHTDESK_DESIGN_CONTRACT.json](https://github.com/connormolloy12/Brightdesk-suite/blob/fix/all-ten-products-after-upgrade/docs/BRIGHTDESK_DESIGN_CONTRACT.json).
 
 The contract records the shared pale workspace canvas, deep navy navigation, white work surfaces, typography, accessibility and evidence rules, plus the exact original icon and product accent for each of the ten approved applications. The private AI builder receives this guidance whenever it prepares a development proposal, and the independent reviewer is instructed to reject visual changes that conflict with the same contract.
 

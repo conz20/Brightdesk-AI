@@ -19,6 +19,15 @@ Brightdesk is limited to ten applications: Pages, Sheets, Decks, Notes, Database
 
 Brightdesk-suite is the shared-suite repository, not an additional application. The ten application repositories are now established. Do not create duplicate product repositories or add products outside this approved set.
 
+
+## Approved Brightdesk visual design knowledge
+
+Brightdesk-AI reads the approved design rules from its private copy at [config/brightdesk-design-contract.json](config/brightdesk-design-contract.json). The canonical owner-controlled source is [Brightdesk-suite/docs/BRIGHTDESK_VISUAL_STANDARD.md](https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md) and its machine-readable companion [BRIGHTDESK_DESIGN_CONTRACT.json](https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/BRIGHTDESK_DESIGN_CONTRACT.json).
+
+The contract records the shared pale workspace canvas, deep navy navigation, white work surfaces, typography, accessibility and evidence rules, plus the exact original icon and product accent for each of the ten approved applications. The private AI builder receives this guidance whenever it prepares a development proposal, and the independent reviewer is instructed to reject visual changes that conflict with the same contract.
+
+The AI contract is a checked-in mirror, not a claim that it automatically refreshes from GitHub. When the Suite owner approves a design change, update the canonical Suite file and deliberately sync this private copy. Never send private AI source, prompts, credentials or reports to customer repositories.
+
 ## Product version relationship
 
 Brightdesk Office Suite owns its customer-facing release version. Its first official customer release is **0.1.0**, sourced from the suite repository's root `package.json`. Brightdesk-AI has no customer release number, is not included in customer downloads, and must not assign or override the suite's version. It reads the declared product version from each repository and checks compatibility against the product's actual interfaces. Any private tooling metadata is not a Brightdesk product release identifier.
@@ -41,7 +50,7 @@ See the [Node.js 24.22.2 test-runner documentation](https://nodejs.org/docs/v24.
 
 Historical 4 November 2026 inventory note: four application repository lookups returned HTTP 404 at that time. The 5 November inventory above supersedes this earlier repository-existence result.
 
-The latest connector-based inventory is recorded in [the 4 November 2026 read-only audit](reports/CONNECTOR_ECOSYSTEM_AUDIT_2026-11-04.md). It records current visibility, package capabilities, recursive test candidates, explicit test omissions, and remaining access limitations. This is not a scheduled/manual GitHub Actions audit run.
+The read-only inventory now covers Brightdesk-suite and the ten product repositories (11 external repositories); Brightdesk-AI itself is intentionally excluded from its own portfolio-token scan. The latest connector-based inventory is recorded in [the 4 November 2026 read-only audit](reports/CONNECTOR_ECOSYSTEM_AUDIT_2026-11-04.md). It records current visibility, package capabilities, recursive test candidates, explicit test omissions, and remaining access limitations. This is not a scheduled/manual GitHub Actions audit run.
 
 ## What is and is not verified
 

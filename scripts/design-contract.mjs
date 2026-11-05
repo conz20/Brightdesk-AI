@@ -82,12 +82,17 @@ export function buildDesignGuidance(contract = loadApprovedDesignContract()) {
     contractVersion: contract.contractVersion,
     status: "approved",
     sharedDesign: {
+      direction: contract.sharedDesign.direction,
       colors: { ...contract.sharedDesign.colors },
       typography: { ...contract.sharedDesign.typography },
-      shell: { ...contract.sharedDesign.shell }
+      shell: { ...contract.sharedDesign.shell },
+      accessibility: [...contract.sharedDesign.accessibility],
+      evidence: { ...contract.sharedDesign.evidence }
     },
-    applications: contract.applications.map(({ name, repository, accent, accentStrong, accentSoft }) => ({
-      name, repository, accent, accentStrong, accentSoft
+    applications: contract.applications.map(({
+      name, repository, accent, accentStrong, accentSoft, iconPath, previewPath
+    }) => ({
+      name, repository, accent, accentStrong, accentSoft, iconPath, previewPath
     })),
     rules: [
       "Preserve the shared light canvas, deep navy navigation and white work surfaces.",

@@ -31,11 +31,11 @@ test("products with Rust already on main are validated against their current mai
   );
 });
 
-test("portfolio verification uses a separate concurrency group for each PR", () => {
+test("portfolio verification uses a unique concurrency group for each workflow run", () => {
   assert.match(
     workflow,
-    /group:\s*brightdesk-portfolio-rust-validation-\$\{\{\s*github\.event\.pull_request\.number\s*\|\|\s*github\.ref\s*\}\}/,
-    "one PR must not cancel another PR's pending portfolio validation"
+    /group:\s*brightdesk-portfolio-rust-validation-\$\{\{\s*github\.run_id\s*\}\}/,
+    "a later run must not cancel an earlier pending portfolio validation"
   );
   assert.match(workflow, /cancel-in-progress:\s*false/);
 });

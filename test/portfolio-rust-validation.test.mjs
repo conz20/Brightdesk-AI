@@ -2,6 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
+const readmeWorkflow = readFileSync(
+  new URL("../.github/workflows/readme-freshness.yml", import.meta.url),
+  "utf8"
+);
+
 const workflow = readFileSync(
   new URL("../.github/workflows/portfolio-rust-validation.yml", import.meta.url),
   "utf8"
@@ -135,4 +140,20 @@ test("all source-alignment checkouts use live GitHub expressions", () => {
       `${project} checkout must use the read-only portfolio token`
     );
   }
+});
+
+
+test("README freshness uses the registered self-hosted macOS runner without hosted Bash-only features", () => {
+  assert.match(
+    readmeWorkflow,
+    /runs-on:\s*\[\s*self-hosted,\s*macOS,\s*ARM64\s*\]/,
+    "README freshness must use the existing owner-managed Mac runner"
+  );
+  assert.doesNotMatch(
+    readmeWorkflow,
+    /\b(?:mapfile|readarray)\b/,
+    "the README workflow must remain compatible with macOS system Bash"
+  );
+  assert.match(readmeWorkflow, /permissions:\s*\n\s+contents:\s*read/);
+  assert.match(readmeWorkflow, /fetch-depth:\s*0/);
 });

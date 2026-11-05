@@ -1,0 +1,37 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { loadApprovedDesignContract, buildDesignGuidance, validateDesignContract } from "../scripts/design-contract.mjs";
+
+test("private AI loads the approved ten-product design contract", () => {
+  const contract = loadApprovedDesignContract();
+  assert.equal(contract.status, "approved");
+  assert.equal(contract.portfolioBoundaries.exactApplicationCount, 10);
+  assert.deepEqual(contract.applications.map(item => item.name), [
+    "Pages", "Sheets", "Decks", "Notes", "Database", "Forms", "Lists", "Planner", "To Do", "Workspace"
+  ]);
+  assert.equal(new Set(contract.applications.map(item => item.repository)).size, 10);
+});
+
+test("design guidance includes shared shell tokens and all ten original product accents", () => {
+  const guidance = buildDesignGuidance(loadApprovedDesignContract());
+  assert.equal(guidance.contractVersion, "1.0.0");
+  assert.equal(guidance.sharedDesign.colors.navStart, "#14233F");
+  assert.equal(guidance.sharedDesign.colors.canvas, "#F3F6FA");
+  assert.equal(guidance.applications.length, 10);
+  assert.equal(new Set(guidance.applications.map(item => item.accent)).size, 10);
+  assert.ok(guidance.rules.some(rule => rule.includes("do not add products")));
+});
+
+test("design contract rejects an unapproved or incomplete product lineup", () => {
+  const contract = loadApprovedDesignContract();
+  assert.throws(() => validateDesignContract({...contract, applications:contract.applications.slice(0,9)}), /exactly ten/i);
+  assert.throws(() => validateDesignContract({...contract, status:"draft"}), /approved/i);
+});
+
+test("AI design mirror is a local copy of the canonical suite contract schema", async () => {
+  const contract = loadApprovedDesignContract();
+  const readme = await readFile(new URL("../README.md", import.meta.url), "utf8");
+  assert.match(readme, /BRIGHTDESK_DESIGN_CONTRACT\.json/);
+  assert.equal(contract.sourceOfTruth, "https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md");
+});

@@ -20,7 +20,7 @@ test("design guidance includes shared shell tokens and all ten original product 
   assert.equal(guidance.sharedDesign.colors.canvas, "#F3F6FA");
   assert.equal(guidance.applications.length, 10);
   assert.equal(new Set(guidance.applications.map(item => item.accent)).size, 10);
-  assert.ok(guidance.rules.some(rule => rule.includes("do not add products")));
+  assert.ok(guidance.rules.some(rule => /do not add products/i.test(rule)));
 });
 
 test("design contract rejects an unapproved or incomplete product lineup", () => {

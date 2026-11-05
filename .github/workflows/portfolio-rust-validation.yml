@@ -37,11 +37,11 @@ jobs:
           - project: Brightdesk-Decks
             ref: 6911f1addaed9ee670aa76a54232f2fb0f4bc481
             design_ref: 1f0e77eb9ad620e22b23624aefde3cb02c5c6ae2
-            source_alignment_ref: a0e049a5402d8a53f0be3454ae87440f81619889
+            source_alignment_ref: 69ce10e2d9ebf10d0968c0808b9f2928660af653
           - project: Brightdesk-Notes
             ref: 9b834c5d59cd188fffc1bcb67dfea217b20c692a
             design_ref: 6818fe2c6d17279928b62770459257b4da11202a
-            source_alignment_ref: 733adb51adcd9586ee8b71dd4154d16da661f1b9
+            source_alignment_ref: c6e279974d3bde5df7ab024fc7805b984a2cb919
           - project: Brightdesk-Database
             ref: afd1535718a2fe2aeb4239d642661d6257e3da25
             design_ref: 6622f4a77a40e9da8e6fca66d7c7c31c0c60459a

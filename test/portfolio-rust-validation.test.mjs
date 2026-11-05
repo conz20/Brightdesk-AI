@@ -42,3 +42,15 @@ test("ecosystem audit uses a unique run key so pending PR audits are not replace
   );
   assert.match(auditWorkflow, /cancel-in-progress:\s*false/);
 });
+
+
+test("Database source-alignment changes get a separate full product test run", () => {
+  assert.match(
+    workflow,
+    /project: Brightdesk-Database[\\s\\S]*?source_alignment_ref: 46d0feeb9e7110c2025857b6a2d145eeed06d40a/,
+    "the focused Database source PR must be pinned separately from its design PR"
+  );
+  assert.match(workflow, /Check out Database's focused source-parity revision/);
+  assert.match(workflow, /Install locked Database source-parity dependencies/);
+  assert.match(workflow, /Run Database's complete suite on its focused source-parity revision/);
+});

@@ -55,3 +55,15 @@ test("Database source-alignment changes get a separate full product test run", (
   assert.match(workflow, /Install Database source-parity dependencies/);
   assert.match(workflow, /Run the Database source-parity test suite/);
 });
+
+
+test("Forms source-alignment changes get a separate full product test run", () => {
+  assert.match(
+    workflow,
+    /project: Brightdesk-Forms[\s\S]*?source_alignment_ref: 0960d0ceee9e00bc7f0f78a053289c3d4d3699ce/,
+    "the focused Forms source PR must be pinned separately from its design PR"
+  );
+  assert.match(workflow, /Check out the Forms source-parity revision/);
+  assert.match(workflow, /Install Forms source-parity dependencies/);
+  assert.match(workflow, /Run the Forms source-parity test suite/);
+});

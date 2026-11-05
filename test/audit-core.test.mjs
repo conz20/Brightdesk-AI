@@ -30,8 +30,7 @@ test("all ten approved applications map to the current repositories and unknown 
     "Brightdesk-To-Do", "Brightdesk-Workspace"
   ]);
   assert.equal(APPLICATIONS.length, 10);
-  assert.equal(REPOSITORIES.length, 12);
-  assert.equal(REPOSITORIES.find(item => item.name === "Brightdesk-AI")?.purpose, "private-control-plane");
+  assert.equal(REPOSITORIES.length, 11);
   assert.deepEqual(inventory.notCreated, []);
   assert.ok(inventory.applications.every(item => item.status === "not-checked"));
 });

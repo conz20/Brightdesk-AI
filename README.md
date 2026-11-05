@@ -180,3 +180,7 @@ The README freshness workflow uses the repository's existing private macOS ARM64
 
 
 The root README is maintained alongside the product, not as an end-of-project task. Every pull request that changes application code, tests, UI, design assets, screenshots, icons, configuration, dependencies, packaging, or build/release workflows must also update this README in the same pull request. Keep feature status, screenshots and visual references, application icons, setup/build instructions, platform compatibility, and repository links aligned with the latest verified implementation. Describe planned or untested functionality as planned, never as completed. The **README freshness** GitHub Actions check runs on the existing self-hosted macOS ARM64 runner, requires a root `README.md` update whenever a pull request or direct push to `main` changes a non-Markdown file, and uses shell logic compatible with macOS system Bash. A passing check confirms inclusion, while reviewers remain responsible for checking factual accuracy and current visuals.
+
+## Rust validation triggers
+
+The private Rust Node-API workflow runs on pushes to `main`, `feature/**`, and the active PR #24 maintenance branch `maintenance/validate-current-rust-portfolio-2026-11-05`, as well as relevant pull-request changes and manual dispatch. Regression coverage checks that the maintenance branch remains in the push trigger, so changes to Rust-engine tests on PR #24 start a new validation run.

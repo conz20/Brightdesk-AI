@@ -450,3 +450,38 @@ test("accepts a structurally valid new-file unified diff", async () => {
   assert.equal(result.proposal.files[0].path, path);
   assert.equal(result.applied, false);
 });
+
+
+test("builder and independent reviewer receive the approved Brightdesk design contract", async () => {
+  let builderInput = "";
+  let builderTask = "";
+  let reviewerInput = "";
+  let reviewerTask = "";
+  const qwen = provider("brightdesk-local-qwen", request => {
+    builderInput = request.input;
+    builderTask = request.task;
+    return JSON.stringify(validProposal);
+  });
+  const gemini = provider("gemini", request => {
+    reviewerInput = request.input;
+    reviewerTask = request.task;
+    return review("approve");
+  });
+  const team = createDevelopmentTeam({
+    providers: [qwen, gemini],
+    policy: { zeroSpend: true },
+    builderProviderId: "brightdesk-local-qwen",
+    reviewerProviderId: "gemini"
+  });
+
+  const result = await team.run(task);
+  const builderContext = JSON.parse(builderInput);
+  const reviewerContext = JSON.parse(reviewerInput);
+  assert.equal(result.status, "awaiting-owner-approval");
+  assert.equal(builderContext.designGuidance.contractVersion, "1.0.0");
+  assert.equal(builderContext.designGuidance.applications.length, 10);
+  assert.equal(reviewerContext.workItem.designGuidance.sharedDesign.colors.navStart, "#14233F");
+  assert.match(builderTask, /approved Brightdesk UI contract/);
+  assert.match(reviewerTask, /independently compare the proposal/);
+  assert.equal(result.applied, false);
+});

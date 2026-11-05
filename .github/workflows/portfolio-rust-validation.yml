@@ -276,8 +276,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: connormolloy12/Brightdesk-Forms
-          ref: \${{ matrix.source_alignment_ref }}
-          token: \${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
+          ref: ${{ matrix.source_alignment_ref }}
+          token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
           path: forms-source-parity-tests
           persist-credentials: false
 

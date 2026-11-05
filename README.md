@@ -43,6 +43,27 @@ Historical 4 November 2026 inventory note: four application repository lookups r
 
 The latest connector-based inventory is recorded in [the 4 November 2026 read-only audit](reports/CONNECTOR_ECOSYSTEM_AUDIT_2026-11-04.md). It records current visibility, package capabilities, recursive test candidates, explicit test omissions, and remaining access limitations. This is not a scheduled/manual GitHub Actions audit run.
 
+## Product source-parity and portfolio validation
+
+The current Suite source lock covers **13 pinned feature modules across all ten approved product repositories**:
+
+- Pages: `src/page-layout.js`
+- Sheets: `src/formula.js`
+- Decks: `src/slides-service.js`
+- Notes: `src/notes-service.js`
+- Database: `src/database-service.js` and `src/database-workspace.js`
+- Forms: `src/forms-service.js` and `src/forms-workspace.js`
+- Lists: `src/lists-service.js`
+- Planner: `src/planner-service.js`
+- To Do: `src/todo-service.js`
+- Workspace: `src/workspace-editor.js` and `src/workspace-service.js`
+
+The Suite's `docs/PRODUCT_SOURCE_LOCK.json` records the immutable Git blob for each vendored module. Nine entries are sourced from product `main` branches. Five entries are pinned to four unmerged product source-alignment PR revisions: Forms PR #15 (`0960d0ceee9e00bc7f0f78a053289c3d4d3699ce`), Database PR #15 (`46d0feeb9e7110c2025857b6a2d145eeed06d40a`), Decks PR #15 (`a0e049a5402d8a53f0be3454ae87440f81619889`), and Notes PR #15 (`733adb51adcd9586ee8b71dd4154d16da661f1b9`). Those product PRs remain separate from their current `main` branches until reviewed and merged.
+
+The private `.github/workflows/portfolio-rust-validation.yml` matrix covers all ten products plus Brightdesk-suite. It checks each product's pinned Rust integration revision, the approved UI design revision and (for Forms, Database, Decks and Notes) the exact product source-alignment revision used by the Suite lock. Each targeted source-alignment revision receives its own dependency install and full product test command. The Suite job validates the exact immutable Suite PR commit with the native Rust engine required.
+
+A portfolio result is complete only when all eleven matrix jobs finish successfully on the intended current commits. Queued, cancelled, unassigned-runner, skipped or older-commit jobs do not count as passes. Brightdesk-AI remains a private engineering tool; it is not required by or included in customer software.
+
 ## What is and is not verified
 
 The auditor inventories declarations and test-file selection. It does not execute application test scripts and therefore does not prove that application tests pass.

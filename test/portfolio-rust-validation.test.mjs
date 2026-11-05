@@ -93,6 +93,25 @@ test("Forms source-alignment changes get a separate full product test run", () =
   assert.match(workflow, /Run the Forms source-parity test suite/);
 });
 
+test("Forms source-parity checkout uses live GitHub expressions for the immutable ref and read-only token", () => {
+  const formsCheckout = workflow
+    .split("- name: Check out the Forms source-parity revision")[1]
+    ?.split("\\n      - name: Install Forms source-parity dependencies")[0] ?? "";
+  assert.match(
+    formsCheckout,
+    /ref: \$\{\{\s*matrix\.source_alignment_ref\s*\}\}/,
+    "Forms must check out the exact immutable source-alignment revision"
+  );
+  assert.match(
+    formsCheckout,
+    /token: \$\{\{\s*secrets\.BRIGHTDESK_ECOSYSTEM_READ\s*\}\}/,
+    "Forms checkout must use the scoped read-only portfolio token"
+  );
+  assert.doesNotMatch(formsCheckout, /\\\\\$\{\{/,
+    "GitHub expression prefixes must not be escaped"
+  );
+});
+
 
 test("Decks source-alignment changes get a separate full product test run", () => {
   const decksEntry = workflow

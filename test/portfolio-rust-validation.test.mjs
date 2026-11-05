@@ -197,3 +197,16 @@ test("Rust Node-API validation runs on the active maintenance branch", () => {
     "Rust tests must run when the active PR24 maintenance branch receives test changes"
   );
 });
+
+test("Rust Node-API validation runs when the approved design contract changes", () => {
+  const pushSection = rustEngineWorkflow
+    .split("\n  push:\n")[1]
+    ?.split("\n  pull_request:")[0] ?? "";
+  const pullRequestSection = rustEngineWorkflow
+    .split("\n  pull_request:\n")[1]
+    ?.split("\n  workflow_dispatch:")[0] ?? "";
+  assert.match(pushSection, /config\/\*\*/,
+    "design-contract updates on push must rerun native validation");
+  assert.match(pullRequestSection, /config\/\*\*/,
+    "design-contract updates in pull requests must rerun native validation");
+});

@@ -34,6 +34,11 @@ const auditWorkflow = readFileSync(
   "utf8"
 );
 
+const rustEngineWorkflow = readFileSync(
+  new URL("../.github/workflows/rust-engine.yml", import.meta.url),
+  "utf8"
+);
+
 test("ecosystem audit uses a unique run key so pending PR audits are not replaced", () => {
   assert.match(
     auditWorkflow,
@@ -45,6 +50,15 @@ test("ecosystem audit uses a unique run key so pending PR audits are not replace
 
 
 
+
+test("Rust Node-API validation preserves queued runs rather than cancelling same-branch work", () => {
+  assert.match(
+    rustEngineWorkflow,
+    /group:\\s*brightdesk-ai-rust-native-\\$\\{\\{\\s*github\\.run_id\\s*\\}\\}/,
+    "each native validation run must have its own concurrency group"
+  );
+  assert.match(rustEngineWorkflow, /cancel-in-progress:\\s*false/);
+});
 test("Database source-alignment changes get a separate full product test run", () => {
   assert.match(
     workflow,

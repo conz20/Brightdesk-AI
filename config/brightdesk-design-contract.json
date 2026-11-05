@@ -2,7 +2,7 @@
   "contractVersion": "1.0.0",
   "status": "approved",
   "approvedOn": "2026-11-05",
-  "sourceOfTruth": "https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md",
+  "sourceOfTruth": "https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/BRIGHTDESK_DESIGN_CONTRACT.json",
   "sharedDesign": {
     "direction": "Original Brightdesk productivity workspace: restrained light canvas, deep navy navigation, white work surfaces, precise spacing, subtle borders and shadows.",
     "colors": {
@@ -23,24 +23,25 @@
       "focus": "#315FCE"
     },
     "typography": {
-      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif"
+      "fontFamily": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+      "hierarchy": "Clear page title, section title, body text and metadata; body copy remains readable at normal desktop scaling."
     },
     "shell": {
       "navigation": "Deep navy vertical navigation using the approved geometric Brightdesk mark and readable white/muted text.",
       "content": "Pale #F3F6FA workspace canvas with white working surfaces, subtle #DFE4EC borders and restrained shadows.",
-      "productAccents": "Use product-specific accent for active states, primary actions and focus; do not recolour shared surfaces.",
-      "icons": "Use original product SVG artwork; never substitute emoji, Unicode symbols, initials or generic placeholders.",
+      "productAccents": "Use the product-specific accent for active states, primary actions, focus indicators and product identity; do not recolour shared surfaces.",
+      "icons": "Use original product SVG artwork. Never substitute emoji, Unicode symbols, initials or generic placeholders.",
       "controls": "Consistent button heights, spacing, radii, hover/pressed states and visible keyboard focus."
     },
     "accessibility": [
-      "Keyboard reachable controls with visible focus.",
-      "Semantic labels, accessible names and logical reading order.",
-      "Sufficient text contrast; never communicate state by colour alone.",
+      "All actionable controls must be keyboard reachable and have visible focus.",
+      "Use semantic labels, accessible names and a logical reading order.",
+      "Maintain sufficient text contrast; never communicate state by colour alone.",
       "Respect reduced-motion preferences and adapt layouts without clipping essential actions."
     ],
     "evidence": {
       "conceptArtwork": "Concept artwork is a design reference, not a running-app screenshot.",
-      "screenshots": "Only publish screenshots captured from the current running desktop build after its workflow has been checked."
+      "screenshots": "Only publish screenshots captured from the current running desktop build after its workflow has been checked. Keep them separate from concept previews."
     }
   },
   "applications": [

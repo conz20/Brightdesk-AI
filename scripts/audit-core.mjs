@@ -5,10 +5,10 @@ export const APPLICATIONS = Object.freeze([
   { name: "Notes", repository: "Brightdesk-Notes" },
   { name: "Database", repository: "Brightdesk-Database" },
   { name: "Forms", repository: "Brightdesk-Forms" },
-  { name: "Lists", repository: null },
-  { name: "Planner", repository: null },
-  { name: "To Do", repository: null },
-  { name: "Workspace", repository: null }
+  { name: "Lists", repository: "Brightdesk-Lists" },
+  { name: "Planner", repository: "Brightdesk-Planner" },
+  { name: "To Do", repository: "Brightdesk-To-Do" },
+  { name: "Workspace", repository: "Brightdesk-Workspace" }
 ]);
 
 export const REPOSITORIES = Object.freeze([
@@ -18,12 +18,14 @@ export const REPOSITORIES = Object.freeze([
   { name: "Brightdesk-Decks", purpose: "application", private: true },
   { name: "Brightdesk-Notes", purpose: "application", private: true },
   { name: "Brightdesk-Database", purpose: "application", private: true },
-  { name: "Brightdesk-Forms", purpose: "application", private: true }
+  { name: "Brightdesk-Forms", purpose: "application", private: true },
+  { name: "Brightdesk-Lists", purpose: "application", private: true },
+  { name: "Brightdesk-Planner", purpose: "application", private: true },
+  { name: "Brightdesk-To-Do", purpose: "application", private: true },
+  { name: "Brightdesk-Workspace", purpose: "application", private: true }
 ]);
 
-export const NOT_CREATED = Object.freeze([
-  "Brightdesk-Lists", "Brightdesk-Planner", "Brightdesk-To-Do", "Brightdesk-Workspace"
-]);
+export const NOT_CREATED = Object.freeze([]);
 
 export function classifyHttpResult(status) {
   if (Number.isInteger(status) && status >= 200 && status < 300) return "ok";

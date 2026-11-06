@@ -59,7 +59,16 @@ The first bounded autonomous-development capability is available through:
 npm run autonomy:task < task.json
 ```
 
-The worker accepts one task containing an approved repository, Git ref, objective, acceptance criteria, and one to five exact repository-relative source paths. It can read from the Suite and the ten approved product repositories using the dedicated `BRIGHTDESK_ECOSYSTEM_READ` environment variable, which must have Contents: Read only. It deliberately does not fall back to a generic `GITHUB_TOKEN`; this worker does not need or request repository write permission.
+The worker accepts one JSON task containing an approved repository, optional Git ref, objective, acceptance criteria, and one to five exact repository-relative source paths. Start from [the example task](examples/autonomy-task.example.json); its field contract is documented in [the JSON schema](docs/autonomy-task.schema.json).
+
+Example invocation from the repository root:
+
+```sh
+cp examples/autonomy-task.example.json task.json
+BRIGHTDESK_ENABLE_LOCAL_QWEN=1 npm run autonomy:task < task.json
+```
+
+The command also requires the dedicated read-only `BRIGHTDESK_ECOSYSTEM_READ` credential and a working local Qwen-compatible endpoint at `127.0.0.1:8080`. The sample source path is illustrative and must be changed to an existing file in the selected repository. It can read from the Suite and the ten approved product repositories using the dedicated `BRIGHTDESK_ECOSYSTEM_READ` environment variable, which must have Contents: Read only. It deliberately does not fall back to a generic `GITHUB_TOKEN`; this worker does not need or request repository write permission.
 
 Security and execution limits:
 

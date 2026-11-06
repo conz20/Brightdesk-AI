@@ -241,21 +241,33 @@ export async function readRemoteSourceFiles({
 
 function validateWorkItem(workItem) {
   if (!workItem || typeof workItem !== "object" || Array.isArray(workItem)) {
-    throw new TypeError("A development task object is required.");
+    throw fail("A development task object is required.", "INVALID_WORK_ITEM");
+  }
+
+  const allowedFields = new Set([
+    "id", "repository", "ref", "title", "objective", "context",
+    "acceptanceCriteria", "allowedPaths"
+  ]);
+  if (Object.keys(workItem).some(field => !allowedFields.has(field))) {
+    throw fail("The development task contains unsupported fields.", "INVALID_WORK_ITEM");
+  }
+  if (workItem.id !== undefined &&
+      (typeof workItem.id !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(workItem.id))) {
+    throw fail("The task identifier must be 1 to 128 safe characters.", "INVALID_WORK_ITEM");
   }
   for (const field of ["title", "objective"]) {
     if (typeof workItem[field] !== "string" || !workItem[field].trim() || workItem[field].length > 2_000) {
-      throw new TypeError(field + " must be non-empty text up to 2,000 characters.");
+      throw fail(field + " must be non-empty text up to 2,000 characters.", "INVALID_WORK_ITEM");
     }
   }
   if (!Array.isArray(workItem.acceptanceCriteria) || workItem.acceptanceCriteria.length < 1 ||
       workItem.acceptanceCriteria.length > 15 ||
       workItem.acceptanceCriteria.some(item => typeof item !== "string" || !item.trim() || item.length > 500)) {
-    throw new TypeError("acceptanceCriteria must contain 1 to 15 non-empty strings.");
+    throw fail("acceptanceCriteria must contain 1 to 15 non-empty strings.", "INVALID_WORK_ITEM");
   }
   if (workItem.context !== undefined &&
       (typeof workItem.context !== "string" || workItem.context.length > 2_000)) {
-    throw new TypeError("context must be text up to 2,000 characters.");
+    throw fail("context must be text up to 2,000 characters.", "INVALID_WORK_ITEM");
   }
   return {
     repository: validateRepository(workItem.repository),
@@ -286,9 +298,13 @@ export async function runAutonomousTask(workItem, {
     fetchImpl
   });
 
-  const { repository, ref, ...taskFields } = workItem;
   const safeWorkItem = {
-    ...taskFields,
+    ...(workItem.id === undefined ? {} : { id: workItem.id }),
+    title: workItem.title,
+    objective: workItem.objective,
+    context: workItem.context ?? "",
+    acceptanceCriteria: [...workItem.acceptanceCriteria],
+    allowedPaths: [...validated.allowedPaths],
     dataClass: "private",
     sourceFiles: remote.sourceFiles
   };

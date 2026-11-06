@@ -301,3 +301,41 @@ test("does not call the model when remote source retrieval fails", async () => {
   );
   assert.equal(modelCalls, 0);
 });
+
+
+test("does not fall back to a generic GitHub token", async () => {
+  let requests = 0;
+  await assert.rejects(
+    runAutonomousTask(task, {
+      env: { GITHUB_TOKEN: "possibly-broad-token" },
+      fetchImpl: async () => { requests += 1; return response(encodedFile("source")); },
+      createCollaborator: () => ({ async develop() { return {}; } })
+    }),
+    error => error.code === "READ_TOKEN_REQUIRED"
+  );
+  assert.equal(requests, 0);
+});
+
+test("passes only the local Qwen switch to the model runtime", async () => {
+  let runtimeEnv;
+  await runAutonomousTask(task, {
+    env: {
+      BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token",
+      GITHUB_TOKEN: "possibly-broad-token",
+      BRIGHTDESK_ENABLE_LOCAL_QWEN: "1",
+      BRIGHTDESK_ENABLE_GEMINI: "1",
+      GEMINI_API_KEY: "must-not-be-forwarded",
+      BRIGHTDESK_GEMINI_FREE_TIER_CONFIRMED: "1"
+    },
+    fetchImpl: async () => response(encodedFile("private source")),
+    createCollaborator: options => {
+      runtimeEnv = options.env;
+      return { async develop() { return { status: "review-unavailable", applied: false }; } };
+    }
+  });
+
+  assert.deepEqual(runtimeEnv, {
+    BRIGHTDESK_ENABLE_LOCAL_QWEN: "1",
+    BRIGHTDESK_DEVELOPMENT_BUILDER: "brightdesk-local-qwen"
+  });
+});

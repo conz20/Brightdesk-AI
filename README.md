@@ -59,14 +59,14 @@ The first bounded autonomous-development capability is available through:
 npm run autonomy:task < task.json
 ```
 
-The worker accepts one task containing an approved repository, Git ref, objective, acceptance criteria, and one to five exact repository-relative source paths. It can read from the Suite and the ten approved product repositories using the `BRIGHTDESK_ECOSYSTEM_READ` or `GITHUB_TOKEN` environment variable. The credential must be read-only; this worker does not need or request repository write permission.
+The worker accepts one task containing an approved repository, Git ref, objective, acceptance criteria, and one to five exact repository-relative source paths. It can read from the Suite and the ten approved product repositories using the dedicated `BRIGHTDESK_ECOSYSTEM_READ` environment variable, which must have Contents: Read only. It deliberately does not fall back to a generic `GITHUB_TOKEN`; this worker does not need or request repository write permission.
 
 Security and execution limits:
 
 - The repository is selected from a fixed eleven-repository allowlist. Brightdesk-AI itself is not a target.
 - Workflow files, secrets, credentials, private keys, dependencies, build output, path traversal, symlinks, and directory responses are rejected.
 - Each source file is limited to 12 KB and total source context to 16 KB.
-- All repository source is classified as private and is routed only to the explicitly enabled local Qwen development provider. Cloud review is not used for private source.
+- All repository source is classified as private and is routed only to the explicitly enabled local Qwen development provider. The worker passes the model runtime only the local-Qwen enable flag; GitHub tokens and cloud API credentials are not forwarded. Cloud review is not used for private source.
 - The output records the repository, ref, source paths, blob hashes, and byte counts for provenance.
 - Generated changes remain proposals. The worker does not write files, run commands, create branches, push commits, open pull requests, merge, publish, or change repository settings.
 

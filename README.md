@@ -58,6 +58,12 @@ Historical 4 November 2026 inventory note: four application repository lookups r
 
 The latest connector-based inventory is recorded in [the 4 November 2026 read-only audit](reports/CONNECTOR_ECOSYSTEM_AUDIT_2026-11-04.md). It records current visibility, package capabilities, recursive test candidates, explicit test omissions, and remaining access limitations. This is not a scheduled/manual GitHub Actions audit run.
 
+## Current portfolio validation revisions
+
+The portfolio Rust workflow uses immutable commit revisions for the Suite and each of the ten product repositories. It checks repository access, the pinned Node.js and Rust toolchains, Rust formatting/Clippy/tests, native Node-API compilation and the complete product test suite with the native engine required. Current PR validation pins are updated in the workflow and protected by regression tests; the Suite release branch and product maintenance branches are included where relevant.
+
+The product repositories do not currently have a shared account-level private runner. Their repository-local workflows must not be assumed to run successfully on a private runner registered only to another repository. Brightdesk-AI's own private macOS runner performs the cross-repository validation using the existing read-only portfolio credential. No paid GitHub-hosted runner is required by this central portfolio matrix. A matrix job must complete successfully for its exact pinned SHA before that source revision is considered validated.
+
 ## What is and is not verified
 
 The auditor inventories declarations and test-file selection. It does not execute application test scripts and therefore does not prove that application tests pass.

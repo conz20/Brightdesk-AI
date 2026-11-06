@@ -23,7 +23,7 @@ Brightdesk-suite is the shared-suite repository, not an additional application. 
 
 The language inventory is maintained in [CODE_LANGUAGES.md](docs/CODE_LANGUAGES.md). It records languages detected in the current repository trees, where each is used, and distinguishes programming languages from configuration and documentation formats. The core implementation uses **JavaScript and Rust**, with **TypeScript** present in the Suite source tree. HTML and CSS support the desktop interfaces; shell and PowerShell scripts support development, validation and platform builds. Rust is part of the engineering standard and must remain included in portfolio validation wherever a product repository contains a Rust crate.
 
-The inventory is evidence of source files, not proof that every component builds or passes tests. Each of the eleven customer repositories (the Suite plus ten products) must be checked independently for its declared language toolchains, tests, native Rust/Node-API integration where present, and Windows, macOS and Linux build targets.
+The read-only auditor also inspects each repository's default-branch Git tree and classifies tracked source-file extensions automatically. It reports incomplete or truncated trees as partial rather than assuming the inventory is complete. The inventory is evidence of source files, not proof that every component builds or passes tests. Each of the eleven customer repositories (the Suite plus ten products) must be checked independently for its declared language toolchains, tests, native Rust/Node-API integration where present, and Windows, macOS and Linux build targets.
 
 
 ## Brightdesk visual and platform contract

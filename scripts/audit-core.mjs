@@ -86,6 +86,109 @@ export function normalizeInventory(results) {
   };
 }
 
+const SOURCE_LANGUAGE_DEFINITIONS = Object.freeze([
+  { name: "JavaScript", extensions: [".js", ".mjs", ".cjs", ".jsx"] },
+  { name: "TypeScript", extensions: [".ts", ".mts", ".cts", ".tsx"] },
+  { name: "Rust", extensions: [".rs"] },
+  { name: "Python", extensions: [".py", ".pyi"] },
+  { name: "Go", extensions: [".go"] },
+  { name: "Java", extensions: [".java"] },
+  { name: "Kotlin", extensions: [".kt", ".kts"] },
+  { name: "Swift", extensions: [".swift"] },
+  { name: "Objective-C", extensions: [".m", ".mm"] },
+  { name: "C", extensions: [".c", ".h"] },
+  { name: "C++", extensions: [".cc", ".cpp", ".cxx", ".hh", ".hpp", ".hxx"] },
+  { name: "C#", extensions: [".cs"] },
+  { name: "F#", extensions: [".fs", ".fsi", ".fsx"] },
+  { name: "Ruby", extensions: [".rb"] },
+  { name: "PHP", extensions: [".php"] },
+  { name: "Dart", extensions: [".dart"] },
+  { name: "Lua", extensions: [".lua"] },
+  { name: "R", extensions: [".r"] },
+  { name: "Scala", extensions: [".scala", ".sc"] },
+  { name: "Perl", extensions: [".pl", ".pm"] },
+  { name: "Elixir", extensions: [".ex", ".exs"] },
+  { name: "Erlang", extensions: [".erl", ".hrl"] },
+  { name: "Haskell", extensions: [".hs", ".lhs"] },
+  { name: "Julia", extensions: [".jl"] },
+  { name: "Groovy", extensions: [".groovy", ".gradle"] },
+  { name: "SQL", extensions: [".sql"] },
+  { name: "HTML", extensions: [".html", ".htm", ".xhtml"] },
+  { name: "CSS", extensions: [".css", ".scss", ".sass", ".less"] },
+  { name: "Shell", extensions: [".sh", ".bash", ".zsh"] },
+  { name: "PowerShell", extensions: [".ps1", ".psm1", ".psd1"] }
+]);
+
+const SUPPORT_FORMAT_DEFINITIONS = Object.freeze([
+  { name: "JSON", extensions: [".json", ".jsonc", ".json5"] },
+  { name: "YAML", extensions: [".yml", ".yaml"] },
+  { name: "TOML", extensions: [".toml"] },
+  { name: "XML", extensions: [".xml"] },
+  { name: "Markdown", extensions: [".md", ".mdx"] },
+  { name: "SVG", extensions: [".svg"] },
+  { name: "INI", extensions: [".ini"] },
+  { name: "Text", extensions: [".txt"] }
+]);
+
+const GENERATED_DIRECTORY_NAMES = new Set([
+  ".git", "node_modules", "coverage", "target", "dist", "release"
+]);
+
+export function summarizeLanguageInventory(filePaths) {
+  if (!Array.isArray(filePaths)) {
+    throw new TypeError("Repository file paths must be an array");
+  }
+
+  const languageCounts = new Map(SOURCE_LANGUAGE_DEFINITIONS.map((item) => [item.name, { files: 0, samplePaths: [] }]));
+  const formatCounts = new Map(SUPPORT_FORMAT_DEFINITIONS.map((item) => [item.name, { files: 0, samplePaths: [] }]));
+  let filesScanned = 0;
+  let otherFiles = 0;
+
+  for (const rawPath of filePaths) {
+    if (typeof rawPath !== "string" || !rawPath.trim()) {
+      throw new TypeError("Every repository file path must be a non-empty string");
+    }
+
+    const normalized = rawPath.replace(/^\\.\\//, "");
+    const segments = normalized.split("/");
+    if (segments.some((segment) => GENERATED_DIRECTORY_NAMES.has(segment.toLowerCase()))) continue;
+
+    filesScanned += 1;
+    const basename = segments.at(-1).toLowerCase();
+    const dot = basename.lastIndexOf(".");
+    const extension = dot > 0 ? basename.slice(dot) : "";
+
+    const language = SOURCE_LANGUAGE_DEFINITIONS.find((item) => item.extensions.includes(extension));
+    if (language) {
+      const entry = languageCounts.get(language.name);
+      entry.files += 1;
+      if (entry.samplePaths.length < 3) entry.samplePaths.push(normalized);
+      continue;
+    }
+
+    const format = SUPPORT_FORMAT_DEFINITIONS.find((item) => item.extensions.includes(extension));
+    if (format) {
+      const entry = formatCounts.get(format.name);
+      entry.files += 1;
+      if (entry.samplePaths.length < 3) entry.samplePaths.push(normalized);
+      continue;
+    }
+
+    otherFiles += 1;
+  }
+
+  return {
+    filesScanned,
+    languages: [...languageCounts.entries()]
+      .filter(([, value]) => value.files > 0)
+      .map(([name, value]) => ({ name, files: value.files, samplePaths: value.samplePaths })),
+    formats: [...formatCounts.entries()]
+      .filter(([, value]) => value.files > 0)
+      .map(([name, value]) => ({ name, files: value.files, samplePaths: value.samplePaths })),
+    otherFiles
+  };
+}
+
 function repositoryDetail(item) {
   if (item.status === "ok") {
     const entries = Array.isArray(item.rootEntries)
@@ -160,10 +263,39 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
 
   lines.push(
     "",
+    "## Detected source languages",
+    "",
+    "| Repository | Inventory | Tracked files scanned | Code languages | Supporting formats |",
+    "|---|---|---:|---|---|"
+  );
+  for (const item of inventory.known) {
+    if (item.languageSummary && ["ok", "partial"].includes(item.languageInventoryStatus)) {
+      const languages = item.languageSummary.languages
+        .map((entry) => entry.name + " (" + entry.files + ")").join(", ") || "none detected";
+      const formats = item.languageSummary.formats
+        .map((entry) => entry.name + " (" + entry.files + ")").join(", ") || "none detected";
+      lines.push(
+        "| " + item.name + " | " + item.languageInventoryStatus + " | " +
+        item.languageSummary.filesScanned + " | " + languages + " | " + formats + " |"
+      );
+      if (item.languageInventoryReason) {
+        lines.push("| " + item.name + " detail | " + item.languageInventoryReason + " | | | |");
+      }
+    } else {
+      lines.push(
+        "| " + item.name + " | " + (item.languageInventoryStatus ?? "not-checked") +
+        " | — | — | — |"
+      );
+    }
+  }
+
+  lines.push(
+    "",
     "## Important limits",
     "",
     "- An inaccessible repository means the current credential could not read it; it does not mean the repository is missing.",
-    "- A partial result means repository metadata, root contents, package manifest, or test-file listing was not fully verified.",
+    "- A partial result means repository metadata, root contents, package manifest, test-file listing, or recursive source tree was not fully verified.",
+    "- Language detection classifies tracked file extensions; it does not prove that a language is used at runtime, compiles successfully, or passes tests. Generated output folders are excluded.",
     "- This inventory does not prove application features, tests, builds, installers, uninstallers, upgrades, or releases work.",
     "- Brightdesk-AI is a private maintenance project and is not a customer application or runtime dependency.",
     "",

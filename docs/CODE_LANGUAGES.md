@@ -42,3 +42,10 @@ These are important repository formats, but are not counted as programming langu
 ## Scope
 
 The customer portfolio is Brightdesk Office Suite plus exactly ten products: Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace. Brightdesk-AI remains a separate private engineering repository and is not included in customer installers or releases.
+
+
+## Automatic audit detection
+
+Brightdesk-AI's read-only auditor now reads the default-branch recursive Git tree for each of the eleven customer repositories. It counts detected source languages and supporting formats from tracked file extensions, records representative paths, and marks truncated or inaccessible trees as partial or unavailable. Generated folders such as `node_modules`, `target`, `dist`, `release` and `coverage` are excluded.
+
+The detector supports JavaScript, TypeScript, Rust, Python, Go, Java, Kotlin, Swift, Objective-C, C, C++, C#, F#, Ruby, PHP, Dart, Lua, R, Scala, Perl, Elixir, Erlang, Haskell, Julia, Groovy, SQL, HTML, CSS, Shell and PowerShell. It separately identifies JSON, YAML, TOML, XML, Markdown, SVG, INI and text formats. A detected extension is evidence of tracked source presence only; it is not a build, runtime-use or test-pass claim.

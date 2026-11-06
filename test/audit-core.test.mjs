@@ -9,6 +9,7 @@ import {
   classifyGitHubResponse,
   buildAuditReport,
   normalizeInventory,
+  summarizeLanguageInventory,
   summarizeManifest,
   summarizeTestCoverage,
   discoverTestFiles,
@@ -1031,4 +1032,94 @@ test("existing Brightdesk repositories are inventoried with their current privat
       ["Brightdesk-Workspace", true]
     ]
   );
+});
+
+test("language inventory detects source languages and separates support formats", () => {
+  const summary = summarizeLanguageInventory([
+    "src/app.js",
+    "scripts/run.mjs",
+    "src/types.d.ts",
+    "src/page.tsx",
+    "rust/src/lib.rs",
+    "scripts/setup.sh",
+    "scripts/install.ps1",
+    "src/index.html",
+    "styles/app.scss",
+    "services/api.py",
+    "services/main.go",
+    "backend/Main.java",
+    "backend/Main.kt",
+    "macos/App.swift",
+    "native/addon.c",
+    "native/fast.cpp",
+    "scripts/tool.rb",
+    "api/index.php",
+    "ui/main.dart",
+    "src/worker.lua",
+    "analysis/model.r",
+    "db/schema.sql",
+    "package.json",
+    ".github/workflows/quality.yml",
+    "config/settings.toml",
+    "docs/design.md",
+    "assets/logo.svg",
+    "README.md",
+    "node_modules/example/index.js",
+    "target/debug/generated.rs"
+  ]);
+
+  assert.deepEqual(summary.languages.map(({ name, files }) => [name, files]), [
+    ["JavaScript", 2],
+    ["TypeScript", 2],
+    ["Rust", 1],
+    ["Python", 1],
+    ["Go", 1],
+    ["Java", 1],
+    ["Kotlin", 1],
+    ["Swift", 1],
+    ["C", 1],
+    ["C++", 1],
+    ["Ruby", 1],
+    ["PHP", 1],
+    ["Dart", 1],
+    ["Lua", 1],
+    ["R", 1],
+    ["SQL", 1],
+    ["HTML", 1],
+    ["CSS", 1],
+    ["Shell", 1],
+    ["PowerShell", 1]
+  ]);
+  assert.deepEqual(summary.formats.map(({ name, files }) => [name, files]), [
+    ["JSON", 1],
+    ["YAML", 1],
+    ["TOML", 1],
+    ["Markdown", 2],
+    ["SVG", 1]
+  ]);
+  assert.equal(summary.filesScanned, 28);
+  assert.equal(summary.otherFiles, 0);
+});
+
+test("language inventory rejects invalid input instead of silently reporting empty languages", () => {
+  assert.throws(() => summarizeLanguageInventory(null), /file paths must be an array/);
+  assert.throws(() => summarizeLanguageInventory(["src/app.js", ""]), /non-empty string/);
+});
+
+test("audit report shows detected languages and marks incomplete inventories", () => {
+  const summary = summarizeLanguageInventory(["src/app.js", "rust/src/lib.rs", "package.json"]);
+  const report = buildAuditReport({
+    checkedAt: "2026-11-07T00:00:00.000Z",
+    tokenConfigured: true,
+    results: [{
+      name: "Brightdesk-suite",
+      status: "ok",
+      languageInventoryStatus: "partial",
+      languageSummary: summary,
+      languageInventoryReason: "GitHub truncated the recursive tree response"
+    }]
+  });
+
+  assert.ok(report.includes("| Brightdesk-suite | partial | 3 | JavaScript (1), Rust (1) | JSON (1) |"));
+  assert.ok(report.includes("GitHub truncated the recursive tree response"));
 });

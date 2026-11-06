@@ -149,7 +149,7 @@ export function summarizeLanguageInventory(filePaths) {
       throw new TypeError("Every repository file path must be a non-empty string");
     }
 
-    const normalized = rawPath.replace(/^\\.\\//, "");
+    const normalized = rawPath.startsWith("./") ? rawPath.slice(2) : rawPath;
     const segments = normalized.split("/");
     if (segments.some((segment) => GENERATED_DIRECTORY_NAMES.has(segment.toLowerCase()))) continue;
 

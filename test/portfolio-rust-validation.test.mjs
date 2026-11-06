@@ -44,3 +44,14 @@ test("the portfolio validates the full test suite for every repository with its 
   assert.match(step, /run: npm test/);
   assert.doesNotMatch(step, /matrix\.project == 'Brightdesk-suite'/);
 });
+
+test("the Pages portfolio matrix validates its current Pages product revision, not stale Suite scaffolding", () => {
+  const lines = workflow.split(/\r?\n/);
+  const pagesIndex = lines.findIndex(line => line.trim() === "- project: Brightdesk-Pages");
+  assert.ok(pagesIndex >= 0, "Pages has a portfolio matrix entry");
+  assert.equal(
+    lines[pagesIndex + 1]?.trim(),
+    "ref: faef4314ffcbc271ae8d6528238047c2a1596360"
+  );
+  assert.equal(workflow.includes("75278f573c14baa78e1d38c9071eea7ca88705ec"), false);
+});

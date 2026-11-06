@@ -22,10 +22,37 @@ test("the approved portfolio contains exactly the ten fixed applications", () =>
   assert.equal(APPLICATIONS.length, 10);
 });
 
-test("uncreated application repositories are reported without inventing repositories", () => {
+test("the audit inventory contains the Suite and all ten separate application repositories", () => {
   const inventory = normalizeInventory([]);
-  const missing = inventory.applications.filter((item) => item.status === "repository-not-created");
-  assert.deepEqual(missing.map((item) => item.name), ["Lists", "Planner", "To Do", "Workspace"]);
+  assert.deepEqual(REPOSITORIES.map((item) => item.name), [
+    "Brightdesk-suite",
+    "Brightdesk-Pages",
+    "Brightdesk-Sheets",
+    "Brightdesk-Decks",
+    "Brightdesk-Notes",
+    "Brightdesk-Database",
+    "Brightdesk-Forms",
+    "Brightdesk-Lists",
+    "Brightdesk-Planner",
+    "Brightdesk-To-Do",
+    "Brightdesk-Workspace"
+  ]);
+  assert.equal(REPOSITORIES.length, 11);
+  assert.deepEqual(inventory.notCreated, []);
+  assert.deepEqual(inventory.known.map((item) => item.status), Array(11).fill("not-checked"));
+  assert.deepEqual(inventory.applications.map((item) => item.status), Array(10).fill("not-checked"));
+  assert.deepEqual(APPLICATIONS.map((item) => item.repository), [
+    "Brightdesk-Pages",
+    "Brightdesk-Sheets",
+    "Brightdesk-Decks",
+    "Brightdesk-Notes",
+    "Brightdesk-Database",
+    "Brightdesk-Forms",
+    "Brightdesk-Lists",
+    "Brightdesk-Planner",
+    "Brightdesk-To-Do",
+    "Brightdesk-Workspace"
+  ]);
 });
 
 test("unknown or duplicate repository results are rejected", () => {

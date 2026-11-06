@@ -55,3 +55,14 @@ test("the Pages portfolio matrix validates its current Pages product revision, n
   );
   assert.equal(workflow.includes("75278f573c14baa78e1d38c9071eea7ca88705ec"), false);
 });
+
+test("the Sheets portfolio matrix validates the tested source-inspection race fix", () => {
+  const lines = workflow.split(/\r?\n/);
+  const sheetsIndex = lines.findIndex(line => line.trim() === "- project: Brightdesk-Sheets");
+  assert.ok(sheetsIndex >= 0, "Sheets has a portfolio matrix entry");
+  assert.equal(
+    lines[sheetsIndex + 1]?.trim(),
+    "ref: 926b9cc02b1deb8085e0a9f998cbe6a56c6b8375"
+  );
+  assert.equal(workflow.includes("cb9dee135934c41df879f772154733a4f2974405"), false);
+});

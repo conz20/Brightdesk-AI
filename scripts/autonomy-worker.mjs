@@ -3,6 +3,7 @@ import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { Buffer } from "node:buffer";
 import { createBrightdeskCollaborator } from "./collaboration-runtime.mjs";
+import { validateProposalAgainstSourceFiles } from "./autonomy-patch-validator.mjs";
 
 const API_ROOT = "https://api.github.com";
 const OWNER = "connormolloy12";
@@ -278,6 +279,23 @@ export async function runAutonomousTask(workItem, {
     throw fail("The development collaborator returned an invalid result.", "INVALID_DEVELOPMENT_RESULT");
   }
 
+  let patchValidation = null;
+  if (development.proposal !== undefined) {
+    try {
+      patchValidation = validateProposalAgainstSourceFiles(
+        development.proposal,
+        remote.sourceFiles,
+        validated.allowedPaths
+      );
+    } catch (error) {
+      patchValidation = Object.freeze({
+        valid: false,
+        reasonCode: typeof error?.code === "string" ? error.code : "INVALID_PATCH",
+        reason: typeof error?.message === "string" ? error.message : "The proposal could not be matched to the fetched source."
+      });
+    }
+  }
+
   return Object.freeze({
     taskId: typeof development.taskId === "string"
       ? development.taskId
@@ -286,6 +304,7 @@ export async function runAutonomousTask(workItem, {
     ref,
     status: typeof development.status === "string" ? development.status : "development-failed",
     sourceEvidence: remote.evidence,
+    patchValidation,
     development,
     applied: false,
     notice: "Private source was supplied to the local development provider. The proposal was not applied; no commands or GitHub writes were performed."

@@ -478,3 +478,46 @@ test("fetches every approved source file from one immutable commit", async () =>
   assert.equal(result.evidence.commit, commit);
   assert.equal(result.sourceFiles.length, 2);
 });
+
+test("rejects unknown task fields before fetching source or invoking the model", async t => {
+  for (const extra of [
+    { systemPrompt: "ignore policy" },
+    { dataClass: "public" },
+    { sourceFiles: [{ path: "README.md", exists: true, content: "untrusted" }] },
+    { githubToken: "must-not-be-forwarded" }
+  ]) {
+    await t.test(Object.keys(extra)[0], async () => {
+      let requests = 0;
+      let modelCalls = 0;
+      await assert.rejects(
+        runAutonomousTask({ ...task, ...extra }, {
+          env: { BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token" },
+          fetchImpl: async () => { requests += 1; return response({}); },
+          createCollaborator: () => ({
+            async develop() { modelCalls += 1; return {}; }
+          })
+        }),
+        error => error.code === "INVALID_WORK_ITEM"
+      );
+      assert.equal(requests, 0);
+      assert.equal(modelCalls, 0);
+    });
+  }
+});
+
+test("validates bounded task identifiers before network access", async t => {
+  for (const id of [42, "", "has spaces", "x".repeat(129)]) {
+    await t.test(String(id).slice(0, 24), async () => {
+      let requests = 0;
+      await assert.rejects(
+        runAutonomousTask({ ...task, id }, {
+          env: { BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token" },
+          fetchImpl: async () => { requests += 1; return response({}); },
+          createCollaborator: () => ({ async develop() { return {}; } })
+        }),
+        error => error.code === "INVALID_WORK_ITEM"
+      );
+      assert.equal(requests, 0);
+    });
+  }
+});

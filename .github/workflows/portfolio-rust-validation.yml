@@ -209,6 +209,8 @@ jobs:
       - name: Build the individual product's universal macOS installer
         if: steps.portfolio_access.outputs.ready == 'true' && matrix.project != 'Brightdesk-suite'
         working-directory: source
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: npm run ${{ matrix.installer_build }}
 
       - name: Verify the individual product's macOS installer and SHA-256 files

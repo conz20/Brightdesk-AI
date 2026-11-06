@@ -345,7 +345,9 @@ export async function runAutonomousTask(workItem, {
       : (typeof workItem.id === "string" && workItem.id.trim() ? workItem.id.trim() : "development-task"),
     repository,
     ref,
-    status: typeof development.status === "string" ? development.status : "development-failed",
+    status: patchValidation && !patchValidation.valid
+      ? "invalid-proposal"
+      : (typeof development.status === "string" ? development.status : "development-failed"),
     sourceEvidence: remote.evidence,
     patchValidation,
     development,

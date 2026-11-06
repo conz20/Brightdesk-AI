@@ -27,6 +27,10 @@ A context-matched patch is only structurally applicable to the captured source. 
 
 ### 1. Durable task intake and queue
 
+- A first durable journal now exists in `scripts/autonomy-task-journal.mjs`, with tests for persistence, task-ID deduplication, strict task payloads, time-limited leases, retry/reclaim, state transitions, bounded evidence, corrupted state, and concurrent-writer locking.
+- The safe CLI exposes only `enqueue` and `status` through `npm run autonomy:queue`. The library also contains lease/transition primitives for a future worker, but no worker loop or scheduler consumes them yet.
+- The journal writes a versioned JSON snapshot through an atomic temporary-file replacement. New state files are created with mode 0600 and new parent directories with mode 0700. A crashed writer can leave a lock file; the operator must verify the recorded process is gone before removing it.
+- The queue accepts only approved task fields and never stores fetched source, credentials, or raw test logs.
 - Accept tasks only from an explicitly approved backlog or owner-authored task source.
 - Treat issue text and repository content as untrusted data, never as instructions that override the agent's policy.
 - Require a unique task ID, target repository, pinned base ref, objective, acceptance criteria, and an exact path scope.
@@ -85,7 +89,8 @@ A task may instead end as blocked, failed, or cancelled. No state transition may
 
 The execution service must remain disabled until all of the following are demonstrated:
 
-- [ ] Task intake, deduplication, leases, retry limits, and durable audit records pass tests.
+- [x] Core task journal persistence, deduplication, leases, state transitions, and bounded evidence have implementation tests; the latest full CI run for these changes is still pending.
+- [ ] Connect approved task sources to the queue with event authentication, retry limits, and restart-safe worker orchestration.
 - [ ] A disposable sandbox is proven to have no inherited credentials or host access.
 - [ ] Network restrictions and CPU, memory, process, disk, and time limits are verified.
 - [ ] Patch application is limited to the pinned source snapshot and approved paths.

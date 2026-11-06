@@ -39,15 +39,15 @@ jobs:
           - project: Brightdesk-Forms
             ref: aad4058d8aad43fbb2d2b65560176563cfbc3968
           - project: Brightdesk-Lists
-            ref: main
+            ref: f0bc480613782f7c120f39d3d32f934b56e1f64a
           - project: Brightdesk-Planner
-            ref: main
+            ref: 2db5d6ae4e9bda51bf9c330ed4519429d671b767
           - project: Brightdesk-To-Do
-            ref: main
+            ref: 846880a5eed5378328328c4225c712ec1b8df5e7
           - project: Brightdesk-Workspace
-            ref: 4a5ddde326210235bd39f4e84deb32e01e8433bd
+            ref: 5c985f38d08ebe033b4a84fb1f3ef392602f8bf6
           - project: Brightdesk-suite
-            ref: 6a7c1a761b88edb50331dbd0a93ee4fb836d066e
+            ref: fc682328f0b6911c18f4439169f9830de8974aa2
     steps:
       - id: portfolio_access
         name: Verify repository access and Rust project readiness

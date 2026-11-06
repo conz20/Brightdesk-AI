@@ -51,6 +51,27 @@ Historical 4 November 2026 inventory note: four application repository lookups r
 
 The latest connector-based inventory is recorded in [the 4 November 2026 read-only audit](reports/CONNECTOR_ECOSYSTEM_AUDIT_2026-11-04.md). It records current visibility, package capabilities, recursive test candidates, explicit test omissions, and remaining access limitations. This is not a scheduled/manual GitHub Actions audit run.
 
+## Cross-repository development proposal worker
+
+The first bounded autonomous-development capability is available through:
+
+```sh
+npm run autonomy:task < task.json
+```
+
+The worker accepts one task containing an approved repository, Git ref, objective, acceptance criteria, and one to five exact repository-relative source paths. It can read from the Suite and the ten approved product repositories using the `BRIGHTDESK_ECOSYSTEM_READ` or `GITHUB_TOKEN` environment variable. The credential must be read-only; this worker does not need or request repository write permission.
+
+Security and execution limits:
+
+- The repository is selected from a fixed eleven-repository allowlist. Brightdesk-AI itself is not a target.
+- Workflow files, secrets, credentials, private keys, dependencies, build output, path traversal, symlinks, and directory responses are rejected.
+- Each source file is limited to 12 KB and total source context to 16 KB.
+- All repository source is classified as private and is routed only to the explicitly enabled local Qwen development provider. Cloud review is not used for private source.
+- The output records the repository, ref, source paths, blob hashes, and byte counts for provenance.
+- Generated changes remain proposals. The worker does not write files, run commands, create branches, push commits, open pull requests, merge, publish, or change repository settings.
+
+This is a real cross-repository read-and-propose workflow, not yet an autonomous repair worker. Applying a patch and running tests still require a separately isolated execution environment and a verified, least-privilege write path. Do not describe the worker as having applied or tested a change.
+
 ## What is and is not verified
 
 The auditor inventories declarations and test-file selection. It does not execute application test scripts and therefore does not prove that application tests pass.

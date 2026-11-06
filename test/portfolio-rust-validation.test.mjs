@@ -26,7 +26,7 @@ test("the Workspace portfolio matrix uses the revision with the repaired quality
   assert.ok(workspaceIndex >= 0, "Workspace has a portfolio matrix entry");
   assert.equal(
     lines[workspaceIndex + 1]?.trim(),
-    "ref: 4a5ddde326210235bd39f4e84deb32e01e8433bd"
+    "ref: 5c985f38d08ebe033b4a84fb1f3ef392602f8bf6"
   );
   assert.equal(workflow.includes("14358f343758defea5629d6691ef58c2f79aa169"), false);
 });
@@ -65,4 +65,25 @@ test("the Sheets portfolio matrix validates the tested source-inspection race fi
     "ref: 926b9cc02b1deb8085e0a9f998cbe6a56c6b8375"
   );
   assert.equal(workflow.includes("cb9dee135934c41df879f772154733a4f2974405"), false);
+});
+
+test("the Lists, Planner and To Do matrix entries validate their current private-runner CI branches", () => {
+  const pins = new Map();
+  const lines = workflow.split(/\r?\n/);
+  for (let index = 0; index < lines.length; index += 1) {
+    const match = /^\s*- project: (Brightdesk-(?:Lists|Planner|To-Do))$/.exec(lines[index]);
+    if (match) pins.set(match[1], lines[index + 1]?.trim());
+  }
+  assert.deepEqual([...pins.entries()], [
+    ["Brightdesk-Lists", "ref: f0bc480613782f7c120f39d3d32f934b56e1f64a"],
+    ["Brightdesk-Planner", "ref: 2db5d6ae4e9bda51bf9c330ed4519429d671b767"],
+    ["Brightdesk-To-Do", "ref: 846880a5eed5378328328c4225c712ec1b8df5e7"]
+  ]);
+});
+
+test("the Suite portfolio matrix validates the complete 0.1.0 installer-verification branch", () => {
+  const lines = workflow.split(/\r?\n/);
+  const index = lines.findIndex(line => line.trim() === "- project: Brightdesk-suite");
+  assert.ok(index >= 0, "Suite has a portfolio matrix entry");
+  assert.equal(lines[index + 1]?.trim(), "ref: fc682328f0b6911c18f4439169f9830de8974aa2");
 });

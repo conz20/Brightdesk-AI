@@ -27,9 +27,9 @@ jobs:
       matrix:
         include:
           - project: Brightdesk-Pages
-            ref: 75278f573c14baa78e1d38c9071eea7ca88705ec
+            ref: faef4314ffcbc271ae8d6528238047c2a1596360
           - project: Brightdesk-Sheets
-            ref: cb9dee135934c41df879f772154733a4f2974405
+            ref: 926b9cc02b1deb8085e0a9f998cbe6a56c6b8375
           - project: Brightdesk-Decks
             ref: 65f532f4d1605ad72420fe24c72d97d836194caa
           - project: Brightdesk-Notes

@@ -78,6 +78,9 @@ Security and execution limits:
 - All repository source is classified as private and is routed only to the explicitly enabled local Qwen development provider. The worker passes the model runtime only the local-Qwen enable flag; GitHub tokens and cloud API credentials are not forwarded. Cloud review is not used for private source.
 - The worker resolves the requested branch/tag/ref once to a full immutable commit SHA, then fetches every requested file from that exact commit so a moving branch cannot mix source revisions. The output records the repository, requested ref, resolved commit, source paths, blob hashes, and byte counts for provenance.
 - Before returning a proposed change, a separate in-memory validator checks every unified-diff header, hunk count, path, and context/deleted line against the exact fetched source. It reports source/result hashes and byte counts; a mismatch is rejected as an invalid proposal.
+- The worker also fetches `package.json` from the same pinned commit and selects a fixed test profile for that repository only when the Node.js engine and `scripts.test` exactly match the reviewed profile. The current profiles cover all eleven repositories and use Node.js 24.22.2; each profile returns the fixed `npm test` argument vector, manifest blob SHA, and an explicit `executionEnabled: false` flag.
+- A changed or missing test script blocks model work rather than allowing a model- or repository-selected command to run. Updating a profile requires review.
+- Test-profile selection is planning metadata only. It does not install dependencies, invoke npm, execute repository scripts, or prove that the test suite passes.
 - This validation does not write a file, execute a test, or prove that the proposed code compiles or behaves correctly.
 - Generated changes remain proposals. The worker does not write files, run commands, create branches, push commits, open pull requests, merge, publish, or change repository settings.
 

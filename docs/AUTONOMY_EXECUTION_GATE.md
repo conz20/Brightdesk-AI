@@ -1,0 +1,94 @@
+# Brightdesk-AI autonomous execution gate
+
+**Status: proposed; not enabled.**  
+**Scope:** private Brightdesk Suite and the ten approved product repositories.
+
+This document separates the proposal capability that exists today from the execution service that is still required. It is an implementation gate, not a claim that the agent is already autonomous.
+
+## Current capability
+
+The autonomy:task command can:
+
+1. Validate one task against a fixed eleven-repository allowlist and one to five exact source paths.
+2. Resolve the requested branch, tag or ref once to a full Git commit SHA.
+3. Read all requested files from that same immutable commit using the dedicated read-only BRIGHTDESK_ECOSYSTEM_READ credential.
+4. Send private source only to the explicitly enabled local Qwen provider. GitHub and cloud-provider credentials are not forwarded to the model runtime.
+5. Request proposed unified diffs and check each diff against the exact fetched source in memory.
+6. Return source and proposed-result hashes, byte counts, and validation outcomes.
+
+It does **not** write files, execute commands, install dependencies, create branches, push commits, open pull requests, merge, publish, or change settings.
+
+A context-matched patch is only structurally applicable to the captured source. It is not proof that the code compiles, passes tests, is secure, or behaves correctly.
+
+## Execution components still required
+
+### 1. Durable task intake and queue
+
+- Accept tasks only from an explicitly approved backlog or owner-authored task source.
+- Treat issue text and repository content as untrusted data, never as instructions that override the agent's policy.
+- Require a unique task ID, target repository, pinned base ref, objective, acceptance criteria, and an exact path scope.
+- Persist task state, deduplicate repeated events, use expiring worker leases, and record retries and failure reasons.
+- Process one task at a time per isolated execution slot.
+
+### 2. Disposable execution sandbox
+
+Each task must receive a fresh VM or container with a pinned, reviewed runtime image. The sandbox must:
+
+- Start from the exact source commit recorded by the proposal worker.
+- Receive only the validated patch and the minimum source snapshot it needs.
+- Have no inherited home directory, SSH agent, Git credential file, host socket, personal files, or long-lived secrets.
+- Run as an unprivileged user with a read-only base filesystem and a separate bounded writable work directory.
+- Have network access disabled by default; any dependency download route must be explicitly reviewed and limited.
+- Enforce CPU, memory, process-count, disk, and wall-clock limits.
+- Be destroyed after the task, retaining only sanitised test evidence and the proposed diff.
+
+The existing self-hosted macOS Rust/Node-API Actions job builds and tests the repository. Its workflow does not define this disposable per-task VM/container boundary, so it must not be treated as the untrusted-patch sandbox.
+
+### 3. Fixed test profiles
+
+- Select test commands from trusted, reviewed per-repository configuration, not from model output or issue text.
+- Do not accept arbitrary shell commands from generated proposals.
+- Verify the checkout commit and patch hashes before testing.
+- Record the exact runtime, test profile, exit code, duration, and sanitised output.
+- Treat timeout, missing dependencies, partial test execution, unavailable native tooling, and skipped tests as non-passing outcomes.
+- Run the required unit, integration, and platform-specific checks appropriate to the affected product. A Linux pass must not be presented as Windows or macOS verification.
+
+### 4. Separate write broker
+
+- Keep source-reading credentials read-only.
+- Keep all write credentials outside the model and test sandbox.
+- Only a separate broker may request a short-lived, least-privilege GitHub App token after policy gates pass.
+- Restrict the broker to creating a task branch and opening a **draft** pull request in the selected approved repository.
+- Include task ID, base commit, patch hash, test evidence, and risk summary in the pull request.
+- Do not grant the worker merge, release, workflow, repository-settings, or permission-management authority.
+
+### 5. Review and recovery
+
+- Require independent review of the generated diff and the test evidence.
+- Keep draft pull requests open for owner review; a successful test run is not merge approval.
+- Reject stale base commits and rebase/re-propose rather than applying a patch to changed source.
+- Make task execution idempotent so a retry cannot create duplicate branches or pull requests.
+- Preserve an audit trail and support cancellation, retry, and clean sandbox teardown.
+
+## Required task lifecycle
+
+pending → claimed → source-pinned → proposed → patch-validated → sandbox-tested → draft-pr-created → owner-review
+
+A task may instead end as blocked, failed, or cancelled. No state transition may silently convert a failed or incomplete check into a pass.
+
+## Activation checklist
+
+The execution service must remain disabled until all of the following are demonstrated:
+
+- [ ] Task intake, deduplication, leases, retry limits, and durable audit records pass tests.
+- [ ] A disposable sandbox is proven to have no inherited credentials or host access.
+- [ ] Network restrictions and CPU, memory, process, disk, and time limits are verified.
+- [ ] Patch application is limited to the pinned source snapshot and approved paths.
+- [ ] Test profiles are fixed, reviewed, and independently verified for each target repository.
+- [ ] A separate GitHub App write broker can create draft PRs without exposing its token to the model or test process.
+- [ ] Failure, timeout, stale-commit, cancellation, and cleanup paths are tested.
+- [ ] The owner approves enabling the service and its operating schedule.
+
+## Always-on operation
+
+A continuously running service requires a real host, a durable queue, health monitoring, restart handling, and a defined operating-cost policy. Scheduled GitHub Actions workflows are best-effort and are not proof of a continuously available worker. The agent should wake for eligible tasks and maintenance events rather than continuously generating model requests when there is no work.

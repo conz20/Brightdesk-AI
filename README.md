@@ -4,13 +4,13 @@
 
 Brightdesk-AI is the private development and maintenance control plane for the Brightdesk ecosystem. It is not a customer application and must never be included in customer installers, app packages, update feeds, or telemetry.
 
-## Current repository portfolio — 5 November 2026
+## Current repository portfolio — 7 November 2026
 
 The latest connected GitHub inventory confirms **12 private Brightdesk repositories**: the shared Brightdesk-suite repository, all ten product repositories, and this separate Brightdesk-AI engineering repository. The ten products are Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace.
 
 This current inventory supersedes older 4 November audit notes below that reported Lists, Planner, To Do and Workspace as not yet created separately. Those notes remain historical snapshots of the portfolio at the time they were recorded; they are not the current repository count.
 
-This check confirms repository existence and visibility only. It does not prove that every standalone repository has passed its latest test suite, installer build, installation, accessibility review or release gate. Brightdesk-AI remains private and is not shipped to customers.
+This check confirms repository existence and visibility only. It does not prove that every individual product repository has passed its latest test suite, installer build, installation, accessibility review or release gate. Brightdesk-AI remains private and is not shipped to customers.
 
 
 ## Fixed product scope
@@ -179,7 +179,7 @@ ChatGPT remains the user's interactive coordinator. ChatGPT account access is se
 
 ## Historical repository portfolio boundary — 4 November 2026
 
-The Rust Node-API engine remains part of the private Brightdesk-AI developer tool. Its read-only auditor is configured for the seven existing Brightdesk code repositories (Suite plus the six current standalone apps), and uses Rust locally to analyse fetched package manifests. This does not install Rust or the AI control plane into customer applications. Four remaining app repositories (Lists, Planner, To Do, Workspace) have not been created separately and remain inside the Suite.
+The Rust Node-API engine remains part of the private Brightdesk-AI developer tool. This paragraph records the portfolio boundary as it stood on 4 November 2026 and is retained as history only. It was superseded when the Lists, Planner, To Do and Workspace product repositories were established. The current read-only auditor now targets the Suite plus all ten individual product repositories, and uses Rust locally to analyse fetched package manifests. This does not install Rust or the AI control plane into customer products.
 
 ## Documentation freshness
 

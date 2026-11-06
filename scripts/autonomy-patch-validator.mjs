@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { Buffer } from "node:buffer";
 
 const MAX_FILES = 5;
 const MAX_FILE_BYTES = 12_000;
@@ -13,7 +14,7 @@ function fail(message, code) {
 
 function validatePath(path) {
   if (typeof path !== "string" || !path || path.length > 240 ||
-      path.startsWith("/") || path.includes("\\") || path.includes("\0") ||
+      path.startsWith("/") || path.includes("\\") || path.includes("\0") || /[\u0001-\u001f\u007f]/.test(path) ||
       path.split("/").some(part => !part || part === "." || part === "..")) {
     throw fail("A patch path is not a safe repository-relative path.", "PATCH_PATH_NOT_ALLOWED");
   }

@@ -2,6 +2,21 @@
 
 Verified against the recursive Git trees of the current `main` branches on 7 November 2026. This is a source-presence inventory, not a build or quality-pass claim.
 
+![Brightdesk engineering language coverage](brightdesk-language-coverage.svg)
+
+The chart counts repositories containing tracked source files, not code volume. It covers the Suite, all ten products and the separate private Brightdesk-AI engineering repository. The scan excluded generated `node_modules`, Rust `target`, `dist`, `release` and `coverage` directories. No language count is a claim that a toolchain, build or test passed.
+
+| Language | Repositories detected | What it supports |
+|---|---:|---|
+| JavaScript | 12 of 12 | Electron runtime, product modules, services, tests and engineering tools |
+| Shell | 12 of 12 | macOS/Linux development, build and validation scripts |
+| HTML | 11 of 12 | Desktop interface structure |
+| CSS | 11 of 12 | Desktop styling and design systems |
+| PowerShell | 11 of 12 | Windows setup, build and validation scripts |
+| Rust | 6 of 12 | Suite/native engine, Lists, Planner, To Do, Workspace and Brightdesk-AI |
+| TypeScript | 1 of 12 | Suite source/configuration |
+
+
 ## Programming and interface languages
 
 | Language | Where detected | Purpose |

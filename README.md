@@ -80,10 +80,10 @@ The Rust library is exposed to Node.js through Node-API. Its current bounded nat
 
 The canonical customer-facing design rules belong to Brightdesk Office Suite:
 
-- [Brightdesk visual and interaction standard](https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md)
-- [Brightdesk design contract](https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/BRIGHTDESK_DESIGN_CONTRACT.json)
+- [Brightdesk visual and interaction standard](https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md) — current canonical design guidance on Suite main.
+- [Proposed machine-readable design contract](https://github.com/connormolloy12/Brightdesk-suite/pull/60) — pending Suite review; do not treat the JSON contract as merged or authoritative on main until that pull request is merged.
 
-Brightdesk-AI must use those sources when reviewing product identity, original product icons, colour tokens, typography, shared navigation, accessibility and cross-platform consistency. The ten products must retain their own approved icon and accent while sharing the Brightdesk design language. Do not substitute emoji, generic placeholders or operating-system-specific visual identities.
+Brightdesk-AI must use the current visual standard when reviewing product identity, original product icons, colour tokens, typography, shared navigation, accessibility and cross-platform consistency. When Suite PR #60 is merged, refresh and validate the AI-side contract mirror against the merged file before treating it as canonical. The ten products must retain their own approved icon and accent while sharing the Brightdesk design language. Do not substitute emoji, generic placeholders or operating-system-specific visual identities.
 
 A proposed design change or static token comparison is not proof of a visually verified running desktop window. Keep source inspection, automated tests, genuine-window review and native platform verification as separate evidence.
 

@@ -51,7 +51,7 @@ function validateRef(ref) {
 
 function validateSourcePath(path) {
   if (typeof path !== "string" || !path || path.length > 240 ||
-      path.startsWith("/") || path.includes("\\") || path.includes("\0") ||
+      path.startsWith("/") || path.includes("\\") || path.includes("\0") || /[\u0001-\u001f\u007f]/.test(path) ||
       path.split("/").some(part => !part || part === "." || part === "..")) {
     throw fail("A source path is not a safe repository-relative path.", "PATH_NOT_ALLOWED");
   }

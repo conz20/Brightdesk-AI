@@ -280,28 +280,22 @@ test("development receives private source locally and never applies the proposal
   assert.equal(JSON.stringify(result).includes("navigation = true"), false);
 });
 
-test("does not accept caller-supplied source contents or change the private data classification", async () => {
-  let received;
-  await runAutonomousTask({
-    ...task,
-    dataClass: "public",
-    sourceFiles: [{ path: "src/renderer/navigation.js", exists: true, content: "forged" }]
-  }, {
-    env: { BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token" },
-    fetchImpl: githubFetch(response(encodedFile("trusted remote source"))),
-    createCollaborator: () => ({
-      async develop(workItem) {
-        received = workItem;
-        return { status: "review-unavailable", applied: false };
-      }
-    })
-  });
-
-  assert.equal(received.dataClass, "private");
-  assert.equal(received.sourceFiles[0].content, "trusted remote source");
-  assert.notEqual(received.sourceFiles[0].content, "forged");
+test("rejects caller-supplied source contents and caller-selected data classification", async () => {
+  let requests = 0;
+  await assert.rejects(
+    runAutonomousTask({
+      ...task,
+      dataClass: "public",
+      sourceFiles: [{ path: "src/renderer/navigation.js", exists: true, content: "forged" }]
+    }, {
+      env: { BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token" },
+      fetchImpl: async () => { requests += 1; return response({}); },
+      createCollaborator: () => ({ async develop() { throw new Error("must not be called"); } })
+    }),
+    error => error.code === "INVALID_WORK_ITEM"
+  );
+  assert.equal(requests, 0);
 });
-
 test("does not call the model when remote source retrieval fails", async () => {
   let modelCalls = 0;
   await assert.rejects(

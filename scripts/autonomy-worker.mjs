@@ -1,0 +1,323 @@
+import { createHash } from "node:crypto";
+import { pathToFileURL } from "node:url";
+import { resolve } from "node:path";
+import { Buffer } from "node:buffer";
+import { createBrightdeskCollaborator } from "./collaboration-runtime.mjs";
+
+const API_ROOT = "https://api.github.com";
+const OWNER = "connormolloy12";
+const MAX_FILES = 5;
+const MAX_FILE_BYTES = 12_000;
+const MAX_TOTAL_SOURCE_BYTES = 16_000;
+const MAX_TIMEOUT_MS = 20_000;
+
+export const APPROVED_REPOSITORIES = Object.freeze([
+  "Brightdesk-suite",
+  "Brightdesk-Pages",
+  "Brightdesk-Sheets",
+  "Brightdesk-Decks",
+  "Brightdesk-Notes",
+  "Brightdesk-Database",
+  "Brightdesk-Forms",
+  "Brightdesk-Lists",
+  "Brightdesk-Planner",
+  "Brightdesk-To-Do",
+  "Brightdesk-Workspace"
+]);
+
+function fail(message, code) {
+  const error = new Error(message);
+  error.code = code;
+  return error;
+}
+
+function validateRepository(repository) {
+  if (typeof repository !== "string" || !APPROVED_REPOSITORIES.includes(repository)) {
+    throw fail("The requested repository is outside the approved Brightdesk portfolio.", "REPOSITORY_NOT_ALLOWED");
+  }
+  return repository;
+}
+
+function validateRef(ref) {
+  if (typeof ref !== "string" || !ref || ref.length > 128 ||
+      !/^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(ref) ||
+      ref.includes("..") || ref.includes("//") || ref.includes("@{") ||
+      ref.split("/").some(part => !part || part.endsWith(".lock") || part.endsWith("."))) {
+    throw fail("The source ref is not a valid, bounded Git reference.", "INVALID_SOURCE_REF");
+  }
+  return ref;
+}
+
+function validateSourcePath(path) {
+  if (typeof path !== "string" || !path || path.length > 240 ||
+      path.startsWith("/") || path.includes("\\") || path.includes("\0") ||
+      path.split("/").some(part => !part || part === "." || part === "..")) {
+    throw fail("A source path is not a safe repository-relative path.", "PATH_NOT_ALLOWED");
+  }
+
+  const lower = path.toLowerCase();
+  const parts = lower.split("/");
+  const filename = parts.at(-1) ?? "";
+  const protectedSegment = parts.some(part =>
+    [".git", "node_modules", "secrets", "credentials", ".ssh", "dist", "target"].includes(part)
+  );
+  const protectedFile = /^\.env(?:\.|$)/.test(filename) ||
+    filename === ".npmrc" ||
+    filename === ".pypirc" ||
+    /(^|\/)(id_rsa|id_ed25519|.*\.(?:pem|p12|pfx|key))$/.test(lower);
+  if (protectedSegment || lower.includes(".github/workflows/") || lower === ".github/workflows" || protectedFile) {
+    throw fail("A source path targets a protected file or directory.", "PROTECTED_PATH");
+  }
+  return path;
+}
+
+function validatePaths(allowedPaths) {
+  if (!Array.isArray(allowedPaths) || allowedPaths.length < 1 || allowedPaths.length > MAX_FILES) {
+    throw fail("allowedPaths must contain between 1 and 5 source paths.", "INVALID_PATH_LIST");
+  }
+
+  const seen = new Set();
+  return allowedPaths.map(path => {
+    const safePath = validateSourcePath(path);
+    if (seen.has(safePath)) {
+      throw fail("allowedPaths must not contain duplicate paths.", "INVALID_PATH_LIST");
+    }
+    seen.add(safePath);
+    return safePath;
+  });
+}
+
+function classifyResponse(status) {
+  if (status === 404) return fail("An approved source file could not be found.", "SOURCE_NOT_FOUND");
+  if (status === 401 || status === 403) return fail("GitHub denied access to the approved source file.", "SOURCE_ACCESS_DENIED");
+  return fail("GitHub source retrieval failed with HTTP " + status + ".", "SOURCE_FETCH_FAILED");
+}
+
+function decodeContents(payload, path) {
+  if (!payload || payload.type !== "file" || payload.encoding !== "base64" ||
+      typeof payload.content !== "string" || (payload.size !== undefined && !Number.isInteger(payload.size))) {
+    throw fail("GitHub did not return a regular base64-encoded source file.", "UNSAFE_SOURCE_RESPONSE");
+  }
+
+  const base64 = payload.content.replace(/\s/g, "");
+  if (!base64 || !/^[A-Za-z0-9+/]*={0,2}$/.test(base64) || base64.length % 4 !== 0) {
+    throw fail("GitHub returned malformed source encoding.", "INVALID_SOURCE_ENCODING");
+  }
+
+  const bytes = Buffer.from(base64, "base64");
+  if (bytes.toString("base64") !== base64) {
+    throw fail("GitHub returned non-canonical source encoding.", "INVALID_SOURCE_ENCODING");
+  }
+  if (bytes.byteLength > MAX_FILE_BYTES) {
+    throw fail("An approved source file exceeds the 12 KB limit.", "SOURCE_FILE_TOO_LARGE");
+  }
+  if (Number.isInteger(payload.size) && payload.size !== bytes.byteLength) {
+    throw fail("GitHub source size metadata does not match the decoded file.", "UNSAFE_SOURCE_RESPONSE");
+  }
+
+  let content;
+  try {
+    content = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw fail("The source file is not valid UTF-8 text.", "INVALID_SOURCE_ENCODING");
+  }
+
+  return {
+    path,
+    content,
+    bytes: bytes.byteLength,
+    sha: typeof payload.sha === "string" && payload.sha
+      ? payload.sha
+      : createHash("sha256").update(bytes).digest("hex")
+  };
+}
+
+/**
+ * Fetches only explicitly approved files from the fixed private Brightdesk
+ * repository allowlist. This function never writes to GitHub or local files.
+ */
+export async function readRemoteSourceFiles({
+  repository,
+  ref = "main",
+  allowedPaths,
+  token,
+  fetchImpl = globalThis.fetch
+} = {}) {
+  const safeRepository = validateRepository(repository);
+  const safeRef = validateRef(ref);
+  const paths = validatePaths(allowedPaths);
+  const credential = typeof token === "string" ? token.trim() : "";
+  if (!credential) {
+    throw fail("A read-only Brightdesk repository token is required.", "READ_TOKEN_REQUIRED");
+  }
+  if (typeof fetchImpl !== "function") {
+    throw new TypeError("A Fetch API implementation is required.");
+  }
+
+  const sourceFiles = [];
+  const evidenceFiles = [];
+  let totalBytes = 0;
+
+  for (const path of paths) {
+    const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+    const url = API_ROOT + "/repos/" + OWNER + "/" + encodeURIComponent(safeRepository) +
+      "/contents/" + encodedPath + "?ref=" + encodeURIComponent(safeRef);
+
+    let response;
+    try {
+      response = await fetchImpl(url, {
+        method: "GET",
+        headers: {
+          accept: "application/vnd.github+json",
+          authorization: "Bearer " + credential,
+          "x-github-api-version": "2022-11-28",
+          "user-agent": "Brightdesk-AI-read-only-development-worker"
+        },
+        signal: AbortSignal.timeout(MAX_TIMEOUT_MS)
+      });
+    } catch {
+      throw fail("GitHub could not be reached while retrieving approved source.", "SOURCE_FETCH_FAILED");
+    }
+
+    if (!response || response.ok !== true) {
+      throw classifyResponse(Number.isInteger(response?.status) ? response.status : 0);
+    }
+
+    let payload;
+    try {
+      payload = await response.json();
+    } catch {
+      throw fail("GitHub returned an unreadable source response.", "UNSAFE_SOURCE_RESPONSE");
+    }
+
+    const decoded = decodeContents(payload, path);
+    totalBytes += decoded.bytes;
+    if (totalBytes > MAX_TOTAL_SOURCE_BYTES) {
+      throw fail("The combined approved source context exceeds the 16 KB limit.", "SOURCE_CONTEXT_TOO_LARGE");
+    }
+
+    sourceFiles.push({ path: decoded.path, exists: true, content: decoded.content });
+    evidenceFiles.push({ path: decoded.path, sha: decoded.sha, bytes: decoded.bytes });
+  }
+
+  return {
+    sourceFiles,
+    evidence: {
+      repository: safeRepository,
+      ref: safeRef,
+      files: evidenceFiles
+    }
+  };
+}
+
+function validateWorkItem(workItem) {
+  if (!workItem || typeof workItem !== "object" || Array.isArray(workItem)) {
+    throw new TypeError("A development task object is required.");
+  }
+  for (const field of ["title", "objective"]) {
+    if (typeof workItem[field] !== "string" || !workItem[field].trim() || workItem[field].length > 2_000) {
+      throw new TypeError(field + " must be non-empty text up to 2,000 characters.");
+    }
+  }
+  if (!Array.isArray(workItem.acceptanceCriteria) || workItem.acceptanceCriteria.length < 1 ||
+      workItem.acceptanceCriteria.length > 15 ||
+      workItem.acceptanceCriteria.some(item => typeof item !== "string" || !item.trim() || item.length > 500)) {
+    throw new TypeError("acceptanceCriteria must contain 1 to 15 non-empty strings.");
+  }
+  if (workItem.context !== undefined &&
+      (typeof workItem.context !== "string" || workItem.context.length > 2_000)) {
+    throw new TypeError("context must be text up to 2,000 characters.");
+  }
+  return {
+    repository: validateRepository(workItem.repository),
+    ref: validateRef(workItem.ref ?? "main"),
+    allowedPaths: validatePaths(workItem.allowedPaths)
+  };
+}
+
+/**
+ * Runs one bounded development task using private source context on local Qwen.
+ * Model-generated patches remain proposals: no files, branches, commits, PRs,
+ * workflows, settings or releases are changed.
+ */
+export async function runAutonomousTask(workItem, {
+  env = process.env,
+  fetchImpl = globalThis.fetch,
+  createCollaborator = createBrightdeskCollaborator
+} = {}) {
+  const validated = validateWorkItem(workItem);
+  if (!env || typeof env !== "object") throw new TypeError("env must be an environment-like object.");
+  const token = env.BRIGHTDESK_ECOSYSTEM_READ || env.GITHUB_TOKEN || "";
+
+  const remote = await readRemoteSourceFiles({
+    repository: validated.repository,
+    ref: validated.ref,
+    allowedPaths: validated.allowedPaths,
+    token,
+    fetchImpl
+  });
+
+  const { repository, ref, ...taskFields } = workItem;
+  const safeWorkItem = {
+    ...taskFields,
+    dataClass: "private",
+    sourceFiles: remote.sourceFiles
+  };
+  const collaborator = createCollaborator({ env, fetchImpl });
+  if (!collaborator || typeof collaborator.develop !== "function") {
+    throw new TypeError("The Brightdesk development collaborator is not available.");
+  }
+
+  const development = await collaborator.develop(safeWorkItem);
+  if (!development || typeof development !== "object" || Array.isArray(development)) {
+    throw fail("The development collaborator returned an invalid result.", "INVALID_DEVELOPMENT_RESULT");
+  }
+
+  return Object.freeze({
+    taskId: typeof development.taskId === "string"
+      ? development.taskId
+      : (typeof workItem.id === "string" && workItem.id.trim() ? workItem.id.trim() : "development-task"),
+    repository,
+    ref,
+    status: typeof development.status === "string" ? development.status : "development-failed",
+    sourceEvidence: remote.evidence,
+    development,
+    applied: false,
+    notice: "Private source was supplied to the local development provider. The proposal was not applied; no commands or GitHub writes were performed."
+  });
+}
+
+async function readTask(stdin) {
+  if (stdin.isTTY) throw new Error("Provide one JSON development task through standard input.");
+  const chunks = [];
+  for await (const chunk of stdin) chunks.push(Buffer.from(chunk));
+  const raw = Buffer.concat(chunks).toString("utf8");
+  if (!raw.trim()) throw new Error("No JSON development task was provided.");
+  try {
+    return JSON.parse(raw);
+  } catch {
+    throw new Error("Input must be one valid JSON development task.");
+  }
+}
+
+export async function runAutonomyCli({
+  env = process.env,
+  stdin = process.stdin,
+  stdout = process.stdout,
+  stderr = process.stderr,
+  fetchImpl = globalThis.fetch
+} = {}) {
+  const workItem = await readTask(stdin);
+  const result = await runAutonomousTask(workItem, { env, fetchImpl });
+  stdout.write(JSON.stringify(result, null, 2) + "\n");
+  return result;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  runAutonomyCli().catch(error => {
+    const code = typeof error?.code === "string" ? error.code : "AUTONOMY_TASK_ERROR";
+    const message = typeof error?.message === "string" ? error.message : "The autonomous task could not be completed.";
+    process.stderr.write(code + ": " + message + "\n");
+    process.exitCode = 1;
+  });
+}

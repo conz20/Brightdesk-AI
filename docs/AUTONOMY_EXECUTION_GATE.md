@@ -89,7 +89,7 @@ A task may instead end as blocked, failed, or cancelled. No state transition may
 
 The execution service must remain disabled until all of the following are demonstrated:
 
-- [x] Core task journal persistence, deduplication, leases, state transitions, and bounded evidence have implementation tests; the latest full CI run for these changes is still pending.
+- [ ] Pass the latest CI run for the task journal, deduplication, leases, state transitions, and bounded-evidence tests (the implementation and tests are present; verification is still pending).
 - [ ] Connect approved task sources to the queue with event authentication, retry limits, and restart-safe worker orchestration.
 - [ ] A disposable sandbox is proven to have no inherited credentials or host access.
 - [ ] Network restrictions and CPU, memory, process, disk, and time limits are verified.

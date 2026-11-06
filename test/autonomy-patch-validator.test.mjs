@@ -126,7 +126,7 @@ test("rejects duplicate file patches and patches with no changes", () => {
 });
 
 test("does not accept arbitrary filesystem paths or workflow changes", () => {
-  for (const blockedPath of ["../package.json", ".github/workflows/build.yml", "secrets/token.txt", "src/a\\nb.js"]) {
+  for (const blockedPath of ["../package.json", ".github/workflows/build.yml", "secrets/token.txt", "src/a" + String.fromCharCode(10) + "b.js"]) {
     const diff = [
       "--- a/" + blockedPath,
       "+++ b/" + blockedPath,

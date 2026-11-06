@@ -26,3 +26,14 @@ test("the Workspace portfolio matrix uses the revision with the repaired quality
   ));
   assert.equal(workflow.includes("14358f343758defea5629d6691ef58c2f79aa169"), false);
 });
+
+test("the portfolio validates the full test suite for every repository with its native engine required", () => {
+  const section = workflow.split("name: Run the complete application test suite with native engine required")[1] ?? "";
+  const step = section.split("\\n      - name:")[0];
+  assert.ok(step, "a full application test step exists");
+  assert.match(step, /if: steps\\.portfolio_access\\.outputs\\.ready == 'true'/);
+  assert.match(step, /working-directory: source/);
+  assert.match(step, /BRIGHTDESK_REQUIRE_NATIVE_ENGINE: "1"/);
+  assert.match(step, /run: npm test/);
+  assert.doesNotMatch(step, /matrix\\.project == 'Brightdesk-suite'/);
+});

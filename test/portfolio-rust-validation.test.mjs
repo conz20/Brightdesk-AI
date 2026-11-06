@@ -113,3 +113,8 @@ test("the private portfolio matrix builds and verifies a native macOS installer 
   assert.ok(suiteIndex >= 0, "Suite has its own portfolio matrix entry");
   assert.doesNotMatch(lines.slice(suiteIndex, suiteIndex + 5).join("\n"), /installer_build:/);
 });
+
+test("portfolio matrix runs cannot replace one another in the single pending concurrency slot", () => {
+  assert.match(workflow, /group: brightdesk-portfolio-rust-validation-\$\{\{ github\.run_id \}\}/);
+  assert.match(workflow, /cancel-in-progress: false/);
+});

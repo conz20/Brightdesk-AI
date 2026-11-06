@@ -9,6 +9,10 @@ const workflow = readFileSync(
 const readinessStep = workflow
   .split("id: portfolio_access")[1]
   ?.split("\n      - name: Report repository awaiting its application scaffold")[0] ?? "";
+const auditWorkflow = readFileSync(
+  new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url),
+  "utf8"
+);
 
 test("only repositories without an application package are deferred", () => {
   assert.match(readinessStep, /if \[\[ "\$package_status" == "404" \]\]; then/);
@@ -117,4 +121,9 @@ test("the private portfolio matrix builds and verifies a native macOS installer 
 test("portfolio matrix runs cannot replace one another in the single pending concurrency slot", () => {
   assert.match(workflow, /group: brightdesk-portfolio-rust-validation-\$\{\{ github\.run_id \}\}/);
   assert.match(workflow, /cancel-in-progress: false/);
+});
+
+test("ecosystem audit runs cannot replace one another in the single pending concurrency slot", () => {
+  assert.match(auditWorkflow, /group: brightdesk-ecosystem-audit-\$\{\{ github\.run_id \}\}/);
+  assert.match(auditWorkflow, /cancel-in-progress: false/);
 });

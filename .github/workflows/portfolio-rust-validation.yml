@@ -28,24 +28,44 @@ jobs:
         include:
           - project: Brightdesk-Pages
             ref: faef4314ffcbc271ae8d6528238047c2a1596360
+            installer_build: dist:desktop:mac
+            installer_verify: verify:desktop:mac
           - project: Brightdesk-Sheets
             ref: 926b9cc02b1deb8085e0a9f998cbe6a56c6b8375
+            installer_build: dist:product:mac
+            installer_verify: verify:product:mac
           - project: Brightdesk-Decks
             ref: 65f532f4d1605ad72420fe24c72d97d836194caa
+            installer_build: dist:product:mac
+            installer_verify: verify:product:mac
           - project: Brightdesk-Notes
             ref: 75f00b478c09df528f4572ffcb99c9a712d00cbf
+            installer_build: dist:product:mac
+            installer_verify: verify:product:mac
           - project: Brightdesk-Database
             ref: cd205ea6b5c32425e080cfa23602d4816d972c9b
+            installer_build: dist:product:mac
+            installer_verify: verify:product:mac
           - project: Brightdesk-Forms
             ref: aad4058d8aad43fbb2d2b65560176563cfbc3968
+            installer_build: dist:product:mac
+            installer_verify: verify:product:mac
           - project: Brightdesk-Lists
             ref: f0bc480613782f7c120f39d3d32f934b56e1f64a
+            installer_build: dist:app:mac
+            installer_verify: verify:app:mac
           - project: Brightdesk-Planner
             ref: 2db5d6ae4e9bda51bf9c330ed4519429d671b767
+            installer_build: dist:app:mac
+            installer_verify: verify:app:mac
           - project: Brightdesk-To-Do
             ref: 846880a5eed5378328328c4225c712ec1b8df5e7
+            installer_build: dist:app:mac
+            installer_verify: verify:app:mac
           - project: Brightdesk-Workspace
             ref: 5c985f38d08ebe033b4a84fb1f3ef392602f8bf6
+            installer_build: dist:app:mac
+            installer_verify: verify:app:mac
           - project: Brightdesk-suite
             ref: fc682328f0b6911c18f4439169f9830de8974aa2
     steps:
@@ -180,3 +200,13 @@ jobs:
         env:
           BRIGHTDESK_REQUIRE_NATIVE_ENGINE: "1"
         run: npm test
+
+      - name: Build the individual product's universal macOS installer
+        if: steps.portfolio_access.outputs.ready == 'true' && matrix.project != 'Brightdesk-suite'
+        working-directory: source
+        run: npm run ${{ matrix.installer_build }}
+
+      - name: Verify the individual product's macOS installer and SHA-256 files
+        if: steps.portfolio_access.outputs.ready == 'true' && matrix.project != 'Brightdesk-suite'
+        working-directory: source
+        run: npm run ${{ matrix.installer_verify }}

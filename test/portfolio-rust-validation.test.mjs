@@ -19,3 +19,11 @@ test("only repositories without an application package are deferred", () => {
     /"\$package_status" == "404" \|\| "\$rust_status" == "404"/
   );
 });
+
+test("the Workspace portfolio matrix uses the revision with the repaired quality-workflow test", () => {
+  assert.match(
+    workflow,
+    /project: Brightdesk-Workspace\\s+ref: e86f2f140430a7954b49077251479eec4dbeb17f/
+  );
+  assert.doesNotMatch(workflow, /14358f343758defea5629d6691ef58c2f79aa169/);
+});

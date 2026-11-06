@@ -137,3 +137,15 @@ test("product macOS packaging stays unsigned and uses a dedicated build timeout"
   assert.match(workflow, /timeout-minutes: 60/);
   assert.doesNotMatch(step, /upload-artifact|gh release|publish always/i);
 });
+
+test("product lock, licence and release preflight checks run before macOS installer packaging", () => {
+  const marker = "- name: Verify product lockfile, licence notices and release configuration";
+  const index = workflow.indexOf(marker);
+  const build = workflow.indexOf("- name: Build the individual product's universal macOS installer");
+  assert.ok(index >= 0, "product release preflight exists");
+  assert.ok(build > index, "release preflight happens before installer packaging");
+  const block = workflow.slice(index, build);
+  assert.match(block, /npm run lock:verify/);
+  assert.match(block, /npm run verify:licenses/);
+  assert.match(block, /npm run release:preflight/);
+});

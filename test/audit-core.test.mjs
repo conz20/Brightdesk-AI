@@ -1023,7 +1023,7 @@ test("ordinary GitHub permission failures remain inaccessible", async () => {
   assert.equal(await classifyGitHubResponse(response), "inaccessible");
 });
 
-test("existing Brightdesk repositories are inventoried with their current private visibility", () => {
+test("the Suite and all ten product repositories are inventoried as private repositories", () => {
   assert.deepEqual(
     REPOSITORIES.map((repository) => [repository.name, repository.private]),
     [
@@ -1033,7 +1033,11 @@ test("existing Brightdesk repositories are inventoried with their current privat
       ["Brightdesk-Decks", true],
       ["Brightdesk-Notes", true],
       ["Brightdesk-Database", true],
-      ["Brightdesk-Forms", true]
+      ["Brightdesk-Forms", true],
+      ["Brightdesk-Lists", true],
+      ["Brightdesk-Planner", true],
+      ["Brightdesk-To-Do", true],
+      ["Brightdesk-Workspace", true]
     ]
   );
 });

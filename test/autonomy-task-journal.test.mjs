@@ -1,0 +1,232 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createAutonomyTaskJournal } from "../scripts/autonomy-task-journal.mjs";
+
+const task = {
+  id: "suite-navigation-001",
+  repository: "Brightdesk-suite",
+  ref: "main",
+  title: "Improve navigation accessibility",
+  objective: "Ensure each navigation control has a meaningful accessible name.",
+  context: "Keep the existing keyboard behavior.",
+  acceptanceCriteria: [
+    "Every navigation control has an accessible name",
+    "Keyboard navigation remains unchanged"
+  ],
+  allowedPaths: ["src/renderer/navigation.js"]
+};
+
+async function setup(t, { clock, idFactory } = {}) {
+  const directory = await mkdtemp(join(tmpdir(), "brightdesk-task-journal-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  let now = 1_000_000;
+  let counter = 0;
+  const journal = createAutonomyTaskJournal({
+    statePath: join(directory, "queue.json"),
+    now: clock ?? (() => now),
+    idFactory: idFactory ?? (() => "lease-token-" + (++counter))
+  });
+  return {
+    journal,
+    advance(ms) { now += ms; },
+    directory,
+    statePath: join(directory, "queue.json")
+  };
+}
+
+test("persists a task and treats a repeated identical enqueue as idempotent", async t => {
+  const { journal, statePath } = await setup(t);
+  const first = await journal.enqueue(task);
+  const duplicate = await journal.enqueue({ ...task });
+
+  assert.equal(first.state, "pending");
+  assert.equal(first.attempts, 0);
+  assert.equal(duplicate.duplicate, true);
+  assert.equal(duplicate.taskId, task.id);
+
+  const restarted = createAutonomyTaskJournal({ statePath });
+  const snapshot = await restarted.getSnapshot();
+  assert.equal(snapshot.tasks.length, 1);
+  assert.equal(snapshot.tasks[0].task.id, task.id);
+  assert.equal(snapshot.tasks[0].state, "pending");
+});
+
+test("rejects reuse of a task ID with different task contents", async t => {
+  const { journal } = await setup(t);
+  await journal.enqueue(task);
+  await assert.rejects(
+    journal.enqueue({ ...task, objective: "A different objective." }),
+    error => error.code === "TASK_ID_CONFLICT"
+  );
+});
+
+test("rejects source content, credentials and unapproved task fields before persistence", async t => {
+  const { journal } = await setup(t);
+  for (const extra of [
+    { sourceFiles: [{ path: "src/a.js", content: "private source" }] },
+    { githubToken: "must-not-be-stored" },
+    { dataClass: "public" },
+    { command: "npm run release" }
+  ]) {
+    await assert.rejects(
+      journal.enqueue({ ...task, ...extra }),
+      error => error.code === "INVALID_QUEUE_TASK"
+    );
+  }
+  assert.equal((await journal.getSnapshot()).tasks.length, 0);
+});
+
+test("claims pending work with a time-limited worker lease and advances only allowed states", async t => {
+  const { journal } = await setup(t);
+  await journal.enqueue(task);
+
+  const claimed = await journal.claim({ workerId: "worker-01", leaseDurationMs: 30_000 });
+  assert.equal(claimed.state, "claimed");
+  assert.equal(claimed.lease.workerId, "worker-01");
+  assert.ok(claimed.leaseToken);
+  assert.equal(claimed.attempts, 1);
+
+  const pinned = await journal.transition({
+    taskId: task.id,
+    workerId: "worker-01",
+    leaseToken: claimed.leaseToken,
+    nextState: "source-pinned",
+    evidence: { sourceCommit: "a".repeat(40) }
+  });
+  assert.equal(pinned.state, "source-pinned");
+  assert.equal(pinned.history.at(-1).evidence.sourceCommit, "a".repeat(40));
+
+  const proposed = await journal.transition({
+    taskId: task.id,
+    workerId: "worker-01",
+    leaseToken: claimed.leaseToken,
+    nextState: "proposed",
+    evidence: { patchSha256: "b".repeat(64) }
+  });
+  assert.equal(proposed.state, "proposed");
+});
+
+test("rejects impossible state transitions", async t => {
+  const { journal } = await setup(t);
+  await journal.enqueue(task);
+  const claimed = await journal.claim({ workerId: "worker-01", leaseDurationMs: 30_000 });
+
+  await assert.rejects(
+    journal.transition({
+      taskId: task.id,
+      workerId: "worker-01",
+      leaseToken: claimed.leaseToken,
+      nextState: "draft-pr-created"
+    }),
+    error => error.code === "INVALID_TASK_TRANSITION"
+  );
+});
+
+test("rejects a wrong worker or lease token", async t => {
+  const { journal } = await setup(t);
+  await journal.enqueue(task);
+  const claimed = await journal.claim({ workerId: "worker-01", leaseDurationMs: 30_000 });
+
+  for (const attempt of [
+    { workerId: "worker-02", leaseToken: claimed.leaseToken },
+    { workerId: "worker-01", leaseToken: "not-the-lease" }
+  ]) {
+    await assert.rejects(
+      journal.transition({
+        taskId: task.id,
+        ...attempt,
+        nextState: "source-pinned"
+      }),
+      error => error.code === "TASK_LEASE_INVALID"
+    );
+  }
+});
+
+test("expires a worker lease and lets another worker safely reclaim the task", async t => {
+  const { journal, advance } = await setup(t);
+  await journal.enqueue(task);
+  const first = await journal.claim({ workerId: "worker-01", leaseDurationMs: 5_000 });
+
+  advance(5_001);
+  const second = await journal.claim({ workerId: "worker-02", leaseDurationMs: 10_000 });
+
+  assert.equal(second.taskId, task.id);
+  assert.equal(second.state, "claimed");
+  assert.equal(second.lease.workerId, "worker-02");
+  assert.equal(second.attempts, 2);
+  await assert.rejects(
+    journal.transition({
+      taskId: task.id,
+      workerId: "worker-01",
+      leaseToken: first.leaseToken,
+      nextState: "source-pinned"
+    }),
+    error => error.code === "TASK_LEASE_INVALID"
+  );
+});
+
+test("terminal tasks are not claimed again", async t => {
+  const { journal } = await setup(t);
+  await journal.enqueue(task);
+  const claimed = await journal.claim({ workerId: "worker-01", leaseDurationMs: 30_000 });
+  await journal.transition({
+    taskId: task.id,
+    workerId: "worker-01",
+    leaseToken: claimed.leaseToken,
+    nextState: "blocked",
+    evidence: { reasonCode: "SANDBOX_NOT_AVAILABLE" }
+  });
+
+  assert.equal(await journal.claim({ workerId: "worker-02", leaseDurationMs: 30_000 }), null);
+});
+
+test("renews only the current unexpired lease", async t => {
+  const { journal } = await setup(t);
+  await journal.enqueue(task);
+  const claimed = await journal.claim({ workerId: "worker-01", leaseDurationMs: 5_000 });
+  const renewed = await journal.renewLease({
+    taskId: task.id,
+    workerId: "worker-01",
+    leaseToken: claimed.leaseToken,
+    leaseDurationMs: 10_000
+  });
+
+  assert.ok(renewed.lease.expiresAt > claimed.lease.expiresAt);
+});
+
+test("stores only bounded, allowlisted evidence fields", async t => {
+  const { journal } = await setup(t);
+  await journal.enqueue(task);
+  const claimed = await journal.claim({ workerId: "worker-01", leaseDurationMs: 30_000 });
+  await assert.rejects(
+    journal.transition({
+      taskId: task.id,
+      workerId: "worker-01",
+      leaseToken: claimed.leaseToken,
+      nextState: "source-pinned",
+      evidence: { log: "full private test log" }
+    }),
+    error => error.code === "INVALID_TASK_EVIDENCE"
+  );
+});
+
+test("rejects a corrupted task journal rather than overwriting it", async t => {
+  const { journal, statePath } = await setup(t);
+  await writeFile(statePath, "{not-json", "utf8");
+  await assert.rejects(
+    journal.getSnapshot(),
+    error => error.code === "TASK_QUEUE_CORRUPT"
+  );
+});
+
+test("rejects a second writer while the task journal lock is held", async t => {
+  const { journal, statePath } = await setup(t);
+  await writeFile(statePath + ".lock", "held", { mode: 0o600 });
+  await assert.rejects(
+    journal.enqueue(task),
+    error => error.code === "TASK_QUEUE_LOCKED"
+  );
+});

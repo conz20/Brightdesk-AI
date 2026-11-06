@@ -174,8 +174,8 @@ jobs:
           BRIGHTDESK_REQUIRE_NATIVE_ENGINE: "1"
         run: node --test tests/rust-engine.test.mjs tests/embedding-bridge.test.js
 
-      - name: Run the complete Brightdesk Suite tests with native engine required
-        if: steps.portfolio_access.outputs.ready == 'true' && matrix.project == 'Brightdesk-suite'
+      - name: Run the complete application test suite with native engine required
+        if: steps.portfolio_access.outputs.ready == 'true'
         working-directory: source
         env:
           BRIGHTDESK_REQUIRE_NATIVE_ENGINE: "1"

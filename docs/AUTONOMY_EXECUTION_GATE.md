@@ -14,7 +14,10 @@ The autonomy:task command can:
 3. Read all requested files from that same immutable commit using the dedicated read-only BRIGHTDESK_ECOSYSTEM_READ credential.
 4. Send private source only to the explicitly enabled local Qwen provider. GitHub and cloud-provider credentials are not forwarded to the model runtime.
 5. Request proposed unified diffs and check each diff against the exact fetched source in memory.
-6. Return source and proposed-result hashes, byte counts, and validation outcomes.
+6. Fetch the root package manifest from the same pinned commit and select a reviewed per-repository test profile only if its Node.js engine and exact `scripts.test` entry match the fixed registry.
+7. Return source and proposed-result hashes, byte counts, patch-validation outcomes, and the test-profile manifest evidence.
+
+The eleven current repository profiles are recorded in `scripts/autonomy-test-profiles.mjs`. They all target Node.js 24.22.2 and return the fixed argument vector `["npm", "test"]`. A changed or missing test script is blocked until the profile is reviewed and updated. This registry does not install dependencies or execute tests; each returned profile explicitly remains disabled for execution.
 
 It does **not** write files, execute commands, install dependencies, create branches, push commits, open pull requests, merge, publish, or change settings.
 
@@ -46,6 +49,8 @@ The existing self-hosted macOS Rust/Node-API Actions job builds and tests the re
 
 ### 3. Fixed test profiles
 
+- A first fixed registry now exists for all eleven repositories in `scripts/autonomy-test-profiles.mjs`. It verifies the pinned package manifest still uses Node.js 24.22.2 and the exact reviewed `scripts.test` string before returning `npm test` as the proposed argv.
+- This is a profile selector only; no command is executed yet. Dependency installation, Node test execution, and optional native/Rust checks remain disabled until the isolated sandbox and its test evidence handling are implemented.
 - Select test commands from trusted, reviewed per-repository configuration, not from model output or issue text.
 - Do not accept arbitrary shell commands from generated proposals.
 - Verify the checkout commit and patch hashes before testing.

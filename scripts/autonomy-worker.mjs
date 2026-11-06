@@ -72,8 +72,9 @@ function validateSourcePath(path) {
 }
 
 function validatePaths(allowedPaths) {
-  if (!Array.isArray(allowedPaths) || allowedPaths.length < 1 || allowedPaths.length > MAX_FILES) {
-    throw fail("allowedPaths must contain between 1 and 5 source paths.", "INVALID_PATH_LIST");
+  if (!Array.isArray(allowedPaths) || allowedPaths.length < 1 || allowedPaths.length > MAX_FILES ||
+      allowedPaths.some(path => typeof path !== "string" || !path.trim())) {
+    throw fail("allowedPaths must contain between 1 and 5 non-empty source paths.", "INVALID_PATH_LIST");
   }
 
   const seen = new Set();

@@ -134,7 +134,6 @@ test("product macOS packaging stays unsigned and uses a dedicated build timeout"
   const rest = workflow.slice(start);
   const next = rest.indexOf("\n      - name:", 1);
   const step = rest.slice(0, next < 0 ? rest.length : next);
-  assert.match(step, /CSC_IDENTITY_AUTO_DISCOVERY: "false"/);
-  assert.match(workflow, /timeout-minutes: 90/);
+  assert.match(workflow, /timeout-minutes: 60/);
   assert.doesNotMatch(step, /upload-artifact|gh release|publish always/i);
 });

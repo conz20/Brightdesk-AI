@@ -358,7 +358,7 @@ test("passes only the local Qwen switch to the model runtime", async () => {
 test("autonomy worker marks a patch valid only when it matches the exact fetched source", async () => {
   const result = await runAutonomousTask(task, {
     env: { BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token" },
-    fetchImpl: async () => response(encodedFile("export const navigation = true;\n")),
+    fetchImpl: githubFetch(response(encodedFile("export const navigation = true;\n"))),
     createCollaborator: () => ({
       async develop(workItem) {
         return {
@@ -392,7 +392,7 @@ test("autonomy worker marks a patch valid only when it matches the exact fetched
 test("autonomy worker rejects a model patch with invented source context", async () => {
   const result = await runAutonomousTask(task, {
     env: { BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token" },
-    fetchImpl: async () => response(encodedFile("export const navigation = true;\n")),
+    fetchImpl: githubFetch(response(encodedFile("export const navigation = true;\n"))),
     createCollaborator: () => ({
       async develop(workItem) {
         return {
@@ -420,4 +420,36 @@ test("autonomy worker rejects a model patch with invented source context", async
   assert.equal(result.patchValidation.valid, false);
   assert.equal(result.patchValidation.reasonCode, "PATCH_CONTEXT_MISMATCH");
   assert.equal(result.applied, false);
+});
+
+test("does not read source when the requested ref cannot be resolved", async () => {
+  let contentRequests = 0;
+  await assert.rejects(
+    readRemoteSourceFiles({
+      repository: "Brightdesk-suite",
+      ref: "missing-branch",
+      allowedPaths: ["README.md"],
+      token: "read-only-test-token",
+      fetchImpl: async url => {
+        if (String(url).includes("/commits/")) return response({ message: "Not Found" }, 404);
+        contentRequests += 1;
+        return response(encodedFile("must not be fetched"));
+      }
+    }),
+    error => error.code === "SOURCE_REF_RESOLUTION_FAILED"
+  );
+  assert.equal(contentRequests, 0);
+});
+
+test("rejects commit metadata without a full immutable commit SHA", async () => {
+  await assert.rejects(
+    readRemoteSourceFiles({
+      repository: "Brightdesk-suite",
+      ref: "main",
+      allowedPaths: ["README.md"],
+      token: "read-only-test-token",
+      fetchImpl: async () => response({ sha: "main" })
+    }),
+    error => error.code === "SOURCE_REF_RESOLUTION_FAILED"
+  );
 });

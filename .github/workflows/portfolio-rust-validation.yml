@@ -201,6 +201,11 @@ jobs:
           BRIGHTDESK_REQUIRE_NATIVE_ENGINE: "1"
         run: npm test
 
+      - name: Verify product lockfile, licence notices and release configuration
+        if: steps.portfolio_access.outputs.ready == 'true' && matrix.project != 'Brightdesk-suite'
+        working-directory: source
+        run: npm run lock:verify && npm run verify:licenses && npm run release:preflight
+
       - name: Build the individual product's universal macOS installer
         if: steps.portfolio_access.outputs.ready == 'true' && matrix.project != 'Brightdesk-suite'
         working-directory: source

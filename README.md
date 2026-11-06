@@ -72,6 +72,8 @@ Security and execution limits:
 - This validation does not write a file, execute a test, or prove that the proposed code compiles or behaves correctly.
 - Generated changes remain proposals. The worker does not write files, run commands, create branches, push commits, open pull requests, merge, publish, or change repository settings.
 
+The implementation and activation criteria for a future sandboxed executor, durable task queue, fixed test profiles, and separate draft-PR broker are tracked in [the autonomous execution gate](docs/AUTONOMY_EXECUTION_GATE.md). The current self-hosted macOS build/test workflow is not that sandbox.
+
 This is a real cross-repository read-and-propose workflow, not yet an autonomous repair worker. Applying a patch and running tests still require a separately isolated execution environment and a verified, least-privilege write path. Do not describe the worker as having applied or tested a change.
 
 ## What is and is not verified

@@ -453,3 +453,28 @@ test("rejects commit metadata without a full immutable commit SHA", async () => 
     error => error.code === "SOURCE_REF_RESOLUTION_FAILED"
   );
 });
+
+test("fetches every approved source file from one immutable commit", async () => {
+  const commit = "b".repeat(40);
+  const requests = [];
+  const result = await readRemoteSourceFiles({
+    repository: "Brightdesk-suite",
+    ref: "main",
+    allowedPaths: ["package.json", "src/main.js"],
+    token: "read-only-test-token",
+    fetchImpl: async url => {
+      const address = String(url);
+      requests.push(address);
+      if (address.includes("/commits/")) return response({ sha: commit });
+      return response(encodedFile("source snapshot"));
+    }
+  });
+
+  const commitRequests = requests.filter(url => url.includes("/commits/"));
+  const sourceRequests = requests.filter(url => url.includes("/contents/"));
+  assert.equal(commitRequests.length, 1);
+  assert.equal(sourceRequests.length, 2);
+  assert.ok(sourceRequests.every(url => url.includes("ref=" + commit)));
+  assert.equal(result.evidence.commit, commit);
+  assert.equal(result.sourceFiles.length, 2);
+});

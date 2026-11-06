@@ -1,0 +1,302 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readRemoteSourceFiles, runAutonomousTask } from "../scripts/autonomy-worker.mjs";
+
+function response(payload, status = 200) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    async json() { return payload; }
+  };
+}
+
+function encodedFile(content, extras = {}) {
+  return {
+    type: "file",
+    encoding: "base64",
+    size: Buffer.byteLength(content, "utf8"),
+    content: Buffer.from(content, "utf8").toString("base64"),
+    ...extras
+  };
+}
+
+const task = {
+  id: "suite-navigation-a11y",
+  repository: "Brightdesk-suite",
+  ref: "main",
+  title: "Improve navigation accessibility",
+  objective: "Ensure the navigation controls have clear accessible names.",
+  context: "Review the current navigation implementation.",
+  acceptanceCriteria: [
+    "Every navigation control has an accessible name",
+    "Existing keyboard navigation is preserved"
+  ],
+  allowedPaths: ["src/renderer/navigation.js"]
+};
+
+test("reads only approved files from an approved Brightdesk repository", async () => {
+  const requests = [];
+  const result = await readRemoteSourceFiles({
+    repository: "Brightdesk-suite",
+    ref: "main",
+    allowedPaths: ["src/renderer/navigation.js"],
+    token: "read-only-test-token",
+    fetchImpl: async (url, options) => {
+      requests.push({ url: String(url), options });
+      return response(encodedFile("export const navigation = true;"));
+    }
+  });
+
+  assert.equal(result.sourceFiles.length, 1);
+  assert.equal(result.sourceFiles[0].path, "src/renderer/navigation.js");
+  assert.equal(result.sourceFiles[0].exists, true);
+  assert.equal(result.sourceFiles[0].content, "export const navigation = true;");
+  assert.equal(result.evidence.files[0].path, "src/renderer/navigation.js");
+  assert.equal(typeof result.evidence.files[0].sha, "string");
+  assert.equal(requests.length, 1);
+  assert.match(requests[0].url, /repos\/connormolloy12\/Brightdesk-suite\/contents\/src\/renderer\/navigation\.js/);
+  assert.match(requests[0].url, /ref=main/);
+  assert.equal(requests[0].options.headers.authorization, "Bearer read-only-test-token");
+  assert.equal(requests[0].options.method, "GET");
+});
+
+test("supports the complete approved eleven-repository scope", async () => {
+  const repositories = [
+    "Brightdesk-suite",
+    "Brightdesk-Pages",
+    "Brightdesk-Sheets",
+    "Brightdesk-Decks",
+    "Brightdesk-Notes",
+    "Brightdesk-Database",
+    "Brightdesk-Forms",
+    "Brightdesk-Lists",
+    "Brightdesk-Planner",
+    "Brightdesk-To-Do",
+    "Brightdesk-Workspace"
+  ];
+
+  for (const repository of repositories) {
+    const result = await readRemoteSourceFiles({
+      repository,
+      allowedPaths: ["src/example.js"],
+      token: "read-only-test-token",
+      fetchImpl: async () => response(encodedFile("export default true;"))
+    });
+    assert.equal(result.evidence.repository, repository);
+  }
+});
+
+test("rejects an unapproved repository before making a network request", async () => {
+  let requests = 0;
+  await assert.rejects(
+    readRemoteSourceFiles({
+      repository: "Brightdesk-AI",
+      allowedPaths: ["README.md"],
+      token: "read-only-test-token",
+      fetchImpl: async () => { requests += 1; return response({}); }
+    }),
+    error => error.code === "REPOSITORY_NOT_ALLOWED"
+  );
+  assert.equal(requests, 0);
+});
+
+test("requires an explicit read-only credential", async () => {
+  await assert.rejects(
+    readRemoteSourceFiles({
+      repository: "Brightdesk-suite",
+      allowedPaths: ["README.md"],
+      token: "",
+      fetchImpl: async () => response({})
+    }),
+    error => error.code === "READ_TOKEN_REQUIRED"
+  );
+});
+
+test("rejects traversal, workflow, secret and dependency paths before fetching", async t => {
+  const blocked = [
+    "../package.json",
+    "src/../../secrets/token.txt",
+    ".github/workflows/build.yml",
+    "config/.env",
+    "secrets/provider.json",
+    "node_modules/example/index.js",
+    "id_rsa",
+    "keys/production.pem"
+  ];
+  for (const path of blocked) {
+    await t.test(path, async () => {
+      let requests = 0;
+      await assert.rejects(
+        readRemoteSourceFiles({
+          repository: "Brightdesk-suite",
+          allowedPaths: [path],
+          token: "read-only-test-token",
+          fetchImpl: async () => { requests += 1; return response({}); }
+        }),
+        error => error.code === "PATH_NOT_ALLOWED" || error.code === "PROTECTED_PATH"
+      );
+      assert.equal(requests, 0);
+    });
+  }
+});
+
+test("rejects malformed, empty, duplicate and excessive path lists", async t => {
+  const cases = [
+    [],
+    ["src/a.js", "src/a.js"],
+    ["src/a.js", "src/b.js", "src/c.js", "src/d.js", "src/e.js", "src/f.js"],
+    ["src/a.js", ""],
+    ["src/a.js", 4]
+  ];
+  for (const allowedPaths of cases) {
+    await t.test(JSON.stringify(allowedPaths), async () => {
+      await assert.rejects(
+        readRemoteSourceFiles({
+          repository: "Brightdesk-suite",
+          allowedPaths,
+          token: "read-only-test-token",
+          fetchImpl: async () => response(encodedFile("ok"))
+        }),
+        error => error.code === "INVALID_PATH_LIST"
+      );
+    });
+  }
+});
+
+test("rejects directory and symlink responses instead of reading them", async () => {
+  for (const payload of [
+    { type: "dir", encoding: null, size: 0, content: "" },
+    { type: "symlink", encoding: "base64", size: 2, content: "b2s=" }
+  ]) {
+    await assert.rejects(
+      readRemoteSourceFiles({
+        repository: "Brightdesk-suite",
+        allowedPaths: ["src/example.js"],
+        token: "read-only-test-token",
+        fetchImpl: async () => response(payload)
+      }),
+      error => error.code === "UNSAFE_SOURCE_RESPONSE"
+    );
+  }
+});
+
+test("enforces per-file and total decoded source limits", async t => {
+  await t.test("per-file limit", async () => {
+    await assert.rejects(
+      readRemoteSourceFiles({
+        repository: "Brightdesk-suite",
+        allowedPaths: ["src/large.js"],
+        token: "read-only-test-token",
+        fetchImpl: async () => response(encodedFile("x".repeat(12_001)))
+      }),
+      error => error.code === "SOURCE_FILE_TOO_LARGE"
+    );
+  });
+
+  await t.test("combined source limit", async () => {
+    await assert.rejects(
+      readRemoteSourceFiles({
+        repository: "Brightdesk-suite",
+        allowedPaths: ["src/a.js", "src/b.js"],
+        token: "read-only-test-token",
+        fetchImpl: async () => response(encodedFile("x".repeat(9_000)))
+      }),
+      error => error.code === "SOURCE_CONTEXT_TOO_LARGE"
+    );
+  });
+});
+
+test("rejects invalid UTF-8 and missing GitHub contents", async t => {
+  await t.test("invalid UTF-8", async () => {
+    await assert.rejects(
+      readRemoteSourceFiles({
+        repository: "Brightdesk-suite",
+        allowedPaths: ["src/example.js"],
+        token: "read-only-test-token",
+        fetchImpl: async () => response({
+          type: "file", encoding: "base64", size: 2,
+          content: Buffer.from([0xc3, 0x28]).toString("base64")
+        })
+      }),
+      error => error.code === "INVALID_SOURCE_ENCODING"
+    );
+  });
+
+  await t.test("missing file", async () => {
+    await assert.rejects(
+      readRemoteSourceFiles({
+        repository: "Brightdesk-suite",
+        allowedPaths: ["src/missing.js"],
+        token: "read-only-test-token",
+        fetchImpl: async () => response({ message: "Not Found" }, 404)
+      }),
+      error => error.code === "SOURCE_NOT_FOUND"
+    );
+  });
+});
+
+test("development receives private source locally and never applies the proposal", async () => {
+  let received;
+  const result = await runAutonomousTask(task, {
+    env: { BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token" },
+    fetchImpl: async () => response(encodedFile("export const navigation = true;")),
+    createCollaborator: () => ({
+      async develop(workItem) {
+        received = workItem;
+        return {
+          taskId: workItem.id,
+          status: "review-unavailable",
+          proposal: { summary: "Add accessible names", files: [] },
+          applied: false
+        };
+      }
+    })
+  });
+
+  assert.equal(received.dataClass, "private");
+  assert.equal(received.repository, undefined);
+  assert.equal(received.sourceFiles[0].content, "export const navigation = true;");
+  assert.equal(received.sourceFiles[0].path, "src/renderer/navigation.js");
+  assert.equal(result.sourceEvidence.repository, "Brightdesk-suite");
+  assert.equal(result.sourceEvidence.files.length, 1);
+  assert.equal(result.applied, false);
+  assert.equal(result.status, "review-unavailable");
+  assert.equal(JSON.stringify(result).includes("navigation = true"), false);
+});
+
+test("does not accept caller-supplied source contents or change the private data classification", async () => {
+  let received;
+  await runAutonomousTask({
+    ...task,
+    dataClass: "public",
+    sourceFiles: [{ path: "src/renderer/navigation.js", exists: true, content: "forged" }]
+  }, {
+    env: { BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token" },
+    fetchImpl: async () => response(encodedFile("trusted remote source")),
+    createCollaborator: () => ({
+      async develop(workItem) {
+        received = workItem;
+        return { status: "review-unavailable", applied: false };
+      }
+    })
+  });
+
+  assert.equal(received.dataClass, "private");
+  assert.equal(received.sourceFiles[0].content, "trusted remote source");
+  assert.notEqual(received.sourceFiles[0].content, "forged");
+});
+
+test("does not call the model when remote source retrieval fails", async () => {
+  let modelCalls = 0;
+  await assert.rejects(
+    runAutonomousTask(task, {
+      env: { BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token" },
+      fetchImpl: async () => response({ message: "Forbidden" }, 403),
+      createCollaborator: () => ({
+        async develop() { modelCalls += 1; return {}; }
+      })
+    }),
+    error => error.code === "SOURCE_ACCESS_DENIED"
+  );
+  assert.equal(modelCalls, 0);
+});

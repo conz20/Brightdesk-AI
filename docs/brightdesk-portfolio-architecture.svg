@@ -1,126 +1,235 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1000" viewBox="0 0 1440 1000" role="img" aria-labelledby="title desc">
-  <title id="title">Brightdesk portfolio architecture</title>
-  <desc id="desc">Brightdesk Office Suite is the integrated customer desktop product. Ten separate product repositories maintain Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace. Brightdesk-AI is a separate private engineering system that audits and validates the portfolio and is never shipped to customers.</desc>
-  <defs>
-    <linearGradient id="navy" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#14233F"/>
-      <stop offset="1" stop-color="#263F68"/>
-    </linearGradient>
-    <linearGradient id="ai" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#343B72"/>
-      <stop offset="1" stop-color="#505DA0"/>
-    </linearGradient>
-    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
-      <feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#15243B" flood-opacity=".08"/>
-    </filter>
-    <style>
-      .heading{font:700 30px Arial,sans-serif;fill:#fff}
-      .subheading{font:15px Arial,sans-serif;fill:#D8E3F2}
-      .eyebrow{font:700 13px Arial,sans-serif;letter-spacing:2px;fill:#71819A}
-      .repo{font:700 16px Arial,sans-serif;fill:#26364E}
-      .small{font:12px Arial,sans-serif;fill:#71819A}
-      .label{font:700 13px Arial,sans-serif;fill:#52627B}
-      .white{fill:#fff}
-    </style>
-  </defs>
-
-  <rect width="1440" height="1000" fill="#F3F6FA"/>
-  <rect x="48" y="38" width="1344" height="924" rx="30" fill="#FFFFFF" stroke="#DDE5EF" filter="url(#shadow)"/>
-
-  <!-- Customer product: the integrated desktop suite -->
-  <rect x="88" y="76" width="1264" height="166" rx="22" fill="url(#navy)"/>
-  <rect x="122" y="118" width="58" height="58" rx="17" fill="#5966C9"/>
-  <path d="M137 133h11v11h-11zm16 0h11v11h-11zm-16 16h11v11h-11zm16 0h11v11h-11z" fill="#fff"/>
-  <text x="208" y="143" class="heading">Brightdesk Office Suite</text>
-  <text x="208" y="177" class="subheading">Integrated customer desktop product · shared Electron shell · local-first experience</text>
-  <rect x="1090" y="112" width="218" height="42" rx="21" fill="#FFFFFF" fill-opacity=".12" stroke="#FFFFFF" stroke-opacity=".3"/>
-  <text x="1199" y="138" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">BRIGHTDESK-SUITE</text>
-  <text x="720" y="221" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#D8E3F2">One customer product · ten integrated product experiences</text>
-
-  <!-- Product repository layer -->
-  <text x="104" y="292" class="eyebrow">TEN SEPARATELY MAINTAINED PRODUCT REPOSITORIES</text>
-  <text x="104" y="318" class="small">Each repository owns its product source, tests and documentation; the Suite brings the approved products together.</text>
-
-  <!-- Row one -->
-  <g filter="url(#shadow)">
-    <rect x="104" y="348" width="224" height="112" rx="15" fill="#FBFCFE" stroke="#E2E8F0"/>
-    <rect x="122" y="366" width="42" height="42" rx="12" fill="#5966C9"/>
-    <path d="M133 375h19v24h-19z M137 382h11 M137 388h11 M137 394h7" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
-    <text x="178" y="387" class="repo">Pages</text><text x="178" y="411" class="small">Brightdesk-Pages</text>
-
-    <rect x="352" y="348" width="224" height="112" rx="15" fill="#FBFCFE" stroke="#E2E8F0"/>
-    <rect x="370" y="366" width="42" height="42" rx="12" fill="#27845C"/>
-    <path d="M380 376h22v22h-22z M387 376v22 M394 376v22 M380 383h22 M380 390h22" fill="none" stroke="#fff" stroke-width="1.7"/>
-    <text x="426" y="387" class="repo">Sheets</text><text x="426" y="411" class="small">Brightdesk-Sheets</text>
-
-    <rect x="600" y="348" width="224" height="112" rx="15" fill="#FBFCFE" stroke="#E2E8F0"/>
-    <rect x="618" y="366" width="42" height="42" rx="12" fill="#C47A2D"/>
-    <path d="M628 377h20v17h-20z M632 373h20v17 M636 369h20v17" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
-    <text x="674" y="387" class="repo">Decks</text><text x="674" y="411" class="small">Brightdesk-Decks</text>
-
-    <rect x="848" y="348" width="224" height="112" rx="15" fill="#FBFCFE" stroke="#E2E8F0"/>
-    <rect x="866" y="366" width="42" height="42" rx="12" fill="#287FA5"/>
-    <path d="M877 376h20v23h-20z M881 382h12 M881 388h12 M881 394h8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
-    <text x="922" y="387" class="repo">Notes</text><text x="922" y="411" class="small">Brightdesk-Notes</text>
-
-    <rect x="1096" y="348" width="224" height="112" rx="15" fill="#FBFCFE" stroke="#E2E8F0"/>
-    <rect x="1114" y="366" width="42" height="42" rx="12" fill="#8058B3"/>
-    <ellipse cx="1135" cy="378" rx="10" ry="4" fill="none" stroke="#fff" stroke-width="1.8"/>
-    <path d="M1125 378v17c0 5 20 5 20 0v-17 M1125 386c0 5 20 5 20 0" fill="none" stroke="#fff" stroke-width="1.8"/>
-    <text x="1170" y="387" class="repo">Database</text><text x="1170" y="411" class="small">Brightdesk-Database</text>
-  </g>
-
-  <!-- Row two -->
-  <g filter="url(#shadow)">
-    <rect x="104" y="484" width="224" height="112" rx="15" fill="#FBFCFE" stroke="#E2E8F0"/>
-    <rect x="122" y="502" width="42" height="42" rx="12" fill="#C35D68"/>
-    <path d="M134 511h18v24h-18z M138 518l2 2 4-5 M138 527h10" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="178" y="523" class="repo">Forms</text><text x="178" y="547" class="small">Brightdesk-Forms</text>
-
-    <rect x="352" y="484" width="224" height="112" rx="15" fill="#FBFCFE" stroke="#E2E8F0"/>
-    <rect x="370" y="502" width="42" height="42" rx="12" fill="#287F8C"/>
-    <path d="M380 513h5 M389 513h13 M380 523h5 M389 523h13 M380 533h5 M389 533h13" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
-    <text x="426" y="523" class="repo">Lists</text><text x="426" y="547" class="small">Brightdesk-Lists</text>
-
-    <rect x="600" y="484" width="224" height="112" rx="15" fill="#FBFCFE" stroke="#E2E8F0"/>
-    <rect x="618" y="502" width="42" height="42" rx="12" fill="#4667BF"/>
-    <rect x="628" y="512" width="22" height="21" rx="3" fill="none" stroke="#fff" stroke-width="1.8"/>
-    <path d="M628 519h22 M635 512v21 M642 512v21" stroke="#fff" stroke-width="1.5"/>
-    <text x="674" y="523" class="repo">Planner</text><text x="674" y="547" class="small">Brightdesk-Planner</text>
-
-    <rect x="848" y="484" width="224" height="112" rx="15" fill="#FBFCFE" stroke="#E2E8F0"/>
-    <rect x="866" y="502" width="42" height="42" rx="12" fill="#27834F"/>
-    <rect x="877" y="512" width="20" height="22" rx="3" fill="none" stroke="#fff" stroke-width="1.8"/>
-    <path d="M881 523l4 4 8-9" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="922" y="523" class="repo">To Do</text><text x="922" y="547" class="small">Brightdesk-To-Do</text>
-
-    <rect x="1096" y="484" width="224" height="112" rx="15" fill="#FBFCFE" stroke="#E2E8F0"/>
-    <rect x="1114" y="502" width="42" height="42" rx="12" fill="#4B68A8"/>
-    <rect x="1122" y="510" width="12" height="12" rx="2" fill="none" stroke="#fff" stroke-width="1.6"/>
-    <rect x="1137" y="510" width="12" height="12" rx="2" fill="none" stroke="#fff" stroke-width="1.6"/>
-    <rect x="1122" y="525" width="12" height="12" rx="2" fill="none" stroke="#fff" stroke-width="1.6"/>
-    <rect x="1137" y="525" width="12" height="12" rx="2" fill="none" stroke="#fff" stroke-width="1.6"/>
-    <text x="1170" y="523" class="repo">Workspace</text><text x="1170" y="547" class="small">Brightdesk-Workspace</text>
-  </g>
-
-  <!-- Integration relationship -->
-  <path d="M720 242v42" stroke="#9AA9BD" stroke-width="2" stroke-linecap="round"/>
-  <path d="M710 274l10 10 10-10" fill="none" stroke="#9AA9BD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="535" y="618" width="370" height="40" rx="20" fill="#EEF2F8"/>
-  <text x="720" y="643" text-anchor="middle" class="label">Integrated together in Brightdesk Office Suite</text>
-
-  <!-- Private AI engineering boundary -->
-  <path d="M720 658v40" stroke="#8795B2" stroke-width="2" stroke-dasharray="6 6"/>
-  <path d="M710 690l10 10 10-10" fill="none" stroke="#8795B2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="104" y="718" width="1216" height="174" rx="22" fill="url(#ai)"/>
-  <rect x="140" y="758" width="58" height="58" rx="17" fill="#FFFFFF" fill-opacity=".16" stroke="#FFFFFF" stroke-opacity=".35"/>
-  <path d="M155 773h11v11h-11zm17 0h11v11h-11zm-17 17h11v11h-11zm17 0h11v11h-11z" fill="#fff"/>
-  <text x="226" y="782" class="heading">Brightdesk-AI</text>
-  <text x="226" y="814" class="subheading">Private engineering, repository audit and quality-validation system</text>
-  <text x="226" y="851" font-family="Arial,sans-serif" font-size="13" fill="#E0E6F8">Read-only inventory · portfolio checks · bounded Rust analysis · proposal-only development assistance</text>
-  <rect x="1040" y="770" width="238" height="48" rx="24" fill="#FFFFFF" fill-opacity=".12" stroke="#FFFFFF" stroke-opacity=".35"/>
-  <text x="1159" y="800" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">PRIVATE · NOT SHIPPED</text>
-  <text x="1159" y="850" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#E0E6F8">Not a customer product</text>
-
-  <text x="720" y="930" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#78879C">12 repositories total: 1 Suite + 10 product repositories + 1 private Brightdesk-AI repository</text>
+<title id="title">Brightdesk portfolio architecture</title>
+<desc id="desc">Brightdesk Office Suite is the integrated customer desktop product. Ten separate product repositories maintain the original Brightdesk Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace applications. The private Brightdesk-AI repository is separate engineering and quality tooling and is never shipped to customers.</desc>
+<defs>
+ <linearGradient id="navy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14233F"/><stop offset="1" stop-color="#263F68"/></linearGradient>
+ <linearGradient id="ai" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#343B72"/><stop offset="1" stop-color="#505DA0"/></linearGradient>
+ <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#15243B" flood-opacity=".08"/></filter>
+ <style>
+ .heading{font:700 30px Arial,sans-serif;fill:#fff}
+ .subheading{font:15px Arial,sans-serif;fill:#D8E3F2}
+ .eyebrow{font:700 13px Arial,sans-serif;letter-spacing:2px;fill:#71819A}
+ .repo{font:700 16px Arial,sans-serif;fill:#26364E}
+ .small{font:12px Arial,sans-serif;fill:#71819A}
+ .label{font:700 13px Arial,sans-serif;fill:#52627B}
+ </style>
+</defs>
+<rect width="1440" height="1000" fill="#F3F6FA"/>
+<rect x="48" y="38" width="1344" height="924" rx="30" fill="#FFFFFF" stroke="#DDE5EF" filter="url(#shadow)"/>
+<rect x="88" y="76" width="1264" height="166" rx="22" fill="url(#navy)"/>
+<rect x="122" y="118" width="58" height="58" rx="17" fill="#5966C9"/>
+<path d="M137 133h11v11h-11zm16 0h11v11h-11zm-16 16h11v11h-11zm16 0h11v11h-11z" fill="#fff"/>
+<text x="208" y="143" class="heading">Brightdesk Office Suite</text>
+<text x="208" y="177" class="subheading">Integrated customer desktop product · shared Electron shell · local-first experience</text>
+<rect x="1090" y="112" width="218" height="42" rx="21" fill="#FFFFFF" fill-opacity=".12" stroke="#FFFFFF" stroke-opacity=".3"/>
+<text x="1199" y="138" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">BRIGHTDESK-SUITE</text>
+<text x="720" y="221" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#D8E3F2">One customer product · ten integrated product experiences</text>
+<path d="M720 242v42" stroke="#9AA9BD" stroke-width="2" stroke-linecap="round"/>
+<path d="M710 274l10 10 10-10" fill="none" stroke="#9AA9BD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="104" y="318" class="eyebrow">TEN SEPARATELY MAINTAINED PRODUCT REPOSITORIES</text>
+<text x="104" y="340" class="small">Each repository owns its product source, tests and documentation; the Suite integrates the ten approved products.</text>
+<g filter="url(#shadow)">
+  <rect x="104" y="348" width="224" height="112" rx="15" fill="#FBFCFE" stroke="#E2E8F0"/>
+  <svg x="114" y="368" width="72" height="72" viewBox="0 0 256 256" role="img" aria-label="Original Brightdesk Pages application icon">
+<defs>
+<linearGradient id="pages-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2B76D8"/><stop offset="1" stop-color="#174A9D"/></linearGradient>
+<radialGradient id="pages-light" cx="24%" cy="12%" r="90%"><stop offset="0" stop-color="#8BC5FF" stop-opacity=".65"/><stop offset="1" stop-color="#8BC5FF" stop-opacity="0"/></radialGradient>
+<linearGradient id="pages-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".21"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="pages-shadow" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#10234A" flood-opacity=".24"/></filter>
+</defs>
+<rect x="8" y="8" width="240" height="240" rx="58" fill="url(#pages-bg)"/>
+<rect x="8" y="8" width="240" height="240" rx="58" fill="url(#pages-light)"/>
+<path d="M66 9h124a58 58 0 0 1 58 58v14C173 52 93 43 9 100V67A58 58 0 0 1 66 9z" fill="url(#pages-glass)"/>
+<rect x="9.5" y="9.5" width="237" height="237" rx="56.5" fill="none" stroke="#fff" stroke-opacity=".26" stroke-width="3"/>
+<ellipse cx="128" cy="219" rx="73" ry="10" fill="#10234A" opacity=".15"/>
+<g filter="url(#pages-shadow)"><path d="M78 46h75l33 34v126a13 13 0 0 1-13 13H78a13 13 0 0 1-13-13V59a13 13 0 0 1 13-13z" fill="#F9FCFF"/><path d="M153 46v28a7 7 0 0 0 7 7h26z" fill="#D9E9FB"/><path d="M153 46v28a7 7 0 0 0 7 7h26" fill="none" stroke="#B7D2F2" stroke-width="3"/><rect x="86" y="101" width="69" height="8" rx="4" fill="#4D8FE2"/><rect x="86" y="121" width="86" height="6" rx="3" fill="#CBD9EA"/><rect x="86" y="139" width="80" height="6" rx="3" fill="#CBD9EA"/><rect x="86" y="157" width="70" height="6" rx="3" fill="#CBD9EA"/><rect x="86" y="175" width="55" height="6" rx="3" fill="#CBD9EA"/><g transform="rotate(37 171 171)"><rect x="158" y="130" width="24" height="78" rx="9" fill="#1C4E9C"/><rect x="161" y="137" width="18" height="53" rx="4" fill="#6BA9F3"/><path d="M158 197h24l-12 22z" fill="#D7E8FA"/><path d="M169 213h4l-2 6z" fill="#243D65"/></g></g>
+</svg>
+  <text x="195" y="396" class="repo">Pages</text>
+  <text x="195" y="420" class="small">Brightdesk-Pages</text>
+ </g>
+<g filter="url(#shadow)">
+  <rect x="352" y="348" width="224" height="112" rx="15" fill="#FBFCFE" stroke="#E2E8F0"/>
+  <svg x="362" y="368" width="72" height="72" viewBox="0 0 256 256" role="img" aria-label="Original Brightdesk Sheets application icon">
+<defs>
+<linearGradient id="sheets-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#21AD78"/><stop offset="1" stop-color="#08724E"/></linearGradient>
+<radialGradient id="sheets-light" cx="24%" cy="12%" r="90%"><stop offset="0" stop-color="#83F0BF" stop-opacity=".65"/><stop offset="1" stop-color="#83F0BF" stop-opacity="0"/></radialGradient>
+<linearGradient id="sheets-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".21"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="sheets-shadow" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#10234A" flood-opacity=".24"/></filter>
+</defs>
+<rect x="8" y="8" width="240" height="240" rx="58" fill="url(#sheets-bg)"/>
+<rect x="8" y="8" width="240" height="240" rx="58" fill="url(#sheets-light)"/>
+<path d="M66 9h124a58 58 0 0 1 58 58v14C173 52 93 43 9 100V67A58 58 0 0 1 66 9z" fill="url(#sheets-glass)"/>
+<rect x="9.5" y="9.5" width="237" height="237" rx="56.5" fill="none" stroke="#fff" stroke-opacity=".26" stroke-width="3"/>
+<ellipse cx="128" cy="219" rx="73" ry="10" fill="#10234A" opacity=".15"/>
+<g filter="url(#sheets-shadow)"><rect x="54" y="58" width="151" height="145" rx="17" fill="#F7FFFA"/><rect x="54" y="58" width="151" height="29" rx="17" fill="#D5F5E5"/><path d="M54 75v12h151V75" fill="#D5F5E5"/><rect x="68" y="101" width="121" height="85" rx="7" fill="#EAF8F0"/><path d="M98 101v85M128 101v85M158 101v85M68 129h121M68 157h121" stroke="#A9DCC1" stroke-width="3"/><rect x="101" y="132" width="24" height="22" rx="4" fill="#5ACB91"/><rect x="131" y="160" width="24" height="23" rx="4" fill="#A6EAC5"/><path d="M74 176l24-14 24 2 25-26 29-10" fill="none" stroke="#08724E" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="176" cy="128" r="6" fill="#08724E"/></g>
+</svg>
+  <text x="443" y="396" class="repo">Sheets</text>
+  <text x="443" y="420" class="small">Brightdesk-Sheets</text>
+ </g>
+<g filter="url(#shadow)">
+  <rect x="600" y="348" width="224" height="112" rx="15" fill="#FBFCFE" stroke="#E2E8F0"/>
+  <svg x="610" y="368" width="72" height="72" viewBox="0 0 256 256" role="img" aria-label="Original Brightdesk Decks application icon">
+<defs>
+<linearGradient id="decks-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F17A62"/><stop offset="1" stop-color="#B9413F"/></linearGradient>
+<radialGradient id="decks-light" cx="24%" cy="12%" r="90%"><stop offset="0" stop-color="#FFC1A6" stop-opacity=".65"/><stop offset="1" stop-color="#FFC1A6" stop-opacity="0"/></radialGradient>
+<linearGradient id="decks-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".21"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="decks-shadow" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#10234A" flood-opacity=".24"/></filter>
+</defs>
+<rect x="8" y="8" width="240" height="240" rx="58" fill="url(#decks-bg)"/>
+<rect x="8" y="8" width="240" height="240" rx="58" fill="url(#decks-light)"/>
+<path d="M66 9h124a58 58 0 0 1 58 58v14C173 52 93 43 9 100V67A58 58 0 0 1 66 9z" fill="url(#decks-glass)"/>
+<rect x="9.5" y="9.5" width="237" height="237" rx="56.5" fill="none" stroke="#fff" stroke-opacity=".26" stroke-width="3"/>
+<ellipse cx="128" cy="219" rx="73" ry="10" fill="#10234A" opacity=".15"/>
+<g filter="url(#decks-shadow)"><rect x="48" y="66" width="126" height="93" rx="12" fill="#FFE8DD" transform="rotate(-8 48 66)"/><rect x="79" y="61" width="128" height="102" rx="12" fill="#FFF9F4"/><rect x="79" y="61" width="128" height="22" rx="12" fill="#FFD7C8"/><path d="M79 72h128v11H79z" fill="#FFD7C8"/><rect x="93" y="97" width="52" height="7" rx="3.5" fill="#EB967D"/><rect x="93" y="111" width="38" height="5" rx="2.5" fill="#E8C6BA"/><path d="M159 143v-31l27 15.5z" fill="#E96B52"/><rect x="93" y="125" width="9" height="24" rx="3" fill="#F3B49F"/><rect x="107" y="117" width="9" height="32" rx="3" fill="#EE8A6C"/><rect x="121" y="106" width="9" height="43" rx="3" fill="#D95748"/><rect x="135" y="99" width="9" height="50" rx="3" fill="#B9413F"/></g>
+</svg>
+  <text x="691" y="396" class="repo">Decks</text>
+  <text x="691" y="420" class="small">Brightdesk-Decks</text>
+ </g>
+<g filter="url(#shadow)">
+  <rect x="848" y="348" width="224" height="112" rx="15" fill="#FBFCFE" stroke="#E2E8F0"/>
+  <svg x="858" y="368" width="72" height="72" viewBox="0 0 256 256" role="img" aria-label="Original Brightdesk Notes application icon">
+<defs>
+<linearGradient id="notes-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EAB34F"/><stop offset="1" stop-color="#A96719"/></linearGradient>
+<radialGradient id="notes-light" cx="24%" cy="12%" r="90%"><stop offset="0" stop-color="#FFE2A0" stop-opacity=".65"/><stop offset="1" stop-color="#FFE2A0" stop-opacity="0"/></radialGradient>
+<linearGradient id="notes-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".21"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="notes-shadow" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#10234A" flood-opacity=".24"/></filter>
+</defs>
+<rect x="8" y="8" width="240" height="240" rx="58" fill="url(#notes-bg)"/>
+<rect x="8" y="8" width="240" height="240" rx="58" fill="url(#notes-light)"/>
+<path d="M66 9h124a58 58 0 0 1 58 58v14C173 52 93 43 9 100V67A58 58 0 0 1 66 9z" fill="url(#notes-glass)"/>
+<rect x="9.5" y="9.5" width="237" height="237" rx="56.5" fill="none" stroke="#fff" stroke-opacity=".26" stroke-width="3"/>
+<ellipse cx="128" cy="219" rx="73" ry="10" fill="#10234A" opacity=".15"/>
+<g filter="url(#notes-shadow)"><path d="M55 72q0-15 15-15h55q26 0 48 18l26 20v91q0 13-13 13H69q-14 0-14-14z" fill="#FFF8E6"/><path d="M126 57v117q-22-17-42-17H55V72q0-15 15-15z" fill="#FFFDF3"/><path d="M126 57v117q22-17 42-17h31V95l-26-20q-22-18-47-18z" fill="#F8EBC9"/><path d="M126 57v117" stroke="#E5C47A" stroke-width="5"/><path d="M73 91h39M73 110h39M73 129h35M142 91h39M142 110h39M142 129h27" stroke="#D8C28D" stroke-width="5" stroke-linecap="round"/><path d="M172 57h20a9 9 0 0 1 9 9v44l-29-18z" fill="#DB8B36"/><path d="M172 57v31a8 8 0 0 0 8 8h21" fill="#F5BD58"/></g>
+</svg>
+  <text x="939" y="396" class="repo">Notes</text>
+  <text x="939" y="420" class="small">Brightdesk-Notes</text>
+ </g>
+<g filter="url(#shadow)">
+  <rect x="1096" y="348" width="224" height="112" rx="15" fill="#FBFCFE" stroke="#E2E8F0"/>
+  <svg x="1106" y="368" width="72" height="72" viewBox="0 0 256 256" role="img" aria-label="Original Brightdesk Database application icon">
+<defs>
+<linearGradient id="database-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8666E9"/><stop offset="1" stop-color="#4C35A9"/></linearGradient>
+<radialGradient id="database-light" cx="24%" cy="12%" r="90%"><stop offset="0" stop-color="#C0B2FF" stop-opacity=".65"/><stop offset="1" stop-color="#C0B2FF" stop-opacity="0"/></radialGradient>
+<linearGradient id="database-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".21"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="database-shadow" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#10234A" flood-opacity=".24"/></filter>
+</defs>
+<rect x="8" y="8" width="240" height="240" rx="58" fill="url(#database-bg)"/>
+<rect x="8" y="8" width="240" height="240" rx="58" fill="url(#database-light)"/>
+<path d="M66 9h124a58 58 0 0 1 58 58v14C173 52 93 43 9 100V67A58 58 0 0 1 66 9z" fill="url(#database-glass)"/>
+<rect x="9.5" y="9.5" width="237" height="237" rx="56.5" fill="none" stroke="#fff" stroke-opacity=".26" stroke-width="3"/>
+<ellipse cx="128" cy="219" rx="73" ry="10" fill="#10234A" opacity=".15"/>
+<g filter="url(#database-shadow)"><path d="M62 82c0-17 30-30 66-30s66 13 66 30v99c0 18-30 31-66 31s-66-13-66-31z" fill="#EDE9FF"/><path d="M62 82c0 17 30 30 66 30s66-13 66-30v25c0 17-30 30-66 30s-66-13-66-30z" fill="#B9A8F9"/><path d="M62 132c0 17 30 30 66 30s66-13 66-30v25c0 17-30 30-66 30s-66-13-66-30z" fill="#9B83EE"/><ellipse cx="128" cy="82" rx="66" ry="30" fill="#F8F6FF"/><ellipse cx="128" cy="82" rx="49" ry="18" fill="#C9BCFF"/><path d="M80 92v7m30-2v7m35-7v7m-65 41v7m31-2v8m35-10v8" stroke="#7058D0" stroke-width="5" stroke-linecap="round"/><path d="M82 126h92" stroke="#7158CF" stroke-width="4" stroke-linecap="round" opacity=".7"/></g>
+</svg>
+  <text x="1187" y="396" class="repo">Database</text>
+  <text x="1187" y="420" class="small">Brightdesk-Database</text>
+ </g>
+<g filter="url(#shadow)">
+  <rect x="104" y="484" width="224" height="112" rx="15" fill="#FBFCFE" stroke="#E2E8F0"/>
+  <svg x="114" y="504" width="72" height="72" viewBox="0 0 256 256" role="img" aria-label="Original Brightdesk Forms application icon">
+<defs>
+<linearGradient id="forms-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E65FA5"/><stop offset="1" stop-color="#9D367F"/></linearGradient>
+<radialGradient id="forms-light" cx="24%" cy="12%" r="90%"><stop offset="0" stop-color="#FFB6DA" stop-opacity=".65"/><stop offset="1" stop-color="#FFB6DA" stop-opacity="0"/></radialGradient>
+<linearGradient id="forms-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".21"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="forms-shadow" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#10234A" flood-opacity=".24"/></filter>
+</defs>
+<rect x="8" y="8" width="240" height="240" rx="58" fill="url(#forms-bg)"/>
+<rect x="8" y="8" width="240" height="240" rx="58" fill="url(#forms-light)"/>
+<path d="M66 9h124a58 58 0 0 1 58 58v14C173 52 93 43 9 100V67A58 58 0 0 1 66 9z" fill="url(#forms-glass)"/>
+<rect x="9.5" y="9.5" width="237" height="237" rx="56.5" fill="none" stroke="#fff" stroke-opacity=".26" stroke-width="3"/>
+<ellipse cx="128" cy="219" rx="73" ry="10" fill="#10234A" opacity=".15"/>
+<g filter="url(#forms-shadow)"><path d="M76 49h84l30 30v128a12 12 0 0 1-12 12H76a12 12 0 0 1-12-12V61a12 12 0 0 1 12-12z" fill="#FFF8FC"/><path d="M160 49v25a7 7 0 0 0 7 7h23" fill="#F8D8EB"/><rect x="84" y="96" width="89" height="8" rx="4" fill="#E77CB6"/><rect x="84" y="114" width="64" height="5" rx="2.5" fill="#E9C3D8"/><g><rect x="84" y="133" width="18" height="18" rx="5" fill="#E66AA9"/><path d="m88 142 4 4 7-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="111" y="138" width="66" height="7" rx="3.5" fill="#D7C4D1"/><rect x="84" y="161" width="18" height="18" rx="5" fill="#E66AA9"/><path d="m88 170 4 4 7-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="111" y="166" width="54" height="7" rx="3.5" fill="#D7C4D1"/></g><rect x="84" y="188" width="62" height="7" rx="3.5" fill="#F1D5E5"/></g>
+</svg>
+  <text x="195" y="532" class="repo">Forms</text>
+  <text x="195" y="556" class="small">Brightdesk-Forms</text>
+ </g>
+<g filter="url(#shadow)">
+  <rect x="352" y="484" width="224" height="112" rx="15" fill="#FBFCFE" stroke="#E2E8F0"/>
+  <svg x="362" y="504" width="72" height="72" viewBox="0 0 256 256" role="img" aria-label="Original Brightdesk Lists application icon">
+<defs>
+<linearGradient id="lists-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#21AFAF"/><stop offset="1" stop-color="#087476"/></linearGradient>
+<radialGradient id="lists-light" cx="24%" cy="12%" r="90%"><stop offset="0" stop-color="#8CE7E2" stop-opacity=".65"/><stop offset="1" stop-color="#8CE7E2" stop-opacity="0"/></radialGradient>
+<linearGradient id="lists-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".21"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="lists-shadow" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#10234A" flood-opacity=".24"/></filter>
+</defs>
+<rect x="8" y="8" width="240" height="240" rx="58" fill="url(#lists-bg)"/>
+<rect x="8" y="8" width="240" height="240" rx="58" fill="url(#lists-light)"/>
+<path d="M66 9h124a58 58 0 0 1 58 58v14C173 52 93 43 9 100V67A58 58 0 0 1 66 9z" fill="url(#lists-glass)"/>
+<rect x="9.5" y="9.5" width="237" height="237" rx="56.5" fill="none" stroke="#fff" stroke-opacity=".26" stroke-width="3"/>
+<ellipse cx="128" cy="219" rx="73" ry="10" fill="#10234A" opacity=".15"/>
+<g filter="url(#lists-shadow)"><rect x="59" y="51" width="138" height="157" rx="19" fill="#F4FFFE"/><rect x="59" y="51" width="138" height="31" rx="19" fill="#D8F7F4"/><path d="M59 70h138v12H59z" fill="#D8F7F4"/><g fill="none" stroke="#20A5A3" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="m77 105 7 7 13-15m-20 46 7 7 13-15m-20 46 7 7 13-15"/></g><g fill="#B6D9D8"><rect x="110" y="102" width="65" height="7" rx="3.5"/><rect x="110" y="116" width="47" height="5" rx="2.5"/><rect x="110" y="143" width="72" height="7" rx="3.5"/><rect x="110" y="157" width="49" height="5" rx="2.5"/><rect x="110" y="184" width="62" height="7" rx="3.5"/></g><rect x="72" y="95" width="111" height="34" rx="9" fill="none" stroke="#8FE0DA" stroke-width="2"/></g>
+</svg>
+  <text x="443" y="532" class="repo">Lists</text>
+  <text x="443" y="556" class="small">Brightdesk-Lists</text>
+ </g>
+<g filter="url(#shadow)">
+  <rect x="600" y="484" width="224" height="112" rx="15" fill="#FBFCFE" stroke="#E2E8F0"/>
+  <svg x="610" y="504" width="72" height="72" viewBox="0 0 256 256" role="img" aria-label="Original Brightdesk Planner application icon">
+<defs>
+<linearGradient id="planner-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#567FE5"/><stop offset="1" stop-color="#314BA8"/></linearGradient>
+<radialGradient id="planner-light" cx="24%" cy="12%" r="90%"><stop offset="0" stop-color="#A7C0FF" stop-opacity=".65"/><stop offset="1" stop-color="#A7C0FF" stop-opacity="0"/></radialGradient>
+<linearGradient id="planner-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".21"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="planner-shadow" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#10234A" flood-opacity=".24"/></filter>
+</defs>
+<rect x="8" y="8" width="240" height="240" rx="58" fill="url(#planner-bg)"/>
+<rect x="8" y="8" width="240" height="240" rx="58" fill="url(#planner-light)"/>
+<path d="M66 9h124a58 58 0 0 1 58 58v14C173 52 93 43 9 100V67A58 58 0 0 1 66 9z" fill="url(#planner-glass)"/>
+<rect x="9.5" y="9.5" width="237" height="237" rx="56.5" fill="none" stroke="#fff" stroke-opacity=".26" stroke-width="3"/>
+<ellipse cx="128" cy="219" rx="73" ry="10" fill="#10234A" opacity=".15"/>
+<g filter="url(#planner-shadow)"><rect x="58" y="60" width="140" height="146" rx="17" fill="#F7FAFF"/><rect x="58" y="60" width="140" height="39" rx="17" fill="#DCE7FF"/><path d="M58 82h140v17H58z" fill="#DCE7FF"/><path d="M92 53v22m72-22v22" stroke="#314BA8" stroke-width="9" stroke-linecap="round"/><g fill="#B6C8F2"><rect x="77" y="116" width="17" height="15" rx="4"/><rect x="105" y="116" width="17" height="15" rx="4"/><rect x="133" y="116" width="17" height="15" rx="4"/><rect x="161" y="116" width="17" height="15" rx="4"/><rect x="77" y="143" width="17" height="15" rx="4"/><rect x="105" y="143" width="17" height="15" rx="4"/><rect x="161" y="143" width="17" height="15" rx="4"/></g><rect x="131" y="140" width="22" height="21" rx="5" fill="#537EE7"/><rect x="77" y="170" width="101" height="8" rx="4" fill="#D6E0F5"/><rect x="77" y="185" width="69" height="6" rx="3" fill="#B6C8F2"/><path d="M138 174h28" stroke="#537EE7" stroke-width="5" stroke-linecap="round"/></g>
+</svg>
+  <text x="691" y="532" class="repo">Planner</text>
+  <text x="691" y="556" class="small">Brightdesk-Planner</text>
+ </g>
+<g filter="url(#shadow)">
+  <rect x="848" y="484" width="224" height="112" rx="15" fill="#FBFCFE" stroke="#E2E8F0"/>
+  <svg x="858" y="504" width="72" height="72" viewBox="0 0 256 256" role="img" aria-label="Original Brightdesk To Do application icon">
+<defs>
+<linearGradient id="to-do-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#32B981"/><stop offset="1" stop-color="#10744F"/></linearGradient>
+<radialGradient id="to-do-light" cx="24%" cy="12%" r="90%"><stop offset="0" stop-color="#9CF0C7" stop-opacity=".65"/><stop offset="1" stop-color="#9CF0C7" stop-opacity="0"/></radialGradient>
+<linearGradient id="to-do-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".21"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="to-do-shadow" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#10234A" flood-opacity=".24"/></filter>
+</defs>
+<rect x="8" y="8" width="240" height="240" rx="58" fill="url(#to-do-bg)"/>
+<rect x="8" y="8" width="240" height="240" rx="58" fill="url(#to-do-light)"/>
+<path d="M66 9h124a58 58 0 0 1 58 58v14C173 52 93 43 9 100V67A58 58 0 0 1 66 9z" fill="url(#to-do-glass)"/>
+<rect x="9.5" y="9.5" width="237" height="237" rx="56.5" fill="none" stroke="#fff" stroke-opacity=".26" stroke-width="3"/>
+<ellipse cx="128" cy="219" rx="73" ry="10" fill="#10234A" opacity=".15"/>
+<g filter="url(#to-do-shadow)"><rect x="54" y="59" width="148" height="145" rx="19" fill="#F7FFFA"/><rect x="74" y="82" width="108" height="33" rx="9" fill="#E1F8EB"/><circle cx="92" cy="98" r="10" fill="#29B67A"/><path d="m87 98 4 4 7-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="111" y="94" width="57" height="7" rx="3.5" fill="#88CDB0"/><rect x="74" y="126" width="108" height="27" rx="8" fill="#F0F8F3"/><circle cx="92" cy="139" r="8" fill="none" stroke="#A9CCB9" stroke-width="3"/><rect x="111" y="136" width="53" height="6" rx="3" fill="#C4DCD0"/><rect x="74" y="162" width="108" height="27" rx="8" fill="#F0F8F3"/><circle cx="92" cy="175" r="8" fill="none" stroke="#A9CCB9" stroke-width="3"/><rect x="111" y="172" width="42" height="6" rx="3" fill="#C4DCD0"/><circle cx="174" cy="72" r="27" fill="#19A86C" stroke="#E9FFF2" stroke-width="5"/><path d="m160 72 9 9 19-22" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>
+  <text x="939" y="532" class="repo">To Do</text>
+  <text x="939" y="556" class="small">Brightdesk-To-Do</text>
+ </g>
+<g filter="url(#shadow)">
+  <rect x="1096" y="484" width="224" height="112" rx="15" fill="#FBFCFE" stroke="#E2E8F0"/>
+  <svg x="1106" y="504" width="72" height="72" viewBox="0 0 256 256" role="img" aria-label="Original Brightdesk Workspace application icon">
+<defs>
+<linearGradient id="workspace-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6778DF"/><stop offset="1" stop-color="#3B459F"/></linearGradient>
+<radialGradient id="workspace-light" cx="24%" cy="12%" r="90%"><stop offset="0" stop-color="#B7C4FF" stop-opacity=".65"/><stop offset="1" stop-color="#B7C4FF" stop-opacity="0"/></radialGradient>
+<linearGradient id="workspace-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".21"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="workspace-shadow" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#10234A" flood-opacity=".24"/></filter>
+</defs>
+<rect x="8" y="8" width="240" height="240" rx="58" fill="url(#workspace-bg)"/>
+<rect x="8" y="8" width="240" height="240" rx="58" fill="url(#workspace-light)"/>
+<path d="M66 9h124a58 58 0 0 1 58 58v14C173 52 93 43 9 100V67A58 58 0 0 1 66 9z" fill="url(#workspace-glass)"/>
+<rect x="9.5" y="9.5" width="237" height="237" rx="56.5" fill="none" stroke="#fff" stroke-opacity=".26" stroke-width="3"/>
+<ellipse cx="128" cy="219" rx="73" ry="10" fill="#10234A" opacity=".15"/>
+<g filter="url(#workspace-shadow)"><path d="M55 83q0-12 12-12h54v107H67q-12 0-12-12z" fill="#E7EBFF"/><rect x="82" y="47" width="112" height="101" rx="15" fill="#F8FAFF"/><rect x="82" y="47" width="112" height="25" rx="15" fill="#DCE2FF"/><path d="M82 60h112v12H82z" fill="#DCE2FF"/><rect x="96" y="85" width="38" height="43" rx="7" fill="#B6C2FF"/><rect x="143" y="85" width="37" height="7" rx="3.5" fill="#8797E9"/><rect x="143" y="99" width="28" height="6" rx="3" fill="#C4CCF1"/><rect x="143" y="112" width="34" height="6" rx="3" fill="#C4CCF1"/><rect x="103" y="156" width="105" height="57" rx="12" fill="#F5F7FF"/><rect x="115" y="169" width="20" height="20" rx="5" fill="#6678DE"/><rect x="144" y="170" width="49" height="6" rx="3" fill="#AAB5EE"/><rect x="144" y="183" width="38" height="5" rx="2.5" fill="#D1D8F5"/><path d="M67 108h15m-7-7 7 7-7 7M138 148v8" stroke="#5A6ACC" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>
+  <text x="1187" y="532" class="repo">Workspace</text>
+  <text x="1187" y="556" class="small">Brightdesk-Workspace</text>
+ </g>
+<rect x="535" y="618" width="370" height="40" rx="20" fill="#EEF2F8"/>
+<text x="720" y="643" text-anchor="middle" class="label">Integrated together in Brightdesk Office Suite</text>
+<path d="M720 658v40" stroke="#8795B2" stroke-width="2" stroke-dasharray="6 6"/>
+<path d="M710 690l10 10 10-10" fill="none" stroke="#8795B2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="104" y="718" width="1216" height="174" rx="22" fill="url(#ai)"/>
+<rect x="140" y="758" width="58" height="58" rx="17" fill="#FFFFFF" fill-opacity=".16" stroke="#FFFFFF" stroke-opacity=".35"/>
+<path d="M155 773h11v11h-11zm17 0h11v11h-11zm-17 17h11v11h-11zm17 0h11v11h-11z" fill="#fff"/>
+<text x="226" y="782" class="heading">Brightdesk-AI</text>
+<text x="226" y="814" class="subheading">Private engineering, repository audit and quality-validation system</text>
+<text x="226" y="851" font-family="Arial,sans-serif" font-size="13" fill="#E0E6F8">Read-only inventory · portfolio checks · bounded Rust analysis · proposal-only development assistance</text>
+<rect x="1040" y="770" width="238" height="48" rx="24" fill="#FFFFFF" fill-opacity=".12" stroke="#FFFFFF" stroke-opacity=".35"/>
+<text x="1159" y="800" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">PRIVATE · NOT SHIPPED</text>
+<text x="1159" y="850" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#E0E6F8">Not a customer product</text>
+<text x="720" y="930" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#78879C">12 repositories total: 1 shared Suite + 10 product repositories + 1 private AI repository</text>
 </svg>

@@ -23,7 +23,7 @@ test("only repositories without an application package are deferred", () => {
 test("the Workspace portfolio matrix uses the revision with the repaired quality-workflow test", () => {
   assert.match(
     workflow,
-    /project: Brightdesk-Workspace\\s+ref: e86f2f140430a7954b49077251479eec4dbeb17f/
+    /project: Brightdesk-Workspace\\s+ref: 4a5ddde326210235bd39f4e84deb32e01e8433bd/
   );
   assert.doesNotMatch(workflow, /14358f343758defea5629d6691ef58c2f79aa169/);
 });

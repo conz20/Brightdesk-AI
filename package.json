@@ -16,6 +16,7 @@
     "native:build": "node scripts/build-native.mjs",
     "collaborate": "node scripts/collaborate.mjs",
     "develop": "node scripts/develop.mjs",
-    "autonomy:task": "node scripts/autonomy-worker.mjs"
+    "autonomy:task": "node scripts/autonomy-worker.mjs",
+    "autonomy:queue": "node scripts/autonomy-queue.mjs"
   }
 }

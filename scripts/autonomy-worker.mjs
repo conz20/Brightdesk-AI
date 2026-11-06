@@ -95,6 +95,51 @@ function classifyResponse(status) {
   return fail("GitHub source retrieval failed with HTTP " + status + ".", "SOURCE_FETCH_FAILED");
 }
 
+async function fetchGitHubPayload(url, token, fetchImpl, purpose) {
+  let response;
+  try {
+    response = await fetchImpl(url, {
+      method: "GET",
+      headers: {
+        accept: "application/vnd.github+json",
+        authorization: "Bearer " + token,
+        "x-github-api-version": "2022-11-28",
+        "user-agent": "Brightdesk-AI-read-only-development-worker"
+      },
+      signal: AbortSignal.timeout(MAX_TIMEOUT_MS)
+    });
+  } catch {
+    throw fail(
+      purpose === "ref"
+        ? "GitHub could not be reached while resolving the source ref."
+        : "GitHub could not be reached while retrieving approved source.",
+      purpose === "ref" ? "SOURCE_REF_RESOLUTION_FAILED" : "SOURCE_FETCH_FAILED"
+    );
+  }
+
+  if (!response || response.ok !== true) {
+    const status = Number.isInteger(response?.status) ? response.status : 0;
+    if (status === 401 || status === 403) {
+      throw fail("GitHub denied access to the approved source.", "SOURCE_ACCESS_DENIED");
+    }
+    if (purpose === "ref") {
+      throw fail("GitHub could not resolve the requested source ref.", "SOURCE_REF_RESOLUTION_FAILED");
+    }
+    throw classifyResponse(status);
+  }
+
+  try {
+    return await response.json();
+  } catch {
+    throw fail(
+      purpose === "ref"
+        ? "GitHub returned an unreadable commit response."
+        : "GitHub returned an unreadable source response.",
+      purpose === "ref" ? "SOURCE_REF_RESOLUTION_FAILED" : "UNSAFE_SOURCE_RESPONSE"
+    );
+  }
+}
+
 function decodeContents(payload, path) {
   if (!payload || payload.type !== "file" || payload.encoding !== "base64" ||
       typeof payload.content !== "string" || (payload.size !== undefined && !Number.isInteger(payload.size))) {
@@ -156,6 +201,14 @@ export async function readRemoteSourceFiles({
     throw new TypeError("A Fetch API implementation is required.");
   }
 
+  const commitUrl = API_ROOT + "/repos/" + OWNER + "/" + encodeURIComponent(safeRepository) +
+    "/commits/" + encodeURIComponent(safeRef);
+  const commitPayload = await fetchGitHubPayload(commitUrl, credential, fetchImpl, "ref");
+  const commitSha = typeof commitPayload?.sha === "string" ? commitPayload.sha : "";
+  if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(commitSha)) {
+    throw fail("GitHub did not return a valid immutable commit SHA for the source ref.", "SOURCE_REF_RESOLUTION_FAILED");
+  }
+
   const sourceFiles = [];
   const evidenceFiles = [];
   let totalBytes = 0;
@@ -163,35 +216,8 @@ export async function readRemoteSourceFiles({
   for (const path of paths) {
     const encodedPath = path.split("/").map(encodeURIComponent).join("/");
     const url = API_ROOT + "/repos/" + OWNER + "/" + encodeURIComponent(safeRepository) +
-      "/contents/" + encodedPath + "?ref=" + encodeURIComponent(safeRef);
-
-    let response;
-    try {
-      response = await fetchImpl(url, {
-        method: "GET",
-        headers: {
-          accept: "application/vnd.github+json",
-          authorization: "Bearer " + credential,
-          "x-github-api-version": "2022-11-28",
-          "user-agent": "Brightdesk-AI-read-only-development-worker"
-        },
-        signal: AbortSignal.timeout(MAX_TIMEOUT_MS)
-      });
-    } catch {
-      throw fail("GitHub could not be reached while retrieving approved source.", "SOURCE_FETCH_FAILED");
-    }
-
-    if (!response || response.ok !== true) {
-      throw classifyResponse(Number.isInteger(response?.status) ? response.status : 0);
-    }
-
-    let payload;
-    try {
-      payload = await response.json();
-    } catch {
-      throw fail("GitHub returned an unreadable source response.", "UNSAFE_SOURCE_RESPONSE");
-    }
-
+      "/contents/" + encodedPath + "?ref=" + encodeURIComponent(commitSha);
+    const payload = await fetchGitHubPayload(url, credential, fetchImpl, "source");
     const decoded = decodeContents(payload, path);
     totalBytes += decoded.bytes;
     if (totalBytes > MAX_TOTAL_SOURCE_BYTES) {
@@ -207,6 +233,7 @@ export async function readRemoteSourceFiles({
     evidence: {
       repository: safeRepository,
       ref: safeRef,
+      commit: commitSha,
       files: evidenceFiles
     }
   };

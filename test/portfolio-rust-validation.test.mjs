@@ -87,3 +87,29 @@ test("the Suite portfolio matrix validates the complete 0.1.0 installer-verifica
   assert.ok(index >= 0, "Suite has a portfolio matrix entry");
   assert.equal(lines[index + 1]?.trim(), "ref: fc682328f0b6911c18f4439169f9830de8974aa2");
 });
+
+test("the private portfolio matrix builds and verifies a native macOS installer for each product repository", () => {
+  const expected = new Map([
+    ["Brightdesk-Pages", ["dist:desktop:mac", "verify:desktop:mac"]],
+    ["Brightdesk-Sheets", ["dist:product:mac", "verify:product:mac"]],
+    ["Brightdesk-Decks", ["dist:product:mac", "verify:product:mac"]],
+    ["Brightdesk-Notes", ["dist:product:mac", "verify:product:mac"]],
+    ["Brightdesk-Database", ["dist:product:mac", "verify:product:mac"]],
+    ["Brightdesk-Forms", ["dist:product:mac", "verify:product:mac"]],
+    ["Brightdesk-Lists", ["dist:app:mac", "verify:app:mac"]],
+    ["Brightdesk-Planner", ["dist:app:mac", "verify:app:mac"]],
+    ["Brightdesk-To-Do", ["dist:app:mac", "verify:app:mac"]],
+    ["Brightdesk-Workspace", ["dist:app:mac", "verify:app:mac"]]
+  ]);
+  const lines = workflow.split(/\r?\n/);
+  for (const [project, [build, verify]] of expected) {
+    const index = lines.findIndex(line => line.trim() === "- project: " + project);
+    assert.ok(index >= 0, project + " has a portfolio matrix entry");
+    const block = lines.slice(index, index + 5).join("\n");
+    assert.match(block, new RegExp("installer_build: " + build.replace(/:/g, "\\:")));
+    assert.match(block, new RegExp("installer_verify: " + verify.replace(/:/g, "\\:")));
+  }
+  const suiteIndex = lines.findIndex(line => line.trim() === "- project: Brightdesk-suite");
+  assert.ok(suiteIndex >= 0, "Suite has its own portfolio matrix entry");
+  assert.doesNotMatch(lines.slice(suiteIndex, suiteIndex + 5).join("\n"), /installer_build:/);
+});

@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { Buffer } from "node:buffer";
 import { createBrightdeskCollaborator } from "./collaboration-runtime.mjs";
 import { validateProposalAgainstSourceFiles } from "./autonomy-patch-validator.mjs";
+import { resolveTestProfile } from "./autonomy-test-profiles.mjs";
 
 const API_ROOT = "https://api.github.com";
 const OWNER = "connormolloy12";
@@ -276,6 +277,26 @@ function validateWorkItem(workItem) {
   };
 }
 
+async function readPinnedTestProfile(repository, commitSha, token, fetchImpl) {
+  const url = API_ROOT + "/repos/" + OWNER + "/" + encodeURIComponent(repository) +
+    "/contents/package.json?ref=" + encodeURIComponent(commitSha);
+  const payload = await fetchGitHubPayload(url, token, fetchImpl, "source");
+  const decoded = decodeContents(payload, "package.json");
+  let manifest;
+  try {
+    manifest = JSON.parse(decoded.content);
+  } catch {
+    throw fail("The package manifest at the pinned source commit is invalid JSON.", "INVALID_PACKAGE_MANIFEST");
+  }
+  const profile = resolveTestProfile(repository, manifest);
+  return Object.freeze({
+    ...profile,
+    packageManifestBlobSha: decoded.sha,
+    packageManifestBytes: decoded.bytes,
+    sourceCommit: commitSha
+  });
+}
+
 /**
  * Runs one bounded development task using private source context on local Qwen.
  * Model-generated patches remain proposals: no files, branches, commits, PRs,
@@ -297,6 +318,12 @@ export async function runAutonomousTask(workItem, {
     token,
     fetchImpl
   });
+  const testProfile = await readPinnedTestProfile(
+    validated.repository,
+    remote.evidence.commit,
+    token,
+    fetchImpl
+  );
 
   const safeWorkItem = {
     ...(workItem.id === undefined ? {} : { id: workItem.id }),
@@ -347,8 +374,17 @@ export async function runAutonomousTask(workItem, {
     ref,
     status: patchValidation && !patchValidation.valid
       ? "invalid-proposal"
-      : (typeof development.status === "string" ? development.status : "development-failed"),
+      : (patchValidation?.valid === true
+        ? (["review-unavailable", "changes-requested", "awaiting-owner-approval"].includes(development.status)
+          ? development.status
+          : "proposal-validated")
+        : (["builder-unavailable", "builder-failed", "blocked-by-policy"].includes(development.status)
+          ? development.status
+          : "proposal-unavailable")),
+    repository: validated.repository,
+    ref: validated.ref,
     sourceEvidence: remote.evidence,
+    testProfile,
     patchValidation,
     development,
     applied: false,

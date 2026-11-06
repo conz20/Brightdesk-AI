@@ -216,31 +216,67 @@ function safeRecord(record, duplicate = false) {
 
 function validateState(parsed) {
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) ||
+      Object.keys(parsed).some(key => !["version", "tasks"].includes(key)) ||
       parsed.version !== FORMAT_VERSION || !Array.isArray(parsed.tasks) || parsed.tasks.length > MAX_TASKS) {
     throw fail("The autonomy task journal has an unsupported or invalid format.", "TASK_QUEUE_CORRUPT");
   }
   const seen = new Set();
   for (const record of parsed.tasks) {
     if (!record || typeof record !== "object" || Array.isArray(record) ||
+        Object.keys(record).some(key => ![
+          "taskId", "fingerprint", "task", "state", "createdAt", "updatedAt",
+          "attempts", "lease", "history"
+        ].includes(key)) ||
         typeof record.taskId !== "string" || seen.has(record.taskId) ||
         typeof record.fingerprint !== "string" || !/^[a-f0-9]{64}$/.test(record.fingerprint) ||
         !TASK_STATES.has(record.state) || !Number.isFinite(record.createdAt) ||
-        !Number.isFinite(record.updatedAt) || !Number.isInteger(record.attempts) || record.attempts < 0 ||
-        !Array.isArray(record.history) || record.history.length > MAX_HISTORY ||
-        (record.lease !== null && (!record.lease || typeof record.lease !== "object" ||
-          typeof record.lease.workerId !== "string" || typeof record.lease.tokenHash !== "string" ||
-          !Number.isFinite(record.lease.expiresAt)))) {
+        !Number.isFinite(record.updatedAt) || record.updatedAt < record.createdAt ||
+        !Number.isInteger(record.attempts) || record.attempts < 0 ||
+        !Array.isArray(record.history) || record.history.length < 1 || record.history.length > MAX_HISTORY) {
       throw fail("The autonomy task journal contains an invalid task record.", "TASK_QUEUE_CORRUPT");
     }
+    if (record.lease !== null) {
+      const lease = record.lease;
+      if (!lease || typeof lease !== "object" || Array.isArray(lease) ||
+          Object.keys(lease).some(key => !["workerId", "tokenHash", "expiresAt"].includes(key)) ||
+          typeof lease.workerId !== "string" ||
+          !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/.test(lease.workerId) ||
+          typeof lease.tokenHash !== "string" || !/^[a-f0-9]{64}$/.test(lease.tokenHash) ||
+          !Number.isFinite(lease.expiresAt)) {
+        throw fail("The autonomy task journal contains an invalid worker lease.", "TASK_QUEUE_CORRUPT");
+      }
+    }
+    if ((record.state === "pending" || TERMINAL_STATES.has(record.state)) && record.lease !== null) {
+      throw fail("A pending or terminal task cannot retain an active lease.", "TASK_QUEUE_CORRUPT");
+    }
+    if (ACTIVE_STATES.has(record.state) && record.lease === null) {
+      throw fail("An active task must retain its worker lease until expiry.", "TASK_QUEUE_CORRUPT");
+    }
+
     const task = safeTaskPayload(record.task);
     if (task.id !== record.taskId || fingerprint(task) !== record.fingerprint) {
       throw fail("The task journal fingerprint does not match its payload.", "TASK_QUEUE_CORRUPT");
+    }
+
+    for (const [index, entry] of record.history.entries()) {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry) ||
+          Object.keys(entry).some(key => !["state", "at", "evidence"].includes(key)) ||
+          !TASK_STATES.has(entry.state) || !Number.isFinite(entry.at) ||
+          (index === 0 && (entry.state !== "pending" || entry.at !== record.createdAt))) {
+        throw fail("The autonomy task journal contains invalid task history.", "TASK_QUEUE_CORRUPT");
+      }
+      if (entry.evidence !== null) {
+        try {
+          validateEvidence(entry.evidence);
+        } catch {
+          throw fail("The autonomy task journal contains unsafe task evidence.", "TASK_QUEUE_CORRUPT");
+        }
+      }
     }
     seen.add(record.taskId);
   }
   return parsed;
 }
-
 function nowValue(now) {
   const value = now();
   if (!Number.isFinite(value) || value < 0) {

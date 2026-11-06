@@ -127,3 +127,14 @@ test("ecosystem audit runs cannot replace one another in the single pending conc
   assert.match(auditWorkflow, /group: brightdesk-ecosystem-audit-\$\{\{ github\.run_id \}\}/);
   assert.match(auditWorkflow, /cancel-in-progress: false/);
 });
+
+test("product macOS packaging stays unsigned and uses a dedicated build timeout", () => {
+  const start = workflow.indexOf("- name: Build the individual product's universal macOS installer");
+  assert.ok(start >= 0, "product installer build step exists");
+  const rest = workflow.slice(start);
+  const next = rest.indexOf("\n      - name:", 1);
+  const step = rest.slice(0, next < 0 ? rest.length : next);
+  assert.match(step, /CSC_IDENTITY_AUTO_DISCOVERY: "false"/);
+  assert.match(workflow, /timeout-minutes: 90/);
+  assert.doesNotMatch(step, /upload-artifact|gh release|publish always/i);
+});

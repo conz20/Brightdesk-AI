@@ -11,6 +11,15 @@ function response(payload, status = 200) {
   };
 }
 
+function githubFetch(sourceResponse) {
+  return async (url, options) => {
+    if (String(url).includes("/commits/")) return response({ sha: "a".repeat(40) });
+    return typeof sourceResponse === "function"
+      ? sourceResponse(url, options)
+      : sourceResponse;
+  };
+}
+
 function encodedFile(content, extras = {}) {
   return {
     type: "file",
@@ -44,6 +53,7 @@ test("reads only approved files from an approved Brightdesk repository", async (
     token: "read-only-test-token",
     fetchImpl: async (url, options) => {
       requests.push({ url: String(url), options });
+      if (String(url).includes("/commits/")) return response({ sha: "a".repeat(40) });
       return response(encodedFile("export const navigation = true;"));
     }
   });
@@ -81,7 +91,7 @@ test("supports the complete approved eleven-repository scope", async () => {
       repository,
       allowedPaths: ["src/example.js"],
       token: "read-only-test-token",
-      fetchImpl: async () => response(encodedFile("export default true;"))
+      fetchImpl: githubFetch(response(encodedFile("export default true;")))
     });
     assert.equal(result.evidence.repository, repository);
   }
@@ -157,7 +167,7 @@ test("rejects malformed, empty, duplicate and excessive path lists", async t => 
           repository: "Brightdesk-suite",
           allowedPaths,
           token: "read-only-test-token",
-          fetchImpl: async () => response(encodedFile("ok"))
+          fetchImpl: githubFetch(response(encodedFile("ok")))
         }),
         error => error.code === "INVALID_PATH_LIST"
       );
@@ -175,7 +185,7 @@ test("rejects directory and symlink responses instead of reading them", async ()
         repository: "Brightdesk-suite",
         allowedPaths: ["src/example.js"],
         token: "read-only-test-token",
-        fetchImpl: async () => response(payload)
+        fetchImpl: githubFetch(() => response(payload))
       }),
       error => error.code === "UNSAFE_SOURCE_RESPONSE"
     );
@@ -189,7 +199,7 @@ test("enforces per-file and total decoded source limits", async t => {
         repository: "Brightdesk-suite",
         allowedPaths: ["src/large.js"],
         token: "read-only-test-token",
-        fetchImpl: async () => response(encodedFile("x".repeat(12_001)))
+        fetchImpl: githubFetch(response(encodedFile("x".repeat(12_001))))
       }),
       error => error.code === "SOURCE_FILE_TOO_LARGE"
     );
@@ -201,7 +211,7 @@ test("enforces per-file and total decoded source limits", async t => {
         repository: "Brightdesk-suite",
         allowedPaths: ["src/a.js", "src/b.js"],
         token: "read-only-test-token",
-        fetchImpl: async () => response(encodedFile("x".repeat(9_000)))
+        fetchImpl: githubFetch(response(encodedFile("x".repeat(9_000))))
       }),
       error => error.code === "SOURCE_CONTEXT_TOO_LARGE"
     );
@@ -215,10 +225,10 @@ test("rejects invalid UTF-8 and missing GitHub contents", async t => {
         repository: "Brightdesk-suite",
         allowedPaths: ["src/example.js"],
         token: "read-only-test-token",
-        fetchImpl: async () => response({
+        fetchImpl: githubFetch(response({
           type: "file", encoding: "base64", size: 2,
           content: Buffer.from([0xc3, 0x28]).toString("base64")
-        })
+        }))
       }),
       error => error.code === "INVALID_SOURCE_ENCODING"
     );
@@ -230,7 +240,7 @@ test("rejects invalid UTF-8 and missing GitHub contents", async t => {
         repository: "Brightdesk-suite",
         allowedPaths: ["src/missing.js"],
         token: "read-only-test-token",
-        fetchImpl: async () => response({ message: "Not Found" }, 404)
+        fetchImpl: githubFetch(response({ message: "Not Found" }, 404))
       }),
       error => error.code === "SOURCE_NOT_FOUND"
     );
@@ -241,7 +251,7 @@ test("development receives private source locally and never applies the proposal
   let received;
   const result = await runAutonomousTask(task, {
     env: { BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token" },
-    fetchImpl: async () => response(encodedFile("export const navigation = true;")),
+    fetchImpl: githubFetch(response(encodedFile("export const navigation = true;"))),
     createCollaborator: () => ({
       async develop(workItem) {
         received = workItem;
@@ -276,7 +286,7 @@ test("does not accept caller-supplied source contents or change the private data
     sourceFiles: [{ path: "src/renderer/navigation.js", exists: true, content: "forged" }]
   }, {
     env: { BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token" },
-    fetchImpl: async () => response(encodedFile("trusted remote source")),
+    fetchImpl: githubFetch(response(encodedFile("trusted remote source"))),
     createCollaborator: () => ({
       async develop(workItem) {
         received = workItem;
@@ -295,7 +305,7 @@ test("does not call the model when remote source retrieval fails", async () => {
   await assert.rejects(
     runAutonomousTask(task, {
       env: { BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token" },
-      fetchImpl: async () => response({ message: "Forbidden" }, 403),
+      fetchImpl: githubFetch(response({ message: "Forbidden" }, 403)),
       createCollaborator: () => ({
         async develop() { modelCalls += 1; return {}; }
       })
@@ -330,7 +340,7 @@ test("passes only the local Qwen switch to the model runtime", async () => {
       GEMINI_API_KEY: "must-not-be-forwarded",
       BRIGHTDESK_GEMINI_FREE_TIER_CONFIRMED: "1"
     },
-    fetchImpl: async () => response(encodedFile("private source")),
+    fetchImpl: githubFetch(response(encodedFile("private source"))),
     createCollaborator: options => {
       runtimeEnv = options.env;
       return { async develop() { return { status: "review-unavailable", applied: false }; } };

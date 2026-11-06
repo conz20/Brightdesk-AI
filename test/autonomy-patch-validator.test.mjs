@@ -1,4 +1,5 @@
 import test from "node:test";
+import { Buffer } from "node:buffer";
 import assert from "node:assert/strict";
 import { validateProposalAgainstSourceFiles } from "../scripts/autonomy-patch-validator.mjs";
 
@@ -125,7 +126,7 @@ test("rejects duplicate file patches and patches with no changes", () => {
 });
 
 test("does not accept arbitrary filesystem paths or workflow changes", () => {
-  for (const blockedPath of ["../package.json", ".github/workflows/build.yml", "secrets/token.txt"]) {
+  for (const blockedPath of ["../package.json", ".github/workflows/build.yml", "secrets/token.txt", "src/a\\nb.js"]) {
     const diff = [
       "--- a/" + blockedPath,
       "+++ b/" + blockedPath,

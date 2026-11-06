@@ -64,11 +64,13 @@ test("reads only approved files from an approved Brightdesk repository", async (
   assert.equal(result.sourceFiles[0].content, "export const navigation = true;");
   assert.equal(result.evidence.files[0].path, "src/renderer/navigation.js");
   assert.equal(typeof result.evidence.files[0].sha, "string");
-  assert.equal(requests.length, 1);
-  assert.match(requests[0].url, /repos\/connormolloy12\/Brightdesk-suite\/contents\/src\/renderer\/navigation\.js/);
-  assert.match(requests[0].url, /ref=main/);
+  assert.equal(result.evidence.commit, "a".repeat(40));
+  assert.equal(requests.length, 2);
+  assert.match(requests[0].url, /repos\\/connormolloy12\\/Brightdesk-suite\\/commits\\/main/);
+  assert.match(requests[1].url, /repos\\/connormolloy12\\/Brightdesk-suite\\/contents\\/src\\/renderer\\/navigation\\.js/);
+  assert.match(requests[1].url, /ref=a{40}/);
   assert.equal(requests[0].options.headers.authorization, "Bearer read-only-test-token");
-  assert.equal(requests[0].options.method, "GET");
+  assert.equal(requests[1].options.method, "GET");
 });
 
 test("supports the complete approved eleven-repository scope", async () => {

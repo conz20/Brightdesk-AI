@@ -247,7 +247,7 @@ export async function runAutonomousTask(workItem, {
 } = {}) {
   const validated = validateWorkItem(workItem);
   if (!env || typeof env !== "object") throw new TypeError("env must be an environment-like object.");
-  const token = env.BRIGHTDESK_ECOSYSTEM_READ || env.GITHUB_TOKEN || "";
+  const token = env.BRIGHTDESK_ECOSYSTEM_READ || "";
 
   const remote = await readRemoteSourceFiles({
     repository: validated.repository,
@@ -263,7 +263,11 @@ export async function runAutonomousTask(workItem, {
     dataClass: "private",
     sourceFiles: remote.sourceFiles
   };
-  const collaborator = createCollaborator({ env, fetchImpl });
+  const modelEnv = Object.freeze({
+    BRIGHTDESK_ENABLE_LOCAL_QWEN: env.BRIGHTDESK_ENABLE_LOCAL_QWEN === "1" ? "1" : "0",
+    BRIGHTDESK_DEVELOPMENT_BUILDER: "brightdesk-local-qwen"
+  });
+  const collaborator = createCollaborator({ env: modelEnv, fetchImpl });
   if (!collaborator || typeof collaborator.develop !== "function") {
     throw new TypeError("The Brightdesk development collaborator is not available.");
   }

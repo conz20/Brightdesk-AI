@@ -6,7 +6,7 @@ Brightdesk-AI is the private development and maintenance control plane for the B
 
 ## Current repository portfolio — 5 November 2026
 
-The latest connected GitHub inventory confirms **12 private Brightdesk repositories**: the shared Brightdesk-suite repository, all ten standalone application repositories, and this separate Brightdesk-AI engineering repository. The ten standalone apps are Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace.
+The latest connected GitHub inventory confirms **12 private Brightdesk repositories**: the shared Brightdesk-suite repository, all ten product repositories, and this separate Brightdesk-AI engineering repository. The ten products are Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace.
 
 This current inventory supersedes older 4 November audit notes below that reported Lists, Planner, To Do and Workspace as not yet created separately. Those notes remain historical snapshots of the portfolio at the time they were recorded; they are not the current repository count.
 
@@ -18,6 +18,13 @@ This check confirms repository existence and visibility only. It does not prove 
 Brightdesk is limited to ten applications: Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace.
 
 Brightdesk-suite is the shared-suite repository, not an additional application. The ten application repositories are now established. Do not create duplicate product repositories or add products outside this approved set.
+
+## Coding languages and engineering formats
+
+The language inventory is maintained in [CODE_LANGUAGES.md](docs/CODE_LANGUAGES.md). It records languages detected in the current repository trees, where each is used, and distinguishes programming languages from configuration and documentation formats. The core implementation uses **JavaScript and Rust**, with **TypeScript** present in the Suite source tree. HTML and CSS support the desktop interfaces; shell and PowerShell scripts support development, validation and platform builds. Rust is part of the engineering standard and must remain included in portfolio validation wherever a product repository contains a Rust crate.
+
+The inventory is evidence of source files, not proof that every component builds or passes tests. Each of the eleven customer repositories (the Suite plus ten products) must be checked independently for its declared language toolchains, tests, native Rust/Node-API integration where present, and Windows, macOS and Linux build targets.
+
 
 ## Brightdesk visual and platform contract
 

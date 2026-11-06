@@ -68,6 +68,8 @@ Security and execution limits:
 - Each source file is limited to 12 KB and total source context to 16 KB.
 - All repository source is classified as private and is routed only to the explicitly enabled local Qwen development provider. The worker passes the model runtime only the local-Qwen enable flag; GitHub tokens and cloud API credentials are not forwarded. Cloud review is not used for private source.
 - The output records the repository, ref, source paths, blob hashes, and byte counts for provenance.
+- Before returning a proposed change, a separate in-memory validator checks every unified-diff header, hunk count, path, and context/deleted line against the exact fetched source. It reports source/result hashes and byte counts; a mismatch is rejected as an invalid proposal.
+- This validation does not write a file, execute a test, or prove that the proposed code compiles or behaves correctly.
 - Generated changes remain proposals. The worker does not write files, run commands, create branches, push commits, open pull requests, merge, publish, or change repository settings.
 
 This is a real cross-repository read-and-propose workflow, not yet an autonomous repair worker. Applying a patch and running tests still require a separately isolated execution environment and a verified, least-privilege write path. Do not describe the worker as having applied or tested a change.

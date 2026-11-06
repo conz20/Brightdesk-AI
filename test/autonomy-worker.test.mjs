@@ -286,12 +286,17 @@ test("development receives private source locally and never applies the proposal
   assert.equal(received.sourceFiles[0].path, "src/renderer/navigation.js");
   assert.equal(result.sourceEvidence.repository, "Brightdesk-suite");
   assert.equal(result.sourceEvidence.files.length, 1);
+  assert.equal(result.repository, "Brightdesk-suite");
+  assert.equal(result.ref, "main");
+  assert.equal(result.testProfile.profileId, "suite-node-vitest");
+  assert.equal(result.testProfile.sourceCommit, "a".repeat(40));
+  assert.equal(result.testProfile.executionEnabled, false);
   assert.equal(result.testProfile.profileId, "suite-node-vitest");
   assert.deepEqual(result.testProfile.command, ["npm", "test"]);
   assert.equal(result.testProfile.executionEnabled, false);
   assert.equal(result.testProfile.packageManifestBlobSha, "e76054ff4b6d2b1bdee58673746f645399382ea1");
   assert.equal(result.applied, false);
-  assert.equal(result.status, "review-unavailable");
+  assert.equal(result.status, "invalid-proposal");
   assert.equal(result.patchValidation.valid, false);
   assert.equal(result.patchValidation.reasonCode, "INVALID_PATCH");
   assert.equal(JSON.stringify(result).includes("navigation = true"), false);
@@ -581,4 +586,20 @@ test("does not request a model proposal when the pinned package manifest is unav
     error => error.code === "SOURCE_NOT_FOUND"
   );
   assert.equal(modelCalls, 0);
+});
+
+test("does not report owner approval when the collaborator provides no patch", async () => {
+  const result = await runAutonomousTask(task, {
+    env: { BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token" },
+    fetchImpl: githubFetch(response(encodedFile("source"))),
+    createCollaborator: () => ({
+      async develop() {
+        return { status: "awaiting-owner-approval", applied: false };
+      }
+    })
+  });
+
+  assert.equal(result.status, "proposal-unavailable");
+  assert.equal(result.patchValidation, null);
+  assert.equal(result.applied, false);
 });

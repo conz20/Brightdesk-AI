@@ -1,0 +1,16 @@
+{
+  "id": "suite-navigation-accessibility",
+  "repository": "Brightdesk-suite",
+  "ref": "main",
+  "title": "Check navigation accessibility labels",
+  "objective": "Review the navigation implementation and propose a minimal correction if any navigation control lacks an accessible name.",
+  "context": "Preserve the current Brightdesk visual standard and existing keyboard interactions. Do not introduce a new navigation pattern.",
+  "acceptanceCriteria": [
+    "Every navigation control has a meaningful accessible name.",
+    "Existing keyboard navigation and focus-visible behavior are preserved.",
+    "The proposed diff changes only the explicitly approved source file."
+  ],
+  "allowedPaths": [
+    "src/renderer/navigation.js"
+  ]
+}

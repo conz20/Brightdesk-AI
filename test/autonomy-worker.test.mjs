@@ -2,6 +2,7 @@ import test from "node:test";
 import { Buffer } from "node:buffer";
 import assert from "node:assert/strict";
 import { readRemoteSourceFiles, runAutonomousTask } from "../scripts/autonomy-worker.mjs";
+import { listTestProfiles } from "../scripts/autonomy-test-profiles.mjs";
 
 function response(payload, status = 200) {
   return {
@@ -11,9 +12,21 @@ function response(payload, status = 200) {
   };
 }
 
-function githubFetch(sourceResponse) {
+const testProfilesByRepository = new Map(
+  listTestProfiles().map(profile => [profile.repository, profile])
+);
+
+function githubFetch(sourceResponse, repository = "Brightdesk-suite") {
   return async (url, options) => {
-    if (String(url).includes("/commits/")) return response({ sha: "a".repeat(40) });
+    const address = String(url);
+    if (address.includes("/commits/")) return response({ sha: "a".repeat(40) });
+    if (address.includes("/contents/package.json")) {
+      const profile = testProfilesByRepository.get(repository);
+      return response(encodedFile(JSON.stringify({
+        engines: { node: profile.nodeVersion },
+        scripts: { test: profile.expectedPackageTestScript }
+      }), { sha: profile.baselinePackageManifestBlobSha }));
+    }
     return typeof sourceResponse === "function"
       ? sourceResponse(url, options)
       : sourceResponse;
@@ -273,6 +286,10 @@ test("development receives private source locally and never applies the proposal
   assert.equal(received.sourceFiles[0].path, "src/renderer/navigation.js");
   assert.equal(result.sourceEvidence.repository, "Brightdesk-suite");
   assert.equal(result.sourceEvidence.files.length, 1);
+  assert.equal(result.testProfile.profileId, "suite-node-vitest");
+  assert.deepEqual(result.testProfile.command, ["npm", "test"]);
+  assert.equal(result.testProfile.executionEnabled, false);
+  assert.equal(result.testProfile.packageManifestBlobSha, "e76054ff4b6d2b1bdee58673746f645399382ea1");
   assert.equal(result.applied, false);
   assert.equal(result.status, "review-unavailable");
   assert.equal(result.patchValidation.valid, false);
@@ -515,4 +532,53 @@ test("validates bounded task identifiers before network access", async t => {
       assert.equal(requests, 0);
     });
   }
+});
+
+test("does not request a model proposal when the pinned test script changes", async () => {
+  let modelCalls = 0;
+  const fetchImpl = async url => {
+    const address = String(url);
+    if (address.includes("/commits/")) return response({ sha: "c".repeat(40) });
+    if (address.includes("/contents/package.json")) {
+      return response(encodedFile(JSON.stringify({
+        engines: { node: "24.22.2" },
+        scripts: { test: "npm run release" }
+      })));
+    }
+    return response(encodedFile("source"));
+  };
+
+  await assert.rejects(
+    runAutonomousTask(task, {
+      env: { BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token" },
+      fetchImpl,
+      createCollaborator: () => ({
+        async develop() { modelCalls += 1; return {}; }
+      })
+    }),
+    error => error.code === "TEST_PROFILE_STALE"
+  );
+  assert.equal(modelCalls, 0);
+});
+
+test("does not request a model proposal when the pinned package manifest is unavailable", async () => {
+  let modelCalls = 0;
+  const fetchImpl = async url => {
+    const address = String(url);
+    if (address.includes("/commits/")) return response({ sha: "d".repeat(40) });
+    if (address.includes("/contents/package.json")) return response({ message: "Not Found" }, 404);
+    return response(encodedFile("source"));
+  };
+
+  await assert.rejects(
+    runAutonomousTask(task, {
+      env: { BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token" },
+      fetchImpl,
+      createCollaborator: () => ({
+        async develop() { modelCalls += 1; return {}; }
+      })
+    }),
+    error => error.code === "SOURCE_NOT_FOUND"
+  );
+  assert.equal(modelCalls, 0);
 });

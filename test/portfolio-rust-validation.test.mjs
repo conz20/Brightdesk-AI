@@ -21,16 +21,22 @@ test("only repositories without an application package are deferred", () => {
 });
 
 test("the Workspace portfolio matrix uses the revision with the repaired quality-workflow test", () => {
-  assert.ok(workflow.includes(
-    "          - project: Brightdesk-Workspace\\n            ref: 4a5ddde326210235bd39f4e84deb32e01e8433bd"
-  ));
+  const lines = workflow.split(/\\r?\\n/);
+  const workspaceIndex = lines.findIndex(line => line.trim() === "- project: Brightdesk-Workspace");
+  assert.ok(workspaceIndex >= 0, "Workspace has a portfolio matrix entry");
+  assert.equal(
+    lines[workspaceIndex + 1]?.trim(),
+    "ref: 4a5ddde326210235bd39f4e84deb32e01e8433bd"
+  );
   assert.equal(workflow.includes("14358f343758defea5629d6691ef58c2f79aa169"), false);
 });
-
 test("the portfolio validates the full test suite for every repository with its native engine required", () => {
-  const section = workflow.split("name: Run the complete application test suite with native engine required")[1] ?? "";
-  const step = section.split("\\n      - name:")[0];
-  assert.ok(step, "a full application test step exists");
+  const lines = workflow.split(/\\r?\\n/);
+  const stepIndex = lines.findIndex(line => line.trim() === "- name: Run the complete application test suite with native engine required");
+  assert.ok(stepIndex >= 0, "a full application test step exists");
+  const tail = lines.slice(stepIndex + 1);
+  const nextStep = tail.findIndex(line => line.startsWith("      - name:"));
+  const step = tail.slice(0, nextStep < 0 ? tail.length : nextStep).join("\\n");
   assert.match(step, /if: steps\\.portfolio_access\\.outputs\\.ready == 'true'/);
   assert.match(step, /working-directory: source/);
   assert.match(step, /BRIGHTDESK_REQUIRE_NATIVE_ENGINE: "1"/);

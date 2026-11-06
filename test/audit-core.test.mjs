@@ -1123,3 +1123,8 @@ test("audit report shows detected languages and marks incomplete inventories", (
   assert.ok(report.includes("| Brightdesk-suite | partial | 3 | JavaScript (1), Rust (1) | JSON (1) |"));
   assert.ok(report.includes("GitHub truncated the recursive tree response"));
 });
+
+test("language inventory normalizes repository paths before recording source examples", () => {
+  const summary = summarizeLanguageInventory(["./src/app.js"]);
+  assert.equal(summary.languages[0].samplePaths[0], "src/app.js");
+});

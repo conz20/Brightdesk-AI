@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, writeFile, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createAutonomyTaskJournal } from "../scripts/autonomy-task-journal.mjs";
@@ -228,5 +228,31 @@ test("rejects a second writer while the task journal lock is held", async t => {
   await assert.rejects(
     journal.enqueue(task),
     error => error.code === "TASK_QUEUE_LOCKED"
+  );
+});
+
+test("rejects unknown fields in a journal record instead of returning them", async t => {
+  const { journal, statePath } = await setup(t);
+  await journal.enqueue(task);
+  const parsed = JSON.parse(await readFile(statePath, "utf8"));
+  parsed.tasks[0].privateDiagnostic = "must not be surfaced";
+  await writeFile(statePath, JSON.stringify(parsed), { mode: 0o600 });
+
+  await assert.rejects(
+    journal.getSnapshot(),
+    error => error.code === "TASK_QUEUE_CORRUPT"
+  );
+});
+
+test("rejects unknown fields in persisted task history evidence", async t => {
+  const { journal, statePath } = await setup(t);
+  await journal.enqueue(task);
+  const parsed = JSON.parse(await readFile(statePath, "utf8"));
+  parsed.tasks[0].history[0].rawLog = "private execution output";
+  await writeFile(statePath, JSON.stringify(parsed), { mode: 0o600 });
+
+  await assert.rejects(
+    journal.getSnapshot(),
+    error => error.code === "TASK_QUEUE_CORRUPT"
   );
 });

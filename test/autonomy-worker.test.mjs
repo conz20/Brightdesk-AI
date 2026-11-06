@@ -603,3 +603,30 @@ test("does not report owner approval when the collaborator provides no patch", a
   assert.equal(result.patchValidation, null);
   assert.equal(result.applied, false);
 });
+
+test("selects the matching pinned test profile for all eleven Brightdesk repositories", async () => {
+  const profiles = listTestProfiles();
+  assert.equal(profiles.length, 11);
+
+  for (const profile of profiles) {
+    const result = await runAutonomousTask({
+      ...task,
+      repository: profile.repository
+    }, {
+      env: { BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token" },
+      fetchImpl: githubFetch(response(encodedFile("source")), profile.repository),
+      createCollaborator: () => ({
+        async develop() {
+          return { status: "builder-unavailable", applied: false };
+        }
+      })
+    });
+
+    assert.equal(result.repository, profile.repository);
+    assert.equal(result.testProfile.repository, profile.repository);
+    assert.equal(result.testProfile.profileId, profile.profileId);
+    assert.equal(result.testProfile.nodeVersion, "24.22.2");
+    assert.deepEqual(result.testProfile.command, ["npm", "test"]);
+    assert.equal(result.testProfile.executionEnabled, false);
+  }
+});

@@ -84,6 +84,16 @@ Security and execution limits:
 - This validation does not write a file, execute a test, or prove that the proposed code compiles or behaves correctly.
 - Generated changes remain proposals. The worker does not write files, run commands, create branches, push commits, open pull requests, merge, publish, or change repository settings.
 
+A persistent task journal is available through the safe enqueue/status CLI. Set `BRIGHTDESK_AUTONOMY_QUEUE_PATH` to an absolute private file path, then use:
+
+```sh
+export BRIGHTDESK_AUTONOMY_QUEUE_PATH="/absolute/private/path/brightdesk-queue.json"
+npm run autonomy:queue -- enqueue < task.json
+npm run autonomy:queue -- status
+```
+
+The journal deduplicates task IDs, stores only validated task metadata (not fetched source, logs, or credentials), uses an exclusive writer lock, and issues expiring worker leases through its library API. Newly created state files use mode 0600 and new parent directories use mode 0700. Only `enqueue` and `status` are exposed by the CLI. Claiming and execution commands are intentionally unavailable until the sandbox is ready. A crashed writer can leave a lock file; verify the recorded process is no longer running before manually removing a stale lock.
+
 The implementation and activation criteria for a future sandboxed executor, durable task queue, fixed test profiles, and separate draft-PR broker are tracked in [the autonomous execution gate](docs/AUTONOMY_EXECUTION_GATE.md). The current self-hosted macOS build/test workflow is not that sandbox.
 
 This is a real cross-repository read-and-propose workflow, not yet an autonomous repair worker. Applying a patch and running tests still require a separately isolated execution environment and a verified, least-privilege write path. Do not describe the worker as having applied or tested a change.

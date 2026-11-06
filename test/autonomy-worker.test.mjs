@@ -262,6 +262,8 @@ test("development receives private source locally and never applies the proposal
   assert.equal(result.sourceEvidence.files.length, 1);
   assert.equal(result.applied, false);
   assert.equal(result.status, "review-unavailable");
+  assert.equal(result.patchValidation.valid, false);
+  assert.equal(result.patchValidation.reasonCode, "INVALID_PATCH");
   assert.equal(JSON.stringify(result).includes("navigation = true"), false);
 });
 
@@ -338,4 +340,71 @@ test("passes only the local Qwen switch to the model runtime", async () => {
     BRIGHTDESK_ENABLE_LOCAL_QWEN: "1",
     BRIGHTDESK_DEVELOPMENT_BUILDER: "brightdesk-local-qwen"
   });
+});
+
+test("autonomy worker marks a patch valid only when it matches the exact fetched source", async () => {
+  const result = await runAutonomousTask(task, {
+    env: { BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token" },
+    fetchImpl: async () => response(encodedFile("export const navigation = true;\n")),
+    createCollaborator: () => ({
+      async develop(workItem) {
+        return {
+          taskId: workItem.id,
+          status: "review-unavailable",
+          proposal: {
+            summary: "Keep the navigation export explicit.",
+            files: [{
+              path: "src/renderer/navigation.js",
+              unifiedDiff: [
+                "--- a/src/renderer/navigation.js",
+                "+++ b/src/renderer/navigation.js",
+                "@@ -1 +1 @@",
+                "-export const navigation = true;",
+                "+export const navigation = false;"
+              ].join("\n")
+            }]
+          },
+          applied: false
+        };
+      }
+    })
+  });
+
+  assert.equal(result.patchValidation.valid, true);
+  assert.equal(result.patchValidation.files.length, 1);
+  assert.equal(result.patchValidation.files[0].path, "src/renderer/navigation.js");
+  assert.equal(result.applied, false);
+});
+
+test("autonomy worker rejects a model patch with invented source context", async () => {
+  const result = await runAutonomousTask(task, {
+    env: { BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token" },
+    fetchImpl: async () => response(encodedFile("export const navigation = true;\n")),
+    createCollaborator: () => ({
+      async develop(workItem) {
+        return {
+          taskId: workItem.id,
+          status: "review-unavailable",
+          proposal: {
+            summary: "Change navigation.",
+            files: [{
+              path: "src/renderer/navigation.js",
+              unifiedDiff: [
+                "--- a/src/renderer/navigation.js",
+                "+++ b/src/renderer/navigation.js",
+                "@@ -1 +1 @@",
+                "-export const navigation = madeUp;",
+                "+export const navigation = false;"
+              ].join("\n")
+            }]
+          },
+          applied: false
+        };
+      }
+    })
+  });
+
+  assert.equal(result.patchValidation.valid, false);
+  assert.equal(result.patchValidation.reasonCode, "PATCH_CONTEXT_MISMATCH");
+  assert.equal(result.applied, false);
 });

@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import {
   APPLICATIONS,
   REPOSITORIES,
+  NOT_CREATED,
   classifyHttpResult,
   classifyGitHubResponse,
   buildAuditReport,
@@ -22,10 +23,27 @@ test("the approved portfolio contains exactly the ten fixed applications", () =>
   assert.equal(APPLICATIONS.length, 10);
 });
 
-test("uncreated application repositories are reported without inventing repositories", () => {
+test("the audit inventory includes the Suite and all ten existing product repositories", () => {
+  assert.deepEqual(REPOSITORIES.map((item) => item.name), [
+    "Brightdesk-suite",
+    "Brightdesk-Pages",
+    "Brightdesk-Sheets",
+    "Brightdesk-Decks",
+    "Brightdesk-Notes",
+    "Brightdesk-Database",
+    "Brightdesk-Forms",
+    "Brightdesk-Lists",
+    "Brightdesk-Planner",
+    "Brightdesk-To-Do",
+    "Brightdesk-Workspace"
+  ]);
+  assert.equal(REPOSITORIES.length, 11);
+  assert.deepEqual(NOT_CREATED, []);
+
   const inventory = normalizeInventory([]);
-  const missing = inventory.applications.filter((item) => item.status === "repository-not-created");
-  assert.deepEqual(missing.map((item) => item.name), ["Lists", "Planner", "To Do", "Workspace"]);
+  assert.equal(inventory.applications.length, 10);
+  assert.ok(inventory.applications.every((item) => item.status === "not-checked"));
+  assert.ok(inventory.applications.every((item) => item.repository));
 });
 
 test("unknown or duplicate repository results are rejected", () => {

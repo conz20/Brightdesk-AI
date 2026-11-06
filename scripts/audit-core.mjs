@@ -5,12 +5,14 @@ export const APPLICATIONS = Object.freeze([
   { name: "Notes", repository: "Brightdesk-Notes" },
   { name: "Database", repository: "Brightdesk-Database" },
   { name: "Forms", repository: "Brightdesk-Forms" },
-  { name: "Lists", repository: null },
-  { name: "Planner", repository: null },
-  { name: "To Do", repository: null },
-  { name: "Workspace", repository: null }
+  { name: "Lists", repository: "Brightdesk-Lists" },
+  { name: "Planner", repository: "Brightdesk-Planner" },
+  { name: "To Do", repository: "Brightdesk-To-Do" },
+  { name: "Workspace", repository: "Brightdesk-Workspace" }
 ]);
 
+// The audit covers the shared desktop suite plus the ten separately maintained
+// product repositories. Brightdesk-AI is the auditor itself, not an audit target.
 export const REPOSITORIES = Object.freeze([
   { name: "Brightdesk-suite", purpose: "shared-suite", private: true },
   { name: "Brightdesk-Pages", purpose: "application", private: true },
@@ -18,12 +20,16 @@ export const REPOSITORIES = Object.freeze([
   { name: "Brightdesk-Decks", purpose: "application", private: true },
   { name: "Brightdesk-Notes", purpose: "application", private: true },
   { name: "Brightdesk-Database", purpose: "application", private: true },
-  { name: "Brightdesk-Forms", purpose: "application", private: true }
+  { name: "Brightdesk-Forms", purpose: "application", private: true },
+  { name: "Brightdesk-Lists", purpose: "application", private: true },
+  { name: "Brightdesk-Planner", purpose: "application", private: true },
+  { name: "Brightdesk-To-Do", purpose: "application", private: true },
+  { name: "Brightdesk-Workspace", purpose: "application", private: true }
 ]);
 
-export const NOT_CREATED = Object.freeze([
-  "Brightdesk-Lists", "Brightdesk-Planner", "Brightdesk-To-Do", "Brightdesk-Workspace"
-]);
+// Kept as an explicit empty inventory so reports cannot silently revive an
+// obsolete "not created" list when the approved portfolio changes.
+export const NOT_CREATED = Object.freeze([]);
 
 export function classifyHttpResult(status) {
   if (Number.isInteger(status) && status >= 200 && status < 300) return "ok";

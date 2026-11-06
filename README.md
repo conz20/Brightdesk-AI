@@ -19,13 +19,6 @@ Brightdesk is limited to ten applications: Pages, Sheets, Decks, Notes, Database
 
 Brightdesk-suite is the shared-suite repository, not an additional application. The ten application repositories are now established. Do not create duplicate product repositories or add products outside this approved set.
 
-## Coding languages and engineering formats
-
-The language inventory is maintained in [CODE_LANGUAGES.md](docs/CODE_LANGUAGES.md). It records languages detected in the current repository trees, where each is used, and distinguishes programming languages from configuration and documentation formats. The core implementation uses **JavaScript and Rust**, with **TypeScript** present in the Suite source tree. HTML and CSS support the desktop interfaces; shell and PowerShell scripts support development, validation and platform builds. Rust is part of the engineering standard and must remain included in portfolio validation wherever a product repository contains a Rust crate.
-
-The read-only auditor also inspects each repository's default-branch Git tree and classifies tracked source-file extensions automatically. It reports incomplete or truncated trees as partial rather than assuming the inventory is complete. The inventory is evidence of source files, not proof that every component builds or passes tests. Each of the eleven customer repositories (the Suite plus ten products) must be checked independently for its declared language toolchains, tests, native Rust/Node-API integration where present, and Windows, macOS and Linux build targets. The portfolio Rust validation workflow now checks exact source revisions for the Suite and all ten product repositories on the private macOS ARM64 runner: Node.js 24.22.2, locked dependency installation, Rust formatting, Clippy, locked Cargo tests, native Node-API build, product Rust/embedding tests, and each repository's complete `npm test` suite with the native engine required. A queued, skipped, cancelled, incomplete or failed matrix is not a portfolio pass.
-
-
 ## Brightdesk visual and platform contract
 
 Brightdesk-AI is the private engineering control plane, not a customer-facing product. Its audits and development guidance must treat the Suite's [Brightdesk visual and interaction standard](https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md) as the source of truth for all ten products. Do not invent new products, substitute generic or emoji icons, or create separate Windows/macOS/Linux visual identities.
@@ -63,6 +56,24 @@ The latest connector-based inventory is recorded in [the 4 November 2026 read-on
 The portfolio workflow uses immutable commit revisions for the Suite and each of the ten product repositories. It checks repository access, pinned Node.js and Rust toolchains, dependency-lock integrity, third-party licence notices, release preflight, Rust formatting/Clippy/tests, native Node-API compilation and the complete product test suite with the native engine required. For each of the ten individual product repositories, it also builds the universal macOS installer and runs that repository's installer filename, size and SHA-256 verification command. The Suite release branch and current product maintenance branches are included where relevant; the workflow does not upload installers or publish releases.
 
 The product repositories do not currently have a shared account-level private runner. Their repository-local workflows must not be assumed to run successfully on a private runner registered only to another repository. Brightdesk-AI's own private macOS runner performs the cross-repository validation using the existing read-only portfolio credential. No paid GitHub-hosted runner is required by this central portfolio matrix. A matrix job must complete successfully for its exact pinned SHA before that source revision is considered validated. Portfolio-validation and ecosystem-audit runs use unique run IDs for concurrency grouping, so a newer queued update cannot silently replace an earlier validation run.
+
+## Coding languages and engineering formats
+
+![Brightdesk engineering language coverage](docs/brightdesk-language-coverage.svg)
+
+The chart counts repositories containing tracked source files across the Suite, all ten products and the separate private Brightdesk-AI engineering repository. It does not count code volume or imply a build has passed. The read-only auditor scans the default-branch Git tree for each of the eleven customer repositories, records representative source paths, detects incomplete trees and excludes generated build folders.
+
+| Language | Repositories detected | Engineering use |
+|---|---:|---|
+| JavaScript | 12 of 12 | Electron runtime, product features, tests and engineering tools |
+| Rust | 6 of 12 | Native engine and Rust-backed tooling |
+| TypeScript | 1 of 12 | Suite source/configuration |
+| HTML and CSS | 11 of 12 each | Desktop interface structure and styling |
+| Shell and PowerShell | 12 and 11 of 12 | macOS/Linux and Windows setup, build and validation |
+
+YAML, JSON, TOML, XML, Markdown and SVG are tracked separately as configuration, documentation or design formats. The complete language definitions, sample file paths and detection rules are in [CODE_LANGUAGES.md](docs/CODE_LANGUAGES.md). Rust remains part of the engineering standard wherever a product repository contains a Rust crate; it must not be omitted from portfolio checks.
+
+The inventory is source-presence evidence only. Each repository still needs its declared toolchains, dependency lock, licence checks, Rust/native build where present, full tests and platform packaging verified independently. A queued, skipped, cancelled, incomplete or failed matrix is not a portfolio pass.
 
 ## What is and is not verified
 

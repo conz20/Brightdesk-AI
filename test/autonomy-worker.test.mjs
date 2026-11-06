@@ -122,7 +122,8 @@ test("rejects traversal, workflow, secret and dependency paths before fetching",
     "secrets/provider.json",
     "node_modules/example/index.js",
     "id_rsa",
-    "keys/production.pem"
+    "keys/production.pem",
+    "src/a" + String.fromCharCode(10) + "b.js"
   ];
   for (const path of blocked) {
     await t.test(path, async () => {

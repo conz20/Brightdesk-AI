@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import {
   APPLICATIONS,
   REPOSITORIES,
+  PLANNED_REPOSITORIES,
   classifyHttpResult,
   classifyGitHubResponse,
   buildAuditReport,
@@ -22,10 +23,40 @@ test("the approved portfolio contains exactly the ten fixed applications", () =>
   assert.equal(APPLICATIONS.length, 10);
 });
 
-test("uncreated application repositories are reported without inventing repositories", () => {
+test("all ten approved products map to their existing private repositories", () => {
   const inventory = normalizeInventory([]);
-  const missing = inventory.applications.filter((item) => item.status === "repository-not-created");
-  assert.deepEqual(missing.map((item) => item.name), ["Lists", "Planner", "To Do", "Workspace"]);
+  assert.deepEqual(APPLICATIONS.map((item) => item.repository), [
+    "Brightdesk-Pages", "Brightdesk-Sheets", "Brightdesk-Decks", "Brightdesk-Notes",
+    "Brightdesk-Database", "Brightdesk-Forms", "Brightdesk-Lists", "Brightdesk-Planner",
+    "Brightdesk-To-Do", "Brightdesk-Workspace"
+  ]);
+  assert.deepEqual(inventory.applications.filter((item) => item.status === "repository-not-created"), []);
+});
+
+test("portfolio inventory includes the Suite, AI, ten products and nine shared repositories", () => {
+  const names = REPOSITORIES.map((item) => item.name);
+  assert.equal(REPOSITORIES.length, 21);
+  assert.ok(names.includes("Brightdesk-suite"));
+  assert.ok(names.includes("Brightdesk-AI"));
+  assert.ok(names.includes("Brightdesk-Engine"));
+  assert.ok(names.includes("Brightdesk-Design-System"));
+  assert.ok(names.includes("Brightdesk-Common-Libs"));
+  assert.ok(names.includes("Brightdesk-Wiki"));
+  assert.deepEqual(PLANNED_REPOSITORIES.map((item) => item.name), ["Brightdesk-Release-Tools"]);
+});
+
+test("the audit report separates the planned release-tools repository from existing repositories", () => {
+  const report = buildAuditReport({
+    checkedAt: "2026-11-07T00:00:00.000Z",
+    tokenConfigured: true,
+    results: []
+  });
+  assert.match(report, /Brightdesk-AI/);
+  assert.match(report, /Brightdesk-Engine/);
+  assert.match(report, /Brightdesk-Design-System/);
+  assert.match(report, /Planned repositories/);
+  assert.match(report, /Brightdesk-Release-Tools/);
+  assert.match(report, /not included in the existing repository count/i);
 });
 
 test("unknown or duplicate repository results are rejected", () => {

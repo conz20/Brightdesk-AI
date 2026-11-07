@@ -23,3 +23,14 @@ test("embedding bootstrap pins the model and forces safe CPU-only loopback servi
   assert.match(source, /kill "\$old_pid"/);
   assert.match(source, /kill -0 "\$SERVER_PID"/);
 });
+
+test("live embedding smoke workflow ranks real provider vectors through Rust", () => {
+  const workflow = readFileSync(
+    path.join(process.cwd(), ".github", "workflows", "qwen-embedding-smoke.yml"),
+    "utf8"
+  );
+  assert.match(workflow, /const ranking = await bridge\.rank\(/);
+  assert.match(workflow, /assert\.equal\(ranking\.length, 2\)/);
+  assert.match(workflow, /ranking\.every\(item => Number\.isInteger\(item\.index\) && Number\.isFinite\(item\.score\)\)/);
+  assert.match(workflow, /ranking\[0\]\.score >= ranking\[1\]\.score/);
+});

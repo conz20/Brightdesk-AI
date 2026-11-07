@@ -27,14 +27,13 @@ export const REPOSITORIES = Object.freeze([
   { name: "Brightdesk-Common-Actions", purpose: "shared-infrastructure", private: true },
   { name: "Brightdesk-Developer-Tools", purpose: "shared-infrastructure", private: true },
   { name: "Brightdesk-Extensions", purpose: "shared-infrastructure", private: true },
-  { name: "Brightdesk-Wiki", purpose: "shared-infrastructure", private: true }
-]);
-
-export const PLANNED_REPOSITORIES = Object.freeze([
+  { name: "Brightdesk-Wiki", purpose: "shared-infrastructure", private: true },
   { name: "Brightdesk-Release-Tools", purpose: "shared-infrastructure", private: true }
 ]);
 
-export const NOT_CREATED = Object.freeze(PLANNED_REPOSITORIES.map((repository) => repository.name));
+export const PLANNED_REPOSITORIES = Object.freeze([]);
+
+export const NOT_CREATED = Object.freeze([]);
 
 export function classifyHttpResult(status) {
   if (Number.isInteger(status) && status >= 200 && status < 300) return "ok";

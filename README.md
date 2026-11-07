@@ -174,6 +174,10 @@ ChatGPT remains the user's interactive coordinator. ChatGPT account access is se
 
 The Rust Node-API engine remains part of the private Brightdesk-AI developer tool. Its read-only auditor is configured for the seven existing Brightdesk code repositories (Suite plus the six current standalone apps), and uses Rust locally to analyse fetched package manifests. This does not install Rust or the AI control plane into customer applications. Four remaining app repositories (Lists, Planner, To Do, Workspace) have not been created separately and remain inside the Suite.
 
+## AI validation ownership
+
+Private AI validation is maintained here in Brightdesk-AI. The `brightdesk-ai-validation.yml` and `brightdesk-ai-test-coverage-validation.yml` workflows validate the current private repository revision using a pinned Node.js 24.22.2 container with network access disabled, a read-only source mount, dropped Linux capabilities and no-new-privileges. Product repositories retain product-specific build and test workflows; they do not own AI models, prompts, agents or the private AI control plane. Brightdesk-AI is never included in customer installers, product packages, update feeds or telemetry.
+
 ## Documentation freshness
 
 The README freshness workflow uses the repository's existing private macOS ARM64 self-hosted runner and pins `actions/checkout` to the reviewed full commit `11bd71901bbe5b1630ceea73d27597364c9af683` rather than a moving version tag. Its live check passed on 5 November 2026 after this pin was applied. This verifies the documentation guard only; it does not imply that the separate native-engine test suite passed on the same revision.

@@ -33,7 +33,7 @@ test("portfolio matrix pins the current reviewed product and Suite revisions", (
     "Brightdesk-Planner": "9ef61a545beebed1843ebdef7447d9f9694039a6",
     "Brightdesk-To-Do": "c1e7f516db6e55aebadebd4a45ef6bb0eb763dd9",
     "Brightdesk-Workspace": "4a5ddde326210235bd39f4e84deb32e01e8433bd",
-    "Brightdesk-suite": "720a6df12ac5ab626ae34fe122f4c7ab1304aa9a"
+    "Brightdesk-suite": "ee2f139a65e258b1891b48e2c2559aec697fe7cd"
   };
 
   assert.equal(Object.keys(expected).length, 11);

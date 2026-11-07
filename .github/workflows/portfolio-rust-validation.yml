@@ -48,7 +48,7 @@ jobs:
           - project: Brightdesk-Workspace
             ref: 4a5ddde326210235bd39f4e84deb32e01e8433bd
           - project: Brightdesk-suite
-            ref: 720a6df12ac5ab626ae34fe122f4c7ab1304aa9a
+            ref: ee2f139a65e258b1891b48e2c2559aec697fe7cd
     steps:
       - id: portfolio_access
         name: Verify repository access and Rust project readiness

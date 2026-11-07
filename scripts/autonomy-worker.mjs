@@ -374,7 +374,8 @@ export async function runAutonomousTask(workItem, {
     validated.repository,
     remote.evidence.commit,
     token,
-    fetchImpl
+    fetchImpl,
+    remote.treeEntries
   );
 
   const safeWorkItem = {

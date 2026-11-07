@@ -5,25 +5,36 @@ export const APPLICATIONS = Object.freeze([
   { name: "Notes", repository: "Brightdesk-Notes" },
   { name: "Database", repository: "Brightdesk-Database" },
   { name: "Forms", repository: "Brightdesk-Forms" },
-  { name: "Lists", repository: null },
-  { name: "Planner", repository: null },
-  { name: "To Do", repository: null },
-  { name: "Workspace", repository: null }
+  { name: "Lists", repository: "Brightdesk-Lists" },
+  { name: "Planner", repository: "Brightdesk-Planner" },
+  { name: "To Do", repository: "Brightdesk-To-Do" },
+  { name: "Workspace", repository: "Brightdesk-Workspace" }
 ]);
 
 export const REPOSITORIES = Object.freeze([
   { name: "Brightdesk-suite", purpose: "shared-suite", private: true },
-  { name: "Brightdesk-Pages", purpose: "application", private: true },
-  { name: "Brightdesk-Sheets", purpose: "application", private: true },
-  { name: "Brightdesk-Decks", purpose: "application", private: true },
-  { name: "Brightdesk-Notes", purpose: "application", private: true },
-  { name: "Brightdesk-Database", purpose: "application", private: true },
-  { name: "Brightdesk-Forms", purpose: "application", private: true }
+  { name: "Brightdesk-AI", purpose: "ai-control-plane", private: true },
+  ...APPLICATIONS.map((application) => ({
+    name: application.repository,
+    purpose: "application",
+    private: true
+  })),
+  { name: "Brightdesk-Design-System", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Fonts", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Localization", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Engine", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Common-Libs", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Common-Actions", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Developer-Tools", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Extensions", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Wiki", purpose: "shared-infrastructure", private: true }
 ]);
 
-export const NOT_CREATED = Object.freeze([
-  "Brightdesk-Lists", "Brightdesk-Planner", "Brightdesk-To-Do", "Brightdesk-Workspace"
+export const PLANNED_REPOSITORIES = Object.freeze([
+  { name: "Brightdesk-Release-Tools", purpose: "shared-infrastructure", private: true }
 ]);
+
+export const NOT_CREATED = Object.freeze(PLANNED_REPOSITORIES.map((repository) => repository.name));
 
 export function classifyHttpResult(status) {
   if (Number.isInteger(status) && status >= 200 && status < 300) return "ok";
@@ -78,8 +89,9 @@ export function normalizeInventory(results) {
     })),
     applications: APPLICATIONS.map((app) => ({
       ...app,
-      status: app.repository ? (byName.get(app.repository)?.status ?? "not-checked") : "repository-not-created"
+      status: byName.get(app.repository)?.status ?? "not-checked"
     })),
+    planned: PLANNED_REPOSITORIES.map((repo) => ({ ...repo, status: "planned-not-created" })),
     notCreated: [...NOT_CREATED]
   };
 }
@@ -154,6 +166,11 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
     } else if (item.testInventoryStatus) {
       lines.push("  - test inventory status=" + item.testInventoryStatus);
     }
+  }
+
+  lines.push("", "## Planned repositories", "");
+  for (const item of inventory.planned) {
+    lines.push("- **" + item.name + "** — " + item.status + " (not included in the existing repository count).");
   }
 
   lines.push(

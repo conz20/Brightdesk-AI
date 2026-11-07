@@ -19,3 +19,7 @@ test("only repositories without an application package are deferred", () => {
     /"\$package_status" == "404" \|\| "\$rust_status" == "404"/
   );
 });
+
+test("portfolio Rust verification concurrency is isolated by branch", () => {
+  assert.ok(workflow.includes("group: brightdesk-portfolio-rust-validation-${{ github.ref }}"));
+});

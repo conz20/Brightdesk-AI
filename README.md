@@ -184,3 +184,7 @@ The root README is maintained alongside the product, not as an end-of-project ta
 ## Rust validation triggers
 
 The private Rust Node-API workflow runs on pushes to `main`, `feature/**`, and the active PR #24 maintenance branch `maintenance/validate-current-rust-portfolio-2026-11-05`, as well as relevant pull-request changes and manual dispatch. Regression coverage checks that the maintenance branch remains in the push trigger, so changes to Rust-engine tests on PR #24 start a new validation run.
+
+## Brightdesk ecosystem inventory
+
+The private audit covers the ten approved Brightdesk products and their separate private repositories: Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace. An unverified or inaccessible repository is reported as not checked, never as passed.

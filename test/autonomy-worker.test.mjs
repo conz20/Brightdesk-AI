@@ -38,12 +38,16 @@ function treeResponse(paths = DEFAULT_TREE_PATHS, overrides = {}) {
 }
 
 function githubFetch(sourceResponse, repository = "Brightdesk-suite") {
+  const profile = testProfilesByRepository.get(repository);
   return async (url, options) => {
     const address = String(url);
     if (address.includes("/commits/")) return commitResponse();
-    if (address.includes("/git/trees/")) return treeResponse();
+    if (address.includes("/git/trees/")) {
+      return treeResponse(DEFAULT_TREE_PATHS, {
+        "package.json": { sha: profile.baselinePackageManifestBlobSha }
+      });
+    }
     if (address.includes("/contents/package.json")) {
-      const profile = testProfilesByRepository.get(repository);
       return response(encodedFile(JSON.stringify({
         engines: { node: profile.nodeVersion },
         scripts: { test: profile.expectedPackageTestScript }
@@ -61,6 +65,7 @@ function encodedFile(content, extras = {}) {
     encoding: "base64",
     size: Buffer.byteLength(content, "utf8"),
     content: Buffer.from(content, "utf8").toString("base64"),
+    sha: "b".repeat(40),
     ...extras
   };
 }
@@ -110,6 +115,54 @@ test("reads only approved files from an approved Brightdesk repository", async (
   assert.equal(requests[0].options.headers.authorization, "Bearer read-only-test-token");
   assert.equal(requests[1].options.method, "GET");
   assert.equal(requests[2].options.method, "GET");
+});
+
+test("requires GitHub Contents blob SHA to match the pinned Git tree", async t => {
+  await t.test("rejects a missing blob SHA", async () => {
+    await assert.rejects(
+      readRemoteSourceFiles({
+        repository: "Brightdesk-suite",
+        allowedPaths: ["src/example.js"],
+        token: "read-only-test-token",
+        fetchImpl: githubFetch(response(encodedFile("source", { sha: undefined })))
+      }),
+      error => error.code === "UNSAFE_SOURCE_RESPONSE"
+    );
+  });
+
+  await t.test("rejects a malformed blob SHA", async () => {
+    await assert.rejects(
+      readRemoteSourceFiles({
+        repository: "Brightdesk-suite",
+        allowedPaths: ["src/example.js"],
+        token: "read-only-test-token",
+        fetchImpl: githubFetch(response(encodedFile("source", { sha: "not-a-git-blob-sha" })))
+      }),
+      error => error.code === "UNSAFE_SOURCE_RESPONSE"
+    );
+  });
+
+  await t.test("rejects a blob SHA that differs from the pinned tree", async () => {
+    await assert.rejects(
+      readRemoteSourceFiles({
+        repository: "Brightdesk-suite",
+        allowedPaths: ["src/example.js"],
+        token: "read-only-test-token",
+        fetchImpl: githubFetch(response(encodedFile("source", { sha: "c".repeat(40) })))
+      }),
+      error => error.code === "SOURCE_BLOB_SHA_MISMATCH"
+    );
+  });
+
+  await t.test("accepts a matching blob SHA and records the verified value", async () => {
+    const result = await readRemoteSourceFiles({
+      repository: "Brightdesk-suite",
+      allowedPaths: ["src/example.js"],
+      token: "read-only-test-token",
+      fetchImpl: githubFetch(response(encodedFile("source")))
+    });
+    assert.equal(result.evidence.files[0].sha, "b".repeat(40));
+  });
 });
 
 test("supports the complete approved eleven-repository scope", async () => {
@@ -342,7 +395,7 @@ test("rejects invalid UTF-8 and missing GitHub contents", async t => {
         allowedPaths: ["src/example.js"],
         token: "read-only-test-token",
         fetchImpl: githubFetch(response({
-          type: "file", encoding: "base64", size: 2,
+          type: "file", encoding: "base64", size: 2, sha: "b".repeat(40),
           content: Buffer.from([0xc3, 0x28]).toString("base64")
         }))
       }),

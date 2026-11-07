@@ -1,210 +1,134 @@
 # Brightdesk-AI
 
-<p align="center"><img src="docs/brightdesk-portfolio-architecture.svg" alt="Brightdesk portfolio architecture: ten customer applications and a separate private AI engineering control plane" width="100%"></p>
+<p align="center"><img src="docs/brightdesk-portfolio-architecture.svg" alt="Brightdesk Office Suite with its ten original customer applications and Brightdesk-AI shown separately as private engineering tooling" width="100%"></p>
 
-Brightdesk-AI is the private development and maintenance control plane for the Brightdesk ecosystem. It is not a customer application and must never be included in customer installers, app packages, update feeds, or telemetry.
+<p align="center"><strong>Private engineering and maintenance control plane for Brightdesk Office Suite.</strong></p>
 
-## Current repository portfolio — 7 November 2026
+> **Private internal tooling.** Brightdesk-AI is not a customer product. It must never be included in customer installers, product packages, update channels or customer telemetry. The ten Brightdesk applications must work without a Brightdesk-AI account, model provider, service or credential.
 
-The latest connected GitHub inventory confirms **12 private Brightdesk repositories**: the shared Brightdesk-suite repository, all ten product repositories, and this separate Brightdesk-AI engineering repository. The ten products are Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace.
+## Portfolio structure — 7 November 2026
 
-This current inventory supersedes older 4 November audit notes below that reported Lists, Planner, To Do and Workspace as not yet created separately. Those notes remain historical snapshots of the portfolio at the time they were recorded; they are not the current repository count.
+The connected Brightdesk portfolio contains **12 private repositories**:
 
-This check confirms repository existence and visibility only. It does not prove that every individual product repository has passed its latest test suite, installer build, installation, accessibility review or release gate. Brightdesk-AI remains private and is not shipped to customers.
+- **Brightdesk-suite** — the shared customer desktop product and owner of the customer-facing release version.
+- **Ten dedicated product repositories** — one for each approved application listed below.
+- **Brightdesk-AI** — this separate private engineering repository; it is not an eleventh customer application.
 
+The fixed customer scope is exactly ten products. Do not add, rename, duplicate or infer additional products.
 
-## Fixed product scope
+| Product | Dedicated repository | Current first-use scope |
+|---|---|---|
+| **Pages** | [Brightdesk-Pages](https://github.com/connormolloy12/Brightdesk-Pages) | Create and format documents, use lists and simple tables, set page size, orientation and margins, and export supported documents including PDF. |
+| **Sheets** | [Brightdesk-Sheets](https://github.com/connormolloy12/Brightdesk-Sheets) | Edit spreadsheet cells, use the formula bar and supported basic/range functions, add rows and columns, sort, and import/export CSV or XLSX. |
+| **Decks** | [Brightdesk-Decks](https://github.com/connormolloy12/Brightdesk-Decks) | Create presentations, edit slide text, add/duplicate/delete slides, choose basic themes, present, and use supported PowerPoint import/export. |
+| **Notes** | [Brightdesk-Notes](https://github.com/connormolloy12/Brightdesk-Notes) | Capture and edit local quick notes, save while working, and export Markdown or plain text. |
+| **Database** | [Brightdesk-Database](https://github.com/connormolloy12/Brightdesk-Database) | Create local typed tables, manage and validate records, search and sort, and export tables to CSV. |
+| **Forms** | [Brightdesk-Forms](https://github.com/connormolloy12/Brightdesk-Forms) | Build local forms with supported question types, preview them, collect responses on the device, and review or delete responses. |
+| **Lists** | [Brightdesk-Lists](https://github.com/connormolloy12/Brightdesk-Lists) | Create separate lists, add custom text/date/choice columns, manage records, and search, filter and sort. |
+| **Planner** | [Brightdesk-Planner](https://github.com/connormolloy12/Brightdesk-Planner) | Organise plans, buckets and tasks with descriptions, priorities, progress, due dates and labels. |
+| **To Do** | [Brightdesk-To-Do](https://github.com/connormolloy12/Brightdesk-To-Do) | Manage tasks, notes, priorities and due dates across My Day, Important, Planned, Tasks and Completed views. |
+| **Workspace** | [Brightdesk-Workspace](https://github.com/connormolloy12/Brightdesk-Workspace) | Organise local workspaces and pages with text, headings, lists, callouts, dividers and checklists. |
 
-Brightdesk is limited to ten applications: Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace.
+These descriptions summarise the product repositories' current first-use workflows. They do not promise full Office feature parity, complete file-format round-tripping, cloud collaboration or features marked as unsupported in an individual product README.
 
-Brightdesk-suite is the shared-suite repository, not an additional application. The ten application repositories are now established. Do not create duplicate product repositories or add products outside this approved set.
+## Shared Brightdesk design and icon contract
 
-## Brightdesk visual and platform contract
+The [Brightdesk visual and interaction standard](https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md) is the authoritative design contract for Brightdesk-suite and all ten products.
 
-Brightdesk-AI is the private engineering control plane, not a customer-facing product. Its audits and development guidance must treat the Suite's [Brightdesk visual and interaction standard](https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md) as the source of truth for all ten products. Do not invent new products, substitute generic or emoji icons, or create separate Windows/macOS/Linux visual identities.
+- Keep the same calm, light workspace surfaces, deep-navy navigation, shared layout rules, typography, focus treatment and interaction patterns across products and operating systems.
+- Use each product's original icon and approved accent. Never replace a product icon with an emoji, letter, generic tile or the Brightdesk Suite mark.
+- Keep the ten customer product identities consistent in the Suite, individual workspaces, READMEs and native package configuration.
+- Keep Brightdesk local-first. Do not introduce customer sign-in, cloud storage, cloud sync, online collaboration or other unapproved online-service destinations.
 
-**5 November 2026 consistency audit:** all ten approved product repositories contain a shared portfolio-level UI styling layer, common focus-visible and reduced-motion treatments, a product-specific original icon/accent and a link to the central visual standard. All ten product entry points also enforce a blocking Terms and Conditions acceptance gate before opening the workspace. Their configured desktop package targets are Windows x64 NSIS (.exe), universal macOS (.dmg/.pkg/.zip), and Linux x64 AppImage/.deb.
+**Icon alignment verified 7 November 2026:** each of the ten product icon files in its dedicated repository has the same Git blob SHA as the matching canonical SVG in Brightdesk-suite/assets/icons/. The portfolio architecture image embeds those original canonical SVG assets; it does not depend on external image links.
 
-The style-source review confirms common design tokens and shared interaction rules; it is not a substitute for visual comparison of genuine running application windows. The package formats are configured targets, not proof of successful native builds, installation, updates or uninstallation. Keep these checks separate in every audit and report any missing platform evidence as unverified.
+## Product version and release boundary
 
-## Product version relationship
+Brightdesk Office Suite owns the customer-facing release version. Its root package.json currently declares **0.1.0**. Brightdesk-AI has no customer release version and must not assign, override or advertise one.
 
-Brightdesk Office Suite owns its customer-facing release version. Its first official customer release is **0.1.0**, sourced from the suite repository's root `package.json`. Brightdesk-AI has no customer release number, is not included in customer downloads, and must not assign or override the suite's version. It reads the declared product version from each repository and checks compatibility against the product's actual interfaces. Any private tooling metadata is not a Brightdesk product release identifier.
+The Suite repository configures these desktop package targets:
 
-## Current implementation status
+| Operating system | Configured target |
+|---|---|
+| Windows | x64 NSIS installer (.exe) |
+| macOS | Universal DMG (.dmg), PKG (.pkg) and ZIP (.zip) |
+| Linux | x64 AppImage (.AppImage) and Debian package (.deb) |
 
-The complete read-only auditor improvements from [PR #20](https://github.com/connormolloy12/Brightdesk-AI/pull/20) are now merged into `main` in commit `04b89493d380588df7f3f17d80dc60fbb3fe9e8c`. The auditor now:
+These are configured targets, not evidence that a package has built, installed, launched, upgraded or uninstalled successfully. The Suite package currently has no configured publishing provider, so automatic cross-platform update delivery is not established. A platform is release-ready only after its own native build and real installation/runtime checks pass.
 
-- Checks repository metadata, visibility, default branch, root entries, and the approved application scope.
-- Reads package manifests without executing application code.
-- Reports declared versions, Node.js engine requirements, lockfile presence, test/preflight/licence/lock-verification scripts, build and verification targets, and whether a release script may publish.
-- Recursively inventories test candidates across the repository, applies Node.js 24 automatic discovery rules, preserves exact repository-relative paths, and reports selected versus omitted candidates.
-- Treats ambiguous commands, directory selectors, globs, wrapper commands, sharding, failed-test reruns, hidden-path exclusions and bounded/incomplete listings conservatively rather than overclaiming test coverage.
-- Distinguishes GitHub primary and secondary API rate limits from ordinary permission failures, including rate limits returned as HTTP 403.
-- Preserves inaccessible and partial results instead of treating missing evidence as a pass.
+## Read-only ecosystem auditor
 
-The PR's exact source tree was tested on the owner-managed private Mac runner using Node.js **24.22.2** and npm **11.19.1**. Run [41757065412](https://github.com/connormolloy12/Brightdesk-AI/actions/runs/41757065412) passed **67 tests, 0 failed, 0 skipped**. The merged commit has the same Git tree as that tested PR head. The cross-repository inventory job was skipped on the pull-request event; this is not evidence that the separate portfolio audit has run.
+The ecosystem inventory targets the **11 customer repositories**: Brightdesk-suite plus the ten product repositories. Brightdesk-AI is kept separate from that customer-product scope.
 
-See the [Node.js 24.22.2 test-runner documentation](https://nodejs.org/docs/v24.22.2/api/test.html#running-tests-from-the-command-line) for the automatic discovery rules.
+The auditor reads repository metadata and default-branch content without running application code. It:
 
-Historical 4 November 2026 inventory note: four application repository lookups returned HTTP 404 at that time. The 5 November inventory above supersedes this earlier repository-existence result.
+- Checks repository access, visibility, default branch, root entries and the exact approved product scope.
+- Reads package manifests and reports declared versions, Node.js requirements, lockfiles, test/preflight/licence/lock-verification scripts, package targets and release-related commands.
+- Recursively inventories test candidates, applies Node.js 24 test-discovery rules, preserves exact repository-relative paths, and distinguishes selected tests from omitted candidates.
+- Treats ambiguous selectors, incomplete trees, inaccessible repositories and rate limits conservatively. Missing or partial evidence is never a pass.
+- Detects tracked source languages and supporting formats from each repository's Git tree while excluding generated folders.
 
-The latest connector-based inventory is recorded in [the 4 November 2026 read-only audit](reports/CONNECTOR_ECOSYSTEM_AUDIT_2026-11-04.md). It records current visibility, package capabilities, recursive test candidates, explicit test omissions, and remaining access limitations. This is not a scheduled/manual GitHub Actions audit run.
+The auditor inventories declarations and test-file selection; it does **not** execute the product repositories' test scripts. The separate validation workflow below is responsible for executed checks.
 
-## Current portfolio validation revisions
+## Coding-language coverage
 
-The portfolio workflow uses immutable commit revisions for the Suite and each of the ten product repositories. It checks repository access, pinned Node.js and Rust toolchains, dependency-lock integrity, third-party licence notices, release preflight, Rust formatting/Clippy/tests, native Node-API compilation and the complete product test suite with the native engine required. For each of the ten individual product repositories, it also builds the universal macOS installer and runs that repository's installer filename, size and SHA-256 verification command. The Suite release branch and current product maintenance branches are included where relevant; the workflow does not upload installers or publish releases.
+<p align="center"><img src="docs/brightdesk-language-coverage.svg" alt="Tracked source-language presence across the twelve Brightdesk repositories, checked 7 November 2026" width="100%"></p>
 
-The product repositories do not currently have a shared account-level private runner. Their repository-local workflows must not be assumed to run successfully on a private runner registered only to another repository. Brightdesk-AI's own private macOS runner performs the cross-repository validation using the existing read-only portfolio credential. No paid GitHub-hosted runner is required by this central portfolio matrix. A matrix job must complete successfully for its exact pinned SHA before that source revision is considered validated. Portfolio-validation and ecosystem-audit runs use unique run IDs for concurrency grouping, so a newer queued update cannot silently replace an earlier validation run.
-
-## Coding languages and engineering formats
-
-![Brightdesk engineering language coverage](docs/brightdesk-language-coverage.svg)
-
-The chart counts repositories containing tracked source files across the Suite, all ten products and the separate private Brightdesk-AI engineering repository. It does not count code volume or imply a build has passed. The read-only auditor scans the default-branch Git tree for each of the eleven customer repositories, records representative source paths, detects incomplete trees and excludes generated build folders.
+The chart covers all 12 private repositories: the Suite, ten products and Brightdesk-AI. It counts repositories containing tracked source files, not code volume, runtime use, build success or test success.
 
 | Language | Repositories detected | Engineering use |
 |---|---:|---|
-| JavaScript | 12 of 12 | Electron runtime, product features, tests and engineering tools |
-| Rust | 6 of 12 | Native engine and Rust-backed tooling |
+| JavaScript | 12 of 12 | Electron runtime, product features, services, tests and engineering tools |
+| Shell | 12 of 12 | macOS/Linux setup, build and validation scripts |
+| HTML | 11 of 12 | Desktop interface structure |
+| CSS | 11 of 12 | Interface styling and design systems |
+| PowerShell | 11 of 12 | Windows setup, build and validation scripts |
+| Rust | 6 of 12 | Native engine and Rust-backed engineering components |
 | TypeScript | 1 of 12 | Suite source/configuration |
-| HTML and CSS | 11 of 12 each | Desktop interface structure and styling |
-| Shell and PowerShell | 12 and 11 of 12 | macOS/Linux and Windows setup, build and validation |
 
-YAML, JSON, TOML, XML, Markdown and SVG are tracked separately as configuration, documentation or design formats. The complete language definitions, sample file paths and detection rules are in [CODE_LANGUAGES.md](docs/CODE_LANGUAGES.md). Rust remains part of the engineering standard wherever a product repository contains a Rust crate; it must not be omitted from portfolio checks.
+YAML, JSON, TOML, XML, Markdown and SVG are tracked as configuration, documentation or design formats, not counted as programming languages. Definitions, representative file paths and detection rules are maintained in [CODE_LANGUAGES.md](docs/CODE_LANGUAGES.md).
 
-The inventory is source-presence evidence only. Each repository still needs its declared toolchains, dependency lock, licence checks, Rust/native build where present, full tests and platform packaging verified independently. A queued, skipped, cancelled, incomplete or failed matrix is not a portfolio pass.
+## Automated validation and evidence rules
 
-## What is and is not verified
+Two workflows have separate responsibilities.
 
-The auditor inventories declarations and test-file selection. It does not execute application test scripts and therefore does not prove that application tests pass.
+**Brightdesk ecosystem audit**
+- Runs the Brightdesk-AI unit tests on qualifying pull requests and scheduled/manual runs.
+- Runs the live read-only repository inventory only on scheduled or owner-triggered manual runs against main.
+- The inventory job is intentionally skipped for pull-request events. A passing pull-request unit-test job is not a fresh cross-repository inventory.
 
-The manifest inventory reports declared build and verification commands. It does not prove that those commands succeed or that Windows, macOS, or Linux installers work.
+**Brightdesk portfolio Rust verification**
+- Uses pinned commit revisions for Brightdesk-suite and all ten product repositories.
+- Checks repository access, Node.js 24.22.2, the pinned Rust toolchain, dependency installation, Rust formatting, Clippy, Rust tests, native Node-API compilation and the full product test suite with the native engine required.
+- For each dedicated product repository, also builds its configured universal macOS installer and runs the product's installer filename, size and SHA-256 verification.
+- Does not upload installers or publish releases.
 
-The separate public Brightdesk-Pages maintenance controller has now verified its GitHub App connection. The successful private-AI validation runs [41607999896](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41607999896) and [41608000023](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41608000023) checked out the current Brightdesk-AI revision `39e667f773dc5878a4a0d0cf5ab9cdb76997f507` using a short-lived Contents: Read-only token and passed all 17 Brightdesk-AI unit tests.
+A queued, pending, skipped, cancelled, partial, inaccessible, failed or wrong-commit job is not a pass. Every required matrix entry must complete successfully for its exact pinned source revision. A successful source/test run is not a substitute for testing the installed desktop product on its target operating system.
 
-The first trusted-push maintenance run [41608485072](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41608485072) confirmed read-only token creation and private checkout for all six existing private repositories. Its Linux checks passed for Brightdesk-Sheets, Brightdesk-Decks, Brightdesk-Notes, Brightdesk-Database, and Brightdesk-Forms. Brightdesk-suite reached `npm test` but failed nine UI integration tests. Inspection found missing static DOM elements in the Database, Forms, Planner and Workspace modules, plus missing Lists renderer elements and accessible labels. The correction is merged in [Brightdesk-suite PR #30](https://github.com/connormolloy12/Brightdesk-suite/pull/30), commit `303ffe89a85991b790477c5ddb8768bfe4cfa164`; a new DOM contract test checks module references and unique IDs. The full Suite test command has not yet been rerun after this fix. Follow-up remains in [issue #27](https://github.com/connormolloy12/Brightdesk-suite/issues/27).
+The language chart is source-presence evidence only. Each repository still needs its own toolchain, dependency, licence, native-build, test and platform-package checks. Windows and Linux installation, first-launch, upgrade, removal and local-data handling must be verified on their own platforms before those outcomes are claimed.
 
-The trusted-push trigger runs the six daily private-project checks after controller changes reach `main`. The weekly Windows/macOS/Linux installer matrix was skipped on this ordinary push, as intended. No installer build, installation, first launch, upgrade, or uninstall is claimed as verified by this run.
+## Optional local model adapter
 
-No application feature, full source review, dependency audit, accessibility audit, actual app test run, installer installation, first launch, upgrade, uninstall, rollback, or public release is proven by the read-only auditor.
+The repository includes an optional local Qwen chat adapter for the Brightdesk-AI coordinator. It is **disabled by default**, uses a fixed loopback endpoint, accepts no remote endpoint or API key, and has no remote fallback. Coordinator allowlists and data-class restrictions remain mandatory when the adapter is explicitly enabled. It is engineering tooling, not a customer-facing Brightdesk feature.
 
-## Safety
+## Security, privacy and availability
 
-Brightdesk-AI is private. Its source, prompts, private reports, credentials, and internal instructions must never appear in public app repositories, installers, update feeds, customer telemetry, or release artifacts.
+Brightdesk-AI must remain private. Do not publish its source, prompts, internal instructions, credentials, private audit reports or raw private logs in customer repositories, packages, telemetry or public workflow output.
 
-The auditor is read-only. It cannot write to application repositories, create repair branches, open or merge repair pull requests, publish releases, or change repository settings. Any future repair capability must be isolated, separately permissioned, tested, and reviewed. The owner retains approval of merges, releases, permissions, and repository changes.
+The ecosystem audit and portfolio validation workflows request contents:read access for the repositories they inspect. The auditor does not write to product repositories, repair source code, create or merge pull requests, change repository settings or publish releases. Keep cross-repository credentials short-lived and least-privilege; never introduce a broad personal access token for convenience.
 
-The merged Brightdesk-AI workflow restricts the owner-managed private Mac self-hosted runner. Its unit-test job runs only for pull requests authored by `connormolloy12`, scheduled runs on `main`, and owner-triggered manual runs on `main`. The separate read-only inventory job runs only on scheduled `main` or owner-triggered manual `main` runs; it never runs on a pull request or a manually selected feature branch. Both jobs use `contents: read`. Checkout credentials are not persisted, and automatic package-manager caching is disabled. The workflow pins `actions/checkout` v7.0.1, `actions/setup-node` v7.1.0, and `actions/upload-artifact` v7.0.2 to immutable commit SHAs; all three use the Node.js 24 action runtime. The owner-managed Mac runner reports version 2.338.2, above the Node.js 24 action-runtime minimum.
+The private validation workflows use the owner-managed macOS ARM64 runner. Scheduled workflows are best-effort: GitHub may delay, limit or fail a run. They are not a continuously running 24/7 service.
 
-**Branch-protection limitation:** GitHub's current branch metadata reports `main` as `protected: false`. The connected GitHub integration cannot read the classic branch-protection details, and the private-repository rulesets endpoint returned an upgrade restriction. GitHub documents branch protection and rulesets for private repositories as requiring GitHub Pro, Team, or Enterprise; GitHub Free supports them only for public repositories ([branch protection plans](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches) and [ruleset plans](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets)). Brightdesk-AI will remain private and no paid upgrade will be enabled. Therefore, do not claim GitHub-enforced required reviews or status checks are configured; the owner's review remains a manual approval gate.
+All ten customer applications must remain usable without Brightdesk-AI, a paid AI API, an AI subscription, a model provider or an AI credential.
 
-Use a dedicated GitHub App and short-lived, least-privilege tokens. Do not introduce a broad personal access token. The public Brightdesk-Pages controller must not publish private source, raw private logs, or private build artifacts. One diagnostic attempt exposed a base64-encoded list of failing test names in a public workflow log (run [41614218118](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41614218118)); no assertion messages, source contents, or stack traces were included. This was corrected in [Brightdesk-Pages PR #16](https://github.com/connormolloy12/Brightdesk-Pages/pull/16): the summary is now held in a runner-local temporary file and only its path is passed between steps. The old run log remains and should be deleted by the repository owner from GitHub Actions. Automatic private issue reporting is currently blocked: the runner's separate issue-only token request receives HTTP 422 because the Brightdesk maintenance GitHub App installation has not been granted Issues: Read and write. The workflow restricts that token request to Brightdesk-suite and uses it only to post sanitised test-name summaries to issue #27; the ordinary checkout token remains Contents: Read-only. No Contents: Write permission is requested.
+## Development
 
-Customer-facing applications must work independently of Brightdesk-AI. No customer should need an AI account, subscription, model provider, private AI service, or Brightdesk-AI credential to use Brightdesk.
+- Node.js **24.22.2** is the required runtime.
+- Rust tooling is pinned by the repository toolchain configuration.
+- Install locked dependencies with **npm ci**.
+- Run the unit tests with **npm test**.
+- Run Rust tests with **npm run rust:test**.
+- Build the Node-API native addon with **npm run native:build**.
+- Run the read-only ecosystem audit with **npm run audit** after configuring the approved read-only GitHub credentials in the environment. Never commit tokens or place them in repository files.
 
-## Availability
-
-Scheduled workflows are best-effort, not an always-on service. GitHub may delay, limit, or fail jobs. A continuously running worker requires separately approved hosting and operating costs.
-
-The public maintenance controller runs on GitHub-hosted runners and avoids relying on the failing private-repository runner path. Its GitHub App credentials and private-repository read access have been verified by completed workflow runs. No paid AI API, paid AI key, paid runner, or paid overage is part of the current design.
-
-## Next development stage
-
-Stage 3 is the quality and research engine. The first static workflow inventory is recorded in [WORKFLOW_SECURITY_INVENTORY_2026-11-03.md](docs/WORKFLOW_SECURITY_INVENTORY_2026-11-03.md). The initial review found 26 mutable action references across the seven Brightdesk-suite workflows. This was remediated in [Brightdesk-suite PR #29](https://github.com/connormolloy12/Brightdesk-suite/pull/29), merged as commit `61be8535b7d2222de4b483f3843fc02de6cfccf7`: all 26 references are now pinned to immutable SHAs, and the two generated-file workflows grant write permission only to their committing jobs. Issue #28 is closed. The private Suite runner-allocation issue remains in [issue #23](https://github.com/connormolloy12/Brightdesk-suite/issues/23). The nine failing Suite UI integration tests were traced to missing shell DOM markup and corrected in [PR #30](https://github.com/connormolloy12/Brightdesk-suite/pull/30). The next gate is a complete Node.js 24.22.2 Suite test run after that merge, followed by the non-publishing installer matrix. Detailed scope and acceptance criteria are in [the Stage 3 quality-engine plan](docs/STAGE_3_QUALITY_ENGINE_PLAN.md).
-
-The current sequence and completion gates are maintained in [the implementation roadmap](docs/IMPLEMENTATION_ROADMAP.md).
-
-
-## Latest release-readiness check — 3 November 2026
-
-- Brightdesk Office Suite remains the only customer product release and its first customer-facing version remains **0.1.0**. Brightdesk-AI's private package manifest has no version field. Brightdesk-AI is not a separately versioned customer product.
-- The public Brightdesk-Pages validation workflows previously checked out a hard-pinned older Brightdesk-AI commit. Both workflows now check out the current main branch and record the exact private AI commit SHA in the workflow summary. A Pages regression test protects this behavior. The new workflow execution has not yet been confirmed as passing, so the current AI revision must not be described as freshly validated until that run succeeds.
-- The latest repeat of the public maintenance run tested Brightdesk-suite commit d504abfa7084b6907235210b69c5d84f4b55f3ba under Node.js 24.22.2. Checkout, runtime setup, lockfile verification, locked dependency installation, licence verification and release preflight passed; the full Suite npm test command failed. The private output was deliberately withheld. Brightdesk-Sheets, Brightdesk-Decks, Brightdesk-Notes, Brightdesk-Database and Brightdesk-Forms passed their Linux test jobs. See [Suite issue #27](https://github.com/connormolloy12/Brightdesk-suite/issues/27).
-- Suite PR #30 added missing workspace markup and a DOM-contract regression test, but the subsequent full test rerun still failed. The failure is not cleared; no test is skipped or disabled to obtain a green result.
-- No Windows, macOS or Linux candidate installer has been verified in this release-readiness pass. Installation, first launch, data persistence, upgrade, rollback, uninstall and assistive-technology acceptance remain unverified.
-- Stage 4 is still not an operational autonomous repair agent. The current AI remains read-only; no source-writing worker, repair-PR creator, automatic merger, or public release publisher is enabled. That is intentional: the current GitHub App access is Contents: Read-only, and a write-capable worker needs a separately scoped permission design, isolation, tests, rollback and review before it can safely be enabled.
-- No paid AI API, paid runner, paid overage, new customer subscription or customer-facing AI dependency was introduced. No private repository was made public and no product release was published.
-
-The current release gate is therefore **not passed**. Keep the product version at 0.1.0, retain the existing tests, resolve the Suite test failure with private evidence, then run the non-publishing platform build and real installation/runtime checks before claiming release readiness.
-
-
-## Latest verification update — 3 November 2026
-
-Both Brightdesk-AI validation workflows now check out the current private main branch rather than the older fixed commit. The two latest validation runs succeeded: [private AI validation 41622388441](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41622388441) and [AI test coverage validation 41622296895](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41622296895). The Brightdesk-Pages controller regression suite also passed all 18 tests in [run 41624129724](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41624129724).
-
-The same run confirmed that Brightdesk-suite's full test command still fails after PR #30, while the other five existing private app repositories passed their Linux test checks. The sanitised diagnostic was kept private, but the attempt to post it to issue #27 was rejected with HTTP 422 because the maintenance GitHub App installation does not yet have Issues: Read and write. Instructions are in the [private maintenance runner guide](https://github.com/connormolloy12/Brightdesk-Pages/blob/main/docs/BRIGHTDESK_PRIVATE_MAINTENANCE_RUNNER.md).
-
-The Brightdesk-AI current-main validation workflows are verified; the AI repair-worker, installer/runtime, accessibility, and autonomous repair stages are still incomplete. The customer-facing Suite release remains 0.1.0 and is not yet release-ready.
-
-
-## Latest verification update — 3 November 2026 (supersedes earlier failure notes)
-
-The Suite test blocker tracked in [Brightdesk-suite issue #27](https://github.com/connormolloy12/Brightdesk-suite/issues/27) is resolved and the issue is closed. The Brightdesk Private Agent Reader successfully posted the sanitised diagnostic using its narrowly scoped Issues: Write permission while retaining Contents: Read. The five remaining failing assertions were fixed in [Brightdesk-suite PR #31](https://github.com/connormolloy12/Brightdesk-suite/pull/31), merged as `c763f8f456a8fae3b50b9308720af2e13a00030f`. The trusted Brightdesk-Pages maintenance run [41631207648](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41631207648) ran the complete Suite `npm test` under Node.js 24.22.2 and passed. The controller's 18 tests passed, and Linux checks passed for Sheets, Decks, Notes, Database, and Forms. The README contract was checked again after the final documentation-only update in [run 41631693992](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41631693992).
-
-This completes the outstanding Stage 3.3 Suite test gate. It does not complete Stage 3.4: no candidate Windows, macOS, or Linux installer has been built and verified. The private Suite Actions runner remains unavailable before job startup (`runner_id: 0`), so use the trusted public maintenance controller for permitted checks and do not count a private job that never starts as a pass. The latest Suite workflow run [41631559624](https://github.com/connormolloy12/Brightdesk-suite/actions/runs/41631559624) did not produce installer artifacts; its build, collect, and publish jobs were skipped. No installer, real installation, first launch, upgrade, uninstall, accessibility acceptance, or customer release is verified.
-
-The next safe gate is a non-publishing cross-platform candidate build through the trusted maintenance controller, with no release publication. If the existing controller cannot run that matrix without new paid services or expanded permissions, record the exact limitation rather than enabling paid usage or broad credentials. Brightdesk remains at customer version 0.1.0, and all ten approved app names remain fixed.
-
-## Latest verified update — 4 November 2026
-
-The latest trusted maintenance run [41718905454](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41718905454) completed with an overall **failure** because the Brightdesk Suite macOS installer job was cancelled without a runner being assigned. Do not describe the workflow as fully successful.
-
-The same run provides these verified results:
-
-- All six existing private Suite/application repositories passed their Linux `npm test` jobs under Node.js 24.22.2.
-- Brightdesk Suite's Linux and Windows candidate installer jobs passed build, package/checksum verification, temporary installation, packaged startup/interface validation, and uninstall.
-- The Suite macOS job was cancelled with no runner and no executed steps. It is neither a pass nor a product test failure.
-- The installer matrix for Brightdesk-Sheets, Brightdesk-Decks, Brightdesk-Notes, Brightdesk-Database, and Brightdesk-Forms was skipped. Their installer status remains unverified.
-- No installer artifacts were uploaded and no customer release was published.
-
-Stage 3.4 is therefore **partially verified, not complete**. Stage 3.5 still requires manual product-workflow, persistence, upgrade, keyboard, screen-reader, contrast, scaling, and accessibility acceptance. Stages 4–6 remain incomplete; there is no operational source-writing repair worker, autonomous merge, or release publisher.
-
-Brightdesk-AI remains private and is not shipped with customer applications. Brightdesk Office Suite remains the only customer product, at version **0.1.0**. Keep publishing disabled and do not enable paid services or broaden permissions to force a skipped or runner-blocked check through.
-
-
-## Latest Brightdesk-AI verification — 4 November 2026
-
-The merged source tree from PR #20 passed the exact-runtime test gate in [GitHub Actions run 41757065412](https://github.com/connormolloy12/Brightdesk-AI/actions/runs/41757065412), immediately before merge. The owner-managed private Mac runner (version **2.338.2**) used Node.js **24.22.2** and npm **11.19.1**. The repository's actual `npm test` command completed with **67 passed, 0 failed, 0 skipped**. This run includes the workflow security regression test, recursive repository test inventory, Node.js discovery checks, primary/secondary rate-limit classification, and the immutable Node.js 24 `upload-artifact` pin check.
-
-The merge commit `04b89493d380588df7f3f17d80dc60fbb3fe9e8c` has the same Git tree as the tested PR head. The read-only repository inventory job was intentionally skipped because validation used a pull-request event. The audit's separate cross-repository inventory has not yet run; this unit-test pass is not an ecosystem audit or a customer application release gate.
-
-
-## Rust native engine and AI collaboration — 4 November 2026
-
-Brightdesk-AI includes a Rust library exposed through Node-API 8. Rust performs bounded source chunking and statistics, and normalizes and ranks vectors returned by a separate embedding provider. It does not generate semantic embeddings, call chat models, access GitHub, or hold credentials. Node.js owns repository discovery, provider selection, policy, orchestration, and provenance.
-
-The native engine and its JavaScript fallback are covered by the Rust workflow. The previous verified code revision passed the private Mac checks in [Rust workflow #68](https://github.com/connormolloy12/Brightdesk-AI/actions/runs/41758294889) and the audit unit tests in [workflow #157](https://github.com/connormolloy12/Brightdesk-AI/actions/runs/41758295184). Those checks ran before this ancestry-only integration commit; the updated PR head needs its own fresh status checks. The repository inventory job is intentionally skipped on pull requests.
-
-Brightdesk-AI remains a private developer tool. No customer app depends on it, and no external provider, paid API, automatic source editing, merge, or release is enabled.
-
-## Suite local Qwen interoperability — 4 November 2026
-
-The local Qwen maintenance adapter is proposed in [Brightdesk Suite PR #41](https://github.com/connormolloy12/Brightdesk-suite/pull/41), as a follow-on to [Suite PR #25](https://github.com/connormolloy12/Brightdesk-suite/pull/25). It implements the same Node.js `generate(...)` provider shape. The factory is disabled by default, and the existing local maintenance reply script explicitly opts in. It can only contact the fixed loopback llama.cpp endpoint; it has no remote fallback.
-
-This is contract compatibility, not a live cross-repository model session. The Suite helper and Brightdesk-AI coordinator remain separate workflows. Qwen is a chat model; embeddings use the separate `embed(text)` contract. The Suite adapter's seven focused tests passed on the private macOS ARM64 runner under Node.js 24.22.2 in [verification run #41761550501](https://github.com/connormolloy12/Brightdesk-suite/actions/runs/41761550501). This includes a regression test confirming the server's `--alias` matches the provider's model identifier. The Suite-side adapter also passed a real local inference smoke test on the private macOS ARM64 runner in [run #41762607034](https://github.com/connormolloy12/Brightdesk-suite/actions/runs/41762607034): the pinned llama.cpp b10343 binary and Qwen3-0.6B-Q8_0 model were checksum-verified, llama-server advertised the expected `brightdesk-qwen3-local` model ID, and the Suite provider returned a non-empty response. PR #41 remains a draft because its PR #25 base branch has diverged from current main: main has 92 commits not present on the feature branch, while the feature branch has 30 commits not on main. The two histories need a careful reconciliation followed by a fresh stacked-branch suite run. Current main's full Suite and six app test jobs passed in [run 41631207648](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41631207648).
-
-
-## Local Qwen provider and Suite interoperability — 4 November 2026
-
-Brightdesk-AI now includes `scripts/local-qwen-provider.mjs`, a disabled-by-default chat adapter for the local Qwen3/llama.cpp server. It implements the coordinator's `generate(...)` contract, uses only the fixed loopback endpoint, and has no remote fallback. Tests verify explicit opt-in, coordinator allowlisting, zero-spend policy, private-data blocking, bounded input, and safe failure handling. The latest recorded private Mac checks on PR #17 passed the Node.js suite and native Rust engine workflow.
-
-The Suite maintenance assistant has a matching adapter proposed in [Brightdesk Suite PR #41](https://github.com/connormolloy12/Brightdesk-suite/pull/41), building on [PR #25](https://github.com/connormolloy12/Brightdesk-suite/pull/25). The two adapters share a contract but remain separate workflows; they do not create a live cross-repository model session. Suite PR #41's latest head passed the full focused Node.js 24.22.2 provider verification, plus 9/9 provider/bootstrap regression tests and a real Qwen inference smoke test on the private Mac runner. PR #41 remains stacked on PR #25, whose branch needs to be safely updated to current main and re-tested; the two model workflows are still separate.
-
-ChatGPT remains the user's interactive coordinator. ChatGPT account access is separate from API billing; no OpenAI API usage is configured. Gemini's free API tier has separate data-use terms, while DeepSeek and Claude API usage are metered/prepaid. The consumer Microsoft Copilot app is not a generic model API. No cloud provider is enabled. Local Qwen is the only implemented model adapter under the current free-only setup.
-
-
-## Historical repository portfolio boundary — 4 November 2026
-
-The Rust Node-API engine remains part of the private Brightdesk-AI developer tool. This paragraph records the portfolio boundary as it stood on 4 November 2026 and is retained as history only. It was superseded when the Lists, Planner, To Do and Workspace product repositories were established. The current read-only auditor now targets the Suite plus all ten individual product repositories, and uses Rust locally to analyse fetched package manifests. This does not install Rust or the AI control plane into customer products.
-
-## Documentation freshness
-
-The README freshness workflow uses the repository's existing private macOS ARM64 self-hosted runner and pins `actions/checkout` to the reviewed full commit `11bd71901bbe5b1630ceea73d27597364c9af683` rather than a moving version tag. Its live check passed on 5 November 2026 after this pin was applied. This verifies the documentation guard only; it does not imply that the separate native-engine test suite passed on the same revision.
-
-
-The root README is maintained alongside the product, not as an end-of-project task. Every pull request that changes application code, tests, UI, design assets, screenshots, icons, configuration, dependencies, packaging, or build/release workflows must also update this README in the same pull request. Keep feature status, screenshots and visual references, application icons, setup/build instructions, platform compatibility, and repository links aligned with the latest verified implementation. Describe planned or untested functionality as planned, never as completed. The **README freshness** GitHub Actions check runs on the existing self-hosted macOS ARM64 runner, requires a root `README.md` update whenever a pull request or direct push to `main` changes a non-Markdown file, and uses shell logic compatible with macOS system Bash. A passing check confirms inclusion, while reviewers remain responsible for checking factual accuracy and current visuals.
-
-## Rust validation triggers
-
-The private Rust Node-API workflow runs on pushes to `main`, `feature/**`, and the active PR #24 maintenance branch `maintenance/validate-current-rust-portfolio-2026-11-05`, as well as relevant pull-request changes and manual dispatch. Regression coverage checks that the maintenance branch remains in the push trigger, so changes to Rust-engine tests on PR #24 start a new validation run.
+The root README is maintained with the code. Changes to source, tests, workflows, dependencies, packaging or design assets must include the corresponding README update. The **README freshness** workflow enforces that requirement; its passing result confirms that the README changed, not that every statement or product release has been independently verified.

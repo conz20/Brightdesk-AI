@@ -51,6 +51,8 @@ Historical 4 November 2026 inventory note: four application repository lookups r
 
 The latest connector-based inventory is recorded in [the 4 November 2026 read-only audit](reports/CONNECTOR_ECOSYSTEM_AUDIT_2026-11-04.md). It records current visibility, package capabilities, recursive test candidates, explicit test omissions, and remaining access limitations. This is not a scheduled/manual GitHub Actions audit run.
 
+**Live embedding ranking coverage:** the local Qwen3-Embedding smoke workflow now verifies both real vector generation/normalisation and candidate ranking through the native Rust engine. Query and document embeddings are produced by the checksum-pinned CPU-only Qwen model on loopback; Rust returns finite candidate scores in descending similarity order. The provider remains explicitly opt-in and disabled by default. The PR check must pass on the owner-managed macOS ARM64 runner before this added ranking path is considered verified.
+
 ## What is and is not verified
 
 The auditor inventories declarations and test-file selection. It does not execute application test scripts and therefore does not prove that application tests pass.

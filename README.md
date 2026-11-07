@@ -4,14 +4,15 @@
 
 Brightdesk-AI is the private development and maintenance control plane for the Brightdesk ecosystem. It is not a customer application and must never be included in customer installers, app packages, update feeds, or telemetry.
 
-## Current repository portfolio — 5 November 2026
+## Current repository portfolio — 7 November 2026
 
-The latest connected GitHub inventory confirms **12 private Brightdesk repositories**: the shared Brightdesk-suite repository, all ten standalone application repositories, and this separate Brightdesk-AI engineering repository. The ten standalone apps are Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace.
+The verified GitHub inventory confirms **21 private Brightdesk repositories**: the Brightdesk Office Suite, Brightdesk-AI, all ten product repositories, and nine shared foundation repositories.
 
-This current inventory supersedes older 4 November audit notes below that reported Lists, Planner, To Do and Workspace as not yet created separately. Those notes remain historical snapshots of the portfolio at the time they were recorded; they are not the current repository count.
+The ten product repositories are Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace. The nine shared repositories are Brightdesk-Design-System, Brightdesk-Fonts, Brightdesk-Localization, Brightdesk-Engine, Brightdesk-Common-Libs, Brightdesk-Common-Actions, Brightdesk-Developer-Tools, Brightdesk-Extensions and Brightdesk-Wiki. Brightdesk-Release-Tools remains planned and is not included in the current count.
 
-This check confirms repository existence and visibility only. It does not prove that every standalone repository has passed its latest test suite, installer build, installation, accessibility review or release gate. Brightdesk-AI remains private and is not shipped to customers.
+Repository existence and private visibility do not prove implementation completeness, package publication, dependency connection, successful tests, native installation or release readiness. The shared repositories are at different maturity levels; basic README descriptions are not evidence of functioning shared services. Keep each status separate in audits and reports.
 
+The earlier 5 November inventory count of 12 repositories and the 4 November notes about four product repositories not yet existing are historical snapshots. They are superseded by this 7 November inventory and must not be used as the current portfolio count.
 
 ## Fixed product scope
 

@@ -206,8 +206,17 @@ export async function readRemoteSourceFiles({
     "/commits/" + encodeURIComponent(safeRef);
   const commitPayload = await fetchGitHubPayload(commitUrl, credential, fetchImpl, "ref");
   const commitSha = typeof commitPayload?.sha === "string" ? commitPayload.sha : "";
-  if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(commitSha)) {
-    throw fail("GitHub did not return a valid immutable commit SHA for the source ref.", "SOURCE_REF_RESOLUTION_FAILED");
+  const treeSha = typeof commitPayload?.commit?.tree?.sha === "string"
+    ? commitPayload.commit.tree.sha
+    : "";
+  if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(commitSha) ||
+      !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(treeSha)) {
+    throw fail("GitHub did not return immutable commit and tree SHAs for the source ref.", "SOURCE_REF_RESOLUTION_FAILED");
+  }
+
+  const treeEntries = await readPinnedTreeEntries(safeRepository, treeSha, credential, fetchImpl);
+  for (const path of new Set([...paths, "package.json"])) {
+    requirePinnedRegularFile(path, treeEntries);
   }
 
   const sourceFiles = [];
@@ -235,8 +244,10 @@ export async function readRemoteSourceFiles({
       repository: safeRepository,
       ref: safeRef,
       commit: commitSha,
+      tree: treeSha,
       files: evidenceFiles
-    }
+    },
+    treeEntries
   };
 }
 
@@ -277,7 +288,48 @@ function validateWorkItem(workItem) {
   };
 }
 
-async function readPinnedTestProfile(repository, commitSha, token, fetchImpl) {
+const MAX_TREE_ENTRIES = 100_000;
+
+async function readPinnedTreeEntries(repository, treeSha, token, fetchImpl) {
+  const url = API_ROOT + "/repos/" + OWNER + "/" + encodeURIComponent(repository) +
+    "/git/trees/" + encodeURIComponent(treeSha) + "?recursive=1";
+  const payload = await fetchGitHubPayload(url, token, fetchImpl, "tree");
+  if (!payload || payload.truncated !== false || !Array.isArray(payload.tree) ||
+      payload.tree.length > MAX_TREE_ENTRIES) {
+    throw fail("GitHub returned an incomplete or unsafe pinned source tree.", "UNSAFE_SOURCE_RESPONSE");
+  }
+
+  const entries = new Map();
+  for (const entry of payload.tree) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry) ||
+        typeof entry.path !== "string" || !entry.path || entry.path.length > 1_024 ||
+        typeof entry.mode !== "string" || typeof entry.type !== "string" ||
+        entries.has(entry.path)) {
+      throw fail("GitHub returned malformed or duplicate pinned tree metadata.", "UNSAFE_SOURCE_RESPONSE");
+    }
+    entries.set(entry.path, Object.freeze({
+      mode: entry.mode,
+      type: entry.type,
+      sha: typeof entry.sha === "string" ? entry.sha : ""
+    }));
+  }
+  return entries;
+}
+
+function requirePinnedRegularFile(path, treeEntries) {
+  const entry = treeEntries.get(path);
+  if (!entry) {
+    throw fail("An approved source file could not be found in the pinned commit tree.", "SOURCE_NOT_FOUND");
+  }
+  if (entry.type !== "blob" || !["100644", "100755"].includes(entry.mode) ||
+      !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(entry.sha)) {
+    throw fail("The requested source path is not a regular file in the pinned commit.", "UNSAFE_SOURCE_RESPONSE");
+  }
+  return entry;
+}
+
+async function readPinnedTestProfile(repository, commitSha, token, fetchImpl, treeEntries) {
+  requirePinnedRegularFile("package.json", treeEntries);
   const url = API_ROOT + "/repos/" + OWNER + "/" + encodeURIComponent(repository) +
     "/contents/package.json?ref=" + encodeURIComponent(commitSha);
   const payload = await fetchGitHubPayload(url, token, fetchImpl, "source");

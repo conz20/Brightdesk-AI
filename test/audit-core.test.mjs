@@ -33,19 +33,21 @@ test("all ten approved products map to their existing private repositories", () 
   assert.deepEqual(inventory.applications.filter((item) => item.status === "repository-not-created"), []);
 });
 
-test("portfolio inventory includes the Suite, AI, ten products and nine shared repositories", () => {
+test("portfolio inventory includes the Suite, AI, ten products and ten shared repositories", () => {
   const names = REPOSITORIES.map((item) => item.name);
-  assert.equal(REPOSITORIES.length, 21);
+  assert.equal(REPOSITORIES.length, 22);
   assert.ok(names.includes("Brightdesk-suite"));
   assert.ok(names.includes("Brightdesk-AI"));
   assert.ok(names.includes("Brightdesk-Engine"));
   assert.ok(names.includes("Brightdesk-Design-System"));
   assert.ok(names.includes("Brightdesk-Common-Libs"));
   assert.ok(names.includes("Brightdesk-Wiki"));
-  assert.deepEqual(PLANNED_REPOSITORIES.map((item) => item.name), ["Brightdesk-Release-Tools"]);
+  assert.ok(names.includes("Brightdesk-Release-Tools"));
+  assert.equal(REPOSITORIES.filter((item) => item.purpose === "shared-infrastructure").length, 10);
+  assert.deepEqual(PLANNED_REPOSITORIES, []);
 });
 
-test("the audit report separates the planned release-tools repository from existing repositories", () => {
+test("the audit report includes Release Tools among existing repositories, not planned repositories", () => {
   const report = buildAuditReport({
     checkedAt: "2026-11-07T00:00:00.000Z",
     tokenConfigured: true,
@@ -54,9 +56,9 @@ test("the audit report separates the planned release-tools repository from exist
   assert.match(report, /Brightdesk-AI/);
   assert.match(report, /Brightdesk-Engine/);
   assert.match(report, /Brightdesk-Design-System/);
-  assert.match(report, /Planned repositories/);
+  assert.match(report, /Existing repositories/);
   assert.match(report, /Brightdesk-Release-Tools/);
-  assert.match(report, /not included in the existing repository count/i);
+  assert.doesNotMatch(report, /Brightdesk-Release-Tools.*planned-not-created/);
 });
 
 test("unknown or duplicate repository results are rejected", () => {

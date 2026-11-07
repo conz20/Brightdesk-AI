@@ -103,10 +103,10 @@ test("reads only approved files from an approved Brightdesk repository", async (
   assert.equal(result.evidence.commit, "a".repeat(40));
   assert.equal(result.evidence.tree, TREE_SHA);
   assert.equal(requests.length, 3);
-  assert.match(requests[0].url, /commits\\/main/);
-  assert.match(requests[1].url, /git\\/trees\\/[a-f0-9]{40}\\?recursive=1/);
-  assert.match(requests[2].url, /contents\\/src\\/renderer\\/navigation\\.js/);
-  assert.match(requests[2].url, /ref=a{40}/);
+  assert.ok(requests[0].url.includes("/commits/main"));
+  assert.ok(requests[1].url.includes("/git/trees/" + TREE_SHA + "?recursive=1"));
+  assert.ok(requests[2].url.includes("/contents/src/renderer/navigation.js"));
+  assert.ok(requests[2].url.includes("ref=" + "a".repeat(40)));
   assert.equal(requests[0].options.headers.authorization, "Bearer read-only-test-token");
   assert.equal(requests[1].options.method, "GET");
   assert.equal(requests[2].options.method, "GET");

@@ -13,10 +13,10 @@ The autonomy:task command can:
 2. Resolve the requested branch, tag or ref once to a full Git commit SHA.
 3. Read all requested files from that same immutable commit using the dedicated read-only BRIGHTDESK_ECOSYSTEM_READ credential.
 4. Verify the pinned Git tree marks every requested source path and root `package.json` as a regular blob (`100644` or `100755`); reject symlinks, submodules, missing entries, malformed metadata, and truncated tree results.
-4. Send private source only to the explicitly enabled local Qwen provider. GitHub and cloud-provider credentials are not forwarded to the model runtime.
-5. Request proposed unified diffs and check each diff against the exact fetched source in memory.
-6. Fetch the root package manifest from the same pinned commit and select a reviewed per-repository test profile only if its Node.js engine and exact `scripts.test` entry match the fixed registry.
-7. Return source and proposed-result hashes, byte counts, patch-validation outcomes, and the test-profile manifest evidence.
+5. Send private source only to the explicitly enabled local Qwen provider. GitHub and cloud-provider credentials are not forwarded to the model runtime.
+6. Request proposed unified diffs and check each diff against the exact fetched source in memory.
+7. Fetch the root package manifest from the same pinned commit and select a reviewed per-repository test profile only if its Node.js engine and exact `scripts.test` entry match the fixed registry.
+8. Return source and proposed-result hashes, byte counts, patch-validation outcomes, and the test-profile manifest evidence.
 
 The eleven current repository profiles are recorded in `scripts/autonomy-test-profiles.mjs`. They all target Node.js 24.22.2 and return the fixed argument vector `["npm", "test"]`. A changed or missing test script is blocked until the profile is reviewed and updated. This registry does not install dependencies or execute tests; each returned profile explicitly remains disabled for execution.
 

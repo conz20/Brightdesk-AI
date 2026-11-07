@@ -1034,12 +1034,27 @@ test("existing Brightdesk repositories are inventoried with their current privat
     REPOSITORIES.map((repository) => [repository.name, repository.private]),
     [
       ["Brightdesk-suite", true],
+      ["Brightdesk-AI", true],
       ["Brightdesk-Pages", true],
       ["Brightdesk-Sheets", true],
       ["Brightdesk-Decks", true],
       ["Brightdesk-Notes", true],
       ["Brightdesk-Database", true],
-      ["Brightdesk-Forms", true]
+      ["Brightdesk-Forms", true],
+      ["Brightdesk-Lists", true],
+      ["Brightdesk-Planner", true],
+      ["Brightdesk-To-Do", true],
+      ["Brightdesk-Workspace", true],
+      ["Brightdesk-Design-System", true],
+      ["Brightdesk-Fonts", true],
+      ["Brightdesk-Localization", true],
+      ["Brightdesk-Engine", true],
+      ["Brightdesk-Common-Libs", true],
+      ["Brightdesk-Common-Actions", true],
+      ["Brightdesk-Developer-Tools", true],
+      ["Brightdesk-Extensions", true],
+      ["Brightdesk-Wiki", true],
+      ["Brightdesk-Release-Tools", true]
     ]
   );
 });

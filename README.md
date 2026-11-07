@@ -199,3 +199,8 @@ The private Rust Node-API workflow runs on pushes to `main`, `feature/**`, and t
 ## Auditor implementation status
 
 The portfolio auditor's source inventory declares the Suite, Brightdesk-AI, all ten product repositories and all eleven existing shared infrastructure repositories, including Brightdesk-Release-Tools and Brightdesk-Services. Neither repository is classed as planned or not-created. Repositories without a root Node.js package manifest are still inventoried by metadata and root contents; they are not incorrectly treated as missing or failed merely because they use another toolchain or contain documentation only. A successful inventory does not prove that shared packages are implemented or connected.
+
+
+## Permanent Brightdesk customer boundary: free, accountless and offline
+
+Brightdesk Suite and all ten customer products are free forever. They must never introduce subscriptions, paid tiers, billing, trials, activation fees, customer accounts, sign-in, passwords, profiles or account recovery. Normal product use must remain local and offline. The only permitted internet activity in customer-facing Brightdesk software is checking, downloading and installing official Suite and individual-product updates. Do not add remote model providers, cloud sync, online storage, telemetry, analytics, crash reporting, advertising, online collaboration or other network-dependent customer features. Brightdesk-AI is a private owner/developer engineering tool, not a customer login or product dependency. GitHub and external development-coordinator access are separate owner/developer maintenance activities.

@@ -6,18 +6,18 @@ Brightdesk-AI is the private development and maintenance control plane for the B
 
 ## Current repository portfolio — 7 November 2026
 
-The verified private Brightdesk portfolio contains **22 existing repositories**:
+The verified private Brightdesk portfolio contains **23 existing repositories**:
 
 - **Customer desktop suite:** [Brightdesk-suite](https://github.com/connormolloy12/Brightdesk-suite)
 - **Ten product repositories:** [Pages](https://github.com/connormolloy12/Brightdesk-Pages), [Sheets](https://github.com/connormolloy12/Brightdesk-Sheets), [Decks](https://github.com/connormolloy12/Brightdesk-Decks), [Notes](https://github.com/connormolloy12/Brightdesk-Notes), [Database](https://github.com/connormolloy12/Brightdesk-Database), [Forms](https://github.com/connormolloy12/Brightdesk-Forms), [Lists](https://github.com/connormolloy12/Brightdesk-Lists), [Planner](https://github.com/connormolloy12/Brightdesk-Planner), [To Do](https://github.com/connormolloy12/Brightdesk-To-Do) and [Workspace](https://github.com/connormolloy12/Brightdesk-Workspace).
 - **Private engineering control plane:** [Brightdesk-AI](https://github.com/connormolloy12/Brightdesk-AI).
-- **Ten shared infrastructure repositories:** [Design System](https://github.com/connormolloy12/Brightdesk-Design-System), [Fonts](https://github.com/connormolloy12/Brightdesk-Fonts), [Localization](https://github.com/connormolloy12/Brightdesk-Localization), [Engine](https://github.com/connormolloy12/Brightdesk-Engine), [Common Libraries](https://github.com/connormolloy12/Brightdesk-Common-Libs), [Common Actions](https://github.com/connormolloy12/Brightdesk-Common-Actions), [Developer Tools](https://github.com/connormolloy12/Brightdesk-Developer-Tools), [Extensions](https://github.com/connormolloy12/Brightdesk-Extensions), [Wiki](https://github.com/connormolloy12/Brightdesk-Wiki) and [Release Tools](https://github.com/connormolloy12/Brightdesk-Release-Tools).
+- **Eleven shared infrastructure repositories:** [Design System](https://github.com/connormolloy12/Brightdesk-Design-System), [Fonts](https://github.com/connormolloy12/Brightdesk-Fonts), [Localization](https://github.com/connormolloy12/Brightdesk-Localization), [Engine](https://github.com/connormolloy12/Brightdesk-Engine), [Common Libraries](https://github.com/connormolloy12/Brightdesk-Common-Libs), [Common Actions](https://github.com/connormolloy12/Brightdesk-Common-Actions), [Developer Tools](https://github.com/connormolloy12/Brightdesk-Developer-Tools), [Extensions](https://github.com/connormolloy12/Brightdesk-Extensions), [Wiki](https://github.com/connormolloy12/Brightdesk-Wiki) and [Release Tools](https://github.com/connormolloy12/Brightdesk-Release-Tools) and [Services](https://github.com/connormolloy12/Brightdesk-Services).
 
-`Brightdesk-Release-Tools` is included in the 22-repository count. It has an initial README bootstrap; its release tooling implementation, tests and consumer integration are still outstanding.
+`Brightdesk-Release-Tools` and `Brightdesk-Services` are included in the 23-repository count. Release Tools has its first read-only implementation under review. Services has its first device and sync API foundation under review in [PR #1](https://github.com/connormolloy12/Brightdesk-Services/pull/1); it is not production-ready, end-to-end encryption is not implemented, and no product consumer is connected yet.
 
 This inventory verifies repository presence and private visibility. It does **not** prove that the shared packages are implemented, published or consumed by the products. The ten products remain independent source repositories, and the Suite coordinates their customer-facing desktop experience. Brightdesk-AI supports private engineering workflows; it is not shipped to customers and is not required for normal product operation.
 
-The complete ownership and dependency plan is in the [Suite developer ecosystem architecture](https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/DEVELOPER_ECOSYSTEM_ARCHITECTURE.md). The AI auditor's current code-repository coverage must be checked separately; documentation inventory must not be treated as proof that automated auditing already covers all 22 repositories.
+The complete ownership and dependency plan is in the [Suite developer ecosystem architecture](https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/DEVELOPER_ECOSYSTEM_ARCHITECTURE.md). The AI auditor's current code-repository coverage must be checked separately; documentation inventory must not be treated as proof that automated auditing already covers all 23 repositories.
 
 ## Fixed product scope
 
@@ -178,7 +178,7 @@ ChatGPT remains the user's interactive coordinator. ChatGPT account access is se
 
 ## Historical repository portfolio boundary — superseded 7 November 2026
 
-Older notes in this README describe an earlier seven-repository audit scope and state that Lists, Planner, To Do and Workspace were not separate repositories. Those statements are historical and are superseded by the current 21-repository inventory above. The ten product repositories now exist separately. The AI auditor's implemented discovery scope still requires independent verification and expansion; do not treat the documentation update as proof that the code auditor scans every shared repository.
+Older notes in this README describe an earlier seven-repository audit scope and state that Lists, Planner, To Do and Workspace were not separate repositories. Those statements are historical and are superseded by the current 23-repository inventory above. The ten product repositories now exist separately. The AI auditor's implemented discovery scope still requires independent verification and expansion; do not treat the documentation update as proof that the code auditor scans every shared repository.
 
 ## Documentation freshness
 
@@ -194,4 +194,4 @@ The private Rust Node-API workflow runs on pushes to `main`, `feature/**`, and t
 
 ## Auditor implementation status
 
-The portfolio auditor's source inventory now declares the Suite, Brightdesk-AI, all ten product repositories and the nine existing shared infrastructure repositories. The planned Brightdesk-Release-Tools repository is reported separately and is not counted as existing. Repositories without a root Node.js package manifest are still inventoried by metadata and root contents; they are not incorrectly treated as missing or failed merely because they use another toolchain or contain documentation only. A successful inventory does not prove that shared packages are implemented or connected.
+The portfolio auditor's source inventory declares the Suite, Brightdesk-AI, all ten product repositories and all eleven existing shared infrastructure repositories, including Brightdesk-Release-Tools and Brightdesk-Services. Neither repository is classed as planned or not-created. Repositories without a root Node.js package manifest are still inventoried by metadata and root contents; they are not incorrectly treated as missing or failed merely because they use another toolchain or contain documentation only. A successful inventory does not prove that shared packages are implemented or connected.

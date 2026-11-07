@@ -12,6 +12,7 @@ The autonomy:task command can:
 1. Validate one task against a fixed eleven-repository allowlist and one to five exact source paths.
 2. Resolve the requested branch, tag or ref once to a full Git commit SHA.
 3. Read all requested files from that same immutable commit using the dedicated read-only BRIGHTDESK_ECOSYSTEM_READ credential.
+4. Verify the pinned Git tree marks every requested source path and root `package.json` as a regular blob (`100644` or `100755`); reject symlinks, submodules, missing entries, malformed metadata, and truncated tree results.
 4. Send private source only to the explicitly enabled local Qwen provider. GitHub and cloud-provider credentials are not forwarded to the model runtime.
 5. Request proposed unified diffs and check each diff against the exact fetched source in memory.
 6. Fetch the root package manifest from the same pinned commit and select a reviewed per-repository test profile only if its Node.js engine and exact `scripts.test` entry match the fixed registry.

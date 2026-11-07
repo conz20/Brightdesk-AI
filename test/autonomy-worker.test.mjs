@@ -101,6 +101,7 @@ test("reads only approved files from an approved Brightdesk repository", async (
   assert.equal(result.evidence.files[0].path, "src/renderer/navigation.js");
   assert.equal(typeof result.evidence.files[0].sha, "string");
   assert.equal(result.evidence.commit, "a".repeat(40));
+  assert.equal(result.evidence.tree, TREE_SHA);
   assert.equal(requests.length, 3);
   assert.match(requests[0].url, /commits\\/main/);
   assert.match(requests[1].url, /git\\/trees\\/[a-f0-9]{40}\\?recursive=1/);

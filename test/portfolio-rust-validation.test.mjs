@@ -49,3 +49,7 @@ test("portfolio Rust verification runs when the live Qwen ranking branch updates
   assert.ok(pushIndex >= 0);
   assert.ok(pushSection.includes("feature/qwen-live-rust-ranking"));
 });
+
+test("portfolio Rust verification concurrency is isolated by branch", () => {
+  assert.ok(workflow.includes("group: brightdesk-portfolio-rust-validation-${{ github.ref }}"));
+});

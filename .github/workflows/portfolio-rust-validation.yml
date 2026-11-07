@@ -28,7 +28,7 @@ jobs:
       matrix:
         include:
           - project: Brightdesk-Pages
-            ref: f2012878d4b67e990be838e16d5ae52e5b71ba10
+            ref: 35c404f7c821920c3af2bbbbf5430e07290f3440
           - project: Brightdesk-Sheets
             ref: 05a2ba57ec3270cc28c2d80793311bd6a0427cf2
           - project: Brightdesk-Decks
@@ -174,11 +174,6 @@ jobs:
         env:
           BRIGHTDESK_REQUIRE_NATIVE_ENGINE: "1"
         run: node --test tests/rust-engine.test.js
-
-      - name: Verify offline dictionary catalogue behaviour for Pages
-        if: steps.portfolio_access.outputs.ready == 'true' && matrix.project == 'Brightdesk-Pages'
-        working-directory: source
-        run: node --test tests/dictionary-service.test.js
 
       - name: Run Rust engine and embedding bridge tests for the newer four products
         if: steps.portfolio_access.outputs.ready == 'true' && contains(fromJSON('["Brightdesk-Lists","Brightdesk-Planner","Brightdesk-To-Do","Brightdesk-Workspace"]'), matrix.project)

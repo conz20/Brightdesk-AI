@@ -25,9 +25,9 @@ Brightdesk is limited to ten applications: Pages, Sheets, Decks, Notes, Database
 
 Brightdesk-suite is the shared-suite repository, not an additional application. The ten application repositories are now established. Do not create duplicate product repositories or add products outside this approved set.
 
-## Permanent no-account requirement
+## Permanent free and no-account requirement
 
-Brightdesk Suite and each of its ten products must work without user accounts. Do not add sign-up, sign-in, email/password registration, user profiles, cloud identity, account recovery, or account-based subscriptions. This applies to the integrated Suite and to products used independently. Local features must remain usable offline and without Brightdesk-Services. Optional synchronisation may pair devices and issue device-scoped credentials; these identify a device, not a person or customer. The Services operator secret is owner-only administration, not a customer login. Brightdesk-AI must not introduce customer identity or account requirements into product workflows. GitHub access protecting private engineering repositories is separate from the product experience.
+Brightdesk is free forever. Do not introduce subscriptions, paid tiers, premium features, account-based restrictions or customer-facing metered services. Brightdesk Suite and each of its ten products must work without user accounts, passwords, customer profiles, sign-up, sign-in, email registration, cloud identity or account recovery. Customers must never have to log in, create an account, enter a password or pay to use any product. This applies to the integrated Suite and to products used independently. Local features must remain usable offline and without Brightdesk-Services. Optional synchronisation may pair devices and issue device-scoped credentials; these identify a device, not a person or customer. The Services operator secret is owner-only administration, not a customer login. Brightdesk-AI must not introduce customer identity or account requirements into product workflows. GitHub access protecting private engineering repositories is separate from the product experience.
 
 ## Brightdesk visual and platform contract
 

@@ -53,3 +53,12 @@ test("portfolio Rust verification runs when the live Qwen ranking branch updates
 test("portfolio Rust verification concurrency is isolated by branch", () => {
   assert.ok(workflow.includes("group: brightdesk-portfolio-rust-validation-${{ github.ref }}"));
 });
+
+test("portfolio verification runs the Rust test files present in each product generation", () => {
+  assert.ok(workflow.includes("name: Run Rust engine tests for the original six products"));
+  assert.ok(workflow.includes("contains(fromJSON('[\"Brightdesk-Pages\",\"Brightdesk-Sheets\",\"Brightdesk-Decks\",\"Brightdesk-Notes\",\"Brightdesk-Database\",\"Brightdesk-Forms\"]'), matrix.project)"));
+  assert.ok(workflow.includes("run: node --test tests/rust-engine.test.js"));
+  assert.ok(workflow.includes("name: Run Rust engine and embedding bridge tests for the newer four products"));
+  assert.ok(workflow.includes("contains(fromJSON('[\"Brightdesk-Lists\",\"Brightdesk-Planner\",\"Brightdesk-To-Do\",\"Brightdesk-Workspace\"]'), matrix.project)"));
+  assert.ok(workflow.includes("run: node --test tests/rust-engine.test.mjs tests/embedding-bridge.test.js"));
+});

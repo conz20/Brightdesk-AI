@@ -33,9 +33,9 @@ test("all ten approved products map to their existing private repositories", () 
   assert.deepEqual(inventory.applications.filter((item) => item.status === "repository-not-created"), []);
 });
 
-test("portfolio inventory includes the Suite, AI, ten products and ten shared repositories", () => {
+test("portfolio inventory includes the Suite, AI, ten products and eleven shared repositories", () => {
   const names = REPOSITORIES.map((item) => item.name);
-  assert.equal(REPOSITORIES.length, 22);
+  assert.equal(REPOSITORIES.length, 23);
   assert.ok(names.includes("Brightdesk-suite"));
   assert.ok(names.includes("Brightdesk-AI"));
   assert.ok(names.includes("Brightdesk-Engine"));
@@ -43,7 +43,8 @@ test("portfolio inventory includes the Suite, AI, ten products and ten shared re
   assert.ok(names.includes("Brightdesk-Common-Libs"));
   assert.ok(names.includes("Brightdesk-Wiki"));
   assert.ok(names.includes("Brightdesk-Release-Tools"));
-  assert.equal(REPOSITORIES.filter((item) => item.purpose === "shared-infrastructure").length, 10);
+  assert.ok(names.includes("Brightdesk-Services"));
+  assert.equal(REPOSITORIES.filter((item) => item.purpose === "shared-infrastructure").length, 11);
   assert.deepEqual(PLANNED_REPOSITORIES, []);
 });
 
@@ -58,7 +59,9 @@ test("the audit report includes Release Tools among existing repositories, not p
   assert.match(report, /Brightdesk-Design-System/);
   assert.match(report, /Existing repositories/);
   assert.match(report, /Brightdesk-Release-Tools/);
+  assert.match(report, /Brightdesk-Services/);
   assert.doesNotMatch(report, /Brightdesk-Release-Tools.*planned-not-created/);
+  assert.doesNotMatch(report, /Brightdesk-Services.*planned-not-created/);
 });
 
 test("unknown or duplicate repository results are rejected", () => {
@@ -1054,7 +1057,8 @@ test("existing Brightdesk repositories are inventoried with their current privat
       ["Brightdesk-Developer-Tools", true],
       ["Brightdesk-Extensions", true],
       ["Brightdesk-Wiki", true],
-      ["Brightdesk-Release-Tools", true]
+      ["Brightdesk-Release-Tools", true],
+      ["Brightdesk-Services", true]
     ]
   );
 });

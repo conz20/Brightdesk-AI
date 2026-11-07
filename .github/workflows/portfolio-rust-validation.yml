@@ -27,11 +27,11 @@ jobs:
       matrix:
         include:
           - project: Brightdesk-Pages
-            ref: faef4314ffcbc271ae8d6528238047c2a1596360
+            ref: 35c404f7c821920c3af2bbbbf5430e07290f3440
             installer_build: dist:desktop:mac
             installer_verify: verify:desktop:mac
           - project: Brightdesk-Sheets
-            ref: 926b9cc02b1deb8085e0a9f998cbe6a56c6b8375
+            ref: 05a2ba57ec3270cc28c2d80793311bd6a0427cf2
             installer_build: dist:product:mac
             installer_verify: verify:product:mac
           - project: Brightdesk-Decks

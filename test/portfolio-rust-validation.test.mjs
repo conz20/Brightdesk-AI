@@ -41,3 +41,10 @@ test("portfolio matrix pins the current reviewed product and Suite revisions", (
     assert.match(workflow, new RegExp(`- project: ${project}\\s+ref: ${ref}`));
   }
 });
+
+test("portfolio Rust verification runs when the live Qwen ranking branch updates its workflow", () => {
+  assert.match(
+    workflow,
+    /push:[\\s\\S]*?branches:\\s*\\[[^\\]]*feature\\/qwen-live-rust-ranking/
+  );
+});

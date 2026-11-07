@@ -16,10 +16,32 @@ const testProfilesByRepository = new Map(
   listTestProfiles().map(profile => [profile.repository, profile])
 );
 
+const TREE_SHA = "f".repeat(40);
+const DEFAULT_TREE_PATHS = [
+  "package.json", "README.md", "src/renderer/navigation.js",
+  "src/example.js", "src/large.js", "src/a.js", "src/b.js",
+  "src/missing.js", "src/main.js"
+];
+
+function commitResponse(sha = "a".repeat(40)) {
+  return response({ sha, commit: { tree: { sha: TREE_SHA } } });
+}
+
+function treeResponse(paths = DEFAULT_TREE_PATHS, overrides = {}) {
+  return response({
+    truncated: false,
+    tree: paths.map(path => ({
+      path, mode: "100644", type: "blob", sha: "b".repeat(40),
+      ...(overrides[path] ?? {})
+    }))
+  });
+}
+
 function githubFetch(sourceResponse, repository = "Brightdesk-suite") {
   return async (url, options) => {
     const address = String(url);
-    if (address.includes("/commits/")) return response({ sha: "a".repeat(40) });
+    if (address.includes("/commits/")) return commitResponse();
+    if (address.includes("/git/trees/")) return treeResponse();
     if (address.includes("/contents/package.json")) {
       const profile = testProfilesByRepository.get(repository);
       return response(encodedFile(JSON.stringify({
@@ -66,7 +88,8 @@ test("reads only approved files from an approved Brightdesk repository", async (
     token: "read-only-test-token",
     fetchImpl: async (url, options) => {
       requests.push({ url: String(url), options });
-      if (String(url).includes("/commits/")) return response({ sha: "a".repeat(40) });
+      if (String(url).includes("/commits/")) return commitResponse();
+      if (String(url).includes("/git/trees/")) return treeResponse();
       return response(encodedFile("export const navigation = true;"));
     }
   });
@@ -78,12 +101,14 @@ test("reads only approved files from an approved Brightdesk repository", async (
   assert.equal(result.evidence.files[0].path, "src/renderer/navigation.js");
   assert.equal(typeof result.evidence.files[0].sha, "string");
   assert.equal(result.evidence.commit, "a".repeat(40));
-  assert.equal(requests.length, 2);
-  assert.match(requests[0].url, /repos\\/connormolloy12\\/Brightdesk-suite\\/commits\\/main/);
-  assert.match(requests[1].url, /repos\\/connormolloy12\\/Brightdesk-suite\\/contents\\/src\\/renderer\\/navigation\\.js/);
-  assert.match(requests[1].url, /ref=a{40}/);
+  assert.equal(requests.length, 3);
+  assert.match(requests[0].url, /commits\\/main/);
+  assert.match(requests[1].url, /git\\/trees\\/[a-f0-9]{40}\\?recursive=1/);
+  assert.match(requests[2].url, /contents\\/src\\/renderer\\/navigation\\.js/);
+  assert.match(requests[2].url, /ref=a{40}/);
   assert.equal(requests[0].options.headers.authorization, "Bearer read-only-test-token");
   assert.equal(requests[1].options.method, "GET");
+  assert.equal(requests[2].options.method, "GET");
 });
 
 test("supports the complete approved eleven-repository scope", async () => {
@@ -205,6 +230,54 @@ test("rejects directory and symlink responses instead of reading them", async ()
       error => error.code === "UNSAFE_SOURCE_RESPONSE"
     );
   }
+});
+
+test("rejects a file symlink even when GitHub Contents API dereferences it as a regular file", async () => {
+  let contentRequests = 0;
+  await assert.rejects(
+    readRemoteSourceFiles({
+      repository: "Brightdesk-suite",
+      allowedPaths: ["src/example.js"],
+      token: "read-only-test-token",
+      fetchImpl: async url => {
+        const address = String(url);
+        if (address.includes("/commits/")) return commitResponse();
+        if (address.includes("/git/trees/")) {
+          return treeResponse(DEFAULT_TREE_PATHS, {
+            "src/example.js": { mode: "120000", type: "blob" }
+          });
+        }
+        contentRequests += 1;
+        return response(encodedFile("dereferenced symlink target"));
+      }
+    }),
+    error => error.code === "UNSAFE_SOURCE_RESPONSE"
+  );
+  assert.equal(contentRequests, 0);
+});
+
+test("rejects a symlinked package manifest before reading any source", async () => {
+  let contentRequests = 0;
+  await assert.rejects(
+    readRemoteSourceFiles({
+      repository: "Brightdesk-suite",
+      allowedPaths: ["src/example.js"],
+      token: "read-only-test-token",
+      fetchImpl: async url => {
+        const address = String(url);
+        if (address.includes("/commits/")) return commitResponse();
+        if (address.includes("/git/trees/")) {
+          return treeResponse(DEFAULT_TREE_PATHS, {
+            "package.json": { mode: "120000", type: "blob" }
+          });
+        }
+        contentRequests += 1;
+        return response(encodedFile("not read"));
+      }
+    }),
+    error => error.code === "UNSAFE_SOURCE_RESPONSE"
+  );
+  assert.equal(contentRequests, 0);
 });
 
 test("enforces per-file and total decoded source limits", async t => {
@@ -482,7 +555,8 @@ test("fetches every approved source file from one immutable commit", async () =>
     fetchImpl: async url => {
       const address = String(url);
       requests.push(address);
-      if (address.includes("/commits/")) return response({ sha: commit });
+      if (address.includes("/commits/")) return commitResponse(commit);
+      if (address.includes("/git/trees/")) return treeResponse(["package.json", "src/main.js"]);
       return response(encodedFile("source snapshot"));
     }
   });
@@ -543,7 +617,8 @@ test("does not request a model proposal when the pinned test script changes", as
   let modelCalls = 0;
   const fetchImpl = async url => {
     const address = String(url);
-    if (address.includes("/commits/")) return response({ sha: "c".repeat(40) });
+    if (address.includes("/commits/")) return commitResponse("c".repeat(40));
+    if (address.includes("/git/trees/")) return treeResponse();
     if (address.includes("/contents/package.json")) {
       return response(encodedFile(JSON.stringify({
         engines: { node: "24.22.2" },
@@ -570,7 +645,8 @@ test("does not request a model proposal when the pinned package manifest is unav
   let modelCalls = 0;
   const fetchImpl = async url => {
     const address = String(url);
-    if (address.includes("/commits/")) return response({ sha: "d".repeat(40) });
+    if (address.includes("/commits/")) return commitResponse("d".repeat(40));
+    if (address.includes("/git/trees/")) return treeResponse();
     if (address.includes("/contents/package.json")) return response({ message: "Not Found" }, 404);
     return response(encodedFile("source"));
   };

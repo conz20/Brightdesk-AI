@@ -92,9 +92,10 @@ async function inspectRepository(repo) {
     if (!rootEntries.includes("package.json")) {
       return {
         ...baseResult,
-        status: "partial",
-        manifestStatus: "missing",
-        reason: "Repository metadata and root listing were readable, but package.json is missing"
+        status: "ok",
+        manifestStatus: "not-applicable",
+        testInventoryStatus: "not-applicable",
+        reason: "Repository metadata and root listing were verified. No root package.json is present; this repository may use another language/toolchain or contain documentation only."
       };
     }
 

@@ -6,18 +6,18 @@ Brightdesk-AI is the private development and maintenance control plane for the B
 
 ## Current repository portfolio — 7 November 2026
 
-The verified private Brightdesk portfolio contains **21 existing repositories**:
+The verified private Brightdesk portfolio contains **22 existing repositories**:
 
 - **Customer desktop suite:** [Brightdesk-suite](https://github.com/connormolloy12/Brightdesk-suite)
 - **Ten product repositories:** [Pages](https://github.com/connormolloy12/Brightdesk-Pages), [Sheets](https://github.com/connormolloy12/Brightdesk-Sheets), [Decks](https://github.com/connormolloy12/Brightdesk-Decks), [Notes](https://github.com/connormolloy12/Brightdesk-Notes), [Database](https://github.com/connormolloy12/Brightdesk-Database), [Forms](https://github.com/connormolloy12/Brightdesk-Forms), [Lists](https://github.com/connormolloy12/Brightdesk-Lists), [Planner](https://github.com/connormolloy12/Brightdesk-Planner), [To Do](https://github.com/connormolloy12/Brightdesk-To-Do) and [Workspace](https://github.com/connormolloy12/Brightdesk-Workspace).
 - **Private engineering control plane:** [Brightdesk-AI](https://github.com/connormolloy12/Brightdesk-AI).
-- **Nine shared infrastructure repositories:** [Design System](https://github.com/connormolloy12/Brightdesk-Design-System), [Fonts](https://github.com/connormolloy12/Brightdesk-Fonts), [Localization](https://github.com/connormolloy12/Brightdesk-Localization), [Engine](https://github.com/connormolloy12/Brightdesk-Engine), [Common Libraries](https://github.com/connormolloy12/Brightdesk-Common-Libs), [Common Actions](https://github.com/connormolloy12/Brightdesk-Common-Actions), [Developer Tools](https://github.com/connormolloy12/Brightdesk-Developer-Tools), [Extensions](https://github.com/connormolloy12/Brightdesk-Extensions) and [Wiki](https://github.com/connormolloy12/Brightdesk-Wiki).
+- **Ten shared infrastructure repositories:** [Design System](https://github.com/connormolloy12/Brightdesk-Design-System), [Fonts](https://github.com/connormolloy12/Brightdesk-Fonts), [Localization](https://github.com/connormolloy12/Brightdesk-Localization), [Engine](https://github.com/connormolloy12/Brightdesk-Engine), [Common Libraries](https://github.com/connormolloy12/Brightdesk-Common-Libs), [Common Actions](https://github.com/connormolloy12/Brightdesk-Common-Actions), [Developer Tools](https://github.com/connormolloy12/Brightdesk-Developer-Tools), [Extensions](https://github.com/connormolloy12/Brightdesk-Extensions), [Wiki](https://github.com/connormolloy12/Brightdesk-Wiki) and [Release Tools](https://github.com/connormolloy12/Brightdesk-Release-Tools).
 
-The planned `Brightdesk-Release-Tools` repository has not yet been created. It is not included in the 21-repository count.
+`Brightdesk-Release-Tools` is included in the 22-repository count. It has an initial README bootstrap; its release tooling implementation, tests and consumer integration are still outstanding.
 
 This inventory verifies repository presence and private visibility. It does **not** prove that the shared packages are implemented, published or consumed by the products. The ten products remain independent source repositories, and the Suite coordinates their customer-facing desktop experience. Brightdesk-AI supports private engineering workflows; it is not shipped to customers and is not required for normal product operation.
 
-The complete ownership and dependency plan is in the [Suite developer ecosystem architecture](https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/DEVELOPER_ECOSYSTEM_ARCHITECTURE.md). The AI auditor's current code-repository coverage must be checked separately; documentation inventory must not be treated as proof that automated auditing already covers all 21 repositories.
+The complete ownership and dependency plan is in the [Suite developer ecosystem architecture](https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/DEVELOPER_ECOSYSTEM_ARCHITECTURE.md). The AI auditor's current code-repository coverage must be checked separately; documentation inventory must not be treated as proof that automated auditing already covers all 22 repositories.
 
 ## Fixed product scope
 

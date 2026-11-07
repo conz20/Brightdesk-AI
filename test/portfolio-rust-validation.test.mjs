@@ -43,6 +43,9 @@ test("portfolio matrix pins the current reviewed product and Suite revisions", (
 });
 
 test("portfolio Rust verification runs when the live Qwen ranking branch updates its workflow", () => {
-  const pushSection = workflow.split("\\n  push:\\n")[1]?.split("\\n\\npermissions:")[0] ?? "";
+  const lines = workflow.split(/\r?\n/);
+  const pushIndex = lines.indexOf("  push:");
+  const pushSection = lines.slice(pushIndex, pushIndex + 4).join("\n");
+  assert.ok(pushIndex >= 0);
   assert.ok(pushSection.includes("feature/qwen-live-rust-ranking"));
 });

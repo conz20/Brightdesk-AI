@@ -49,24 +49,24 @@ test("the portfolio validates the full test suite for every repository with its 
   assert.doesNotMatch(step, /matrix\.project == 'Brightdesk-suite'/);
 });
 
-test("the Pages portfolio matrix validates its current Pages product revision, not stale Suite scaffolding", () => {
+test("the Pages portfolio matrix targets the open Node-API integration revision containing its Rust workspace", () => {
   const lines = workflow.split(/\r?\n/);
   const pagesIndex = lines.findIndex(line => line.trim() === "- project: Brightdesk-Pages");
   assert.ok(pagesIndex >= 0, "Pages has a portfolio matrix entry");
   assert.equal(
     lines[pagesIndex + 1]?.trim(),
-    "ref: faef4314ffcbc271ae8d6528238047c2a1596360"
+    "ref: 35c404f7c821920c3af2bbbbf5430e07290f3440"
   );
   assert.equal(workflow.includes("75278f573c14baa78e1d38c9071eea7ca88705ec"), false);
 });
 
-test("the Sheets portfolio matrix validates the tested source-inspection race fix", () => {
+test("the Sheets portfolio matrix targets the open Node-API integration revision containing its Rust workspace", () => {
   const lines = workflow.split(/\r?\n/);
   const sheetsIndex = lines.findIndex(line => line.trim() === "- project: Brightdesk-Sheets");
   assert.ok(sheetsIndex >= 0, "Sheets has a portfolio matrix entry");
   assert.equal(
     lines[sheetsIndex + 1]?.trim(),
-    "ref: 926b9cc02b1deb8085e0a9f998cbe6a56c6b8375"
+    "ref: 05a2ba57ec3270cc28c2d80793311bd6a0427cf2"
   );
   assert.equal(workflow.includes("cb9dee135934c41df879f772154733a4f2974405"), false);
 });

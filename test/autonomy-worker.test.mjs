@@ -232,6 +232,33 @@ test("rejects directory and symlink responses instead of reading them", async ()
   }
 });
 
+test("fails closed when GitHub marks the pinned recursive tree as truncated", async () => {
+  let contentRequests = 0;
+  await assert.rejects(
+    readRemoteSourceFiles({
+      repository: "Brightdesk-suite",
+      allowedPaths: ["src/example.js"],
+      token: "read-only-test-token",
+      fetchImpl: async url => {
+        const address = String(url);
+        if (address.includes("/commits/")) return commitResponse();
+        if (address.includes("/git/trees/")) {
+          return response({
+            truncated: true,
+            tree: [{
+              path: "package.json", mode: "100644", type: "blob", sha: "b".repeat(40)
+            }]
+          });
+        }
+        contentRequests += 1;
+        return response(encodedFile("must not be read"));
+      }
+    }),
+    error => error.code === "UNSAFE_SOURCE_RESPONSE"
+  );
+  assert.equal(contentRequests, 0);
+});
+
 test("rejects a file symlink even when GitHub Contents API dereferences it as a regular file", async () => {
   let contentRequests = 0;
   await assert.rejects(

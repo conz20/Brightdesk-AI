@@ -25,6 +25,10 @@ Brightdesk is limited to ten applications: Pages, Sheets, Decks, Notes, Database
 
 Brightdesk-suite is the shared-suite repository, not an additional application. The ten application repositories are now established. Do not create duplicate product repositories or add products outside this approved set.
 
+## Permanent no-account requirement
+
+Brightdesk Suite and each of its ten products must work without user accounts. Do not add sign-up, sign-in, email/password registration, user profiles, cloud identity, account recovery, or account-based subscriptions. This applies to the integrated Suite and to products used independently. Local features must remain usable offline and without Brightdesk-Services. Optional synchronisation may pair devices and issue device-scoped credentials; these identify a device, not a person or customer. The Services operator secret is owner-only administration, not a customer login. Brightdesk-AI must not introduce customer identity or account requirements into product workflows. GitHub access protecting private engineering repositories is separate from the product experience.
+
 ## Brightdesk visual and platform contract
 
 Brightdesk-AI is the private engineering control plane, not a customer-facing product. Its audits and development guidance must treat the Suite's [Brightdesk visual and interaction standard](https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md) as the source of truth for all ten products. Do not invent new products, substitute generic or emoji icons, or create separate Windows/macOS/Linux visual identities.
@@ -83,7 +87,7 @@ The merged Brightdesk-AI workflow restricts the owner-managed private Mac self-h
 
 Use a dedicated GitHub App and short-lived, least-privilege tokens. Do not introduce a broad personal access token. The public Brightdesk-Pages controller must not publish private source, raw private logs, or private build artifacts. One diagnostic attempt exposed a base64-encoded list of failing test names in a public workflow log (run [41614218118](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41614218118)); no assertion messages, source contents, or stack traces were included. This was corrected in [Brightdesk-Pages PR #16](https://github.com/connormolloy12/Brightdesk-Pages/pull/16): the summary is now held in a runner-local temporary file and only its path is passed between steps. The old run log remains and should be deleted by the repository owner from GitHub Actions. Automatic private issue reporting is currently blocked: the runner's separate issue-only token request receives HTTP 422 because the Brightdesk maintenance GitHub App installation has not been granted Issues: Read and write. The workflow restricts that token request to Brightdesk-suite and uses it only to post sanitised test-name summaries to issue #27; the ordinary checkout token remains Contents: Read-only. No Contents: Write permission is requested.
 
-Customer-facing applications must work independently of Brightdesk-AI. No customer should need an AI account, subscription, model provider, private AI service, or Brightdesk-AI credential to use Brightdesk.
+All ten products must work independently of Brightdesk-AI. No customer should need a Brightdesk account, sign-in, subscription, model provider, private AI service, or Brightdesk-AI credential to use Brightdesk.
 
 ## Availability
 

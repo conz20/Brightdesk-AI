@@ -356,3 +356,38 @@ jobs:
       - name: Run shared JSON storage contract tests
         working-directory: common-libs-source
         run: npm test
+
+  validate-developer-tools:
+    if: github.actor == 'connormolloy12'
+    name: Verify Brightdesk Developer Tools read-only doctor
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 15
+    steps:
+      - name: Check out Brightdesk Developer Tools at the reviewed PR revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: connormolloy12/Brightdesk-Developer-Tools
+          ref: f6d7dd0e25f5c7457b181f7ded23d992d8e366f8
+          token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
+          path: developer-tools-source
+          persist-credentials: false
+      - name: Set up Node.js 24.22.2
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: "24.22.2"
+          package-manager-cache: false
+      - name: Install locked Developer Tools dependencies
+        working-directory: developer-tools-source
+        run: npm ci --no-audit --no-fund
+      - name: Verify the required Node.js runtime
+        working-directory: developer-tools-source
+        run: npm run check:node
+      - name: Check doctor and CLI syntax
+        working-directory: developer-tools-source
+        run: npm run check
+      - name: Run read-only doctor regression tests
+        working-directory: developer-tools-source
+        run: npm test
+      - name: Verify JSON doctor output
+        working-directory: developer-tools-source
+        run: node bin/brightdesk-dev.mjs doctor --root . --json > doctor-report.json

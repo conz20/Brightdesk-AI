@@ -188,3 +188,38 @@ jobs:
         env:
           BRIGHTDESK_REQUIRE_NATIVE_ENGINE: "1"
         run: npm test
+
+  validate-font-catalogue:
+    if: github.actor == 'connormolloy12'
+    name: Verify Brightdesk Fonts catalogue and licence records
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 15
+    steps:
+      - name: Check out Brightdesk Fonts at the reviewed PR revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: connormolloy12/Brightdesk-Fonts
+          ref: 8351aec081db9a5f8df671f9ce41f1f15a93206b
+          token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
+          path: font-source
+          persist-credentials: false
+      - name: Set up Node.js 24.22.2
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: "24.22.2"
+          package-manager-cache: false
+      - name: Install locked font verification dependencies
+        working-directory: font-source
+        run: npm ci --no-audit --no-fund
+      - name: Verify the required Node.js runtime
+        working-directory: font-source
+        run: npm run check:node
+      - name: Check font verifier syntax
+        working-directory: font-source
+        run: npm run check
+      - name: Run font catalogue and licence regression tests
+        working-directory: font-source
+        run: npm test
+      - name: Verify the checked-in font catalogue
+        working-directory: font-source
+        run: npm run verify

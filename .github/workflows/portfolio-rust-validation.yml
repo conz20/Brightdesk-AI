@@ -28,25 +28,25 @@ jobs:
       matrix:
         include:
           - project: Brightdesk-Pages
-            ref: 35c404f7c821920c3af2bbbbf5430e07290f3440
+            ref: 207dab6d62bcf82ffac6ce0c92211711d6a640bb
           - project: Brightdesk-Sheets
-            ref: 05a2ba57ec3270cc28c2d80793311bd6a0427cf2
+            ref: 395b834f4605277ab67be54b04c0ecd65fb6addd
           - project: Brightdesk-Decks
-            ref: 5f4e4299f0cbf88c675afffbead61ff5683ce462
+            ref: 0e14bf8a95a212c4f6cc12af071c5cd95c5954b0
           - project: Brightdesk-Notes
-            ref: ed7f09674a7ec3a61382be740b11ac46e050fe9e
+            ref: fa3a2883490c97a22382a5fab10941f09e122bb1
           - project: Brightdesk-Database
-            ref: 0b107f0e890d3f80f20bc6ac118a77351082e295
+            ref: 6d67862547e69576232e96b22922437a7384b38c
           - project: Brightdesk-Forms
-            ref: 9b4ad89f3fdeac272d2b99b2972779be8fb8e937
+            ref: 66354cf351cf503f1822763f0b2a65d48c60a129
           - project: Brightdesk-Lists
-            ref: a8d79ebf8597e739681b5c399104496971ac0931
+            ref: ccb46e88ea71621fa143c7e36502bd5d31926dca
           - project: Brightdesk-Planner
-            ref: 9ef61a545beebed1843ebdef7447d9f9694039a6
+            ref: 2505b140d85e630a5a1d21ed94d3600eb7d5e43a
           - project: Brightdesk-To-Do
-            ref: c1e7f516db6e55aebadebd4a45ef6bb0eb763dd9
+            ref: 4f7b48574bb84e45cdc24002cac06f4be53edf0e
           - project: Brightdesk-Workspace
-            ref: 4a5ddde326210235bd39f4e84deb32e01e8433bd
+            ref: 0bf134f9dd26368b1bbbbeda73dd8c4f06fb1bae
           - project: Brightdesk-suite
             ref: ee2f139a65e258b1891b48e2c2559aec697fe7cd
     steps:

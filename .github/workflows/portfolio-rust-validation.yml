@@ -324,3 +324,35 @@ jobs:
       - name: Verify the static example manifest without executing it
         working-directory: extensions-source/examples/basic-extension
         run: node ../../scripts/verify-extension-manifest.mjs
+
+  validate-common-libs:
+    if: github.actor == 'connormolloy12'
+    name: Verify Brightdesk Common Libraries JSON storage contract
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 15
+    steps:
+      - name: Check out Brightdesk Common Libraries at the reviewed PR revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: connormolloy12/Brightdesk-Common-Libs
+          ref: 5b17d727f51b2ca8774175883a221f169697934e
+          token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
+          path: common-libs-source
+          persist-credentials: false
+      - name: Set up Node.js 24.22.2
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: "24.22.2"
+          package-manager-cache: false
+      - name: Install locked Common Libraries dependencies
+        working-directory: common-libs-source
+        run: npm ci --no-audit --no-fund
+      - name: Verify the required Node.js runtime
+        working-directory: common-libs-source
+        run: npm run check:node
+      - name: Check shared module syntax
+        working-directory: common-libs-source
+        run: npm run check
+      - name: Run shared JSON storage contract tests
+        working-directory: common-libs-source
+        run: npm test

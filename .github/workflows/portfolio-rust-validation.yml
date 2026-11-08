@@ -223,3 +223,34 @@ jobs:
       - name: Verify the checked-in font catalogue
         working-directory: font-source
         run: npm run verify
+
+  validate-common-actions:
+    if: github.actor == 'connormolloy12'
+    name: Verify Brightdesk Common Actions composite action
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 15
+    steps:
+      - name: Check out Brightdesk Common Actions at the reviewed PR revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: connormolloy12/Brightdesk-Common-Actions
+          ref: c4d380a27c972871ec3bd8fe76eaba79c1eb25b2
+          token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
+          path: common-actions
+          persist-credentials: false
+      - name: Run the Brightdesk Node.js 24 composite action
+        uses: ./common-actions/actions/setup-node-24
+        with:
+          package-manager-cache: 'false'
+      - name: Install locked Common Actions dependencies
+        working-directory: common-actions
+        run: npm ci --no-audit --no-fund
+      - name: Check reusable action contract syntax
+        working-directory: common-actions
+        run: npm run check
+      - name: Run reusable action contract tests
+        working-directory: common-actions
+        run: npm test
+      - name: Verify reusable action contract
+        working-directory: common-actions
+        run: npm run verify

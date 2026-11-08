@@ -4,7 +4,7 @@
 
 Brightdesk-AI is the private development and maintenance control plane for the Brightdesk ecosystem. It is not a customer application and must never be included in customer installers, app packages, update feeds, or telemetry.
 
-## Current repository portfolio — 7 November 2026
+## Current repository portfolio — 8 November 2026
 
 The verified private Brightdesk portfolio contains **23 existing repositories**:
 
@@ -14,6 +14,29 @@ The verified private Brightdesk portfolio contains **23 existing repositories**:
 - **Eleven shared infrastructure repositories:** [Design System](https://github.com/connormolloy12/Brightdesk-Design-System), [Fonts](https://github.com/connormolloy12/Brightdesk-Fonts), [Localization](https://github.com/connormolloy12/Brightdesk-Localization), [Engine](https://github.com/connormolloy12/Brightdesk-Engine), [Common Libraries](https://github.com/connormolloy12/Brightdesk-Common-Libs), [Common Actions](https://github.com/connormolloy12/Brightdesk-Common-Actions), [Developer Tools](https://github.com/connormolloy12/Brightdesk-Developer-Tools), [Extensions](https://github.com/connormolloy12/Brightdesk-Extensions), [Wiki](https://github.com/connormolloy12/Brightdesk-Wiki) and [Release Tools](https://github.com/connormolloy12/Brightdesk-Release-Tools), and [Services](https://github.com/connormolloy12/Brightdesk-Services).
 
 `Brightdesk-Release-Tools` and `Brightdesk-Services` are included in the 23-repository count. Release Tools has its first read-only implementation under review. Services has its first device and sync API foundation under review in [PR #1](https://github.com/connormolloy12/Brightdesk-Services/pull/1); it is not production-ready, end-to-end encryption is not implemented, and no product consumer is connected yet.
+
+This inventory verifies repository presence and private visibility. It does **not** prove that the shared packages are implemented, published or consumed by the products. The ten products remain independent source repositories, and the Suite coordinates their customer-facing desktop experience. Brightdesk-AI supports private engineering workflows; it is not shipped to customers and is not required for normal product operation.
+
+### Implementation and verification tracker — 8 November 2026
+
+This tracker records the implementation state separately from repository presence and PR status:
+
+- **Brightdesk-suite:** Suite home, fixed compact labelled sidebar and product management are under review. PR #97's reported CI checks passed. PR #78 still fails during the Linux/Windows cross-platform packaging stage after the Suite and ten macOS product installers and native Mac engine checks passed. The final bundle and security audit steps were skipped; no release is published.
+- **Ten products:** the individual product workspace and adaptive navigation work is on the ten open draft product PRs. Their individual product-window CSS is synced to the Design System contract, with updated tests and README wording. Earlier product CI attempts failed in the product test and README-freshness checks, and installer builds were skipped. Workflow logs were unavailable, so those failures remain unresolved and no product PR is merge-ready.
+- **Brightdesk-AI:** private portfolio audit and pinned Rust matrix are under review. The matrix pins the exact reviewed product revisions and includes separate validation jobs for Fonts, Common Actions, Wiki, Extensions, Common Libraries and Developer Tools. The latest workflow attempt is queued/pending; no new shared-foundation job is marked passed until its exact job result is recorded.
+- **Design System:** canonical product-window shell and navigation-state artwork are under review. Its design artwork remains illustrative, not a real product screenshot.
+- **Fonts:** metadata schema, intentionally empty catalogue, licence/redistribution verifier and eight regression tests are implemented on PR #1. No font binaries are approved or bundled. Exact Node.js 24.22.2 CI verification is pending.
+- **Localization:** worldwide dictionary catalogue, pack index, source/licence review records and catalogue tests are implemented on PR #3. Its quality workflow is queued; pack publication/consumption must remain gated by engine compatibility and licence review.
+- **Engine:** Rust core and resource-path tests exist in the Engine repository PR. No current product release is certified by repository presence alone.
+- **Common Libraries:** JSON clone/read/write helper with eight contract tests and API docs implemented on PR #1. Pages, Sheets, Decks and Notes are identified as candidate consumers only. No product has imported the package; offline-safe distribution and at least two real consumer contract tests are still required before adoption.
+- **Common Actions:** first pinned Node.js 24.22.2 composite action with contract tests implemented on PR #1. No product workflow has been migrated.
+- **Developer Tools:** read-only project doctor CLI and seven regression tests implemented on PR #1. It inspects local metadata only and does not execute project scripts or make changes. Exact Node.js 24.22.2 CI verification is pending.
+- **Extensions:** versioned manifest schema, allowlisted permission contract, package-path/licence validator, static example and nine regression tests implemented on PR #1. No runtime or loader exists; the example code is not executed and no extension capability is currently granted.
+- **Wiki:** Markdown-first architecture, development, security, release and ten product guides implemented on PR #1, with local-link checker and six regression tests. It is not a hosted site.
+- **Release Tools:** read-only release manifest/artifact audit implementation is under review on PR #1.
+- **Services:** first device-enrollment and encrypted-payload transport API foundation is under review on PR #1. It is not production-ready, no product consumer is connected, and end-to-end encryption has not been implemented.
+
+**Completion rule:** open pull requests, green documentation checks and passing isolated unit tests do not by themselves count as a repository completed. Completion requires the implementation, required tests, platform or consumer integration evidence, documentation accuracy and acceptance checks for that repository. No PR in this tracker is automatically merged or released.
 
 This inventory verifies repository presence and private visibility. It does **not** prove that the shared packages are implemented, published or consumed by the products. The ten products remain independent source repositories, and the Suite coordinates their customer-facing desktop experience. Brightdesk-AI supports private engineering workflows; it is not shipped to customers and is not required for normal product operation.
 

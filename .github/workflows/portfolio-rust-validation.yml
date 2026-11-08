@@ -289,3 +289,38 @@ jobs:
       - name: Verify all local Wiki links
         working-directory: wiki-source
         run: npm run links
+
+  validate-extensions:
+    if: github.actor == 'connormolloy12'
+    name: Verify Brightdesk Extensions manifest and permission contract
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 15
+    steps:
+      - name: Check out Brightdesk Extensions at the reviewed PR revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: connormolloy12/Brightdesk-Extensions
+          ref: 9e4ff118ce413f0a39fef59fb6ca023c039266bf
+          token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
+          path: extensions-source
+          persist-credentials: false
+      - name: Set up Node.js 24.22.2
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: "24.22.2"
+          package-manager-cache: false
+      - name: Install locked Extensions dependencies
+        working-directory: extensions-source
+        run: npm ci --no-audit --no-fund
+      - name: Verify the required Node.js runtime
+        working-directory: extensions-source
+        run: npm run check:node
+      - name: Check manifest verifier syntax
+        working-directory: extensions-source
+        run: npm run check
+      - name: Run manifest and permission regression tests
+        working-directory: extensions-source
+        run: npm test
+      - name: Verify the static example manifest without executing it
+        working-directory: extensions-source/examples/basic-extension
+        run: node ../../scripts/verify-extension-manifest.mjs

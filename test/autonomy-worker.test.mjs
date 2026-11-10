@@ -41,9 +41,13 @@ function githubFetch(sourceResponse, repository = "Brightdesk-suite") {
   return async (url, options) => {
     const address = String(url);
     if (address.includes("/commits/")) return commitResponse();
-    if (address.includes("/git/trees/")) return treeResponse();
+    const profile = testProfilesByRepository.get(repository);
+    if (address.includes("/git/trees/")) {
+      return treeResponse(DEFAULT_TREE_PATHS, {
+        "package.json": { sha: profile.baselinePackageManifestBlobSha }
+      });
+    }
     if (address.includes("/contents/package.json")) {
-      const profile = testProfilesByRepository.get(repository);
       return response(encodedFile(JSON.stringify({
         engines: { node: profile.nodeVersion },
         scripts: { test: profile.expectedPackageTestScript }
@@ -61,6 +65,7 @@ function encodedFile(content, extras = {}) {
     encoding: "base64",
     size: Buffer.byteLength(content, "utf8"),
     content: Buffer.from(content, "utf8").toString("base64"),
+    sha: "b".repeat(40),
     ...extras
   };
 }
@@ -308,6 +313,89 @@ test("rejects a symlinked package manifest before reading any source", async () 
   assert.equal(contentRequests, 0);
 });
 
+
+test("fails closed when a source Contents blob SHA is missing, malformed or differs from the pinned tree", async t => {
+  const cases = [
+    { name: "missing SHA", sha: null, code: "SOURCE_BLOB_SHA_MISSING" },
+    { name: "malformed SHA", sha: "not-a-git-blob-sha", code: "INVALID_SOURCE_BLOB_SHA" },
+    { name: "tree mismatch", sha: "c".repeat(40), code: "SOURCE_BLOB_SHA_MISMATCH" }
+  ];
+
+  for (const scenario of cases) {
+    await t.test(scenario.name, async () => {
+      const fetchImpl = async url => {
+        const address = String(url);
+        if (address.includes("/commits/")) return commitResponse();
+        if (address.includes("/git/trees/")) return treeResponse();
+        const payload = encodedFile("source returned by GitHub");
+        if (scenario.sha === null) delete payload.sha;
+        else payload.sha = scenario.sha;
+        return response(payload);
+      };
+
+      await assert.rejects(
+        readRemoteSourceFiles({
+          repository: "Brightdesk-suite",
+          allowedPaths: ["src/example.js"],
+          token: "read-only-test-token",
+          fetchImpl
+        }),
+        error => error.code === scenario.code
+      );
+    });
+  }
+});
+
+test("fails closed when package.json Contents blob SHA is missing, malformed or differs from the pinned tree", async t => {
+  const profile = testProfilesByRepository.get("Brightdesk-suite");
+  const manifest = JSON.stringify({
+    engines: { node: profile.nodeVersion },
+    scripts: { test: profile.expectedPackageTestScript }
+  });
+  const cases = [
+    { name: "missing SHA", sha: null, code: "SOURCE_BLOB_SHA_MISSING" },
+    { name: "malformed SHA", sha: "not-a-git-blob-sha", code: "INVALID_SOURCE_BLOB_SHA" },
+    { name: "tree mismatch", sha: "c".repeat(40), code: "SOURCE_BLOB_SHA_MISMATCH" }
+  ];
+
+  for (const scenario of cases) {
+    await t.test(scenario.name, async () => {
+      let modelCalls = 0;
+      const fetchImpl = async url => {
+        const address = String(url);
+        if (address.includes("/commits/")) return commitResponse();
+        if (address.includes("/git/trees/")) {
+          return treeResponse(DEFAULT_TREE_PATHS, {
+            "package.json": { sha: profile.baselinePackageManifestBlobSha }
+          });
+        }
+        if (address.includes("/contents/package.json")) {
+          const payload = encodedFile(manifest, { sha: profile.baselinePackageManifestBlobSha });
+          if (scenario.sha === null) delete payload.sha;
+          else payload.sha = scenario.sha;
+          return response(payload);
+        }
+        return response(encodedFile("approved source"));
+      };
+
+      await assert.rejects(
+        runAutonomousTask(task, {
+          env: { BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token" },
+          fetchImpl,
+          createCollaborator: () => ({
+            async develop() {
+              modelCalls += 1;
+              return { status: "review-unavailable", applied: false };
+            }
+          })
+        }),
+        error => error.code === scenario.code
+      );
+      assert.equal(modelCalls, 0);
+    });
+  }
+});
+
 test("enforces per-file and total decoded source limits", async t => {
   await t.test("per-file limit", async () => {
     await assert.rejects(
@@ -342,7 +430,7 @@ test("rejects invalid UTF-8 and missing GitHub contents", async t => {
         allowedPaths: ["src/example.js"],
         token: "read-only-test-token",
         fetchImpl: githubFetch(response({
-          type: "file", encoding: "base64", size: 2,
+          type: "file", encoding: "base64", size: 2, sha: "b".repeat(40),
           content: Buffer.from([0xc3, 0x28]).toString("base64")
         }))
       }),

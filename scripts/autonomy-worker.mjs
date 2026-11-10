@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { Buffer } from "node:buffer";
@@ -141,10 +140,24 @@ async function fetchGitHubPayload(url, token, fetchImpl, purpose) {
   }
 }
 
-function decodeContents(payload, path) {
+function decodeContents(payload, path, expectedBlobSha) {
   if (!payload || payload.type !== "file" || payload.encoding !== "base64" ||
       typeof payload.content !== "string" || (payload.size !== undefined && !Number.isInteger(payload.size))) {
     throw fail("GitHub did not return a regular base64-encoded source file.", "UNSAFE_SOURCE_RESPONSE");
+  }
+
+  if (typeof payload.sha !== "string" || payload.sha.length === 0) {
+    throw fail("GitHub did not return the source file's Git blob SHA.", "SOURCE_BLOB_SHA_MISSING");
+  }
+  if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(payload.sha)) {
+    throw fail("GitHub returned a malformed source blob SHA.", "INVALID_SOURCE_BLOB_SHA");
+  }
+  if (typeof expectedBlobSha !== "string" ||
+      !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(expectedBlobSha)) {
+    throw fail("The pinned Git tree does not contain a valid source blob SHA.", "UNSAFE_SOURCE_RESPONSE");
+  }
+  if (payload.sha.toLowerCase() !== expectedBlobSha.toLowerCase()) {
+    throw fail("GitHub source blob SHA does not match the pinned commit tree.", "SOURCE_BLOB_SHA_MISMATCH");
   }
 
   const base64 = payload.content.replace(/\s/g, "");
@@ -174,9 +187,7 @@ function decodeContents(payload, path) {
     path,
     content,
     bytes: bytes.byteLength,
-    sha: typeof payload.sha === "string" && payload.sha
-      ? payload.sha
-      : createHash("sha256").update(bytes).digest("hex")
+    sha: payload.sha.toLowerCase()
   };
 }
 
@@ -228,7 +239,7 @@ export async function readRemoteSourceFiles({
     const url = API_ROOT + "/repos/" + OWNER + "/" + encodeURIComponent(safeRepository) +
       "/contents/" + encodedPath + "?ref=" + encodeURIComponent(commitSha);
     const payload = await fetchGitHubPayload(url, credential, fetchImpl, "source");
-    const decoded = decodeContents(payload, path);
+    const decoded = decodeContents(payload, path, requirePinnedRegularFile(path, treeEntries).sha);
     totalBytes += decoded.bytes;
     if (totalBytes > MAX_TOTAL_SOURCE_BYTES) {
       throw fail("The combined approved source context exceeds the 16 KB limit.", "SOURCE_CONTEXT_TOO_LARGE");
@@ -333,7 +344,7 @@ async function readPinnedTestProfile(repository, commitSha, token, fetchImpl, tr
   const url = API_ROOT + "/repos/" + OWNER + "/" + encodeURIComponent(repository) +
     "/contents/package.json?ref=" + encodeURIComponent(commitSha);
   const payload = await fetchGitHubPayload(url, token, fetchImpl, "source");
-  const decoded = decodeContents(payload, "package.json");
+  const decoded = decodeContents(payload, "package.json", requirePinnedRegularFile("package.json", treeEntries).sha);
   let manifest;
   try {
     manifest = JSON.parse(decoded.content);

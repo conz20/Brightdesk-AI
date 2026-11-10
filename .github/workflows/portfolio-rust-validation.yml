@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   validate:
-    if: github.actor == 'connormolloy12'
+    if: github.actor == 'conz20'
     name: Verify ${{ matrix.project }} on macOS
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 60
@@ -45,7 +45,7 @@ jobs:
           - project: Brightdesk-To-Do
             ref: main
           - project: Brightdesk-Workspace
-            ref: 14358f343758defea5629d6691ef58c2f79aa169
+            ref: 4a5ddde326210235bd39f4e84deb32e01e8433bd
           - project: Brightdesk-suite
             ref: 6a7c1a761b88edb50331dbd0a93ee4fb836d066e
     steps:
@@ -54,7 +54,7 @@ jobs:
         shell: bash
         env:
           PORTFOLIO_TOKEN: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
-          SOURCE_REPOSITORY: connormolloy12/${{ matrix.project }}
+          SOURCE_REPOSITORY: conz20/${{ matrix.project }}
           SOURCE_REF: ${{ matrix.ref }}
         run: |
           set -euo pipefail
@@ -117,7 +117,7 @@ jobs:
         if: steps.portfolio_access.outputs.ready == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: connormolloy12/${{ matrix.project }}
+          repository: conz20/${{ matrix.project }}
           ref: ${{ matrix.ref }}
           token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
           path: source

@@ -108,6 +108,7 @@ test("reads only approved files from an approved Brightdesk repository", async (
   assert.equal(result.evidence.commit, "a".repeat(40));
   assert.equal(result.evidence.tree, TREE_SHA);
   assert.equal(requests.length, 3);
+  assert.ok(requests.every(request => request.url.includes("/repos/conz20/Brightdesk-suite/")));
   assert.ok(requests[0].url.includes("/commits/main"));
   assert.ok(requests[1].url.includes("/git/trees/" + TREE_SHA + "?recursive=1"));
   assert.ok(requests[2].url.includes("/contents/src/renderer/navigation.js"));

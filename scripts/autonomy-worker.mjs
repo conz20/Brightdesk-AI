@@ -6,7 +6,7 @@ import { validateProposalAgainstSourceFiles } from "./autonomy-patch-validator.m
 import { resolveTestProfile } from "./autonomy-test-profiles.mjs";
 
 const API_ROOT = "https://api.github.com";
-const OWNER = "connormolloy12";
+const OWNER = "conz20";
 const MAX_FILES = 5;
 const MAX_FILE_BYTES = 12_000;
 const MAX_TOTAL_SOURCE_BYTES = 16_000;

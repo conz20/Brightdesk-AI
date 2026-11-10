@@ -105,6 +105,7 @@ test("reads only approved files from an approved Brightdesk repository", async (
   assert.equal(result.sourceFiles[0].content, "export const navigation = true;");
   assert.equal(result.evidence.files[0].path, "src/renderer/navigation.js");
   assert.equal(typeof result.evidence.files[0].sha, "string");
+  assert.equal(result.evidence.files[0].sha, "b".repeat(40));
   assert.equal(result.evidence.commit, "a".repeat(40));
   assert.equal(result.evidence.tree, TREE_SHA);
   assert.equal(requests.length, 3);

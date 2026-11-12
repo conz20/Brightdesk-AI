@@ -21,7 +21,7 @@ test("only repositories without an application package are deferred", () => {
 });
 
 
-test("portfolio matrix pins the current reviewed product and Suite revisions", () => {
+test("portfolio matrix pins the exact reviewed PR #35 product and Suite revisions", () => {
   const expected = {
     "Brightdesk-Pages": "35c404f7c821920c3af2bbbbf5430e07290f3440",
     "Brightdesk-Sheets": "05a2ba57ec3270cc28c2d80793311bd6a0427cf2",
@@ -33,7 +33,7 @@ test("portfolio matrix pins the current reviewed product and Suite revisions", (
     "Brightdesk-Planner": "9ef61a545beebed1843ebdef7447d9f9694039a6",
     "Brightdesk-To-Do": "c1e7f516db6e55aebadebd4a45ef6bb0eb763dd9",
     "Brightdesk-Workspace": "4a5ddde326210235bd39f4e84deb32e01e8433bd",
-    "Brightdesk-suite": "ee2f139a65e258b1891b48e2c2559aec697fe7cd"
+    "Brightdesk-suite": "720a6df12ac5ab626ae34fe122f4c7ab1304aa9a"
   };
 
   assert.equal(Object.keys(expected).length, 11);

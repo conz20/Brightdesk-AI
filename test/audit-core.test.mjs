@@ -33,9 +33,9 @@ test("all ten approved products map to their existing private repositories", () 
   assert.deepEqual(inventory.applications.filter((item) => item.status === "repository-not-created"), []);
 });
 
-test("portfolio inventory includes the Suite, AI, ten products and eleven shared repositories", () => {
+test("portfolio inventory includes the Suite, AI, ten products, thirteen shared and two supporting repositories", () => {
   const names = REPOSITORIES.map((item) => item.name);
-  assert.equal(REPOSITORIES.length, 23);
+  assert.equal(REPOSITORIES.length, 27);
   assert.ok(names.includes("Brightdesk-suite"));
   assert.ok(names.includes("Brightdesk-AI"));
   assert.ok(names.includes("Brightdesk-Engine"));
@@ -44,7 +44,12 @@ test("portfolio inventory includes the Suite, AI, ten products and eleven shared
   assert.ok(names.includes("Brightdesk-Wiki"));
   assert.ok(names.includes("Brightdesk-Release-Tools"));
   assert.ok(names.includes("Brightdesk-Services"));
-  assert.equal(REPOSITORIES.filter((item) => item.purpose === "shared-infrastructure").length, 11);
+  assert.ok(names.includes("Brightdesk-Type-Preview"));
+  assert.ok(names.includes("Brightdesk-Assets"));
+  assert.ok(names.includes("Brightdesk-Printing"));
+  assert.ok(names.includes("Brightdesk-Voice"));
+  assert.equal(REPOSITORIES.filter((item) => item.purpose === "shared-infrastructure").length, 13);
+  assert.equal(REPOSITORIES.filter((item) => item.purpose === "supporting").length, 2);
   assert.deepEqual(PLANNED_REPOSITORIES, []);
 });
 
@@ -62,6 +67,11 @@ test("the audit report includes Release Tools among existing repositories, not p
   assert.match(report, /Brightdesk-Services/);
   assert.doesNotMatch(report, /Brightdesk-Release-Tools.*planned-not-created/);
   assert.doesNotMatch(report, /Brightdesk-Services.*planned-not-created/);
+});
+
+test("the auditor defaults to the current canonical GitHub owner", async () => {
+  const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
+  assert.match(source, /const owner = process\\.env\\.GITHUB_OWNER \\?\\? "conz20";/);
 });
 
 test("unknown or duplicate repository results are rejected", () => {
@@ -1058,7 +1068,11 @@ test("existing Brightdesk repositories are inventoried with their current privat
       ["Brightdesk-Extensions", true],
       ["Brightdesk-Wiki", true],
       ["Brightdesk-Release-Tools", true],
-      ["Brightdesk-Services", true]
+      ["Brightdesk-Services", true],
+      ["Brightdesk-Type-Preview", true],
+      ["Brightdesk-Assets", true],
+      ["Brightdesk-Printing", true],
+      ["Brightdesk-Voice", true]
     ]
   );
 });

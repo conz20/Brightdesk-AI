@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   validate:
-    if: github.actor == 'connormolloy12'
+    if: github.actor == 'conz20'
     name: Verify ${{ matrix.project }} on macOS
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 60
@@ -28,34 +28,34 @@ jobs:
       matrix:
         include:
           - project: Brightdesk-Pages
-            ref: 207dab6d62bcf82ffac6ce0c92211711d6a640bb
+            ref: 35c404f7c821920c3af2bbbbf5430e07290f3440
           - project: Brightdesk-Sheets
-            ref: 395b834f4605277ab67be54b04c0ecd65fb6addd
+            ref: 05a2ba57ec3270cc28c2d80793311bd6a0427cf2
           - project: Brightdesk-Decks
-            ref: 0e14bf8a95a212c4f6cc12af071c5cd95c5954b0
+            ref: 5f4e4299f0cbf88c675afffbead61ff5683ce462
           - project: Brightdesk-Notes
-            ref: fa3a2883490c97a22382a5fab10941f09e122bb1
+            ref: ed7f09674a7ec3a61382be740b11ac46e050fe9e
           - project: Brightdesk-Database
-            ref: 6d67862547e69576232e96b22922437a7384b38c
+            ref: 0b107f0e890d3f80f20bc6ac118a77351082e295
           - project: Brightdesk-Forms
-            ref: 66354cf351cf503f1822763f0b2a65d48c60a129
+            ref: 9b4ad89f3fdeac272d2b99b2972779be8fb8e937
           - project: Brightdesk-Lists
-            ref: ccb46e88ea71621fa143c7e36502bd5d31926dca
+            ref: a8d79ebf8597e739681b5c399104496971ac0931
           - project: Brightdesk-Planner
-            ref: 2505b140d85e630a5a1d21ed94d3600eb7d5e43a
+            ref: 9ef61a545beebed1843ebdef7447d9f9694039a6
           - project: Brightdesk-To-Do
-            ref: 4f7b48574bb84e45cdc24002cac06f4be53edf0e
+            ref: c1e7f516db6e55aebadebd4a45ef6bb0eb763dd9
           - project: Brightdesk-Workspace
-            ref: 0bf134f9dd26368b1bbbbeda73dd8c4f06fb1bae
+            ref: 4a5ddde326210235bd39f4e84deb32e01e8433bd
           - project: Brightdesk-suite
-            ref: ee2f139a65e258b1891b48e2c2559aec697fe7cd
+            ref: 720a6df12ac5ab626ae34fe122f4c7ab1304aa9a
     steps:
       - id: portfolio_access
         name: Verify repository access and Rust project readiness
         shell: bash
         env:
           PORTFOLIO_TOKEN: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
-          SOURCE_REPOSITORY: connormolloy12/${{ matrix.project }}
+          SOURCE_REPOSITORY: conz20/${{ matrix.project }}
           SOURCE_REF: ${{ matrix.ref }}
         run: |
           set -euo pipefail
@@ -118,7 +118,7 @@ jobs:
         if: steps.portfolio_access.outputs.ready == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: connormolloy12/${{ matrix.project }}
+          repository: conz20/${{ matrix.project }}
           ref: ${{ matrix.ref }}
           token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
           path: source
@@ -190,7 +190,7 @@ jobs:
         run: npm test
 
   validate-font-catalogue:
-    if: github.actor == 'connormolloy12'
+    if: github.actor == 'conz20'
     name: Verify Brightdesk Fonts catalogue and licence records
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 15
@@ -198,7 +198,7 @@ jobs:
       - name: Check out Brightdesk Fonts at the reviewed PR revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: connormolloy12/Brightdesk-Fonts
+          repository: conz20/Brightdesk-Fonts
           ref: 8351aec081db9a5f8df671f9ce41f1f15a93206b
           token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
           path: font-source
@@ -225,7 +225,7 @@ jobs:
         run: npm run verify
 
   validate-common-actions:
-    if: github.actor == 'connormolloy12'
+    if: github.actor == 'conz20'
     name: Verify Brightdesk Common Actions composite action
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 15
@@ -233,7 +233,7 @@ jobs:
       - name: Check out Brightdesk Common Actions at the reviewed PR revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: connormolloy12/Brightdesk-Common-Actions
+          repository: conz20/Brightdesk-Common-Actions
           ref: c4d380a27c972871ec3bd8fe76eaba79c1eb25b2
           token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
           path: common-actions
@@ -256,7 +256,7 @@ jobs:
         run: npm run verify
 
   validate-wiki:
-    if: github.actor == 'connormolloy12'
+    if: github.actor == 'conz20'
     name: Verify Brightdesk Wiki documentation and local links
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 15
@@ -264,7 +264,7 @@ jobs:
       - name: Check out Brightdesk Wiki at the reviewed PR revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: connormolloy12/Brightdesk-Wiki
+          repository: conz20/Brightdesk-Wiki
           ref: b5410ea481391ecf61256f5faee2fa61464f4b3a
           token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
           path: wiki-source
@@ -291,7 +291,7 @@ jobs:
         run: npm run links
 
   validate-extensions:
-    if: github.actor == 'connormolloy12'
+    if: github.actor == 'conz20'
     name: Verify Brightdesk Extensions manifest and permission contract
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 15
@@ -299,7 +299,7 @@ jobs:
       - name: Check out Brightdesk Extensions at the reviewed PR revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: connormolloy12/Brightdesk-Extensions
+          repository: conz20/Brightdesk-Extensions
           ref: 9e4ff118ce413f0a39fef59fb6ca023c039266bf
           token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
           path: extensions-source
@@ -326,7 +326,7 @@ jobs:
         run: node ../../scripts/verify-extension-manifest.mjs
 
   validate-common-libs:
-    if: github.actor == 'connormolloy12'
+    if: github.actor == 'conz20'
     name: Verify Brightdesk Common Libraries JSON storage contract
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 15
@@ -334,7 +334,7 @@ jobs:
       - name: Check out Brightdesk Common Libraries at the reviewed PR revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: connormolloy12/Brightdesk-Common-Libs
+          repository: conz20/Brightdesk-Common-Libs
           ref: 5b17d727f51b2ca8774175883a221f169697934e
           token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
           path: common-libs-source
@@ -358,7 +358,7 @@ jobs:
         run: npm test
 
   validate-developer-tools:
-    if: github.actor == 'connormolloy12'
+    if: github.actor == 'conz20'
     name: Verify Brightdesk Developer Tools read-only doctor
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 15
@@ -366,7 +366,7 @@ jobs:
       - name: Check out Brightdesk Developer Tools at the reviewed PR revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: connormolloy12/Brightdesk-Developer-Tools
+          repository: conz20/Brightdesk-Developer-Tools
           ref: f6d7dd0e25f5c7457b181f7ded23d992d8e366f8
           token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
           path: developer-tools-source

@@ -29,7 +29,11 @@ export const REPOSITORIES = Object.freeze([
   { name: "Brightdesk-Extensions", purpose: "shared-infrastructure", private: true },
   { name: "Brightdesk-Wiki", purpose: "shared-infrastructure", private: true },
   { name: "Brightdesk-Release-Tools", purpose: "shared-infrastructure", private: true },
-  { name: "Brightdesk-Services", purpose: "shared-infrastructure", private: true }
+  { name: "Brightdesk-Services", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Type-Preview", purpose: "supporting", private: true },
+  { name: "Brightdesk-Assets", purpose: "supporting", private: true },
+  { name: "Brightdesk-Printing", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Voice", purpose: "shared-infrastructure", private: true }
 ]);
 
 export const PLANNED_REPOSITORIES = Object.freeze([]);

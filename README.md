@@ -1,3 +1,9 @@
+# Brightdesk-AI
+
+<p align="center"><img src="docs/brightdesk-portfolio-architecture.svg" alt="Brightdesk portfolio architecture: ten customer applications and a separate private AI engineering control plane" width="100%"></p>
+
+Brightdesk-AI is the private development and maintenance control plane for the Brightdesk ecosystem. It is not a customer application and must never be included in customer installers, app packages, update feeds, or telemetry.
+
 ## Current repository portfolio — 13 November 2026
 
 The live GitHub inventory for the authenticated owner `conz20` confirms **27 existing private repositories**. All 27 currently use `main` as their default branch and are unarchived.

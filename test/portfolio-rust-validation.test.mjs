@@ -10,6 +10,12 @@ const readinessStep = workflow
   .split("id: portfolio_access")[1]
   ?.split("\n      - name: Report repository awaiting its application scaffold")[0] ?? "";
 
+test("private portfolio checks use the canonical authenticated GitHub owner", () => {
+  assert.ok(workflow.includes("github.actor == 'conz20'"));
+  assert.ok(workflow.includes("SOURCE_REPOSITORY: conz20/"));
+  assert.ok(!workflow.includes("connormolloy12"));
+});
+
 test("only repositories without an application package are deferred", () => {
   assert.match(readinessStep, /if \[\[ "\$package_status" == "404" \]\]; then/);
   assert.match(readinessStep, /if \[\[ "\$package_status" != "200" \]\]; then/);

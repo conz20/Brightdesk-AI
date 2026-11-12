@@ -71,7 +71,7 @@ test("the audit report includes Release Tools among existing repositories, not p
 
 test("the auditor defaults to the current canonical GitHub owner", async () => {
   const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
-  assert.match(source, /const owner = process\\.env\\.GITHUB_OWNER \\?\\? "conz20";/);
+  assert.ok(source.includes('const owner = process.env.GITHUB_OWNER ?? "conz20";'));
 });
 
 test("unknown or duplicate repository results are rejected", () => {

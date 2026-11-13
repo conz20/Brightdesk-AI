@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
@@ -44,6 +44,50 @@ test("enqueue command stores one validated task in the durable journal", async t
   assert.equal(result.taskId, task.id);
   assert.equal(result.state, "pending");
   assert.equal(result.duplicate, undefined);
+});
+
+test("queue accepts the wider owner repository portfolio and schema rejects external owners", async t => {
+  const statePath = await setup(t);
+  const repositories = [
+    "Brightdesk-AI",
+    "Brightdesk-Engine",
+    "Brightdesk-Printing",
+    "Brightdesk-Voice",
+    "Brightdesk-Wiki",
+    "Private-Research-Repo"
+  ];
+
+  for (const [index, repository] of repositories.entries()) {
+    const stdout = outputSink();
+    await runAutonomyQueueCli({
+      env: { BRIGHTDESK_AUTONOMY_QUEUE_PATH: statePath },
+      args: ["enqueue"],
+      stdin: Readable.from([JSON.stringify({
+        ...task,
+        id: "queue-owner-repo-" + index,
+        repository
+      })]),
+      stdout
+    });
+    assert.equal(JSON.parse(stdout.toString()).state, "pending");
+  }
+
+  const schema = JSON.parse(await readFile(new URL("../docs/autonomy-task.schema.json", import.meta.url), "utf8"));
+  const repositoryPattern = new RegExp(schema.properties.repository.pattern);
+  for (const repository of repositories) assert.equal(repositoryPattern.test(repository), true);
+  for (const repository of ["another-owner/private-repo", "../Brightdesk-Voice", "repo with spaces"]) {
+    assert.equal(repositoryPattern.test(repository), false);
+  }
+
+  const status = outputSink();
+  await runAutonomyQueueCli({
+    env: { BRIGHTDESK_AUTONOMY_QUEUE_PATH: statePath },
+    args: ["status"],
+    stdin: Readable.from([]),
+    stdout: status
+  });
+  const snapshot = JSON.parse(status.toString());
+  assert.deepEqual(snapshot.tasks.map(record => record.task.repository), repositories);
 });
 
 test("repeated enqueue command returns an idempotent duplicate result", async t => {

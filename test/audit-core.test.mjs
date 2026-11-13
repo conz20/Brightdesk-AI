@@ -1224,4 +1224,19 @@ test("incomplete manifest or test-tree evidence fails but known manual review re
       ? { ...item, manifestStatus: "not-applicable", testInventoryStatus: "manual-review-required" }
       : item
   )), false);
+
+  assert.equal(hasAuditFailures(complete.map(item =>
+    item.name === "Brightdesk-suite"
+      ? {
+          ...item,
+          testInventoryStatus: "ok",
+          testSummary: {
+            discovery: "unknown",
+            discoveredTestFiles: [],
+            selectedTestFiles: [],
+            unselectedTestFiles: []
+          }
+        }
+      : item
+  )), true);
 });

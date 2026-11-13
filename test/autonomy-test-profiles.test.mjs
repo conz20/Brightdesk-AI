@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { resolveTestProfile, listTestProfiles } from "../scripts/autonomy-test-profiles.mjs";
 
-const legacy = "node --test tests/app-repository-seeds.test.js tests/database-service.test.js tests/database-ui-integration.test.js tests/dictionary-service.test.js tests/file-service.test.js tests/forms-service.test.js tests/forms-ui-integration.test.js tests/formula.test.js tests/installer-agreement.test.js tests/integrated-app-shell.test.js tests/language-service.test.js tests/license-verification.test.js tests/lists-service.test.js tests/lists-ui-integration.test.js tests/node-runtime-setup.test.js tests/page-layout.test.js tests/planner-service.test.js tests/planner-ui-integration.test.js tests/rea-bench.test.js tests/release-readiness.test.js tests/resource-protection.test.js tests/standalone-downloads.test.js tests/standalone-pages.test.js tests/todo-service.test.js tests/todo-ui-integration.test.js tests/workspace-service.test.js tests/workspace-ui-integration.test.js";
+const legacy = "node --test tests/app-repository-seeds.test.js tests/database-service.test.js tests/database-ui-integration.test.js tests/dictionary-service.test.js tests/file-service.test.js tests/forms-service.test.js tests/forms-ui-integration.test.js tests/formula.test.js tests/installer-agreement.test.js tests/integrated-app-shell.test.js tests/language-service.test.js tests/license-verification.test.js tests/lists-service.test.js tests/lists-ui-integration.test.js tests/node-runtime-setup.test.js tests/page-layout.test.js tests/planner-service.test.js tests/planner-ui-integration.test.js tests/rea-bench.test.js tests/release-readiness.test.js tests/resource-protection.test.js tests/standalone-downloads.test.js tests/standalone-pages.test.js tests/todo-service.test.js tests/todo-ui-integration.test.js tests/workspace-service.test.js tests/workspace-ui-integration.test.js tests/common-libs-storage.test.js";
 const profiles = {
   "Brightdesk-suite": "node --test tests/*.test.js test/*.test.mjs && vitest run",
   "Brightdesk-Pages": "node --test",
@@ -37,6 +37,36 @@ test("returns a fixed non-executing Node 24 profile for every approved repositor
     assert.equal(result.executionEnabled, false);
     assert.equal(result.requiresIsolatedSandbox, true);
     assert.equal(result.expectedPackageTestScript, script);
+  }
+});
+
+test("reviewed legacy product profiles match the current main-branch test scripts and manifest baselines", () => {
+  const expectedManifestBlobShas = {
+    "Brightdesk-suite": "972306b4848c77a54b257b35c0bd44dd4aff156d",
+    "Brightdesk-Sheets": "d211f9138d5eefc20c4c5a6246bceae5a42d7493",
+    "Brightdesk-Decks": "e64eae2fdb34147509551bb17ae132558d498829",
+    "Brightdesk-Notes": "6541f904e2567c759368c5f978577129e2f4fa24",
+    "Brightdesk-Database": "b7b18001eca0aa12134c36c1bf9919a603ce34cf",
+    "Brightdesk-Forms": "c52fcf5263cec6a96d067639a219a5317f1582ae"
+  };
+  const byRepository = new Map(listTestProfiles().map(profile => [profile.repository, profile]));
+
+  for (const [repository, sha] of Object.entries(expectedManifestBlobShas)) {
+    assert.equal(byRepository.get(repository)?.baselinePackageManifestBlobSha, sha);
+  }
+
+  for (const repository of [
+    "Brightdesk-Sheets", "Brightdesk-Decks", "Brightdesk-Notes",
+    "Brightdesk-Database", "Brightdesk-Forms"
+  ]) {
+    const result = resolveTestProfile(repository, {
+      engines: { node: "24.22.2" },
+      scripts: { test: legacy }
+    });
+    assert.equal(result.verificationStatus, "profile-matched");
+    assert.deepEqual(result.command, ["npm", "test"]);
+    assert.equal(result.executionEnabled, false);
+    assert.match(result.expectedPackageTestScript, /common-libs-storage\.test\.js$/);
   }
 });
 

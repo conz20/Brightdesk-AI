@@ -574,12 +574,26 @@ export function summarizeTestCoverage(testCommand, testEntries = []) {
  * Extract test candidates from GitHub's recursive Git tree response.
  * Never treat a truncated tree as complete, and never follow symlinks or submodules.
  */
-export function summarizeGitTreeTestFiles(payload) {
+export function summarizeGitTreeTestFiles(payload, {
+  excludeTopLevelDirectories = []
+} = {}) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
       !Array.isArray(payload.tree) || typeof payload.truncated !== "boolean") {
     throw new TypeError("Git tree response must include a tree array and truncated flag");
   }
+  if (!Array.isArray(excludeTopLevelDirectories) ||
+      excludeTopLevelDirectories.some((directory) =>
+        typeof directory !== "string" ||
+        !directory.trim() ||
+        directory.includes("/") ||
+        directory.includes("\\") ||
+        directory === "." ||
+        directory === ".."
+      )) {
+    throw new TypeError("excludeTopLevelDirectories must contain safe top-level directory names");
+  }
 
+  const excludedDirectories = new Set(excludeTopLevelDirectories);
   if (payload.truncated) {
     return {
       status: "partial",
@@ -611,7 +625,10 @@ export function summarizeGitTreeTestFiles(payload) {
       throw new Error("Git tree contains an unsupported entry type or mode");
     }
 
-    if (regularBlob && isTestFilePath(path)) testFiles.push(path);
+    const topLevelDirectory = path.split("/")[0];
+    if (regularBlob && !excludedDirectories.has(topLevelDirectory) && isTestFilePath(path)) {
+      testFiles.push(path);
+    }
   }
 
   return {

@@ -481,7 +481,7 @@ test("accepts a structurally valid new-file unified diff", async () => {
     allowedPaths: [path],
     sourceFiles: [{ path, exists: false, content: "" }]
   });
-  assert.equal(result.status, "awaiting-owner-approval");
+  assert.equal(result.status, "awaiting-owner-approval", JSON.stringify({ reasonCode: result.reasonCode, dataClass: result.dataClass, reviewer: result.reviewer }));
   assert.equal(result.proposal.files[0].path, path);
   assert.equal(result.applied, false);
 });

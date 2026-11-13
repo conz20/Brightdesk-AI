@@ -10,6 +10,7 @@ import {
   buildAuditReport,
   normalizeInventory,
   summarizeManifest,
+  summarizeNonNodeRepository,
   summarizeTestCoverage,
   discoverTestFiles,
   selectTestDirectories
@@ -1098,4 +1099,33 @@ test("runs the full read-only portfolio audit on owner-authored pull requests", 
 
   assert.ok(auditJob.includes("BRIGHTDESK_ECOSYSTEM_READ: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}"));
   assert.ok(!auditJob.includes("GITHUB_TOKEN"));
+});
+
+test("inventories repositories without package.json and leaves test verification for manual review", () => {
+  const summary = summarizeNonNodeRepository([
+    "Cargo.toml",
+    "Cargo.lock",
+    "README.md",
+    "crates"
+  ]);
+
+  assert.equal(summary.manifestStatus, "not-applicable");
+  assert.equal(summary.testInventoryStatus, "manual-review-required");
+  assert.deepEqual(summary.projectFiles, ["Cargo.toml", "Cargo.lock"]);
+  assert.equal(summary.testCommand, null);
+  assert.match(summary.reason, /no test command is inferred or executed/i);
+
+  const report = buildAuditReport({
+    checkedAt: "2026-11-13T00:00:00.000Z",
+    tokenConfigured: true,
+    results: [{
+      name: "Brightdesk-Engine",
+      status: "ok",
+      rootEntries: ["Cargo.toml", "Cargo.lock", "README.md"],
+      ...summary
+    }]
+  });
+  assert.match(report, /Brightdesk-Engine\*\* — ok/);
+  assert.match(report, /test inventory=manual-review-required/);
+  assert.doesNotMatch(report, /Brightdesk-Engine.*missing/);
 });

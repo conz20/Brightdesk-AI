@@ -68,9 +68,10 @@ jobs:
           BRIGHTDESK_ECOSYSTEM_READ: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
         run: npm run audit
       - name: Save private audit report
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: brightdesk-audit-report
           path: brightdesk-audit-report.md
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30

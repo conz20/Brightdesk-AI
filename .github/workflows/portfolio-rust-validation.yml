@@ -437,7 +437,7 @@ jobs:
               mv "$response_body" "$archive"
               ;;
             301|302|303|307|308)
-              download_url="$(awk 'tolower($1) == "location:" { sub(/^[^:]*:[[:space:]]*/, ""); sub(/\\r$/, ""); print; exit }' "$headers")"
+              download_url="$(awk 'tolower($1) == "location:" { sub(/^[^:]*:[[:space:]]*/, ""); sub(/\r$/, ""); print; exit }' "$headers")"
               case "$download_url" in
                 https://codeload.github.com/*) ;;
                 *)

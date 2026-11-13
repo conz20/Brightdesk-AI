@@ -1135,12 +1135,6 @@ test("portfolio Rust verification uses current Rust rollout PR heads and live ma
   assert.equal(lines.filter(line => line.trim().startsWith("- project:")).length, 11);
 });
 
-test("runs the full read-only portfolio audit on owner-authored pull requests", async () => {");
-    assert.match(matrix, new RegExp("- project: " + escapedProject + "\\s+[^\\n]*\\n\\s+ref: " + escapedRef));
-  }
-  assert.equal((matrix.match(/^\\s+- project:/gm) ?? []).length, 11);
-});
-
 test("runs the full read-only portfolio audit on owner-authored pull requests", async () => {
   const workflow = await readFile(new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url), "utf8");
   const auditJob = workflow.split("\n  audit:\n")[1];

@@ -108,6 +108,31 @@ test("unknown or duplicate repository results are rejected", () => {
   ]), /duplicate repository/);
 });
 
+test("distinguishes GitHub rate limits from ordinary permission denials", async () => {
+  const makeResponse = (headers = {}, message = "Forbidden") => ({
+    status: 403,
+    headers: { get: name => headers[name.toLowerCase()] ?? null },
+    clone: () => ({ json: async () => ({ message }) })
+  });
+
+  assert.equal(
+    await classifyGitHubResponse(makeResponse({ "x-ratelimit-remaining": "0" })),
+    "rate-limited"
+  );
+  assert.equal(
+    await classifyGitHubResponse(makeResponse({ "retry-after": "60" })),
+    "rate-limited"
+  );
+  assert.equal(
+    await classifyGitHubResponse(makeResponse({}, "You have exceeded a secondary rate limit. Please wait.")),
+    "rate-limited"
+  );
+  assert.equal(
+    await classifyGitHubResponse(makeResponse({ "x-ratelimit-remaining": "4999" }, "Resource not accessible by integration")),
+    "inaccessible"
+  );
+});
+
 test("authorization and not-found responses are inaccessible, not missing", () => {
   assert.equal(classifyHttpResult(200), "ok");
   assert.equal(classifyHttpResult(401), "inaccessible");

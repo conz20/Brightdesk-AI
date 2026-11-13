@@ -68,3 +68,24 @@ test("portfolio verification runs the Rust test files present in each product ge
   assert.ok(workflow.includes("contains(fromJSON('[\"Brightdesk-Lists\",\"Brightdesk-Planner\",\"Brightdesk-To-Do\",\"Brightdesk-Workspace\"]'), matrix.project)"));
   assert.ok(workflow.includes("run: node --test tests/rust-engine.test.mjs tests/embedding-bridge.test.js"));
 });
+
+test("the Voice Rust workspace is validated on the existing private portfolio runner", () => {
+  const sharedRustJob = workflow.split("\n  validate-shared-rust:\n")[1] ?? "";
+  assert.ok(sharedRustJob.length > 0, "missing shared Rust validation job");
+  assert.ok(sharedRustJob.includes("Brightdesk-Voice"));
+  assert.ok(sharedRustJob.includes("a689feb92ca2a92e801aac3f790c76782ab18d94"));
+  assert.ok(sharedRustJob.includes("runs-on: [self-hosted, macOS, ARM64]"));
+  assert.ok(sharedRustJob.includes("toolchain: 1.99.1"));
+  assert.ok(sharedRustJob.includes("cargo fmt --manifest-path source/Cargo.toml --all -- --check"));
+  assert.ok(sharedRustJob.includes("cargo test --manifest-path source/Cargo.toml --workspace --all-features --locked"));
+  assert.ok(sharedRustJob.includes("cargo clippy --manifest-path source/Cargo.toml --workspace --all-targets --all-features --locked -- -D warnings"));
+});
+
+test("shared private Rust source uses a read-only API archive instead of Git smart-HTTP checkout", () => {
+  const sharedRustJob = workflow.split("\n  validate-shared-rust:\n")[1] ?? "";
+  assert.ok(sharedRustJob.includes("secrets.BRIGHTDESK_ECOSYSTEM_READ"));
+  assert.ok(sharedRustJob.includes("https://api.github.com/repos/$SOURCE_REPOSITORY/tarball/$SOURCE_REF"));
+  assert.ok(sharedRustJob.includes("tar -tzf"));
+  assert.ok(sharedRustJob.includes("tar -xzf"));
+  assert.ok(!sharedRustJob.includes("uses: actions/checkout"));
+});

@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { analyzeSource } from "./rust-engine.mjs";
-import { APPLICATIONS, buildAuditReport, classifyGitHubResponse, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage } from "./audit-core.mjs";
+import { APPLICATIONS, buildAuditReport, classifyGitHubResponse, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, resolveAuditSnapshot, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage } from "./audit-core.mjs";
 
 const owner = process.env.GITHUB_OWNER ?? "conz20";
 const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || "";
@@ -44,8 +44,35 @@ async function inspectRepository(repo) {
       };
     }
 
+    const commitResponse = await request(
+      apiPath + "/commits/" + encodeURIComponent(metadata.default_branch)
+    );
+
+    if (!commitResponse.ok) {
+      return {
+        name: repo.name,
+        status: "partial",
+        visibility: metadata.private ? "private" : "public",
+        visibilityPrivate: Boolean(metadata.private),
+        defaultBranch: metadata.default_branch,
+        reason: "Repository metadata was readable, but the default branch could not be pinned to a commit (HTTP " +
+          commitResponse.status + ")"
+      };
+    }
+
+    let auditSnapshot;
+    try {
+      auditSnapshot = resolveAuditSnapshot(metadata.default_branch, await commitResponse.json());
+    } catch (error) {
+      return {
+        name: repo.name,
+        status: "error",
+        reason: error instanceof Error ? error.message : "GitHub returned an invalid commit snapshot"
+      };
+    }
+
     const contentsResponse = await request(
-      apiPath + "/contents?ref=" + encodeURIComponent(metadata.default_branch)
+      apiPath + "/contents?ref=" + encodeURIComponent(auditSnapshot.commitSha)
     );
 
     if (!contentsResponse.ok) {
@@ -75,6 +102,7 @@ async function inspectRepository(repo) {
       visibility: metadata.private ? "private" : "public",
       visibilityPrivate: Boolean(metadata.private),
       defaultBranch: metadata.default_branch,
+      commitSha: auditSnapshot.commitSha,
       archived: Boolean(metadata.archived),
       updatedAt: metadata.updated_at ?? null,
       rootEntries
@@ -98,7 +126,7 @@ async function inspectRepository(repo) {
     }
 
     const manifestResponse = await request(
-      apiPath + "/contents/package.json?ref=" + encodeURIComponent(metadata.default_branch)
+      apiPath + "/contents/package.json?ref=" + encodeURIComponent(auditSnapshot.commitSha)
     );
 
     if (!manifestResponse.ok) {
@@ -127,7 +155,7 @@ async function inspectRepository(repo) {
     baseResult.manifestSourceStats = analyzeSource(manifestText);
 
     const treeResponse = await request(
-      apiPath + "/git/trees/" + encodeURIComponent(metadata.default_branch) + "?recursive=1"
+      apiPath + "/git/trees/" + encodeURIComponent(auditSnapshot.treeSha) + "?recursive=1"
     );
 
     if (!treeResponse.ok) {
@@ -179,18 +207,27 @@ async function inspectRepository(repo) {
         testCommand.includes("&& vitest run") &&
         rootEntries.includes("vitest.config.js")) {
       const vitestResponse = await request(
-        apiPath + "/contents/vitest.config.js?ref=" + encodeURIComponent(metadata.default_branch)
+        apiPath + "/contents/vitest.config.js?ref=" + encodeURIComponent(auditSnapshot.commitSha)
       );
 
       let vitestConfig = "";
+      let vitestConfigBlobSha = "";
       if (vitestResponse.ok) {
         const vitestPayload = await vitestResponse.json();
-        if (vitestPayload?.encoding === "base64" && typeof vitestPayload.content === "string") {
+        if (vitestPayload?.encoding === "base64" &&
+            typeof vitestPayload.content === "string" &&
+            typeof vitestPayload.sha === "string") {
           vitestConfig = Buffer.from(vitestPayload.content, "base64").toString("utf8");
+          vitestConfigBlobSha = vitestPayload.sha;
         }
       }
 
-      testSummary = summarizeCompositeTestCoverage(testCommand, treeInventory.testFiles, vitestConfig);
+      testSummary = summarizeCompositeTestCoverage(
+        testCommand,
+        treeInventory.testFiles,
+        vitestConfig,
+        vitestConfigBlobSha
+      );
     } else {
       testSummary = summarizeTestCoverage(testCommand, treeInventory.testFiles);
     }

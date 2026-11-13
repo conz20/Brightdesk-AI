@@ -1189,3 +1189,17 @@ test("recursive Git tree inventory rejects unsafe paths and malformed entries", 
   }), /invalid Git tree entry/i);
 });
 
+
+
+test("inaccessible repositories make the full ecosystem audit fail", async () => {
+  const { hasAuditFailures } = await import("../scripts/audit-core.mjs");
+
+  assert.equal(hasAuditFailures([{ name: "Brightdesk-Pages", status: "ok" }]), false);
+  assert.equal(hasAuditFailures([{ name: "Brightdesk-AI", status: "inaccessible" }]), true);
+  assert.equal(hasAuditFailures([
+    { name: "Brightdesk-Pages", status: "ok" },
+    { name: "Brightdesk-Wiki", status: "inaccessible" }
+  ]), true);
+  assert.equal(hasAuditFailures([{ name: "Brightdesk-suite", status: "partial" }]), true);
+  assert.equal(hasAuditFailures([{ name: "Brightdesk-Voice", status: "error" }]), true);
+});

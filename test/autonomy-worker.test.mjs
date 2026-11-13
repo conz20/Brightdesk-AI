@@ -501,7 +501,7 @@ test("development receives private source locally and never applies the proposal
   assert.equal(result.testProfile.profileId, "suite-node-vitest");
   assert.deepEqual(result.testProfile.command, ["npm", "test"]);
   assert.equal(result.testProfile.executionEnabled, false);
-  assert.equal(result.testProfile.packageManifestBlobSha, "e76054ff4b6d2b1bdee58673746f645399382ea1");
+  assert.equal(result.testProfile.packageManifestBlobSha, "972306b4848c77a54b257b35c0bd44dd4aff156d");
   assert.equal(result.applied, false);
   assert.equal(result.status, "invalid-proposal");
   assert.equal(result.patchValidation.valid, false);

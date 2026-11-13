@@ -51,12 +51,12 @@ function splitSource(source) {
 }
 
 function applyNewFileDiff(path, diff) {
-  if (typeof diff !== "string" || !diff.startsWith("--- /dev/null\\n+++ b/" + path + "\\n")) {
+  if (typeof diff !== "string" || !diff.startsWith("--- /dev/null\n+++ b/" + path + "\n")) {
     throw fail("A new file must use /dev/null and the exact approved destination path.", "INVALID_PATCH");
   }
-  const lines = diff.replace(/\\r\\n/g, "\\n").split("\\n");
+  const lines = diff.replace(/\r\n/g, "\n").split("\n");
   lines[0] = "--- a/" + path;
-  return applyDiff("", path, lines.join("\\n"));
+  return applyDiff("", path, lines.join("\n"));
 }
 
 function applyDiff(source, path, diff) {
@@ -222,7 +222,7 @@ export function validateProposalAgainstSourceFiles(proposal, sourceFiles, allowe
       throw fail("The exact source or missing-file placeholder for a proposed patch was not fetched.", "PATCH_SOURCE_UNAVAILABLE");
     }
     if (!source.exists &&
-        (typeof file.unifiedDiff !== "string" || !file.unifiedDiff.startsWith("--- /dev/null\\n"))) {
+        (typeof file.unifiedDiff !== "string" || !file.unifiedDiff.startsWith("--- /dev/null\n"))) {
       throw fail("A missing source path can only be created with a /dev/null new-file diff.", "PATCH_SOURCE_UNAVAILABLE");
     }
     const updated = source.exists

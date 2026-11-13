@@ -356,7 +356,7 @@ async function readPinnedTestProfile(repository, commitSha, token, fetchImpl, tr
       sourceCommit: commitSha
     });
   }
-  const profile = resolveTestProfile(repository, manifest);
+  const profile = resolveTestProfile(repository, manifest, decoded.sha);
   return Object.freeze({
     ...profile,
     packageManifestBlobSha: decoded.sha,

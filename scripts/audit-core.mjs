@@ -61,7 +61,8 @@ export function hasAuditFailures(results) {
   return inventory.known.some((repository) =>
     repository.status !== "ok" ||
     incompleteStatuses.has(repository.manifestStatus) ||
-    incompleteStatuses.has(repository.testInventoryStatus)
+    incompleteStatuses.has(repository.testInventoryStatus) ||
+    repository.testSummary?.discovery === "unknown"
   );
 }
 export async function classifyGitHubResponse(response) {

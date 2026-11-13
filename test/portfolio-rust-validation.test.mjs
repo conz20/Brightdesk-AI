@@ -73,7 +73,7 @@ test("the Voice Rust workspace is validated on the existing private portfolio ru
   const sharedRustJob = workflow.split("\n  validate-shared-rust:\n")[1] ?? "";
   assert.ok(sharedRustJob.length > 0, "missing shared Rust validation job");
   assert.ok(sharedRustJob.includes("Brightdesk-Voice"));
-  assert.ok(sharedRustJob.includes("a689feb92ca2a92e801aac3f790c76782ab18d94"));
+  assert.ok(sharedRustJob.includes("8e0f0fbe5115b3fa6d4815b1e38f5a78da0c4a74"));
   assert.ok(sharedRustJob.includes("runs-on: [self-hosted, macOS, ARM64]"));
   assert.ok(sharedRustJob.includes("working-directory: source\n        run: bash scripts/check-workflow-policy.sh"));
   assert.ok(sharedRustJob.includes("toolchain: 1.99.1"));
@@ -98,6 +98,8 @@ test("private source archive downloads never forward the bearer token through re
   assert.ok(apiRequest.includes('--header "Authorization: Bearer $PORTFOLIO_TOKEN"'));
   assert.ok(!apiRequest.includes("--location"));
   assert.ok(sharedRustJob.includes("https://codeload.github.com/*"));
+  assert.ok(sharedRustJob.includes("test -s source/crates/brightdesk-voice-audio/src/worker.rs"));
+  assert.ok(sharedRustJob.includes("test -s source/crates/brightdesk-voice-audio/tests/recognition_worker.rs"));
   assert.ok(sharedRustJob.includes('sub(/\\r$/, "")'));
   assert.ok(sharedRustJob.includes('curl --fail --silent --show-error --location --retry 2 --retry-delay 2 "$download_url"'));
 });

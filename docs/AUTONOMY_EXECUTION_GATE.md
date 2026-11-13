@@ -1,11 +1,13 @@
 # Brightdesk-AI autonomous execution gate
 
 **Status: proposed; not enabled.**  
-**Scope:** private Brightdesk Suite and the ten approved product repositories.
+**Scope:** all existing and future Brightdesk repositories owned by `conz20` (27 currently verified), including the Suite, exactly ten customer products, Brightdesk-AI, shared engineering repositories and supporting repositories.
 
 This document separates the proposal capability that exists today from the execution service that is still required. It is an implementation gate, not a claim that the agent is already autonomous.
 
 ## Current capability
+
+The shared `autonomy:task` command can target any valid `Brightdesk-*` repository slug beneath the fixed GitHub owner `conz20`. GitHub source resolution proves whether the dedicated read-only credential can access that repository. It is not restricted to a checked-in list of eleven repositories.
 
 The autonomy:task command can:
 
@@ -18,7 +20,7 @@ The autonomy:task command can:
 7. Fetch the root package manifest from the same pinned commit and select a reviewed per-repository test profile only if its Node.js engine and exact `scripts.test` entry match the fixed registry.
 8. Return source and proposed-result hashes, byte counts, patch-validation outcomes, and the test-profile manifest evidence.
 
-The eleven current repository profiles are recorded in `scripts/autonomy-test-profiles.mjs`. They all target Node.js 24.22.2 and return the fixed argument vector `["npm", "test"]`. A changed or missing test script is blocked until the profile is reviewed and updated. This registry does not install dependencies or execute tests; each returned profile explicitly remains disabled for execution.
+The current reviewed Node.js test profiles are recorded in `scripts/autonomy-test-profiles.mjs`. They all target Node.js 24.22.2 and return the fixed argument vector `["npm", "test"]`. A changed or missing test script downgrades test metadata to manual review; it does not block source review, and it never authorizes an unreviewed command. This registry does not install dependencies or execute tests; each returned profile explicitly remains disabled for execution.
 
 It does **not** write files, execute commands, install dependencies, create branches, push commits, open pull requests, merge, publish, or change settings.
 

@@ -1,9 +1,10 @@
 import { writeFile } from "node:fs/promises";
 import { analyzeSource } from "./rust-engine.mjs";
-import { APPLICATIONS, buildAuditReport, classifyGitHubResponse, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, resolveAuditSnapshot, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage } from "./audit-core.mjs";
+import { APPLICATIONS, buildAuditReport, classifyGitHubResponse, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, resolveAuditSnapshot, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage, selectAuditCredential } from "./audit-core.mjs";
 
 const owner = process.env.GITHUB_OWNER ?? "conz20";
 const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || "";
+const currentRepositoryToken = process.env.GITHUB_TOKEN || "";
 const tokenConfigured = Boolean(process.env.BRIGHTDESK_ECOSYSTEM_READ);
 const headers = {
   accept: "application/vnd.github+json",
@@ -11,11 +12,16 @@ const headers = {
   "user-agent": "Brightdesk-AI-read-only-auditor"
 };
 
-if (token) headers.authorization = "Bearer " + token;
+async function request(path, repositoryName) {
+  const credential = selectAuditCredential(repositoryName, {
+    currentRepositoryToken,
+    ecosystemToken: token
+  });
+  const requestHeaders = { ...headers };
+  if (credential) requestHeaders.authorization = "Bearer " + credential;
 
-async function request(path) {
   return fetch("https://api.github.com" + path, {
-    headers,
+    headers: requestHeaders,
     signal: AbortSignal.timeout(20_000)
   });
 }
@@ -24,7 +30,7 @@ async function inspectRepository(repo) {
   const apiPath = "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo.name);
 
   try {
-    const metadataResponse = await request(apiPath);
+    const metadataResponse = await request(apiPath, repo.name);
     const metadataStatus = await classifyGitHubResponse(metadataResponse);
 
     if (metadataStatus !== "ok") {
@@ -45,7 +51,8 @@ async function inspectRepository(repo) {
     }
 
     const commitResponse = await request(
-      apiPath + "/commits/" + encodeURIComponent(metadata.default_branch)
+      apiPath + "/commits/" + encodeURIComponent(metadata.default_branch),
+      repo.name
     );
 
     if (!commitResponse.ok) {
@@ -72,7 +79,8 @@ async function inspectRepository(repo) {
     }
 
     const contentsResponse = await request(
-      apiPath + "/contents?ref=" + encodeURIComponent(auditSnapshot.commitSha)
+      apiPath + "/contents?ref=" + encodeURIComponent(auditSnapshot.commitSha),
+      repo.name
     );
 
     if (!contentsResponse.ok) {
@@ -126,7 +134,8 @@ async function inspectRepository(repo) {
     }
 
     const manifestResponse = await request(
-      apiPath + "/contents/package.json?ref=" + encodeURIComponent(auditSnapshot.commitSha)
+      apiPath + "/contents/package.json?ref=" + encodeURIComponent(auditSnapshot.commitSha),
+      repo.name
     );
 
     if (!manifestResponse.ok) {
@@ -155,7 +164,8 @@ async function inspectRepository(repo) {
     baseResult.manifestSourceStats = analyzeSource(manifestText);
 
     const treeResponse = await request(
-      apiPath + "/git/trees/" + encodeURIComponent(auditSnapshot.treeSha) + "?recursive=1"
+      apiPath + "/git/trees/" + encodeURIComponent(auditSnapshot.treeSha) + "?recursive=1",
+      repo.name
     );
 
     if (!treeResponse.ok) {
@@ -207,7 +217,8 @@ async function inspectRepository(repo) {
         testCommand.includes("&& vitest run") &&
         rootEntries.includes("vitest.config.js")) {
       const vitestResponse = await request(
-        apiPath + "/contents/vitest.config.js?ref=" + encodeURIComponent(auditSnapshot.commitSha)
+        apiPath + "/contents/vitest.config.js?ref=" + encodeURIComponent(auditSnapshot.commitSha),
+        repo.name
       );
 
       let vitestConfig = "";

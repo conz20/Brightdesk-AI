@@ -11,7 +11,7 @@ The shared `autonomy:task` command can target any valid repository slug beneath 
 
 The autonomy:task command can:
 
-1. Validate one task against a fixed eleven-repository allowlist and one to five exact source paths.
+1. Validate one task for any safe repository slug beneath the fixed `conz20` owner and one to five exact source paths. The task cannot supply an owner or arbitrary URL; GitHub access is checked using the dedicated read-only credential.
 2. Resolve the requested branch, tag or ref once to a full Git commit SHA.
 3. Verify the pinned Git tree marks every requested source path and root `package.json` as a regular blob (`100644` or `100755`); reject symlinks, submodules, missing entries, malformed metadata, and truncated tree results. Require every Contents API response for those paths to include a well-formed Git blob SHA exactly matching its pinned-tree entry; reject missing, malformed, or mismatched SHAs and never substitute a locally computed hash.
 4. Read all requested files from that same immutable commit using the dedicated read-only BRIGHTDESK_ECOSYSTEM_READ credential.
@@ -20,7 +20,7 @@ The autonomy:task command can:
 7. Fetch the root package manifest from the same pinned commit and select a reviewed per-repository test profile only if its Node.js engine and exact `scripts.test` entry match the fixed registry.
 8. Return source and proposed-result hashes, byte counts, patch-validation outcomes, and the test-profile manifest evidence.
 
-The current reviewed Node.js test profiles are recorded in `scripts/autonomy-test-profiles.mjs`. They all target Node.js 24.22.2 and return the fixed argument vector `["npm", "test"]`. A changed or missing test script downgrades test metadata to manual review; it does not block source review, and it never authorizes an unreviewed command. This registry does not install dependencies or execute tests; each returned profile explicitly remains disabled for execution.
+The reviewed Node.js test profiles are recorded in `scripts/autonomy-test-profiles.mjs`. The registry currently covers a reviewed subset of repositories; it is not a repository-access allowlist. A profile is returned only when the pinned `package.json` matches the recorded Node.js 24.22.2 version and exact test script. An unprofiled repository, missing package manifest, changed script, or different build system remains available for source review but receives `manual-review-required` and no command. No guessed or repository-supplied command is accepted. Profile selection does not install dependencies or execute tests; every profile has `executionEnabled: false`.
 
 It does **not** write files, execute commands, install dependencies, create branches, push commits, open pull requests, merge, publish, or change settings.
 
@@ -54,9 +54,9 @@ Each task must receive a fresh VM or container with a pinned, reviewed runtime i
 
 The existing self-hosted macOS Rust/Node-API Actions job builds and tests the repository. Its workflow does not define this disposable per-task VM/container boundary, so it must not be treated as the untrusted-patch sandbox.
 
-### 3. Fixed test profiles
+### 3. Reviewed test profiles
 
-- A first fixed registry now exists for all eleven repositories in `scripts/autonomy-test-profiles.mjs`. It verifies the pinned package manifest still uses Node.js 24.22.2 and the exact reviewed `scripts.test` string before returning `npm test` as the proposed argv.
+- A reviewed registry exists for a subset of the owner's repositories in `scripts/autonomy-test-profiles.mjs`. Repository access is broader than this registry: unprofiled repositories remain eligible for source review and proposals, but receive `manual-review-required`, an empty command, and no test-execution permission.
 - This is a profile selector only; no command is executed yet. Dependency installation, Node test execution, and optional native/Rust checks remain disabled until the isolated sandbox and its test evidence handling are implemented.
 - Select test commands from trusted, reviewed per-repository configuration, not from model output or issue text.
 - Do not accept arbitrary shell commands from generated proposals.
@@ -70,7 +70,7 @@ The existing self-hosted macOS Rust/Node-API Actions job builds and tests the re
 - Keep source-reading credentials read-only.
 - Keep all write credentials outside the model and test sandbox.
 - Only a separate broker may request a short-lived, least-privilege GitHub App token after policy gates pass.
-- Restrict the broker to creating a task branch and opening a **draft** pull request in the selected approved repository.
+- Restrict the broker to creating a task branch and opening a **draft** pull request in the selected owner repository after the sandbox, independent review and least-privilege gates are approved.
 - Include task ID, base commit, patch hash, test evidence, and risk summary in the pull request.
 - Do not grant the worker merge, release, workflow, repository-settings, or permission-management authority.
 

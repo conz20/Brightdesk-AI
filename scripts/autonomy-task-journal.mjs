@@ -10,19 +10,7 @@ const MIN_LEASE_MS = 5_000;
 const MAX_LEASE_MS = 30 * 60 * 1_000;
 const MAX_STATE_BYTES = 5 * 1024 * 1024;
 
-const APPROVED_REPOSITORIES = new Set([
-  "Brightdesk-suite",
-  "Brightdesk-Pages",
-  "Brightdesk-Sheets",
-  "Brightdesk-Decks",
-  "Brightdesk-Notes",
-  "Brightdesk-Database",
-  "Brightdesk-Forms",
-  "Brightdesk-Lists",
-  "Brightdesk-Planner",
-  "Brightdesk-To-Do",
-  "Brightdesk-Workspace"
-]);
+const REPOSITORY_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 
 const TASK_STATES = new Set([
   "pending", "claimed", "source-pinned", "proposed", "patch-validated",
@@ -65,8 +53,8 @@ function safeTaskPayload(task) {
   if (typeof task.id !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(task.id)) {
     throw fail("The task requires a stable, safe identifier.", "INVALID_QUEUE_TASK");
   }
-  if (typeof task.repository !== "string" || !APPROVED_REPOSITORIES.has(task.repository)) {
-    throw fail("The task repository is outside the approved Brightdesk portfolio.", "INVALID_QUEUE_TASK");
+  if (typeof task.repository !== "string" || !REPOSITORY_NAME.test(task.repository)) {
+    throw fail("The task repository must be a valid repository name beneath the fixed conz20 owner.", "INVALID_QUEUE_TASK");
   }
   const ref = task.ref ?? "main";
   if (typeof ref !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$/.test(ref) ||
@@ -166,7 +154,7 @@ function validateEvidence(evidence) {
       throw fail("Test conclusion evidence is invalid.", "INVALID_TASK_EVIDENCE");
     }
     if (key === "draftPullRequestUrl" &&
-        !/^https:\/\/github\.com\/connormolloy12\/[A-Za-z0-9._-]+\/pull\/\d+$/.test(value)) {
+        !/^https:\/\/github\.com\/conz20\/[A-Za-z0-9._-]+\/pull\/\d+$/.test(value)) {
       throw fail("Draft pull request evidence must be a Brightdesk GitHub PR URL.", "INVALID_TASK_EVIDENCE");
     }
     clean[key] = value;

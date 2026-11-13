@@ -404,7 +404,7 @@ jobs:
       matrix:
         include:
           - project: Brightdesk-Voice
-            ref: a689feb92ca2a92e801aac3f790c76782ab18d94
+            ref: 8e0f0fbe5115b3fa6d4815b1e38f5a78da0c4a74
     steps:
       - name: Download the pinned private source using the read-only GitHub API
         shell: bash
@@ -468,6 +468,8 @@ jobs:
           test -s source/Cargo.toml
           test -s source/Cargo.lock
           test -s source/rust-toolchain.toml
+          test -s source/crates/brightdesk-voice-audio/src/worker.rs
+          test -s source/crates/brightdesk-voice-audio/tests/recognition_worker.rs
           echo "Downloaded $SOURCE_REPOSITORY at pinned commit $SOURCE_REF through the read-only REST API."
 
       - name: Install pinned Rust 1.99.1 toolchain

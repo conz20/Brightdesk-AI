@@ -187,8 +187,8 @@ export function listTestProfiles() {
 }
 
 export function createManualReviewProfile(repository, reason) {
-  if (typeof repository !== "string" || !/^Brightdesk-[A-Za-z0-9][A-Za-z0-9-]*$/.test(repository)) {
-    throw fail("A repository in the conz20 Brightdesk namespace is required.", "TEST_PROFILE_NOT_FOUND");
+  if (typeof repository !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(repository)) {
+    throw fail("A valid repository name beneath the fixed conz20 owner is required.", "TEST_PROFILE_NOT_FOUND");
   }
   if (typeof reason !== "string" || !reason.trim()) {
     throw new TypeError("A manual review reason is required.");

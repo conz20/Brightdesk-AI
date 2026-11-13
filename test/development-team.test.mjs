@@ -154,6 +154,39 @@ test("keeps sanitised and private task context on local Qwen and never sends it 
   assert.equal(remoteRequests, 0);
 });
 
+test("treats raw repository files as private when data classification is omitted or public", async () => {
+  let localRequests = 0;
+  let remoteRequests = 0;
+  const qwen = provider("brightdesk-local-qwen", () => {
+    localRequests += 1;
+    return JSON.stringify(validProposal);
+  });
+  const gemini = provider("gemini", () => {
+    remoteRequests += 1;
+    return review("approve");
+  });
+  const team = createDevelopmentTeam({ providers: [qwen, gemini], policy: { zeroSpend: true } });
+  const rawSourceFiles = [{
+    path: "src/validator.mjs",
+    exists: true,
+    content: "export function validate(value) { return Boolean(value); }"
+  }];
+  const { dataClass: _dataClass, ...unclassifiedTask } = task;
+
+  for (const workItem of [
+    { ...unclassifiedTask, sourceFiles: rawSourceFiles },
+    { ...task, sourceFiles: rawSourceFiles }
+  ]) {
+    const result = await team.run(workItem);
+    assert.equal(result.status, "review-unavailable");
+    assert.equal(result.reasonCode, "REMOTE_REVIEW_BLOCKED_FOR_NON_PUBLIC_DATA");
+    assert.equal(result.proposal.files.length, 1);
+  }
+
+  assert.equal(localRequests, 2);
+  assert.equal(remoteRequests, 0);
+});
+
 test("does not allow a cloud model to build from private repository context", async () => {
   let requests = 0;
   const gemini = provider("gemini", () => { requests += 1; return JSON.stringify(validProposal); });

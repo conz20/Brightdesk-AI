@@ -1167,6 +1167,31 @@ test("recursive Git tree inventory includes regular test files but excludes syml
   });
 });
 
+test("recursive Git tree inventory excludes embedded product snapshots when requested", () => {
+  const result = summarizeGitTreeTestFiles({
+    truncated: false,
+    tree: [
+      { path: "tests/suite.test.js", mode: "100644", type: "blob" },
+      { path: "apps/pages/test/pages.test.js", mode: "100644", type: "blob" },
+      { path: "packages/ui/__tests__/storage.test.js", mode: "100644", type: "blob" },
+      { path: "Brightdesk-Pages/tests/copied.test.js", mode: "100644", type: "blob" },
+      { path: "Brightdesk-Database/tests/copied.test.js", mode: "100644", type: "blob" }
+    ]
+  }, {
+    excludeTopLevelDirectories: ["Brightdesk-Pages", "Brightdesk-Database"]
+  });
+
+  assert.deepEqual(result, {
+    status: "ok",
+    testFiles: [
+      "apps/pages/test/pages.test.js",
+      "packages/ui/__tests__/storage.test.js",
+      "tests/suite.test.js"
+    ]
+  });
+});
+
+
 test("recursive Git tree truncation remains partial rather than claiming complete test inventory", () => {
   const result = summarizeGitTreeTestFiles({
     truncated: true,

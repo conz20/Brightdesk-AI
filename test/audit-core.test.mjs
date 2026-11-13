@@ -74,6 +74,12 @@ test("the auditor defaults to the current canonical GitHub owner", async () => {
   assert.ok(source.includes('const owner = process.env.GITHUB_OWNER ?? "conz20";'));
 });
 
+test("the auditor requires the dedicated cross-repository read credential", async () => {
+  const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
+  assert.ok(source.includes('const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || "";'));
+  assert.ok(!source.includes("process.env.GITHUB_TOKEN"));
+});
+
 test("unknown or duplicate repository results are rejected", () => {
   assert.throws(() => normalizeInventory([{ name: "Brightdesk-Mail", status: "ok" }]), /unknown repository/);
   assert.throws(() => normalizeInventory([

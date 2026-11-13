@@ -130,7 +130,7 @@ test("supports every current owner repository and future repository names beneat
     "Brightdesk-Common-Actions", "Brightdesk-Developer-Tools",
     "Brightdesk-Extensions", "Brightdesk-Wiki", "Brightdesk-Release-Tools",
     "Brightdesk-Services", "Brightdesk-Type-Preview", "Brightdesk-Assets",
-    "Brightdesk-Printing", "Brightdesk-Voice", "Brightdesk-Future-Repository",
+    "Brightdesk-Printing", "Brightdesk-Voice", "Brightdesk-Future-Repository", "Conz20-Utility-Repo",
     "Private-Research-Repo"
   ];
 

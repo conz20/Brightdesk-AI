@@ -75,6 +75,14 @@ test("the audit report includes Release Tools among existing repositories, not p
   assert.doesNotMatch(report, /Brightdesk-Services.*planned-not-created/);
 });
 
+test("audit checks Brightdesk-AI first and stops after a GitHub API rate limit", async () => {
+  const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
+  assert.match(source, /let githubRateLimitDetected = false/);
+  assert.match(source, /Number\(right\.name === "Brightdesk-AI"\) - Number\(left\.name === "Brightdesk-AI"\)/);
+  assert.match(source, /if \(githubRateLimitDetected\) \{[\s\S]*?status: "not-checked"/);
+  assert.match(source, /Skipped after GitHub API rate-limit or abuse protection was detected/);
+});
+
 test("the auditor defaults to the current canonical GitHub owner", async () => {
   const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
   assert.ok(source.includes('const owner = process.env.GITHUB_OWNER ?? "conz20";'));

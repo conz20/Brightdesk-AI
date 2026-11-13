@@ -1167,6 +1167,7 @@ test("portfolio Rust verification uses current Rust rollout PR heads and live ma
     assert.equal(refLine?.trim(), "ref: " + ref, project + " must use its reviewed immutable target");
   }
   assert.equal(lines.filter(line => line.trim().startsWith("- project:")).length, 11);
+  assert.match(workflow, /cancel-in-progress:\\s*true/);
 });
 
 test("runs the full read-only portfolio audit on owner-authored pull requests", async () => {

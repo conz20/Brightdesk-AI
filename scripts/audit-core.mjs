@@ -70,7 +70,7 @@ export function classifyHttpResult(status) {
  */
 export function hasAuditFailures(results) {
   const inventory = normalizeInventory(results);
-  const incompleteStatuses = new Set(["not-checked", "inaccessible", "partial", "error", "incomplete"]);
+  const incompleteStatuses = new Set(["not-checked", "inaccessible", "rate-limited", "partial", "error", "incomplete"]);
 
   return inventory.known.some((repository) =>
     repository.status !== "ok" ||
@@ -84,11 +84,12 @@ export async function classifyGitHubResponse(response) {
     throw new TypeError("response must be a Fetch API Response");
   }
 
+  if (response.status === 429) return "rate-limited";
   if (response.status !== 403) return classifyHttpResult(response.status);
 
   const remaining = response.headers?.get?.("x-ratelimit-remaining");
   const retryAfter = response.headers?.get?.("retry-after");
-  if (remaining === "0" || retryAfter) return "error";
+  if (remaining === "0" || retryAfter) return "rate-limited";
 
   let message = "";
   try {
@@ -98,7 +99,7 @@ export async function classifyGitHubResponse(response) {
     // A non-JSON error body is not evidence of a rate limit.
   }
 
-  if (/rate limit|abuse detection/i.test(message)) return "error";
+  if (/rate limit|abuse detection/i.test(message)) return "rate-limited";
   return classifyHttpResult(response.status);
 }
 

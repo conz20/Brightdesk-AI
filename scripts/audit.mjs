@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { analyzeSource } from "./rust-engine.mjs";
-import { buildAuditReport, classifyGitHubResponse, classifyHttpResult, discoverTestFiles, REPOSITORIES, summarizeManifest, summarizeTestCoverage } from "./audit-core.mjs";
+import { buildAuditReport, classifyGitHubResponse, classifyHttpResult, discoverTestFiles, REPOSITORIES, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage } from "./audit-core.mjs";
 
 const owner = process.env.GITHUB_OWNER ?? "conz20";
 const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || "";
@@ -92,9 +92,8 @@ async function inspectRepository(repo) {
     if (!rootEntries.includes("package.json")) {
       return {
         ...baseResult,
-        status: "partial",
-        manifestStatus: "missing",
-        reason: "Repository metadata and root listing were readable, but package.json is missing"
+        status: "ok",
+        ...summarizeNonNodeRepository(rootEntries)
       };
     }
 

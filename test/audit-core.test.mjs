@@ -17,7 +17,8 @@ import {
   summarizeCompositeTestCoverage,
   resolveAuditSnapshot,
   hasAuditFailures,
-  selectTestDirectories
+  selectTestDirectories,
+  selectAuditCredential
 } from "../scripts/audit-core.mjs";
 
 test("the approved portfolio contains exactly the ten fixed applications", () => {
@@ -79,10 +80,24 @@ test("the auditor defaults to the current canonical GitHub owner", async () => {
   assert.ok(source.includes('const owner = process.env.GITHUB_OWNER ?? "conz20";'));
 });
 
-test("the auditor requires the dedicated cross-repository read credential", async () => {
+test("the auditor uses separate current-repository and cross-repository credentials", async () => {
   const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
   assert.ok(source.includes('const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || "";'));
-  assert.ok(!source.includes("process.env.GITHUB_TOKEN"));
+  assert.ok(source.includes('process.env.GITHUB_TOKEN'));
+});
+
+test("the auditor uses the workflow token only for its own repository", () => {
+  const credentials = {
+    currentRepositoryToken: "current-repository-token",
+    ecosystemToken: "cross-repository-token"
+  };
+  assert.equal(selectAuditCredential("Brightdesk-AI", credentials), "current-repository-token");
+  assert.equal(selectAuditCredential("Brightdesk-Pages", credentials), "cross-repository-token");
+  assert.equal(selectAuditCredential("Brightdesk-Design-System", credentials), "cross-repository-token");
+  assert.equal(
+    selectAuditCredential("Brightdesk-AI", { currentRepositoryToken: "", ecosystemToken: "fallback-token" }),
+    "fallback-token"
+  );
 });
 
 test("unknown or duplicate repository results are rejected", () => {
@@ -1101,7 +1116,7 @@ test("runs the full read-only portfolio audit on owner-authored pull requests", 
   assert.ok(auditGate.includes("github.event_name == 'workflow_dispatch'"));
 
   assert.ok(auditJob.includes("BRIGHTDESK_ECOSYSTEM_READ: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}"));
-  assert.ok(!auditJob.includes("GITHUB_TOKEN"));
+  assert.ok(auditJob.includes("GITHUB_TOKEN: ${{ github.token }}"));
 });
 
 test("writes the private audit report to the workflow summary after failure without using artifact storage", async () => {

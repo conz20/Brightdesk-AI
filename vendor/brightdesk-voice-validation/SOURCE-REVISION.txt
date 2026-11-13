@@ -1,0 +1,5 @@
+repository=conz20/Brightdesk-Voice
+pull_request=11
+commit=58a96d71f1eb020ccab4225022a68eaad12b4e77
+branch=feature/audio-device-discovery
+source_tree_files=50

@@ -61,7 +61,7 @@ The latest connector-based inventory is recorded in [the 4 November 2026 read-on
 
 ## Shared Brightdesk-AI repository worker
 
-Brightdesk-AI is the shared engineering assistant for the Brightdesk portfolio. It is not a separate tool for each repository and is not an eleventh customer product. The worker resolves every target beneath the fixed GitHub owner `conz20`; it accepts any valid `Brightdesk-*` repository slug that GitHub can resolve with the dedicated read-only credential. This covers the **27 repositories currently listed above** and does not require a code change when another Brightdesk repository is added under the same owner.
+Brightdesk-AI is the shared engineering assistant for the Brightdesk portfolio. It is not a separate tool for each repository and is not an eleventh customer product. The worker resolves every target beneath the fixed GitHub owner `conz20`; it accepts any valid repository slug that GitHub can resolve with the dedicated read-only credential. This covers the **27 repositories currently listed above** and does not require a code change when another repository is added under the same owner.
 
 The bounded development proposal command is:
 

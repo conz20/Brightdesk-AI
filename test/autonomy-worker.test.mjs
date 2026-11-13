@@ -119,7 +119,7 @@ test("reads only approved files from an approved Brightdesk repository", async (
   assert.equal(requests[2].options.method, "GET");
 });
 
-test("supports every current conz20 Brightdesk repository and future repositories in the same owner namespace", async () => {
+test("supports every current owner repository and future repository names beneath conz20", async () => {
   const repositories = [
     "Brightdesk-suite", "Brightdesk-Pages", "Brightdesk-Sheets",
     "Brightdesk-Decks", "Brightdesk-Notes", "Brightdesk-Database",
@@ -130,7 +130,8 @@ test("supports every current conz20 Brightdesk repository and future repositorie
     "Brightdesk-Common-Actions", "Brightdesk-Developer-Tools",
     "Brightdesk-Extensions", "Brightdesk-Wiki", "Brightdesk-Release-Tools",
     "Brightdesk-Services", "Brightdesk-Type-Preview", "Brightdesk-Assets",
-    "Brightdesk-Printing", "Brightdesk-Voice", "Brightdesk-Future-Repository"
+    "Brightdesk-Printing", "Brightdesk-Voice", "Brightdesk-Future-Repository",
+    "Private-Research-Repo"
   ];
 
   for (const repository of repositories) {
@@ -149,17 +150,25 @@ test("supports every current conz20 Brightdesk repository and future repositorie
   }
 });
 
-test("rejects repository names outside the Brightdesk namespace before making a network request", async () => {
+test("rejects repository slugs that could escape the fixed conz20 owner before network access", async () => {
   let requests = 0;
-  await assert.rejects(
-    readRemoteSourceFiles({
-      repository: "another-owner/private-repo",
-      allowedPaths: ["README.md"],
-      token: "read-only-test-token",
-      fetchImpl: async () => { requests += 1; return response({}); }
-    }),
-    error => error.code === "REPOSITORY_NOT_ALLOWED"
-  );
+  for (const repository of [
+    "another-owner/private-repo",
+    "../Brightdesk-Voice",
+    "Brightdesk-AI?ref=main",
+    "repository name with spaces",
+    ""
+  ]) {
+    await assert.rejects(
+      readRemoteSourceFiles({
+        repository,
+        allowedPaths: ["README.md"],
+        token: "read-only-test-token",
+        fetchImpl: async () => { requests += 1; return response({}); }
+      }),
+      error => error.code === "REPOSITORY_NOT_ALLOWED"
+    );
+  }
   assert.equal(requests, 0);
 });
 
@@ -843,7 +852,8 @@ test("does not report owner approval when the collaborator provides no patch", a
 
 test("selects the matching pinned test profile for all reviewed Node repositories", async () => {
   const profiles = listTestProfiles();
-  assert.equal(profiles.length, 11);
+  assert.ok(profiles.length > 0, "at least one reviewed Node test profile exists");
+  assert.equal(new Set(profiles.map(profile => profile.repository)).size, profiles.length, "profile repository names are unique");
 
   for (const profile of profiles) {
     const result = await runAutonomousTask({

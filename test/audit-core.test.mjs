@@ -1085,10 +1085,10 @@ test("existing Brightdesk repositories are inventoried with their current privat
 
 test("runs the full read-only portfolio audit on owner-authored pull requests", async () => {
   const workflow = await readFile(new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url), "utf8");
-  const auditJob = workflow.split("\\n  audit:\\n")[1];
+  const auditJob = workflow.split("\n  audit:\n")[1];
   assert.ok(auditJob, "the read-only audit job must exist");
 
-  const auditGate = auditJob.split("\\n    needs: test")[0];
+  const auditGate = auditJob.split("\n    needs: test")[0];
   assert.ok(
     auditGate.includes("(github.event_name == 'pull_request' && github.event.pull_request.user.login == 'conz20')"),
     "owner-authored pull requests must run the full inventory audit"

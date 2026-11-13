@@ -616,3 +616,19 @@ export function summarizeGitTreeTestFiles(payload) {
   };
 }
 
+/**
+ * A green audit requires every repository in the fixed portfolio to be readable.
+ * Manual test review and unknown script-to-file mapping are visible warnings,
+ * but inaccessible, missing, partial, or erroneous inventory is a hard failure.
+ */
+export function hasIncompleteAudit(results) {
+  const inventory = normalizeInventory(results);
+  const incompleteStatuses = new Set(["not-checked", "inaccessible", "partial", "error", "incomplete"]);
+
+  return inventory.known.some((repository) =>
+    repository.status !== "ok" ||
+    incompleteStatuses.has(repository.manifestStatus) ||
+    incompleteStatuses.has(repository.testInventoryStatus)
+  );
+}
+

@@ -20,6 +20,8 @@ The autonomy:task command can:
 7. Fetch the root package manifest from the same pinned commit and select a reviewed per-repository test profile only if its Node.js engine and exact `scripts.test` entry match the fixed registry.
 8. Return source and proposed-result hashes, byte counts, patch-validation outcomes, and the test-profile manifest evidence.
 
+The owner-authored pull-request and scheduled/manual inventory workflow preserves `brightdesk-audit-report.md` as a private Actions artifact for up to 30 days, including when repository access errors make the audit fail. A missing report is warned about rather than masking the audit's original failure. A report upload never converts an access failure into a passing audit.
+
 The reviewed Node.js test profiles are recorded in `scripts/autonomy-test-profiles.mjs`. The registry currently covers a reviewed subset of repositories; it is not a repository-access allowlist. A profile is returned only when the pinned `package.json` matches the recorded Node.js 24.22.2 version and exact test script. An unprofiled repository, missing package manifest, changed script, or different build system remains available for source review but receives `manual-review-required` and no command. No guessed or repository-supplied command is accepted. Profile selection does not install dependencies or execute tests; every profile has `executionEnabled: false`.
 
 It does **not** write files, execute commands, install dependencies, create branches, push commits, open pull requests, merge, publish, or change settings.

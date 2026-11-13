@@ -1071,10 +1071,10 @@ test("GitHub primary rate limits are reported as errors, not access restrictions
     { status: 403, headers: { "x-ratelimit-remaining": "0" } }
   );
 
-  assert.equal(await classifyGitHubResponse(response), "error");
+  assert.equal(await classifyGitHubResponse(response), "rate-limited");
 });
 
-test("GitHub secondary rate limits are reported as errors, not access restrictions", async () => {
+test("GitHub secondary rate limits are reported distinctly from access restrictions", async () => {
   const response = new Response(
     JSON.stringify({ message: "You have exceeded a secondary rate limit" }),
     { status: 403, headers: { "retry-after": "60" } }

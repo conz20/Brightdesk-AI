@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { analyzeSource } from "./rust-engine.mjs";
-import { buildAuditReport, classifyGitHubResponse, REPOSITORIES, summarizeGitTreeTestFiles, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage } from "./audit-core.mjs";
+import { buildAuditReport, classifyGitHubResponse, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage } from "./audit-core.mjs";
 
 const owner = process.env.GITHUB_OWNER ?? "conz20";
 const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || "";
@@ -204,6 +204,6 @@ const report = baseReport + (localRustStats.length
 await writeFile("brightdesk-audit-report.md", report, "utf8");
 console.log(report);
 
-if (results.some((item) => item.status === "error" || item.status === "partial")) {
+if (hasAuditFailures(results)) {
   process.exitCode = 1;
 }

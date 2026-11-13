@@ -98,5 +98,6 @@ test("private source archive downloads never forward the bearer token through re
   assert.ok(apiRequest.includes('--header "Authorization: Bearer $PORTFOLIO_TOKEN"'));
   assert.ok(!apiRequest.includes("--location"));
   assert.ok(sharedRustJob.includes("https://codeload.github.com/*"));
+  assert.ok(sharedRustJob.includes('sub(/\\r$/, "")'));
   assert.ok(sharedRustJob.includes('curl --fail --silent --show-error --location --retry 2 --retry-delay 2 "$download_url"'));
 });

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://brightdesk.example/schemas/autonomy-task.schema.json",
   "title": "Brightdesk-AI autonomous development task",
-  "description": "A bounded proposal-only task. Private repository source is retrieved by the worker and sent only to the explicitly enabled local Qwen provider.",
+  "description": "A bounded proposal-only task for any existing or future Brightdesk repository owned by conz20. Private source is retrieved with a read-only credential and sent only to the explicitly enabled local Qwen provider.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -22,19 +22,8 @@
     },
     "repository": {
       "type": "string",
-      "enum": [
-        "Brightdesk-suite",
-        "Brightdesk-Pages",
-        "Brightdesk-Sheets",
-        "Brightdesk-Decks",
-        "Brightdesk-Notes",
-        "Brightdesk-Database",
-        "Brightdesk-Forms",
-        "Brightdesk-Lists",
-        "Brightdesk-Planner",
-        "Brightdesk-To-Do",
-        "Brightdesk-Workspace"
-      ]
+      "pattern": "^Brightdesk-[A-Za-z0-9][A-Za-z0-9-]*$",
+      "description": "Repository name only. The worker always resolves this slug beneath the fixed GitHub owner conz20 and checks access using the dedicated read-only credential."
     },
     "ref": {
       "type": "string",

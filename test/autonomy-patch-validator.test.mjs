@@ -71,6 +71,52 @@ test("rejects a proposed path outside the explicitly approved path list", () => 
   );
 });
 
+test("accepts a strict /dev/null diff for a new approved file", () => {
+  const newPath = "src/generated.mjs";
+  const newFileDiff = [
+    "--- /dev/null",
+    "+++ b/src/generated.mjs",
+    "@@ -0,0 +1,2 @@",
+    "+export const ready = true;",
+    "+export const version = 1;"
+  ].join("\n");
+  const result = validateProposalAgainstSourceFiles(
+    proposal(newFileDiff, newPath),
+    [{ path: newPath, exists: false, content: "" }],
+    [newPath]
+  );
+
+  assert.equal(result.valid, true);
+  assert.equal(result.files.length, 1);
+  assert.equal(result.files[0].path, newPath);
+  assert.equal(result.files[0].sourceBytes, 0);
+  assert.equal(result.files[0].proposedBytes, Buffer.byteLength("export const ready = true;\nexport const version = 1;", "utf8"));
+});
+
+test("rejects existing-file diffs and non-empty source for a missing-file placeholder", () => {
+  assert.throws(
+    () => validateProposalAgainstSourceFiles(
+      proposal(validDiff),
+      [{ path, exists: false, content: "" }],
+      [path]
+    ),
+    error => error.code === "PATCH_SOURCE_UNAVAILABLE"
+  );
+  assert.throws(
+    () => validateProposalAgainstSourceFiles(
+      proposal([
+        "--- /dev/null",
+        "+++ b/src/navigation.js",
+        "@@ -0,0 +1,1 @@",
+        "+new"
+      ].join("\n")),
+      [{ path, exists: false, content: "old source" }],
+      [path]
+    ),
+    error => error.code === "PATCH_SOURCE_UNAVAILABLE"
+  );
+});
+
 test("rejects source files that were not retrieved as regular existing files", () => {
   assert.throws(
     () => validateProposalAgainstSourceFiles(

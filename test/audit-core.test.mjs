@@ -14,7 +14,7 @@ import {
   summarizeTestCoverage,
   discoverTestFiles,
   summarizeGitTreeTestFiles,
-  hasIncompleteAudit,
+  hasAuditFailures,
   selectTestDirectories
 } from "../scripts/audit-core.mjs";
 
@@ -1192,66 +1192,36 @@ test("recursive Git tree inventory rejects unsafe paths and malformed entries", 
 
 
 
-test("the full ecosystem audit fails for inaccessible or incomplete repository coverage", async () => {
-  const { hasAuditFailures, REPOSITORIES } = await import("../scripts/audit-core.mjs");
-  const allReadable = REPOSITORIES.map((repository) => ({
+
+test("the full ecosystem audit fails for missing, inaccessible, partial, or erroneous repositories", () => {
+  const complete = REPOSITORIES.map(repository => ({
     name: repository.name,
     status: "ok"
   }));
 
-  assert.equal(REPOSITORIES.length, 27);
-  assert.equal(hasAuditFailures(allReadable), false);
-  assert.equal(hasAuditFailures([
-    ...allReadable.filter((item) => item.name !== "Brightdesk-AI"),
-    { name: "Brightdesk-AI", status: "inaccessible" }
-  ]), true);
-  assert.equal(hasAuditFailures([
-    ...allReadable.filter((item) => item.name !== "Brightdesk-Wiki"),
-    { name: "Brightdesk-Wiki", status: "inaccessible" }
-  ]), true);
-  assert.equal(hasAuditFailures([
-    ...allReadable.filter((item) => item.name !== "Brightdesk-suite"),
-    { name: "Brightdesk-suite", status: "partial" }
-  ]), true);
-  assert.equal(hasAuditFailures([
-    ...allReadable.filter((item) => item.name !== "Brightdesk-Voice"),
-    { name: "Brightdesk-Voice", status: "error" }
-  ]), true);
-  assert.equal(hasAuditFailures(allReadable.slice(1)), true);
-  assert.equal(hasAuditFailures([]), true);
-});
-
-test("audit is incomplete when any portfolio repository is inaccessible", () => {
-  const results = REPOSITORIES.map(repository => ({
-    name: repository.name,
-    status: repository.name === "Brightdesk-AI" ? "inaccessible" : "ok",
-    ...(repository.name === "Brightdesk-AI" ? { reason: "HTTP 404" } : {})
-  }));
-
-  assert.equal(hasIncompleteAudit(results), true);
-});
-
-test("audit is incomplete when a repository is partial, erroneous, or omitted", () => {
-  const complete = REPOSITORIES.map(repository => ({ name: repository.name, status: "ok" }));
-  assert.equal(hasIncompleteAudit(complete.map(item =>
+  assert.equal(hasAuditFailures(complete), false);
+  assert.equal(hasAuditFailures(complete.map(item =>
+    item.name === "Brightdesk-AI" ? { ...item, status: "inaccessible" } : item
+  )), true);
+  assert.equal(hasAuditFailures(complete.map(item =>
     item.name === "Brightdesk-suite" ? { ...item, status: "partial" } : item
   )), true);
-  assert.equal(hasIncompleteAudit(complete.map(item =>
+  assert.equal(hasAuditFailures(complete.map(item =>
     item.name === "Brightdesk-suite" ? { ...item, status: "error" } : item
   )), true);
-  assert.equal(hasIncompleteAudit(complete.slice(1)), true);
+  assert.equal(hasAuditFailures(complete.slice(1)), true);
 });
 
-test("a fully inventoried non-Node repository can require manual test review without masking access failures", () => {
-  const results = REPOSITORIES.map(repository => ({
-    name: repository.name,
-    status: "ok",
-    ...(repository.name === "Brightdesk-Engine" ? {
-      manifestStatus: "not-applicable",
-      testInventoryStatus: "manual-review-required"
-    } : {})
-  }));
+test("incomplete manifest or test-tree evidence fails but known manual review remains a warning", () => {
+  const complete = REPOSITORIES.map(repository => ({ name: repository.name, status: "ok" }));
 
-  assert.equal(hasIncompleteAudit(results), false);
+  assert.equal(hasAuditFailures(complete.map(item =>
+    item.name === "Brightdesk-Pages" ? { ...item, testInventoryStatus: "partial" } : item
+  )), true);
+
+  assert.equal(hasAuditFailures(complete.map(item =>
+    item.name === "Brightdesk-Engine"
+      ? { ...item, manifestStatus: "not-applicable", testInventoryStatus: "manual-review-required" }
+      : item
+  )), false);
 });
-

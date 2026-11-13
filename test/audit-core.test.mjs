@@ -127,6 +127,7 @@ test("distinguishes GitHub rate limits from ordinary permission denials", async 
     await classifyGitHubResponse(makeResponse({ "x-ratelimit-remaining": "0" })),
     "rate-limited"
   );
+  assert.equal(await classifyGitHubResponse({ status: 429 }), "rate-limited");
   assert.equal(
     await classifyGitHubResponse(makeResponse({ "retry-after": "60" })),
     "rate-limited"

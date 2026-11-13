@@ -25,12 +25,16 @@ const profiles = {
   "Brightdesk-AI": "node --test"
 };
 
+const baselineHashes = new Map(
+  listTestProfiles().map(profile => [profile.repository, profile.baselinePackageManifestBlobSha])
+);
+
 test("returns a fixed non-executing Node 24 profile for every approved repository", () => {
   for (const [repository, script] of Object.entries(profiles)) {
     const result = resolveTestProfile(repository, {
       engines: { node: "24.22.2" },
       scripts: { test: script }
-    });
+    }, baselineHashes.get(repository));
     assert.equal(result.repository, repository);
     assert.equal(result.nodeVersion, "24.22.2");
     assert.deepEqual(result.command, ["npm", "test"]);
@@ -62,7 +66,7 @@ test("reviewed legacy product profiles match the current main-branch test script
     const result = resolveTestProfile(repository, {
       engines: { node: "24.22.2" },
       scripts: { test: legacy }
-    });
+    }, baselineHashes.get(repository));
     assert.equal(result.verificationStatus, "profile-matched");
     assert.deepEqual(result.command, ["npm", "test"]);
     assert.equal(result.executionEnabled, false);
@@ -118,7 +122,7 @@ test("does not execute or approve changed test scripts and marks them for manual
     const result = resolveTestProfile("Brightdesk-Pages", {
       engines: { node: "24.22.2" },
       scripts: { test: script }
-    });
+    }, baselineHashes.get("Brightdesk-Pages"));
     assert.equal(result.verificationStatus, "manual-review-required");
     assert.deepEqual(result.command, []);
     assert.equal(result.executionEnabled, false);
@@ -126,7 +130,7 @@ test("does not execute or approve changed test scripts and marks them for manual
 });
 
 test("marks missing test scripts for manual verification and rejects malformed manifests", () => {
-  const result = resolveTestProfile("Brightdesk-Pages", { engines: { node: "24.22.2" }, scripts: {} });
+  const result = resolveTestProfile("Brightdesk-Pages", { engines: { node: "24.22.2" }, scripts: {} }, baselineHashes.get("Brightdesk-Pages"));
   assert.equal(result.verificationStatus, "manual-review-required");
   assert.deepEqual(result.command, []);
   assert.equal(result.executionEnabled, false);

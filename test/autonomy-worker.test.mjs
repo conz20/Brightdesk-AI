@@ -738,7 +738,7 @@ test("validates bounded task identifiers before network access", async t => {
   }
 });
 
-test("does not request a model proposal when the pinned test script changes", async () => {
+test("allows review when the pinned test script changes but disables the test command", async () => {
   let modelCalls = 0;
   const fetchImpl = async url => {
     const address = String(url);
@@ -753,19 +753,23 @@ test("does not request a model proposal when the pinned test script changes", as
     return response(encodedFile("source"));
   };
 
-  await assert.rejects(
-    runAutonomousTask(task, {
-      env: { BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token" },
-      fetchImpl,
-      createCollaborator: () => ({
-        async develop() { modelCalls += 1; return {}; }
-      })
-    }),
-    error => error.code === "TEST_PROFILE_STALE"
-  );
-  assert.equal(modelCalls, 0);
-});
+  const result = await runAutonomousTask(task, {
+    env: { BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token" },
+    fetchImpl,
+    createCollaborator: () => ({
+      async develop() {
+        modelCalls += 1;
+        return { status: "builder-unavailable", applied: false };
+      }
+    })
+  });
 
+  assert.equal(modelCalls, 1);
+  assert.equal(result.testProfile.verificationStatus, "manual-review-required");
+  assert.deepEqual(result.testProfile.command, []);
+  assert.equal(result.testProfile.executionEnabled, false);
+  assert.equal(result.applied, false);
+});
 test("does not request a model proposal when the pinned package manifest is unavailable", async () => {
   let modelCalls = 0;
   const fetchImpl = async url => {

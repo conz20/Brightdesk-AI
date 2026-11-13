@@ -837,7 +837,7 @@ test("does not report owner approval when the collaborator provides no patch", a
   assert.equal(result.applied, false);
 });
 
-test("selects the matching pinned test profile for all eleven Brightdesk repositories", async () => {
+test("selects the matching pinned test profile for all reviewed Node repositories", async () => {
   const profiles = listTestProfiles();
   assert.equal(profiles.length, 11);
 

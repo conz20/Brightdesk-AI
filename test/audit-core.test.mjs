@@ -1107,7 +1107,7 @@ test("portfolio Rust verification uses current Rust rollout PR heads and live ma
     new URL("../.github/workflows/portfolio-rust-validation.yml", import.meta.url),
     "utf8"
   );
-  const matrix = workflow.split("        include:\\n")[1]?.split("\\n    steps:")[0];
+  const matrix = workflow.split("        include:\n")[1]?.split("\n    steps:")[0];
   assert.ok(matrix, "the portfolio matrix must exist");
 
   const expectedTargets = {
@@ -1124,8 +1124,18 @@ test("portfolio Rust verification uses current Rust rollout PR heads and live ma
     "Brightdesk-suite": "main"
   };
 
+  const lines = matrix.split("\n");
   for (const [project, ref] of Object.entries(expectedTargets)) {
-    const escapedProject = project.replace(/[.*+?^\u007b\u007d()|[\]\\]/g, "\\test("runs the full read-only portfolio audit on owner-authored pull requests", async () => {");
+    const projectLine = lines.findIndex(line => line.trim() === "- project: " + project);
+    assert.notEqual(projectLine, -1, project + " must be in the portfolio matrix");
+    const refLine = lines.slice(projectLine + 1, projectLine + 4)
+      .find(line => line.trim().startsWith("ref:"));
+    assert.equal(refLine?.trim(), "ref: " + ref, project + " must use its reviewed immutable target");
+  }
+  assert.equal(lines.filter(line => line.trim().startsWith("- project:")).length, 11);
+});
+
+test("runs the full read-only portfolio audit on owner-authored pull requests", async () => {");
     const escapedRef = ref.replace(/[.*+?^\u007b\u007d()|[\]\\]/g, "\\test("runs the full read-only portfolio audit on owner-authored pull requests", async () => {");
     assert.match(matrix, new RegExp("- project: " + escapedProject + "\\s+[^\\n]*\\n\\s+ref: " + escapedRef));
   }

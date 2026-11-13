@@ -1103,7 +1103,7 @@ test("runs the full read-only portfolio audit on owner-authored pull requests", 
 
 test("uploads the private audit report after a failed inventory and warns if no report was produced", async () => {
   const workflow = await readFile(new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url), "utf8");
-  const auditJob = workflow.split("\\n  audit:\\n")[1];
+  const auditJob = workflow.split("\n  audit:\n")[1];
   assert.ok(auditJob, "the read-only audit job must exist");
 
   const saveStep = auditJob.split("- name: Save private audit report")[1];

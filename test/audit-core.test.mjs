@@ -1126,6 +1126,6 @@ test("inventories repositories without package.json and leaves test verification
     }]
   });
   assert.match(report, /Brightdesk-Engine\*\* — ok/);
-  assert.match(report, /test inventory=manual-review-required/);
+  assert.match(report, /test inventory status=manual-review-required/);
   assert.doesNotMatch(report, /Brightdesk-Engine.*missing/);
 });

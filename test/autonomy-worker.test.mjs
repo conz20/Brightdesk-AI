@@ -236,6 +236,82 @@ test("rejects malformed, empty, duplicate and excessive path lists", async t => 
   }
 });
 
+test("returns an empty placeholder for a new file in an existing pinned directory", async () => {
+  const requests = [];
+  const result = await readRemoteSourceFiles({
+    repository: "Brightdesk-suite",
+    allowedPaths: ["src/generated.mjs"],
+    token: "read-only-test-token",
+    fetchImpl: async url => {
+      const address = String(url);
+      requests.push(address);
+      if (address.includes("/commits/")) return commitResponse();
+      if (address.includes("/git/trees/")) {
+        return response({
+          truncated: false,
+          tree: [
+            { path: "src", mode: "040000", type: "tree", sha: "c".repeat(40) }
+          ]
+        });
+      }
+      throw new Error("A missing new-file path must not be fetched from Contents API.");
+    }
+  });
+
+  assert.deepEqual(result.sourceFiles, [{
+    path: "src/generated.mjs",
+    exists: false,
+    content: ""
+  }]);
+  assert.deepEqual(result.evidence.files, [{
+    path: "src/generated.mjs",
+    exists: false,
+    bytes: 0
+  }]);
+  assert.equal(requests.length, 2);
+});
+
+test("rejects new files whose parent directory is missing or unsafe", async t => {
+  const cases = [
+    {
+      name: "missing parent",
+      entries: [],
+      code: "SOURCE_PARENT_NOT_FOUND"
+    },
+    {
+      name: "symlink parent",
+      entries: [{ path: "src", mode: "120000", type: "blob", sha: "c".repeat(40) }],
+      code: "UNSAFE_SOURCE_RESPONSE"
+    },
+    {
+      name: "submodule parent",
+      entries: [{ path: "src", mode: "160000", type: "commit", sha: "c".repeat(40) }],
+      code: "UNSAFE_SOURCE_RESPONSE"
+    }
+  ];
+
+  for (const scenario of cases) {
+    await t.test(scenario.name, async () => {
+      await assert.rejects(
+        readRemoteSourceFiles({
+          repository: "Brightdesk-suite",
+          allowedPaths: ["src/generated.mjs"],
+          token: "read-only-test-token",
+          fetchImpl: async url => {
+            const address = String(url);
+            if (address.includes("/commits/")) return commitResponse();
+            if (address.includes("/git/trees/")) {
+              return response({ truncated: false, tree: scenario.entries });
+            }
+            throw new Error("No Contents API read is allowed for a missing path.");
+          }
+        }),
+        error => error.code === scenario.code
+      );
+    });
+  }
+});
+
 test("rejects directory and symlink responses instead of reading them", async () => {
   for (const payload of [
     { type: "dir", encoding: null, size: 0, content: "" },

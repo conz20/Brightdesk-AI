@@ -404,74 +404,38 @@ jobs:
       matrix:
         include:
           - project: Brightdesk-Voice
-            ref: 8e0f0fbe5115b3fa6d4815b1e38f5a78da0c4a74
+            ref: 0cd04f1c8a0b56943c58803754215e907cd479e8
     steps:
-      - name: Download the pinned private source using the read-only GitHub API
+      - name: Verify and stage the reviewed Voice source snapshot
         shell: bash
         env:
-          PORTFOLIO_TOKEN: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
-          SOURCE_REPOSITORY: conz20/${{ matrix.project }}
+          VOICE_SOURCE: vendor/brightdesk-voice-validation
           SOURCE_REF: ${{ matrix.ref }}
         run: |
           set -euo pipefail
-          if [[ -z "${PORTFOLIO_TOKEN:-}" ]]; then
-            echo "::error::BRIGHTDESK_ECOSYSTEM_READ is not configured in Brightdesk-AI secrets."
-            exit 1
-          fi
-
-          archive="$(mktemp)"
-          headers="$(mktemp)"
-          response_body="$(mktemp)"
-          listing="$(mktemp)"
-          trap 'rm -f "$archive" "$headers" "$response_body" "$listing"' EXIT
-
-          status="$(curl --silent --show-error --dump-header "$headers" --output "$response_body" --write-out '%{http_code}' \
-            --retry 2 --retry-delay 2 \
-            --header "Accept: application/vnd.github+json" \
-            --header "Authorization: Bearer $PORTFOLIO_TOKEN" \
-            --header "X-GitHub-Api-Version: 2022-11-28" \
-            "https://api.github.com/repos/$SOURCE_REPOSITORY/tarball/$SOURCE_REF")"
-
-          case "$status" in
-            200)
-              mv "$response_body" "$archive"
-              ;;
-            301|302|303|307|308)
-              download_url="$(awk 'tolower($1) == "location:" { sub(/^[^:]*:[[:space:]]*/, ""); sub(/\r$/, ""); print; exit }' "$headers")"
-              case "$download_url" in
-                https://codeload.github.com/*) ;;
-                *)
-                  echo "::error::GitHub returned an unexpected archive redirect host."
-                  exit 1
-                  ;;
-              esac
-              curl --fail --silent --show-error --location --retry 2 --retry-delay 2 "$download_url" --output "$archive"
-              ;;
-            *)
-              echo "::error::GitHub archive API returned HTTP $status for $SOURCE_REPOSITORY."
-              exit 1
-              ;;
-          esac
-
-          # Reject absolute and parent-relative paths before extracting the pinned archive.
-          tar -tzf "$archive" > "$listing"
-          while IFS= read -r entry; do
-            [[ -n "$entry" ]] || continue
-            if [[ "$entry" == /* ]] || [[ "/$entry/" == *"/../"* ]] || [[ "/$entry/" == *"/./"* ]]; then
-              echo "::error::Unsafe path in the GitHub source archive."
-              exit 1
-            fi
-          done < "$listing"
-
+          test -s "$VOICE_SOURCE/SOURCE-REVISION.txt"
+          grep -Fxq 'repository=conz20/Brightdesk-Voice' "$VOICE_SOURCE/SOURCE-REVISION.txt"
+          grep -Fxq 'pull_request=11' "$VOICE_SOURCE/SOURCE-REVISION.txt"
+          grep -Fxq 'branch=feature/audio-device-discovery' "$VOICE_SOURCE/SOURCE-REVISION.txt"
+          grep -Fxq "commit=$SOURCE_REF" "$VOICE_SOURCE/SOURCE-REVISION.txt"
+          grep -Fxq 'source_tree_files=51' "$VOICE_SOURCE/SOURCE-REVISION.txt"
+          source_file_count="$(find "$VOICE_SOURCE" -type f | wc -l | tr -d '[:space:]')"
+          test "$source_file_count" = 52
+          test -s "$VOICE_SOURCE/Cargo.toml"
+          test -s "$VOICE_SOURCE/Cargo.lock"
+          test -s "$VOICE_SOURCE/rust-toolchain.toml"
+          test -s "$VOICE_SOURCE/.github/workflows/repository-foundation.yml"
+          test -s "$VOICE_SOURCE/crates/brightdesk-voice-audio/src/worker.rs"
+          test -s "$VOICE_SOURCE/crates/brightdesk-voice-audio/src/dictation.rs"
+          test -s "$VOICE_SOURCE/crates/brightdesk-voice-audio/src/device.rs"
+          test -s "$VOICE_SOURCE/crates/brightdesk-voice-audio/tests/recognition_worker.rs"
+          test -s "$VOICE_SOURCE/crates/brightdesk-voice-audio/tests/dictation_session.rs"
+          test -s "$VOICE_SOURCE/crates/brightdesk-voice-audio/tests/input_config.rs"
+          test -s "$VOICE_SOURCE/crates/brightdesk-voice-core/src/lib.rs"
           mkdir -p source
-          tar -xzf "$archive" --strip-components=1 -C source
+          cp -R "$VOICE_SOURCE/." source/
           test -s source/Cargo.toml
-          test -s source/Cargo.lock
-          test -s source/rust-toolchain.toml
-          test -s source/crates/brightdesk-voice-audio/src/worker.rs
-          test -s source/crates/brightdesk-voice-audio/tests/recognition_worker.rs
-          echo "Downloaded $SOURCE_REPOSITORY at pinned commit $SOURCE_REF through the read-only REST API."
-
+          echo "Staged private Brightdesk-Voice PR #11 snapshot at $SOURCE_REF."
       - name: Install pinned Rust 1.99.1 toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
         with:

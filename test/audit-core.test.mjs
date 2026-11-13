@@ -1015,10 +1015,9 @@ test("self-hosted workflows only execute pull requests from the owner and audit 
   assert.match(auditJob, /github\.ref == 'refs\/heads\/main'/);
   assert.match(auditJob, /BRIGHTDESK_ECOSYSTEM_READ:/);
   assert.match(auditJob, /persist-credentials: false/);
-  assert.match(
-    auditJob,
-    /actions\/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9/
-  );
+  assert.match(auditJob, /GITHUB_STEP_SUMMARY/);
+  assert.match(auditJob, /cat brightdesk-audit-report\\.md/);
+  assert.doesNotMatch(auditJob, /actions\/upload-artifact@/);
 });
 
 

@@ -13,6 +13,7 @@ import {
   summarizeNonNodeRepository,
   summarizeTestCoverage,
   discoverTestFiles,
+  summarizeGitTreeTestFiles,
   selectTestDirectories
 } from "../scripts/audit-core.mjs";
 
@@ -1145,3 +1146,46 @@ test("inventories repositories without package.json and leaves test verification
   assert.match(report, /test inventory status=manual-review-required/);
   assert.doesNotMatch(report, /Brightdesk-Engine.*missing/);
 });
+
+test("recursive Git tree inventory includes regular test files but excludes symlinks and submodules", () => {
+  const result = summarizeGitTreeTestFiles({
+    truncated: false,
+    tree: [
+      { path: "test/a.test.js", mode: "100644", type: "blob" },
+      { path: "tests/legacy.spec.js", mode: "100755", type: "blob" },
+      { path: "test/link.test.js", mode: "120000", type: "blob" },
+      { path: "test/submodule.test.js", mode: "160000", type: "commit" },
+      { path: "src/ordinary.js", mode: "100644", type: "blob" },
+      { path: "test/nested", mode: "040000", type: "tree" }
+    ]
+  });
+
+  assert.deepEqual(result, {
+    status: "ok",
+    testFiles: ["test/a.test.js", "tests/legacy.spec.js"]
+  });
+});
+
+test("recursive Git tree truncation remains partial rather than claiming complete test inventory", () => {
+  const result = summarizeGitTreeTestFiles({
+    truncated: true,
+    tree: [{ path: "test/visible.test.js", mode: "100644", type: "blob" }]
+  });
+
+  assert.equal(result.status, "partial");
+  assert.deepEqual(result.testFiles, []);
+  assert.match(result.reason, /truncated/i);
+});
+
+test("recursive Git tree inventory rejects unsafe paths and malformed entries", () => {
+  assert.throws(() => summarizeGitTreeTestFiles({
+    truncated: false,
+    tree: [{ path: "../escape.test.js", mode: "100644", type: "blob" }]
+  }), /safe repository-relative path/i);
+
+  assert.throws(() => summarizeGitTreeTestFiles({
+    truncated: false,
+    tree: [{ path: "test/example.test.js", mode: "100644" }]
+  }), /invalid Git tree entry/i);
+});
+

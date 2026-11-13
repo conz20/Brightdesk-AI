@@ -1144,8 +1144,23 @@ test("portfolio Rust matrix waits for a read-only preflight of all target refs",
   const preflight = workflow.split("\n  preflight:\n")[1]?.split("\n  validate:\n")[0];
   assert.ok(preflight, "the repository-access preflight job must exist");
   assert.match(preflight, /BRIGHTDESK_ECOSYSTEM_READ/);
-  assert.match(preflight, /\/commits\/\$\{ref\}/);
+  assert.match(preflight, /\/commits\/\$ref/);
   assert.match(preflight, /rate limit|abuse detection/i);
+  for (const target of [
+    "Brightdesk-Pages|35c404f7c821920c3af2bbbbf5430e07290f3440",
+    "Brightdesk-Sheets|05a2ba57ec3270cc28c2d80793311bd6a0427cf2",
+    "Brightdesk-Decks|5f4e4299f0cbf88c675afffbead61ff5683ce462",
+    "Brightdesk-Notes|ed7f09674a7ec3a61382be740b11ac46e050fe9e",
+    "Brightdesk-Database|0b107f0e890d3f80f20bc6ac118a77351082e295",
+    "Brightdesk-Forms|9b4ad89f3fdeac272d2b99b2972779be8fb8e937",
+    "Brightdesk-Lists|main",
+    "Brightdesk-Planner|main",
+    "Brightdesk-To-Do|main",
+    "Brightdesk-Workspace|main",
+    "Brightdesk-suite|main"
+  ]) {
+    assert.ok(preflight.includes(target), "preflight must verify " + target);
+  }
   assert.match(workflow, /validate:\n\s+needs: preflight/);
   assert.match(workflow, /cancel-in-progress:\s*true/);
 });

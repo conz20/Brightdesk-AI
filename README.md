@@ -4,13 +4,21 @@
 
 Brightdesk-AI is the private development and maintenance control plane for the Brightdesk ecosystem. It is not a customer application and must never be included in customer installers, app packages, update feeds, or telemetry.
 
-## Current repository portfolio — 5 November 2026
+## Current repository portfolio — 13 November 2026
 
-The latest connected GitHub inventory confirms **12 private Brightdesk repositories**: the shared Brightdesk-suite repository, all ten standalone application repositories, and this separate Brightdesk-AI engineering repository. The ten standalone apps are Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace.
+The live GitHub inventory for the authenticated owner `conz20` confirms **27 existing private repositories**. All 27 currently use `main` as their default branch and are unarchived.
 
-This current inventory supersedes older 4 November audit notes below that reported Lists, Planner, To Do and Workspace as not yet created separately. Those notes remain historical snapshots of the portfolio at the time they were recorded; they are not the current repository count.
+- **Desktop Suite:** [Brightdesk-suite](https://github.com/conz20/Brightdesk-suite).
+- **Exactly ten customer products:** [Pages](https://github.com/conz20/Brightdesk-Pages), [Sheets](https://github.com/conz20/Brightdesk-Sheets), [Decks](https://github.com/conz20/Brightdesk-Decks), [Notes](https://github.com/conz20/Brightdesk-Notes), [Database](https://github.com/conz20/Brightdesk-Database), [Forms](https://github.com/conz20/Brightdesk-Forms), [Lists](https://github.com/conz20/Brightdesk-Lists), [Planner](https://github.com/conz20/Brightdesk-Planner), [To Do](https://github.com/conz20/Brightdesk-To-Do) and [Workspace](https://github.com/conz20/Brightdesk-Workspace).
+- **Separate private engineering repository:** [Brightdesk-AI](https://github.com/conz20/Brightdesk-AI). It is not a customer product and must not be bundled into customer software.
+- **Thirteen shared and engineering repositories:** [Design System](https://github.com/conz20/Brightdesk-Design-System), [Fonts](https://github.com/conz20/Brightdesk-Fonts), [Localization](https://github.com/conz20/Brightdesk-Localization), [Engine](https://github.com/conz20/Brightdesk-Engine), [Common Libraries](https://github.com/conz20/Brightdesk-Common-Libs), [Common Actions](https://github.com/conz20/Brightdesk-Common-Actions), [Developer Tools](https://github.com/conz20/Brightdesk-Developer-Tools), [Extensions](https://github.com/conz20/Brightdesk-Extensions), [Wiki](https://github.com/conz20/Brightdesk-Wiki), [Release Tools](https://github.com/conz20/Brightdesk-Release-Tools), [Services](https://github.com/conz20/Brightdesk-Services), [Printing](https://github.com/conz20/Brightdesk-Printing) and [Voice](https://github.com/conz20/Brightdesk-Voice).
+- **Two supporting repositories:** [Type Preview](https://github.com/conz20/Brightdesk-Type-Preview) and [Assets](https://github.com/conz20/Brightdesk-Assets).
 
-This check confirms repository existence and visibility only. It does not prove that every standalone repository has passed its latest test suite, installer build, installation, accessibility review or release gate. Brightdesk-AI remains private and is not shipped to customers.
+The count is **1 Suite + 10 customer products + 1 separate AI engineering repository + 13 shared/engineering repositories + 2 supporting repositories = 27 repositories**. Printing and Voice are separate engineering repositories, not additional customer products. Type Preview is a local/offline font-preview tool, not a customer product. Assets is a supporting asset repository.
+
+`Brightdesk-Services` remains experimental, optional, owner-operated infrastructure only. It must never become a customer login, mandatory runtime dependency or requirement for offline use.
+
+A repository count or open pull request does not prove that an implementation is production-ready. Track source code, tests, consumer integration, native platform builds, runtime behavior and release acceptance separately.
 
 
 ## Fixed product scope
@@ -51,52 +59,41 @@ Historical 4 November 2026 inventory note: four application repository lookups r
 
 The latest connector-based inventory is recorded in [the 4 November 2026 read-only audit](reports/CONNECTOR_ECOSYSTEM_AUDIT_2026-11-04.md). It records current visibility, package capabilities, recursive test candidates, explicit test omissions, and remaining access limitations. This is not a scheduled/manual GitHub Actions audit run.
 
-## Cross-repository development proposal worker
+## Shared Brightdesk-AI repository worker
 
-The first bounded autonomous-development capability is available through:
+Brightdesk-AI is the shared engineering assistant for the Brightdesk portfolio. It is not a separate tool for each repository and is not an eleventh customer product. The worker resolves every target beneath the fixed GitHub owner `conz20`; it accepts any valid `Brightdesk-*` repository slug that GitHub can resolve with the dedicated read-only credential. This covers the **27 repositories currently listed above** and does not require a code change when another Brightdesk repository is added under the same owner.
+
+The bounded development proposal command is:
 
 ```sh
 npm run autonomy:task < task.json
 ```
 
-The worker accepts one JSON task containing an approved repository, optional Git ref, objective, acceptance criteria, and one to five exact repository-relative source paths. Start from [the example task](examples/autonomy-task.example.json); its field contract is documented in [the JSON schema](docs/autonomy-task.schema.json).
-
-Example invocation from the repository root:
+The task contains a repository name, optional Git ref, objective, acceptance criteria, and one to five exact repository-relative source paths. Start from [the example task](examples/autonomy-task.example.json); the full field contract is in [the JSON schema](docs/autonomy-task.schema.json).
 
 ```sh
 cp examples/autonomy-task.example.json task.json
 BRIGHTDESK_ENABLE_LOCAL_QWEN=1 npm run autonomy:task < task.json
 ```
 
-The command also requires the dedicated read-only `BRIGHTDESK_ECOSYSTEM_READ` credential and a working local Qwen-compatible endpoint at `127.0.0.1:8080`. The sample source path is illustrative and must be changed to an existing file in the selected repository. It can read from the Suite and the ten approved product repositories using the dedicated `BRIGHTDESK_ECOSYSTEM_READ` environment variable, which must have Contents: Read only. It deliberately does not fall back to a generic `GITHUB_TOKEN`; this worker does not need or request repository write permission.
+The worker requires the dedicated `BRIGHTDESK_ECOSYSTEM_READ` credential and a working local Qwen-compatible endpoint at `127.0.0.1:8080`. It does not fall back to a generic `GITHUB_TOKEN`. If the credential cannot read a particular repository, the task stops with an access error rather than pretending the repository was inspected.
 
-Security and execution limits:
+Safety and capability boundaries:
 
-- The repository is selected from a fixed eleven-repository allowlist. Brightdesk-AI itself is not a target.
-- Workflow files, secrets, credentials, private keys, dependencies, build output, path traversal, symlinks, and directory responses are rejected.
-- Each source file is limited to 12 KB and total source context to 16 KB.
-- All repository source is classified as private and is routed only to the explicitly enabled local Qwen development provider. The worker passes the model runtime only the local-Qwen enable flag; GitHub tokens and cloud API credentials are not forwarded. Cloud review is not used for private source.
-- The worker uses the canonical `conz20` GitHub repository namespace for the Brightdesk portfolio. Owner-only workflow guards also use this current repository identity; they do not broaden pull-request execution to other authors. The worker resolves the requested branch/tag/ref once to a full immutable commit SHA and obtains that commit's Git tree SHA. Before reading source or the test manifest, it verifies every requested path and root `package.json` is a regular blob (`100644` or `100755`) in that exact tree; symlinks, submodules, missing paths, malformed metadata, and truncated recursive-tree responses are rejected. Only then does it fetch requested source from the pinned commit. Every Contents API response for a requested file and `package.json` must include a well-formed Git blob SHA matching that path's pinned-tree entry; missing, malformed or mismatched SHAs fail closed, and no locally computed SHA-256 is substituted. The output records the repository, requested ref, commit and tree SHAs, source paths, verified blob hashes, and byte counts for provenance.
-- Before returning a proposed change, a separate in-memory validator checks every unified-diff header, hunk count, path, and context/deleted line against the exact fetched source. It reports source/result hashes and byte counts; a mismatch is rejected as an invalid proposal.
-- The worker also fetches `package.json` from the same pinned commit and selects a fixed test profile for that repository only when the Node.js engine and `scripts.test` exactly match the reviewed profile. The current profiles cover all eleven repositories and use Node.js 24.22.2; each profile returns the fixed `npm test` argument vector, manifest blob SHA, and an explicit `executionEnabled: false` flag.
-- A changed or missing test script blocks model work rather than allowing a model- or repository-selected command to run. Updating a profile requires review.
-- Test-profile selection is planning metadata only. It does not install dependencies, invoke npm, execute repository scripts, or prove that the test suite passes.
-- This validation does not write a file, execute a test, or prove that the proposed code compiles or behaves correctly.
-- Generated changes remain proposals. The worker does not write files, run commands, create branches, push commits, open pull requests, merge, publish, or change repository settings.
+- The repository name is validated and always placed beneath `conz20`; the request cannot choose another owner or URL.
+- Only the exact user-approved source paths are fetched. Paths containing traversal, workflow files, secrets, credentials, private keys, dependencies or generated output are blocked. Symlinks, submodules, malformed metadata and truncated Git trees are rejected.
+- The worker resolves the requested ref to an immutable commit and tree. Every fetched source blob is verified against the pinned tree. Each source file is limited to 12 KB and the combined source context to 16 KB.
+- All repository source is private. It is sent only to the explicitly enabled local Qwen development provider. GitHub and cloud-provider credentials are not passed to the model; cloud review is not used for private source.
+- The separate in-memory patch validator checks proposed unified diffs against the exact fetched source. A proposal that changes unapproved paths or does not match the source is rejected.
+- Repositories with a reviewed Node.js test profile receive that fixed, non-executing profile. Repositories without a `package.json`, with a different build system, or with an unreviewed test script remain available for source review and proposals; their test status is **manual review required** and the worker returns no command. It never guesses or executes a test command.
+- All profiles have `executionEnabled: false`. The worker does not install dependencies, execute product tests, or prove the proposed code compiles or behaves correctly.
+- Generated changes remain proposals. The worker does not write repository files, run commands, create branches, push commits, open pull requests, merge, publish, or change repository settings.
 
-A persistent task journal is available through the safe enqueue/status CLI. Set `BRIGHTDESK_AUTONOMY_QUEUE_PATH` to an absolute private file path, then use:
+The read-only portfolio audit is run with `npm run audit`. Its current inventory records all 27 known repositories, with the ten approved customer products kept separate from shared engineering and supporting repositories. Repository presence does not prove source quality, test success, runtime integration or release readiness.
 
-```sh
-export BRIGHTDESK_AUTONOMY_QUEUE_PATH="/absolute/private/path/brightdesk-queue.json"
-npm run autonomy:queue -- enqueue < task.json
-npm run autonomy:queue -- status
-```
+The persistent task journal remains limited to safe `enqueue` and `status` operations. The separate isolated execution sandbox and draft-PR broker are not enabled. Their activation checklist remains in [the autonomous execution gate](docs/AUTONOMY_EXECUTION_GATE.md).
 
-The journal deduplicates task IDs, stores only validated task metadata (not fetched source, logs, or credentials), uses an exclusive writer lock, and issues expiring worker leases through its library API. Newly created state files use mode 0600 and new parent directories use mode 0700. Only `enqueue` and `status` are exposed by the CLI. Claiming and execution commands are intentionally unavailable until the sandbox is ready. A crashed writer can leave a lock file; verify the recorded process is no longer running before manually removing a stale lock.
-
-The implementation and activation criteria for a future sandboxed executor, durable task queue, fixed test profiles, and separate draft-PR broker are tracked in [the autonomous execution gate](docs/AUTONOMY_EXECUTION_GATE.md). The current self-hosted macOS build/test workflow is not that sandbox.
-
-This is a real cross-repository read-and-propose workflow, not yet an autonomous repair worker. Applying a patch and running tests still require a separately isolated execution environment and a verified, least-privilege write path. Do not describe the worker as having applied or tested a change.
+This is a shared cross-repository **read-and-propose** capability, not yet an autonomous repair service. A future execution service must be separately sandboxed, independently tested and granted only a least-privilege write path after review.
 
 ## What is and is not verified
 

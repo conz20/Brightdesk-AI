@@ -454,7 +454,8 @@ jobs:
           components: rustfmt, clippy
 
       - name: Verify the Voice workflow policy
-        run: bash source/scripts/check-workflow-policy.sh
+        working-directory: source
+        run: bash scripts/check-workflow-policy.sh
 
       - name: Check the Voice workspace formatting
         run: cargo fmt --manifest-path source/Cargo.toml --all -- --check

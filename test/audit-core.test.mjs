@@ -1136,6 +1136,20 @@ test("existing Brightdesk repositories are inventoried with their current privat
   );
 });
 
+test("portfolio Rust matrix waits for a read-only preflight of all target refs", async () => {
+  const workflow = await readFile(
+    new URL("../.github/workflows/portfolio-rust-validation.yml", import.meta.url),
+    "utf8"
+  );
+  const preflight = workflow.split("\n  preflight:\n")[1]?.split("\n  validate:\n")[0];
+  assert.ok(preflight, "the repository-access preflight job must exist");
+  assert.match(preflight, /BRIGHTDESK_ECOSYSTEM_READ/);
+  assert.match(preflight, /\/commits\/\$\{ref\}/);
+  assert.match(preflight, /rate limit|abuse detection/i);
+  assert.match(workflow, /validate:\n\s+needs: preflight/);
+  assert.match(workflow, /cancel-in-progress:\s*true/);
+});
+
 test("portfolio Rust verification uses current Rust rollout PR heads and live main refs", async () => {
   const workflow = await readFile(
     new URL("../.github/workflows/portfolio-rust-validation.yml", import.meta.url),

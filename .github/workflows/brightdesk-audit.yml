@@ -65,6 +65,7 @@ jobs:
       - name: Inspect approved Brightdesk repositories
         env:
           GITHUB_OWNER: conz20
+          GITHUB_TOKEN: ${{ github.token }}
           BRIGHTDESK_ECOSYSTEM_READ: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
         run: npm run audit
       - name: Add private audit report to workflow summary

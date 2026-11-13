@@ -70,6 +70,24 @@ test("reviewed legacy product profiles match the current main-branch test script
   }
 });
 
+test("requires the exact reviewed package manifest fingerprint before approving a profile", () => {
+  const pages = listTestProfiles().find(profile => profile.repository === "Brightdesk-Pages");
+  const manifest = {
+    engines: { node: "24.22.2" },
+    scripts: { test: "node --test" }
+  };
+
+  const exact = resolveTestProfile("Brightdesk-Pages", manifest, pages.baselinePackageManifestBlobSha);
+  assert.equal(exact.verificationStatus, "profile-matched");
+
+  for (const fingerprint of [undefined, "0".repeat(40)]) {
+    const result = resolveTestProfile("Brightdesk-Pages", manifest, fingerprint);
+    assert.equal(result.verificationStatus, "manual-review-required");
+    assert.deepEqual(result.command, []);
+    assert.equal(result.executionEnabled, false);
+  }
+});
+
 test("returns a manual-review profile for repositories without a reviewed profile", () => {
   const result = resolveTestProfile("Brightdesk-Engine", {
     engines: { node: "24.22.2" },

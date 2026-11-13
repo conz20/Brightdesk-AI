@@ -23,9 +23,9 @@ function fail(message, code) {
 // supplied owner, arbitrary URL, or another GitHub account.
 function validateRepository(repository) {
   if (typeof repository !== "string" ||
-      !/^Brightdesk-[A-Za-z0-9][A-Za-z0-9-]*$/.test(repository) ||
+      !/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(repository) ||
       repository.length > 100) {
-    throw fail("The requested repository must be a valid Brightdesk repository under conz20.", "REPOSITORY_NOT_ALLOWED");
+    throw fail("The requested repository must be a single valid repository name under conz20.", "REPOSITORY_NOT_ALLOWED");
   }
   return repository;
 }

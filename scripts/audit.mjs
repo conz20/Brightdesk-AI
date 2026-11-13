@@ -3,7 +3,7 @@ import { analyzeSource } from "./rust-engine.mjs";
 import { buildAuditReport, classifyGitHubResponse, classifyHttpResult, discoverTestFiles, REPOSITORIES, summarizeManifest, summarizeTestCoverage } from "./audit-core.mjs";
 
 const owner = process.env.GITHUB_OWNER ?? "conz20";
-const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || process.env.GITHUB_TOKEN || "";
+const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || "";
 const tokenConfigured = Boolean(process.env.BRIGHTDESK_ECOSYSTEM_READ);
 const headers = {
   accept: "application/vnd.github+json",

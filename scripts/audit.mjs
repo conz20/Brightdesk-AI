@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { analyzeSource } from "./rust-engine.mjs";
-import { buildAuditReport, classifyGitHubResponse, classifyHttpResult, discoverTestFiles, REPOSITORIES, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage } from "./audit-core.mjs";
+import { buildAuditReport, classifyGitHubResponse, REPOSITORIES, summarizeGitTreeTestFiles, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage } from "./audit-core.mjs";
 
 const owner = process.env.GITHUB_OWNER ?? "conz20";
 const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || "";
@@ -126,45 +126,45 @@ async function inspectRepository(repo) {
     const manifestSummary = summarizeManifest(manifest, rootEntries);
     baseResult.manifestSourceStats = analyzeSource(manifestText);
 
-    let testFiles;
+    const treeResponse = await request(
+      apiPath + "/git/trees/" + encodeURIComponent(metadata.default_branch) + "?recursive=1"
+    );
+
+    if (!treeResponse.ok) {
+      const classification = await classifyGitHubResponse(treeResponse);
+      return {
+        ...baseResult,
+        status: "partial",
+        manifestStatus: "ok",
+        manifestSummary,
+        testInventoryStatus: classification,
+        reason: "Repository metadata, root listing and package manifest were readable, but recursive Git tree returned HTTP " +
+          treeResponse.status
+      };
+    }
+
+    let treeInventory;
     try {
-      testFiles = await discoverTestFiles(".", async (directoryPath) => {
-        const encodedPath = directoryPath
-          ? "/" + directoryPath.split("/").map(encodeURIComponent).join("/")
-          : "";
-        const response = await request(
-          apiPath + "/contents" + encodedPath + "?ref=" + encodeURIComponent(metadata.default_branch)
-        );
-
-        if (!response.ok) {
-          const error = new Error(
-            (directoryPath || "root") + " directory returned HTTP " + response.status
-          );
-          error.httpStatus = response.status;
-          error.httpClassification = await classifyGitHubResponse(response);
-          throw error;
-        }
-
-        const entries = await response.json();
-        if (!Array.isArray(entries)) {
-          throw new Error(
-            "GitHub returned an unexpected " + (directoryPath || "root") + " directory response"
-          );
-        }
-        return entries;
-      }, { initialEntries: contents });
+      treeInventory = summarizeGitTreeTestFiles(await treeResponse.json());
     } catch (error) {
       return {
         ...baseResult,
         status: "partial",
         manifestStatus: "ok",
         manifestSummary,
-        testInventoryStatus: Number.isInteger(error?.httpStatus)
-          ? (error.httpClassification ?? classifyHttpResult(error.httpStatus))
-          : error?.code === "TEST_INVENTORY_LIMIT"
-            ? "partial"
-            : "error",
-        reason: error instanceof Error ? error.message : "Unknown test inventory error"
+        testInventoryStatus: "error",
+        reason: error instanceof Error ? error.message : "Unknown Git tree inventory error"
+      };
+    }
+
+    if (treeInventory.status !== "ok") {
+      return {
+        ...baseResult,
+        status: "partial",
+        manifestStatus: "ok",
+        manifestSummary,
+        testInventoryStatus: "partial",
+        reason: treeInventory.reason
       };
     }
 
@@ -174,7 +174,7 @@ async function inspectRepository(repo) {
       manifestStatus: "ok",
       manifestSummary,
       testInventoryStatus: "ok",
-      testSummary: summarizeTestCoverage(manifest.scripts?.test, testFiles)
+      testSummary: summarizeTestCoverage(manifest.scripts?.test, treeInventory.testFiles)
     };
   } catch (error) {
     return {

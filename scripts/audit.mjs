@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { analyzeSource } from "./rust-engine.mjs";
-import { buildAuditReport, classifyGitHubResponse, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage } from "./audit-core.mjs";
+import { APPLICATIONS, buildAuditReport, classifyGitHubResponse, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage } from "./audit-core.mjs";
 
 const owner = process.env.GITHUB_OWNER ?? "conz20";
 const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || "";
@@ -145,7 +145,11 @@ async function inspectRepository(repo) {
 
     let treeInventory;
     try {
-      treeInventory = summarizeGitTreeTestFiles(await treeResponse.json());
+      treeInventory = summarizeGitTreeTestFiles(await treeResponse.json(), {
+        excludeTopLevelDirectories: repo.name === "Brightdesk-suite"
+          ? APPLICATIONS.map((application) => application.repository)
+          : []
+      });
     } catch (error) {
       return {
         ...baseResult,

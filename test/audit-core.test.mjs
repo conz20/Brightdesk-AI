@@ -1192,17 +1192,33 @@ test("recursive Git tree inventory rejects unsafe paths and malformed entries", 
 
 
 
-test("inaccessible repositories make the full ecosystem audit fail", async () => {
-  const { hasAuditFailures } = await import("../scripts/audit-core.mjs");
+test("the full ecosystem audit fails for inaccessible or incomplete repository coverage", async () => {
+  const { hasAuditFailures, REPOSITORIES } = await import("../scripts/audit-core.mjs");
+  const allReadable = REPOSITORIES.map((repository) => ({
+    name: repository.name,
+    status: "ok"
+  }));
 
-  assert.equal(hasAuditFailures([{ name: "Brightdesk-Pages", status: "ok" }]), false);
-  assert.equal(hasAuditFailures([{ name: "Brightdesk-AI", status: "inaccessible" }]), true);
+  assert.equal(REPOSITORIES.length, 27);
+  assert.equal(hasAuditFailures(allReadable), false);
   assert.equal(hasAuditFailures([
-    { name: "Brightdesk-Pages", status: "ok" },
+    ...allReadable.filter((item) => item.name !== "Brightdesk-AI"),
+    { name: "Brightdesk-AI", status: "inaccessible" }
+  ]), true);
+  assert.equal(hasAuditFailures([
+    ...allReadable.filter((item) => item.name !== "Brightdesk-Wiki"),
     { name: "Brightdesk-Wiki", status: "inaccessible" }
   ]), true);
-  assert.equal(hasAuditFailures([{ name: "Brightdesk-suite", status: "partial" }]), true);
-  assert.equal(hasAuditFailures([{ name: "Brightdesk-Voice", status: "error" }]), true);
+  assert.equal(hasAuditFailures([
+    ...allReadable.filter((item) => item.name !== "Brightdesk-suite"),
+    { name: "Brightdesk-suite", status: "partial" }
+  ]), true);
+  assert.equal(hasAuditFailures([
+    ...allReadable.filter((item) => item.name !== "Brightdesk-Voice"),
+    { name: "Brightdesk-Voice", status: "error" }
+  ]), true);
+  assert.equal(hasAuditFailures(allReadable.slice(1)), true);
+  assert.equal(hasAuditFailures([]), true);
 });
 
 test("audit is incomplete when any portfolio repository is inaccessible", () => {

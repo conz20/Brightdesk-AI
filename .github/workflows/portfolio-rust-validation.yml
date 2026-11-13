@@ -16,8 +16,68 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  validate:
+  preflight:
     if: github.actor == 'conz20'
+    name: Verify the portfolio read-only credential
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Resolve all 11 pinned repository targets before queuing the matrix
+        shell: bash
+        env:
+          PORTFOLIO_TOKEN: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$PORTFOLIO_TOKEN" ]]; then
+            echo "::error::BRIGHTDESK_ECOSYSTEM_READ is not configured in Brightdesk-AI secrets."
+            exit 1
+          fi
+
+          api="https://api.github.com"
+          response_body="$(mktemp)"
+          response_headers="$(mktemp)"
+          trap 'rm -f "$response_body" "$response_headers"' EXIT
+
+          targets=(
+            "Brightdesk-Pages|35c404f7c821920c3af2bbbbf5430e07290f3440"
+            "Brightdesk-Sheets|05a2ba57ec3270cc28c2d80793311bd6a0427cf2"
+            "Brightdesk-Decks|5f4e4299f0cbf88c675afffbead61ff5683ce462"
+            "Brightdesk-Notes|ed7f09674a7ec3a61382be740b11ac46e050fe9e"
+            "Brightdesk-Database|0b107f0e890d3f80f20bc6ac118a77351082e295"
+            "Brightdesk-Forms|9b4ad89f3fdeac272d2b99b2972779be8fb8e937"
+            "Brightdesk-Lists|main"
+            "Brightdesk-Planner|main"
+            "Brightdesk-To-Do|main"
+            "Brightdesk-Workspace|main"
+            "Brightdesk-suite|main"
+          )
+
+          for target in "${targets[@]}"; do
+            IFS='|' read -r project ref <<< "$target"
+            status="$(curl --silent --show-error --dump-header "$response_headers" --output "$response_body" --write-out '%{http_code}' \
+              --header "Accept: application/vnd.github+json" \
+              --header "Authorization: Bearer $PORTFOLIO_TOKEN" \
+              --header "X-GitHub-Api-Version: 2022-11-28" \
+              "$api/repos/conz20/$project/commits/$ref")"
+            if [[ "$status" != "200" ]]; then
+              if [[ "$status" == "429" ]] ||
+                  grep -Eiq '^x-ratelimit-remaining:[[:space:]]*0' "$response_headers" ||
+                  grep -Eiq '^retry-after:' "$response_headers" ||
+                  grep -Eiq 'rate limit|abuse detection' "$response_body"; then
+                echo "::error::GitHub rate-limited the portfolio credential while resolving $project. The matrix was not started."
+              else
+                echo "::error::The portfolio credential could not resolve conz20/$project at $ref (GitHub HTTP $status). The matrix was not started."
+              fi
+              exit 1
+            fi
+          done
+
+          echo "Read-only portfolio access and all 11 pinned target refs are confirmed."
+  validate:
+    needs: preflight
+    if: github.actor == 'conz20' && needs.preflight.result == 'success'
     name: Verify ${{ matrix.project }} on macOS
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 60

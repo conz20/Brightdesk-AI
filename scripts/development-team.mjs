@@ -371,8 +371,9 @@ export function createDevelopmentTeam({
       if (!["public", "sanitized", "private"].includes(requestedDataClass)) {
         throw new TypeError("dataClass must be public, sanitized, or private.");
       }
-      // Raw repository files are never presumed public, even when the caller omits classification.
-      const dataClass = sourceFiles.length > 0 ? "private" : requestedDataClass;
+      // Existing repository files are private by default; missing-file placeholders contain no source.
+      const hasExistingSourceFiles = sourceFiles.some(sourceFile => sourceFile.exists);
+      const dataClass = hasExistingSourceFiles ? "private" : requestedDataClass;
       const taskId = typeof workItem.id === "string" && workItem.id.trim()
         ? workItem.id.trim()
         : "development-task";

@@ -7,7 +7,7 @@ This document separates the proposal capability that exists today from the execu
 
 ## Current capability
 
-The shared `autonomy:task` command can target any valid repository slug beneath the fixed GitHub owner `conz20`. GitHub source resolution proves whether the dedicated read-only credential can access that repository. It is not restricted to a checked-in list of eleven repositories.
+The shared `autonomy:task` command can target any valid repository slug beneath the fixed GitHub owner `conz20`. GitHub source resolution proves whether the dedicated read-only credential can access that repository. No static repository allowlist needs updating when a repository is added under that owner.
 
 The autonomy:task command can:
 

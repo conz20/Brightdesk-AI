@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { Buffer } from "node:buffer";
 import { createBrightdeskCollaborator } from "./collaboration-runtime.mjs";
 import { validateProposalAgainstSourceFiles } from "./autonomy-patch-validator.mjs";
-import { resolveTestProfile } from "./autonomy-test-profiles.mjs";
+import { createManualReviewProfile, resolveTestProfile } from "./autonomy-test-profiles.mjs";
 
 const API_ROOT = "https://api.github.com";
 const OWNER = "conz20";
@@ -12,29 +12,20 @@ const MAX_FILE_BYTES = 12_000;
 const MAX_TOTAL_SOURCE_BYTES = 16_000;
 const MAX_TIMEOUT_MS = 20_000;
 
-export const APPROVED_REPOSITORIES = Object.freeze([
-  "Brightdesk-suite",
-  "Brightdesk-Pages",
-  "Brightdesk-Sheets",
-  "Brightdesk-Decks",
-  "Brightdesk-Notes",
-  "Brightdesk-Database",
-  "Brightdesk-Forms",
-  "Brightdesk-Lists",
-  "Brightdesk-Planner",
-  "Brightdesk-To-Do",
-  "Brightdesk-Workspace"
-]);
-
 function fail(message, code) {
   const error = new Error(message);
   error.code = code;
   return error;
 }
 
+// Repository slugs are resolved only beneath this fixed owner. This allows
+// existing and future Brightdesk repositories without accepting a model-
+// supplied owner, arbitrary URL, or another GitHub account.
 function validateRepository(repository) {
-  if (typeof repository !== "string" || !APPROVED_REPOSITORIES.includes(repository)) {
-    throw fail("The requested repository is outside the approved Brightdesk portfolio.", "REPOSITORY_NOT_ALLOWED");
+  if (typeof repository !== "string" ||
+      !/^Brightdesk-[A-Za-z0-9][A-Za-z0-9-]*$/.test(repository) ||
+      repository.length > 100) {
+    throw fail("The requested repository must be a valid Brightdesk repository under conz20.", "REPOSITORY_NOT_ALLOWED");
   }
   return repository;
 }
@@ -226,9 +217,9 @@ export async function readRemoteSourceFiles({
   }
 
   const treeEntries = await readPinnedTreeEntries(safeRepository, treeSha, credential, fetchImpl);
-  for (const path of new Set([...paths, "package.json"])) {
-    requirePinnedRegularFile(path, treeEntries);
-  }
+  // Only requested source paths are required. Repositories may use Rust,
+  // documentation, shell tooling, or another layout without package.json.
+  for (const path of paths) requirePinnedRegularFile(path, treeEntries);
 
   const sourceFiles = [];
   const evidenceFiles = [];
@@ -340,16 +331,30 @@ function requirePinnedRegularFile(path, treeEntries) {
 }
 
 async function readPinnedTestProfile(repository, commitSha, token, fetchImpl, treeEntries) {
-  requirePinnedRegularFile("package.json", treeEntries);
+  // Test discovery is separate from source review. Never block a repository
+  // proposal merely because its build system has no Node package manifest.
+  if (!treeEntries.has("package.json")) {
+    return Object.freeze({
+      ...createManualReviewProfile(repository, "No root package.json exists at the pinned commit; no test command is approved."),
+      sourceCommit: commitSha
+    });
+  }
+
+  const manifestEntry = requirePinnedRegularFile("package.json", treeEntries);
   const url = API_ROOT + "/repos/" + OWNER + "/" + encodeURIComponent(repository) +
     "/contents/package.json?ref=" + encodeURIComponent(commitSha);
   const payload = await fetchGitHubPayload(url, token, fetchImpl, "source");
-  const decoded = decodeContents(payload, "package.json", requirePinnedRegularFile("package.json", treeEntries).sha);
+  const decoded = decodeContents(payload, "package.json", manifestEntry.sha);
   let manifest;
   try {
     manifest = JSON.parse(decoded.content);
   } catch {
-    throw fail("The package manifest at the pinned source commit is invalid JSON.", "INVALID_PACKAGE_MANIFEST");
+    return Object.freeze({
+      ...createManualReviewProfile(repository, "The pinned package.json is not valid JSON; no test command is approved."),
+      packageManifestBlobSha: decoded.sha,
+      packageManifestBytes: decoded.bytes,
+      sourceCommit: commitSha
+    });
   }
   const profile = resolveTestProfile(repository, manifest);
   return Object.freeze({

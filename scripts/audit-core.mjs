@@ -154,7 +154,14 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
         "; release script may publish=" + (summary.releaseMayPublish ? "yes" : "no")
       );
     } else if (item.manifestStatus) {
-      lines.push("  - package manifest status=" + item.manifestStatus);
+      const projectFiles = Array.isArray(item.projectFiles) && item.projectFiles.length > 0
+        ? item.projectFiles.join(", ")
+        : "not identified";
+      lines.push(
+        "  - package manifest status=" + item.manifestStatus +
+        (item.manifestStatus === "not-applicable" ? "; project files=" + projectFiles : "")
+      );
+      if (item.reason) lines.push("  - inventory note=" + item.reason);
     }
 
     if (item.testInventoryStatus === "ok" && item.testSummary) {
@@ -203,6 +210,51 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
   return lines.join("\n") + "\n";
 }
 
+
+const NON_NODE_PROJECT_FILES = Object.freeze([
+  "Cargo.toml",
+  "Cargo.lock",
+  "pyproject.toml",
+  "go.mod",
+  "pom.xml",
+  "build.gradle",
+  "build.gradle.kts",
+  "Gemfile",
+  "Makefile",
+  "CMakeLists.txt",
+  "Package.swift",
+  "build.zig",
+  "mix.exs",
+  "composer.json",
+  "deno.json",
+  "deno.jsonc"
+]);
+
+/**
+ * A missing Node package manifest is not an incomplete repository inventory.
+ * Keep the repository visible while refusing to guess a test command.
+ */
+export function summarizeNonNodeRepository(rootEntries = []) {
+  if (!Array.isArray(rootEntries) || rootEntries.some(entry => typeof entry !== "string")) {
+    throw new TypeError("rootEntries must be an array of entry names");
+  }
+  if (rootEntries.includes("package.json")) {
+    throw new Error("Use summarizeManifest when package.json is present");
+  }
+
+  const projectFiles = NON_NODE_PROJECT_FILES.filter(name => rootEntries.includes(name));
+  const projectDescription = projectFiles.length > 0
+    ? "Recognised project files: " + projectFiles.join(", ") + "."
+    : "No recognised root project manifest was found.";
+  return Object.freeze({
+    manifestStatus: "not-applicable",
+    testInventoryStatus: "manual-review-required",
+    projectFiles: Object.freeze(projectFiles),
+    testCommand: null,
+    reason: "No root package.json is present. " + projectDescription +
+      " Test tooling must be reviewed for this repository; no test command is inferred or executed."
+  });
+}
 
 export function summarizeManifest(manifest, rootEntries = []) {
   if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) {

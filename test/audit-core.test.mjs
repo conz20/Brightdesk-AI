@@ -1101,19 +1101,21 @@ test("runs the full read-only portfolio audit on owner-authored pull requests", 
   assert.ok(!auditJob.includes("GITHUB_TOKEN"));
 });
 
-test("uploads the private audit report after a failed inventory and warns if no report was produced", async () => {
+test("writes the private audit report to the workflow summary after failure without using artifact storage", async () => {
   const workflow = await readFile(new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url), "utf8");
   const auditJob = workflow.split("\n  audit:\n")[1];
   assert.ok(auditJob, "the read-only audit job must exist");
 
-  const saveStep = auditJob.split("- name: Save private audit report")[1];
-  assert.ok(saveStep, "the private audit artifact step must exist");
+  const summaryStep = auditJob.split("- name: Add private audit report to workflow summary")[1];
+  assert.ok(summaryStep, "the private workflow summary step must exist");
   assert.ok(
-    saveStep.indexOf("if: always()") >= 0 && saveStep.indexOf("if: always()") < saveStep.indexOf("uses:"),
-    "the report must upload even when the audit command fails"
+    summaryStep.indexOf("if: always()") >= 0 && summaryStep.indexOf("if: always()") < summaryStep.indexOf("run:"),
+    "the report must be retained even when the audit command fails"
   );
-  assert.ok(saveStep.includes("if-no-files-found: warn"), "a missing report must not hide the original audit failure");
-  assert.ok(saveStep.includes("retention-days: 30"), "the report must retain its private 30-day limit");
+  assert.ok(summaryStep.includes("GITHUB_STEP_SUMMARY"), "the report must be written to this private workflow run's summary");
+  assert.ok(summaryStep.includes("cat brightdesk-audit-report.md"), "the complete report must be preserved when present");
+  assert.ok(summaryStep.includes("if [[ -s brightdesk-audit-report.md ]]"), "a missing report must be handled safely");
+  assert.doesNotMatch(auditJob, /actions\/upload-artifact@/, "the workflow summary must not consume artifact quota");
 });
 
 test("inventories repositories without package.json and leaves test verification for manual review", () => {

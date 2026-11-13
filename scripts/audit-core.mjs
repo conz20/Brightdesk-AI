@@ -637,6 +637,28 @@ export function summarizeGitTreeTestFiles(payload, {
   };
 }
 
+
+export function resolveAuditSnapshot(defaultBranch, commitPayload) {
+  const validSha = value =>
+    typeof value === "string" && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(value);
+
+  if (typeof defaultBranch !== "string" ||
+      !/^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$/.test(defaultBranch) ||
+      defaultBranch.includes("..") || defaultBranch.includes("//") ||
+      !commitPayload || typeof commitPayload !== "object" || Array.isArray(commitPayload) ||
+      !validSha(commitPayload.sha) ||
+      !validSha(commitPayload.commit?.tree?.sha)) {
+    throw new TypeError("GitHub did not return a safe immutable commit snapshot.");
+  }
+
+  return Object.freeze({
+    defaultBranch,
+    commitSha: commitPayload.sha.toLowerCase(),
+    treeSha: commitPayload.commit.tree.sha.toLowerCase()
+  });
+}
+
+
 function readStaticStringArray(source, property) {
   const matches = [...source.matchAll(new RegExp("\\b" + property + "\\s*:\\s*\\[([^\\]]*)\\]", "g"))];
   if (matches.length !== 1) return null;
@@ -652,7 +674,7 @@ function readStaticStringArray(source, property) {
  * Review the fixed Brightdesk Suite composite test command without executing
  * JavaScript configuration or expanding arbitrary shell input.
  */
-export function summarizeCompositeTestCoverage(testCommand, testEntries = [], vitestConfig = "") {
+export function summarizeCompositeTestCoverage(testCommand, testEntries = [], vitestConfig = "", vitestConfigBlobSha = "") {
   if (typeof testCommand !== "string" || !Array.isArray(testEntries) ||
       testEntries.some(entry => typeof entry !== "string") ||
       typeof vitestConfig !== "string") {
@@ -661,6 +683,7 @@ export function summarizeCompositeTestCoverage(testCommand, testEntries = [], vi
 
   const command = testCommand.trim();
   const expectedCommand = "node --test tests/*.test.js test/*.test.mjs && vitest run";
+  const expectedVitestConfigBlobSha = "a503c856fc59e7be4c6da6a2f316024f68e56b06";
   const includes = readStaticStringArray(vitestConfig, "include");
   const excludes = readStaticStringArray(vitestConfig, "exclude");
   const expectedIncludes = [
@@ -684,6 +707,7 @@ export function summarizeCompositeTestCoverage(testCommand, testEntries = [], vi
     .map(normalizeTestPath))].sort();
 
   if (command !== expectedCommand ||
+      vitestConfigBlobSha !== expectedVitestConfigBlobSha ||
       !sameValues(includes, expectedIncludes) ||
       !sameValues(excludes, expectedExcludes)) {
     return {

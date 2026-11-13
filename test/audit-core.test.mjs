@@ -15,6 +15,7 @@ import {
   discoverTestFiles,
   summarizeGitTreeTestFiles,
   summarizeCompositeTestCoverage,
+  resolveAuditSnapshot,
   hasAuditFailures,
   selectTestDirectories
 } from "../scripts/audit-core.mjs";
@@ -1325,5 +1326,30 @@ test("Suite composite coverage stays unknown for unreviewed commands or dynamic 
     ).discovery,
     "unknown"
   );
+});
+
+test("audit snapshot resolves one immutable commit and tree from the selected default branch", () => {
+  const snapshot = resolveAuditSnapshot("main", {
+    sha: "a".repeat(40),
+    commit: { tree: { sha: "b".repeat(40) } }
+  });
+
+  assert.deepEqual(snapshot, {
+    defaultBranch: "main",
+    commitSha: "a".repeat(40),
+    treeSha: "b".repeat(40)
+  });
+});
+
+test("audit snapshot rejects missing, malformed, or unsafe commit and tree identifiers", () => {
+  for (const [branch, payload] of [
+    ["", { sha: "a".repeat(40), commit: { tree: { sha: "b".repeat(40) } } }],
+    ["main", null],
+    ["main", { sha: "not-a-sha", commit: { tree: { sha: "b".repeat(40) } } }],
+    ["main", { sha: "a".repeat(40), commit: { tree: { sha: "not-a-sha" } } }],
+    ["main", { sha: "a".repeat(40), commit: {} }]
+  ]) {
+    assert.throws(() => resolveAuditSnapshot(branch, payload), /immutable commit snapshot/i);
+  }
 });
 

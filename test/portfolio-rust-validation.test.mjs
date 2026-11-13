@@ -75,6 +75,7 @@ test("the Voice Rust workspace is validated on the existing private portfolio ru
   assert.ok(sharedRustJob.includes("Brightdesk-Voice"));
   assert.ok(sharedRustJob.includes("a689feb92ca2a92e801aac3f790c76782ab18d94"));
   assert.ok(sharedRustJob.includes("runs-on: [self-hosted, macOS, ARM64]"));
+  assert.ok(sharedRustJob.includes("working-directory: source\n        run: bash scripts/check-workflow-policy.sh"));
   assert.ok(sharedRustJob.includes("toolchain: 1.99.1"));
   assert.ok(sharedRustJob.includes("cargo fmt --manifest-path source/Cargo.toml --all -- --check"));
   assert.ok(sharedRustJob.includes("cargo test --manifest-path source/Cargo.toml --workspace --all-features --locked"));

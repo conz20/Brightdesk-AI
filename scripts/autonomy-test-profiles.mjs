@@ -160,8 +160,8 @@ function publicProfile(definition) {
  * but receive no executable test command.
  */
 export function resolveTestProfile(repository, packageManifest) {
-  if (typeof repository !== "string" || !/^Brightdesk-[A-Za-z0-9][A-Za-z0-9-]*$/.test(repository)) {
-    throw fail("A repository in the conz20 Brightdesk namespace is required.", "TEST_PROFILE_NOT_FOUND");
+  if (typeof repository !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(repository)) {
+    throw fail("A single valid repository name under conz20 is required.", "TEST_PROFILE_NOT_FOUND");
   }
   if (!packageManifest || typeof packageManifest !== "object" || Array.isArray(packageManifest)) {
     throw fail("A parsed package.json object is required.", "INVALID_PACKAGE_MANIFEST");

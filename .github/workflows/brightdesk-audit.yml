@@ -41,7 +41,10 @@ jobs:
 
   audit:
     name: Read-only repository inventory
+    # Run the full credential-backed inventory only after tests pass on an
+    # owner-authored PR, or on the scheduled/manual main-branch audit.
     if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.user.login == 'conz20') ||
       (github.event_name == 'schedule' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'workflow_dispatch' && github.actor == 'conz20' && github.ref == 'refs/heads/main')
     needs: test

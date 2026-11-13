@@ -367,10 +367,12 @@ export function createDevelopmentTeam({
         throw fail("The approved source context exceeds the size limit.", "TASK_TOO_LARGE");
       }
 
-      const dataClass = workItem.dataClass ?? "public";
-      if (!["public", "sanitized", "private"].includes(dataClass)) {
+      const requestedDataClass = workItem.dataClass ?? "public";
+      if (!["public", "sanitized", "private"].includes(requestedDataClass)) {
         throw new TypeError("dataClass must be public, sanitized, or private.");
       }
+      // Raw repository files are never presumed public, even when the caller omits classification.
+      const dataClass = sourceFiles.length > 0 ? "private" : requestedDataClass;
       const taskId = typeof workItem.id === "string" && workItem.id.trim()
         ? workItem.id.trim()
         : "development-task";

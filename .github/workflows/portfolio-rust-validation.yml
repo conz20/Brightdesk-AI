@@ -56,6 +56,8 @@ jobs:
 
           for target in "${targets[@]}"; do
             IFS='|' read -r project ref <<< "$target"
+            : > "$response_body"
+            : > "$response_headers"
             status="$(curl --silent --show-error --dump-header "$response_headers" --output "$response_body" --write-out '%{http_code}' \
               --header "Accept: application/vnd.github+json" \
               --header "Authorization: Bearer $PORTFOLIO_TOKEN" \

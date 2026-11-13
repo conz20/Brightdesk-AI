@@ -1,13 +1,13 @@
 # Brightdesk-AI autonomous execution gate
 
 **Status: proposed; not enabled.**  
-**Scope:** all existing and future Brightdesk repositories owned by `conz20` (27 currently verified), including the Suite, exactly ten customer products, Brightdesk-AI, shared engineering repositories and supporting repositories.
+**Scope:** all existing and future repositories owned by `conz20` (27 currently verified), including the Suite, exactly ten customer products, Brightdesk-AI, shared engineering repositories and supporting repositories.
 
 This document separates the proposal capability that exists today from the execution service that is still required. It is an implementation gate, not a claim that the agent is already autonomous.
 
 ## Current capability
 
-The shared `autonomy:task` command can target any valid `Brightdesk-*` repository slug beneath the fixed GitHub owner `conz20`. GitHub source resolution proves whether the dedicated read-only credential can access that repository. It is not restricted to a checked-in list of eleven repositories.
+The shared `autonomy:task` command can target any valid repository slug beneath the fixed GitHub owner `conz20`. GitHub source resolution proves whether the dedicated read-only credential can access that repository. It is not restricted to a checked-in list of eleven repositories.
 
 The autonomy:task command can:
 

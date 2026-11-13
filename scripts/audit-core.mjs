@@ -40,6 +40,20 @@ export const PLANNED_REPOSITORIES = Object.freeze([]);
 
 export const NOT_CREATED = Object.freeze([]);
 
+/**
+ * Keep the auditor's own repository on the workflow-scoped read token.
+ * All other private repositories use the separately managed ecosystem token.
+ */
+export function selectAuditCredential(repositoryName, {
+  currentRepositoryToken = "",
+  ecosystemToken = ""
+} = {}) {
+  if (repositoryName === "Brightdesk-AI" && currentRepositoryToken) {
+    return currentRepositoryToken;
+  }
+  return ecosystemToken;
+}
+
 export function classifyHttpResult(status) {
   if (Number.isInteger(status) && status >= 200 && status < 300) return "ok";
   if ([401, 403, 404].includes(status)) return "inaccessible";

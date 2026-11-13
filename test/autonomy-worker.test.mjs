@@ -119,19 +119,18 @@ test("reads only approved files from an approved Brightdesk repository", async (
   assert.equal(requests[2].options.method, "GET");
 });
 
-test("supports the complete approved eleven-repository scope", async () => {
+test("supports every current conz20 Brightdesk repository and future repositories in the same owner namespace", async () => {
   const repositories = [
-    "Brightdesk-suite",
-    "Brightdesk-Pages",
-    "Brightdesk-Sheets",
-    "Brightdesk-Decks",
-    "Brightdesk-Notes",
-    "Brightdesk-Database",
-    "Brightdesk-Forms",
-    "Brightdesk-Lists",
-    "Brightdesk-Planner",
-    "Brightdesk-To-Do",
-    "Brightdesk-Workspace"
+    "Brightdesk-suite", "Brightdesk-Pages", "Brightdesk-Sheets",
+    "Brightdesk-Decks", "Brightdesk-Notes", "Brightdesk-Database",
+    "Brightdesk-Forms", "Brightdesk-AI", "Brightdesk-Lists",
+    "Brightdesk-Planner", "Brightdesk-To-Do", "Brightdesk-Workspace",
+    "Brightdesk-Fonts", "Brightdesk-Localization", "Brightdesk-Engine",
+    "Brightdesk-Design-System", "Brightdesk-Common-Libs",
+    "Brightdesk-Common-Actions", "Brightdesk-Developer-Tools",
+    "Brightdesk-Extensions", "Brightdesk-Wiki", "Brightdesk-Release-Tools",
+    "Brightdesk-Services", "Brightdesk-Type-Preview", "Brightdesk-Assets",
+    "Brightdesk-Printing", "Brightdesk-Voice", "Brightdesk-Future-Repository"
   ];
 
   for (const repository of repositories) {
@@ -139,17 +138,22 @@ test("supports the complete approved eleven-repository scope", async () => {
       repository,
       allowedPaths: ["src/example.js"],
       token: "read-only-test-token",
-      fetchImpl: githubFetch(response(encodedFile("export default true;")))
+      fetchImpl: async url => {
+        const address = String(url);
+        if (address.includes("/commits/")) return commitResponse();
+        if (address.includes("/git/trees/")) return treeResponse(["src/example.js"]);
+        return response(encodedFile("export default true;"));
+      }
     });
     assert.equal(result.evidence.repository, repository);
   }
 });
 
-test("rejects an unapproved repository before making a network request", async () => {
+test("rejects repository names outside the Brightdesk namespace before making a network request", async () => {
   let requests = 0;
   await assert.rejects(
     readRemoteSourceFiles({
-      repository: "Brightdesk-AI",
+      repository: "another-owner/private-repo",
       allowedPaths: ["README.md"],
       token: "read-only-test-token",
       fetchImpl: async () => { requests += 1; return response({}); }
@@ -780,6 +784,38 @@ test("does not request a model proposal when the pinned package manifest is unav
     error => error.code === "SOURCE_NOT_FOUND"
   );
   assert.equal(modelCalls, 0);
+});
+
+test("can read source from a repository without a Node package manifest and marks testing for manual review", async () => {
+  let modelCalls = 0;
+  const rustTask = {
+    ...task,
+    id: "engine-rust-review",
+    repository: "Brightdesk-Engine",
+    allowedPaths: ["Cargo.toml"]
+  };
+  const result = await runAutonomousTask(rustTask, {
+    env: { BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token" },
+    fetchImpl: async url => {
+      const address = String(url);
+      if (address.includes("/commits/")) return commitResponse();
+      if (address.includes("/git/trees/")) return treeResponse(["Cargo.toml", "README.md"]);
+      return response(encodedFile("[workspace]"));
+    },
+    createCollaborator: () => ({
+      async develop() {
+        modelCalls += 1;
+        return { status: "builder-unavailable", applied: false };
+      }
+    })
+  });
+
+  assert.equal(modelCalls, 1);
+  assert.equal(result.repository, "Brightdesk-Engine");
+  assert.equal(result.testProfile.verificationStatus, "manual-review-required");
+  assert.deepEqual(result.testProfile.command, []);
+  assert.equal(result.testProfile.executionEnabled, false);
+  assert.equal(result.applied, false);
 });
 
 test("does not report owner approval when the collaborator provides no patch", async () => {

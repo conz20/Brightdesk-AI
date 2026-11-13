@@ -159,7 +159,7 @@ function publicProfile(definition) {
  * Unprofiled or changed repositories remain available for review and proposals,
  * but receive no executable test command.
  */
-export function resolveTestProfile(repository, packageManifest) {
+export function resolveTestProfile(repository, packageManifest, packageManifestBlobSha) {
   if (typeof repository !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(repository)) {
     throw fail("A single valid repository name under conz20 is required.", "TEST_PROFILE_NOT_FOUND");
   }
@@ -173,6 +173,9 @@ export function resolveTestProfile(repository, packageManifest) {
   }
   if (packageManifest.engines?.node !== NODE_VERSION) {
     return manualReviewProfile(repository, "The Node.js engine differs from the reviewed runtime.");
+  }
+  if (packageManifestBlobSha !== definition.manifestBlobSha) {
+    return manualReviewProfile(repository, "The package.json blob differs from the reviewed manifest baseline.");
   }
   if (!packageManifest.scripts || typeof packageManifest.scripts !== "object" ||
       Array.isArray(packageManifest.scripts) ||

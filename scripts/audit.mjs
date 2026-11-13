@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { analyzeSource } from "./rust-engine.mjs";
-import { APPLICATIONS, buildAuditReport, classifyGitHubResponse, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage } from "./audit-core.mjs";
+import { APPLICATIONS, buildAuditReport, classifyGitHubResponse, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage } from "./audit-core.mjs";
 
 const owner = process.env.GITHUB_OWNER ?? "conz20";
 const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || "";
@@ -172,13 +172,36 @@ async function inspectRepository(repo) {
       };
     }
 
+    const testCommand = manifest.scripts?.test;
+    let testSummary;
+
+    if (typeof testCommand === "string" &&
+        testCommand.includes("&& vitest run") &&
+        rootEntries.includes("vitest.config.js")) {
+      const vitestResponse = await request(
+        apiPath + "/contents/vitest.config.js?ref=" + encodeURIComponent(metadata.default_branch)
+      );
+
+      let vitestConfig = "";
+      if (vitestResponse.ok) {
+        const vitestPayload = await vitestResponse.json();
+        if (vitestPayload?.encoding === "base64" && typeof vitestPayload.content === "string") {
+          vitestConfig = Buffer.from(vitestPayload.content, "base64").toString("utf8");
+        }
+      }
+
+      testSummary = summarizeCompositeTestCoverage(testCommand, treeInventory.testFiles, vitestConfig);
+    } else {
+      testSummary = summarizeTestCoverage(testCommand, treeInventory.testFiles);
+    }
+
     return {
       ...baseResult,
       status: "ok",
       manifestStatus: "ok",
       manifestSummary,
       testInventoryStatus: "ok",
-      testSummary: summarizeTestCoverage(manifest.scripts?.test, treeInventory.testFiles)
+      testSummary
     };
   } catch (error) {
     return {

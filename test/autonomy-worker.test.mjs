@@ -585,6 +585,74 @@ test("development receives private source locally and never applies the proposal
   assert.equal(JSON.stringify(result).includes("navigation = true"), false);
 });
 
+test("validates a new-file proposal from a missing path in the pinned remote tree", async () => {
+  const path = "src/generated.mjs";
+  const profile = testProfilesByRepository.get("Brightdesk-suite");
+  const requests = [];
+  let received;
+  const fetchImpl = async url => {
+    const address = String(url);
+    requests.push(address);
+    if (address.includes("/commits/")) return commitResponse();
+    if (address.includes("/git/trees/")) {
+      return response({
+        truncated: false,
+        tree: [
+          { path: "package.json", mode: "100644", type: "blob", sha: profile.baselinePackageManifestBlobSha },
+          { path: "src", mode: "040000", type: "tree", sha: "c".repeat(40) }
+        ]
+      });
+    }
+    if (address.includes("/contents/package.json")) {
+      return response(encodedFile(JSON.stringify({
+        engines: { node: profile.nodeVersion },
+        scripts: { test: profile.expectedPackageTestScript }
+      }), { sha: profile.baselinePackageManifestBlobSha }));
+    }
+    throw new Error("A missing new-file path must not be fetched from the Contents API.");
+  };
+
+  const result = await runAutonomousTask({
+    ...task,
+    allowedPaths: [path]
+  }, {
+    env: { BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token" },
+    fetchImpl,
+    createCollaborator: () => ({
+      async develop(workItem) {
+        received = workItem;
+        return {
+          taskId: workItem.id,
+          status: "review-unavailable",
+          proposal: {
+            summary: "Create a small generated module.",
+            files: [{
+              path,
+              unifiedDiff: [
+                "--- /dev/null",
+                "+++ b/src/generated.mjs",
+                "@@ -0,0 +1,1 @@",
+                "+export const ready = true;"
+              ].join("\n")
+            }]
+          },
+          applied: false
+        };
+      }
+    })
+  });
+
+  assert.equal(received.dataClass, "private");
+  assert.deepEqual(received.sourceFiles, [{ path, exists: false, content: "" }]);
+  assert.equal(result.patchValidation.valid, true);
+  assert.equal(result.patchValidation.files[0].sourceBytes, 0);
+  assert.equal(result.patchValidation.files[0].path, path);
+  assert.deepEqual(result.sourceEvidence.files, [{ path, exists: false, bytes: 0 }]);
+  assert.equal(requests.some(url => url.includes("/contents/src/generated.mjs")), false);
+  assert.equal(result.applied, false);
+  assert.equal(result.status, "review-unavailable");
+});
+
 test("rejects caller-supplied source contents and caller-selected data classification", async () => {
   let requests = 0;
   await assert.rejects(

@@ -391,3 +391,76 @@ jobs:
       - name: Verify JSON doctor output
         working-directory: developer-tools-source
         run: node bin/brightdesk-dev.mjs doctor --root . --json > doctor-report.json
+
+  validate-shared-rust:
+    if: github.actor == 'conz20'
+    name: Verify ${{ matrix.project }} Rust workspace on private macOS ARM64
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      # Validate the latest stacked Voice foundation at its exact reviewed PR head.
+      matrix:
+        include:
+          - project: Brightdesk-Voice
+            ref: a689feb92ca2a92e801aac3f790c76782ab18d94
+    steps:
+      - name: Download the pinned private source using the read-only GitHub API
+        shell: bash
+        env:
+          PORTFOLIO_TOKEN: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
+          SOURCE_REPOSITORY: conz20/${{ matrix.project }}
+          SOURCE_REF: ${{ matrix.ref }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${PORTFOLIO_TOKEN:-}" ]]; then
+            echo "::error::BRIGHTDESK_ECOSYSTEM_READ is not configured in Brightdesk-AI secrets."
+            exit 1
+          fi
+
+          archive="$(mktemp)"
+          listing="$(mktemp)"
+          trap 'rm -f "$archive" "$listing"' EXIT
+
+          curl --fail --silent --show-error --location --retry 2 --retry-delay 2 \
+            --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer $PORTFOLIO_TOKEN" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/$SOURCE_REPOSITORY/tarball/$SOURCE_REF" \
+            --output "$archive"
+
+          # Reject absolute and parent-relative paths before extracting the pinned archive.
+          tar -tzf "$archive" > "$listing"
+          while IFS= read -r entry; do
+            [[ -n "$entry" ]] || continue
+            if [[ "$entry" == /* ]] || [[ "/$entry/" == *"/../"* ]] || [[ "/$entry/" == *"/./"* ]]; then
+              echo "::error::Unsafe path in the GitHub source archive."
+              exit 1
+            fi
+          done < "$listing"
+
+          mkdir -p source
+          tar -xzf "$archive" --strip-components=1 -C source
+          test -s source/Cargo.toml
+          test -s source/Cargo.lock
+          test -s source/rust-toolchain.toml
+          echo "Downloaded $SOURCE_REPOSITORY at pinned commit $SOURCE_REF through the read-only REST API."
+
+      - name: Install pinned Rust 1.99.1 toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: 1.99.1
+          components: rustfmt, clippy
+
+      - name: Verify the Voice workflow policy
+        run: bash source/scripts/check-workflow-policy.sh
+
+      - name: Check the Voice workspace formatting
+        run: cargo fmt --manifest-path source/Cargo.toml --all -- --check
+
+      - name: Run locked Voice Rust workspace tests
+        run: cargo test --manifest-path source/Cargo.toml --workspace --all-features --locked
+
+      - name: Run Voice Clippy with warnings denied
+        run: cargo clippy --manifest-path source/Cargo.toml --workspace --all-targets --all-features --locked -- -D warnings

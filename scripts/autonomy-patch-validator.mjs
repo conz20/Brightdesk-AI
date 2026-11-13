@@ -50,6 +50,15 @@ function splitSource(source) {
   return { lines, lineEnding, trailingNewline };
 }
 
+function applyNewFileDiff(path, diff) {
+  if (typeof diff !== "string" || !diff.startsWith("--- /dev/null\\n+++ b/" + path + "\\n")) {
+    throw fail("A new file must use /dev/null and the exact approved destination path.", "INVALID_PATCH");
+  }
+  const lines = diff.replace(/\\r\\n/g, "\\n").split("\\n");
+  lines[0] = "--- a/" + path;
+  return applyDiff("", path, lines.join("\\n"));
+}
+
 function applyDiff(source, path, diff) {
   if (typeof diff !== "string" || !diff.trim() ||
       Buffer.byteLength(diff, "utf8") > MAX_DIFF_BYTES) {
@@ -173,8 +182,9 @@ export function validateProposalAgainstSourceFiles(proposal, sourceFiles, allowe
   let totalSourceBytes = 0;
   for (const entry of sourceFiles) {
     if (!entry || typeof entry !== "object" || Array.isArray(entry) ||
-        typeof entry.path !== "string" || entry.exists !== true || typeof entry.content !== "string") {
-      throw fail("Every patched source must be an existing fetched regular file.", "PATCH_SOURCE_UNAVAILABLE");
+        typeof entry.path !== "string" || typeof entry.exists !== "boolean" ||
+        typeof entry.content !== "string" || (entry.exists === false && entry.content !== "")) {
+      throw fail("Source entries must be fetched files or empty placeholders for verified missing paths.", "PATCH_SOURCE_UNAVAILABLE");
     }
     const path = validatePath(entry.path);
     if (!approved.has(path) || sources.has(path)) {
@@ -182,11 +192,13 @@ export function validateProposalAgainstSourceFiles(proposal, sourceFiles, allowe
     }
     const bytes = Buffer.byteLength(entry.content, "utf8");
     if (bytes > MAX_FILE_BYTES) throw fail("Fetched source exceeds the file size limit.", "PATCH_SOURCE_TOO_LARGE");
-    totalSourceBytes += bytes;
-    if (totalSourceBytes > MAX_TOTAL_BYTES) {
-      throw fail("Fetched source exceeds the combined size limit.", "PATCH_SOURCE_TOO_LARGE");
+    if (entry.exists) {
+      totalSourceBytes += bytes;
+      if (totalSourceBytes > MAX_TOTAL_BYTES) {
+        throw fail("Fetched source exceeds the combined size limit.", "PATCH_SOURCE_TOO_LARGE");
+      }
     }
-    sources.set(path, entry.content);
+    sources.set(path, Object.freeze({ exists: entry.exists, content: entry.content }));
   }
 
   const patched = new Set();
@@ -205,12 +217,18 @@ export function validateProposalAgainstSourceFiles(proposal, sourceFiles, allowe
     if (patched.has(path)) throw fail("A file appears more than once in the proposal.", "INVALID_PATCH");
     patched.add(path);
 
-    const original = sources.get(path);
-    if (original === undefined) {
-      throw fail("The exact source for a proposed patch was not fetched.", "PATCH_SOURCE_UNAVAILABLE");
+    const source = sources.get(path);
+    if (source === undefined) {
+      throw fail("The exact source or missing-file placeholder for a proposed patch was not fetched.", "PATCH_SOURCE_UNAVAILABLE");
     }
-    const updated = applyDiff(original, path, file.unifiedDiff);
-    const sourceBytes = Buffer.byteLength(original, "utf8");
+    if (!source.exists &&
+        (typeof file.unifiedDiff !== "string" || !file.unifiedDiff.startsWith("--- /dev/null\\n"))) {
+      throw fail("A missing source path can only be created with a /dev/null new-file diff.", "PATCH_SOURCE_UNAVAILABLE");
+    }
+    const updated = source.exists
+      ? applyDiff(source.content, path, file.unifiedDiff)
+      : applyNewFileDiff(path, file.unifiedDiff);
+    const sourceBytes = Buffer.byteLength(source.content, "utf8");
     const proposedBytes = Buffer.byteLength(updated, "utf8");
     if (proposedBytes > MAX_FILE_BYTES) {
       throw fail("The resulting file exceeds the file size limit.", "PATCH_SOURCE_TOO_LARGE");
@@ -221,7 +239,7 @@ export function validateProposalAgainstSourceFiles(proposal, sourceFiles, allowe
     }
     validatedFiles.push(Object.freeze({
       path,
-      sourceSha256: createHash("sha256").update(original, "utf8").digest("hex"),
+      sourceSha256: createHash("sha256").update(source.content, "utf8").digest("hex"),
       proposedSha256: createHash("sha256").update(updated, "utf8").digest("hex"),
       sourceBytes,
       proposedBytes

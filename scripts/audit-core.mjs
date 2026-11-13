@@ -50,6 +50,17 @@ export function classifyHttpResult(status) {
  * Classify a GitHub API response without mistaking rate limiting for a
  * repository permission failure. GitHub can use HTTP 403 for both cases.
  */
+/**
+ * An ecosystem audit is incomplete when any known repository cannot be
+ * inspected, even when the credential failure is reported as HTTP 404.
+ */
+export function hasAuditFailures(results) {
+  if (!Array.isArray(results)) throw new TypeError("Audit results must be an array");
+  return results.some((item) =>
+    !item || ["inaccessible", "error", "partial"].includes(item.status)
+  );
+}
+
 export async function classifyGitHubResponse(response) {
   if (!response || !Number.isInteger(response.status)) {
     throw new TypeError("response must be a Fetch API Response");

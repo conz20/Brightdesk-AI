@@ -554,3 +554,54 @@ export function summarizeTestCoverage(testCommand, testEntries = []) {
       : []
   };
 }
+
+/**
+ * Extract test candidates from GitHub's recursive Git tree response.
+ * Never treat a truncated tree as complete, and never follow symlinks or submodules.
+ */
+export function summarizeGitTreeTestFiles(payload) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
+      !Array.isArray(payload.tree) || typeof payload.truncated !== "boolean") {
+    throw new TypeError("Git tree response must include a tree array and truncated flag");
+  }
+
+  if (payload.truncated) {
+    return {
+      status: "partial",
+      reason: "Recursive Git tree response was truncated; test inventory completeness cannot be confirmed",
+      testFiles: []
+    };
+  }
+
+  const testFiles = [];
+  for (const entry of payload.tree) {
+    if (!entry || typeof entry !== "object" ||
+        typeof entry.path !== "string" ||
+        typeof entry.type !== "string" ||
+        typeof entry.mode !== "string") {
+      throw new TypeError("Git tree contains an invalid Git tree entry");
+    }
+
+    const path = normalizeTestPath(entry.path);
+    if (path.startsWith("/") || /^[A-Za-z]:/.test(path) ||
+        path.split("/").some((segment) => !segment || segment === "." || segment === "..")) {
+      throw new Error("Git tree contains a path outside the safe repository-relative path");
+    }
+
+    const regularBlob = entry.type === "blob" && ["100644", "100755"].includes(entry.mode);
+    const symlink = entry.type === "blob" && entry.mode === "120000";
+    const directory = entry.type === "tree" && entry.mode === "040000";
+    const submodule = entry.type === "commit" && entry.mode === "160000";
+    if (!regularBlob && !symlink && !directory && !submodule) {
+      throw new Error("Git tree contains an unsupported entry type or mode");
+    }
+
+    if (regularBlob && isTestFilePath(path)) testFiles.push(path);
+  }
+
+  return {
+    status: "ok",
+    testFiles: [...new Set(testFiles)].sort()
+  };
+}
+

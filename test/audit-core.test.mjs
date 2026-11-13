@@ -14,6 +14,7 @@ import {
   summarizeTestCoverage,
   discoverTestFiles,
   summarizeGitTreeTestFiles,
+  summarizeCompositeTestCoverage,
   hasAuditFailures,
   selectTestDirectories
 } from "../scripts/audit-core.mjs";
@@ -1265,3 +1266,64 @@ test("incomplete manifest or test-tree evidence fails but known manual review re
       : item
   )), true);
 });
+
+test("reviewed Suite composite command maps Node globs and Vitest include/exclude patterns", () => {
+  const command = "node --test tests/*.test.js test/*.test.mjs && vitest run";
+  const config = `
+import { defineConfig } from 'vitest/config';
+export default defineConfig({
+  test: {
+    include: [
+      'packages/**/*.{test,spec}.js',
+      'apps/**/*.{test,spec}.js'
+    ],
+    exclude: [
+      '**/node_modules/**',
+      '**/dist/**',
+      'Brightdesk-Workspace/**',
+      'Brightdesk-Forms/**'
+    ]
+  }
+});
+`;
+  const summary = summarizeCompositeTestCoverage(command, [
+    "tests/root.test.js",
+    "tests/nested/nested.test.js",
+    "test/root.test.mjs",
+    "packages/core/math.test.js",
+    "apps/pages/page.spec.js",
+    "packages/dist/ignored.test.js",
+    "apps/database/node_modules/ignored.test.js",
+    "apps/pages/ordinary.js"
+  ], config);
+
+  assert.equal(summary.discovery, "profiled");
+  assert.deepEqual(summary.selectedTestFiles, [
+    "apps/pages/page.spec.js",
+    "packages/core/math.test.js",
+    "test/root.test.mjs",
+    "tests/root.test.js"
+  ]);
+  assert.deepEqual(summary.unselectedTestFiles, [
+    "apps/database/node_modules/ignored.test.js",
+    "packages/dist/ignored.test.js",
+    "tests/nested/nested.test.js"
+  ]);
+});
+
+test("Suite composite coverage stays unknown for unreviewed commands or dynamic Vitest patterns", () => {
+  const config = "export default defineConfig({ test: { include: process.env.TEST_GLOB } });";
+  assert.equal(
+    summarizeCompositeTestCoverage("node --test && vitest run", ["tests/a.test.js"], config).discovery,
+    "unknown"
+  );
+  assert.equal(
+    summarizeCompositeTestCoverage(
+      "node --test tests/*.test.js test/*.test.mjs && vitest run",
+      ["tests/a.test.js"],
+      config
+    ).discovery,
+    "unknown"
+  );
+});
+

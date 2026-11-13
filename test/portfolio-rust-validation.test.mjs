@@ -90,3 +90,12 @@ test("shared private Rust source uses a read-only API archive instead of Git sma
   assert.ok(sharedRustJob.includes("tar -xzf"));
   assert.ok(!sharedRustJob.includes("uses: actions/checkout"));
 });
+
+test("private source archive downloads never forward the bearer token through redirects", () => {
+  const sharedRustJob = workflow.split("\\n  validate-shared-rust:\\n")[1] ?? "";
+  assert.ok(sharedRustJob.includes('--dump-header "$headers"'));
+  assert.ok(sharedRustJob.includes("https://codeload.github.com/*"));
+  assert.ok(sharedRustJob.includes('curl --fail --silent --show-error --location --retry 2 --retry-delay 2 "$download_url"'));
+  assert.ok(!sharedRustJob.includes(`curl --fail --silent --show-error --location --retry 2 --retry-delay 2 \\\\
+            --header "Authorization: Bearer $PORTFOLIO_TOKEN"`));
+});

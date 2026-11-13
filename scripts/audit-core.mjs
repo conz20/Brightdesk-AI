@@ -185,7 +185,7 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
         "  - test inventory=" + summary.discovery +
         "; files discovered=" + summary.discoveredTestFiles.length +
         "; files selected by the test script=" + summary.selectedTestFiles.length +
-        "; files not selected=" + (summary.discovery === "explicit" || summary.discovery === "automatic"
+        "; files not selected=" + (["explicit", "automatic", "profiled"].includes(summary.discovery)
           ? (summary.unselectedTestFiles.join(", ") || "none")
           : "not determined")
       );
@@ -637,4 +637,85 @@ export function summarizeGitTreeTestFiles(payload, {
   };
 }
 
+function readStaticStringArray(source, property) {
+  const matches = [...source.matchAll(new RegExp("\\b" + property + "\\s*:\\s*\\[([^\\]]*)\\]", "g"))];
+  if (matches.length !== 1) return null;
+
+  const body = matches[0][1];
+  const pattern = /(['"])([^'"\\\\]*)\\1/g;
+  const values = [...body.matchAll(pattern)].map(match => match[2]);
+  const residue = body.replace(pattern, "").replace(/[\\s,]/g, "");
+  return residue ? null : values;
+}
+
+/**
+ * Review the fixed Brightdesk Suite composite test command without executing
+ * JavaScript configuration or expanding arbitrary shell input.
+ */
+export function summarizeCompositeTestCoverage(testCommand, testEntries = [], vitestConfig = "") {
+  if (typeof testCommand !== "string" || !Array.isArray(testEntries) ||
+      testEntries.some(entry => typeof entry !== "string") ||
+      typeof vitestConfig !== "string") {
+    throw new TypeError("Composite test coverage inputs are invalid");
+  }
+
+  const command = testCommand.trim();
+  const expectedCommand = "node --test tests/*.test.js test/*.test.mjs && vitest run";
+  const includes = readStaticStringArray(vitestConfig, "include");
+  const excludes = readStaticStringArray(vitestConfig, "exclude");
+  const expectedIncludes = [
+    "packages/**/*.{test,spec}.js",
+    "apps/**/*.{test,spec}.js"
+  ];
+  const expectedExcludes = [
+    "**/node_modules/**",
+    "**/dist/**",
+    "Brightdesk-Workspace/**",
+    "Brightdesk-Forms/**"
+  ];
+
+  const sameValues = (actual, expected) =>
+    Array.isArray(actual) &&
+    actual.length === expected.length &&
+    expected.every(value => actual.includes(value));
+
+  const discoveredTestFiles = [...new Set(testEntries
+    .filter(name => isTestFilePath(name, name))
+    .map(normalizeTestPath))].sort();
+
+  if (command !== expectedCommand ||
+      !sameValues(includes, expectedIncludes) ||
+      !sameValues(excludes, expectedExcludes)) {
+    return {
+      discovery: "unknown",
+      discoveredTestFiles,
+      selectedTestFiles: [],
+      unselectedTestFiles: []
+    };
+  }
+
+  const isNodeGlobMatch = path =>
+    /^tests\\/[^/]+\\.test\\.js$/.test(path) ||
+    /^test\\/[^/]+\\.test\\.mjs$/.test(path);
+
+  const isVitestMatch = path => {
+    const segments = path.split("/");
+    if (!["packages", "apps"].includes(segments[0])) return false;
+    if (segments.some(segment => segment === "node_modules" || segment === "dist")) return false;
+    if (path.startsWith("Brightdesk-Workspace/") || path.startsWith("Brightdesk-Forms/")) return false;
+    return /^(?:packages|apps)\\/(?:.*\\/)?[^/]+\\.(?:test|spec)\\.js$/.test(path);
+  };
+
+  const selectedTestFiles = discoveredTestFiles.filter(path =>
+    isNodeGlobMatch(path) || isVitestMatch(path)
+  );
+  const selected = new Set(selectedTestFiles);
+
+  return {
+    discovery: "profiled",
+    discoveredTestFiles,
+    selectedTestFiles,
+    unselectedTestFiles: discoveredTestFiles.filter(path => !selected.has(path))
+  };
+}
 

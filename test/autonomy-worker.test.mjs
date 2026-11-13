@@ -295,13 +295,11 @@ test("rejects a file symlink even when GitHub Contents API dereferences it as a 
   assert.equal(contentRequests, 0);
 });
 
-test("rejects a symlinked package manifest before reading any source", async () => {
-  let contentRequests = 0;
+test("rejects a symlinked package manifest for test planning before invoking the model", async () => {
+  let modelCalls = 0;
   await assert.rejects(
-    readRemoteSourceFiles({
-      repository: "Brightdesk-suite",
-      allowedPaths: ["src/example.js"],
-      token: "read-only-test-token",
+    runAutonomousTask(task, {
+      env: { BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token" },
       fetchImpl: async url => {
         const address = String(url);
         if (address.includes("/commits/")) return commitResponse();
@@ -310,13 +308,18 @@ test("rejects a symlinked package manifest before reading any source", async () 
             "package.json": { mode: "120000", type: "blob" }
           });
         }
-        contentRequests += 1;
-        return response(encodedFile("not read"));
-      }
+        if (address.includes("/contents/package.json")) {
+          return response(encodedFile("{}"));
+        }
+        return response(encodedFile("source"));
+      },
+      createCollaborator: () => ({
+        async develop() { modelCalls += 1; return {}; }
+      })
     }),
     error => error.code === "UNSAFE_SOURCE_RESPONSE"
   );
-  assert.equal(contentRequests, 0);
+  assert.equal(modelCalls, 0);
 });
 
 

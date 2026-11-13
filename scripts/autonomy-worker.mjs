@@ -246,7 +246,7 @@ export async function readRemoteSourceFiles({
     }
 
     sourceFiles.push({ path: decoded.path, exists: true, content: decoded.content });
-    evidenceFiles.push({ path: decoded.path, exists: true, sha: decoded.sha, bytes: decoded.bytes });
+    evidenceFiles.push({ path: decoded.path, sha: decoded.sha, bytes: decoded.bytes });
   }
 
   return {

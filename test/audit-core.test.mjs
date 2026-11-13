@@ -1296,7 +1296,7 @@ export default defineConfig({
     "packages/dist/ignored.test.js",
     "apps/database/node_modules/ignored.test.js",
     "apps/pages/ordinary.js"
-  ], config);
+  ], config, "a503c856fc59e7be4c6da6a2f316024f68e56b06");
 
   assert.equal(summary.discovery, "profiled");
   assert.deepEqual(summary.selectedTestFiles, [
@@ -1315,14 +1315,15 @@ export default defineConfig({
 test("Suite composite coverage stays unknown for unreviewed commands or dynamic Vitest patterns", () => {
   const config = "export default defineConfig({ test: { include: process.env.TEST_GLOB } });";
   assert.equal(
-    summarizeCompositeTestCoverage("node --test && vitest run", ["tests/a.test.js"], config).discovery,
+    summarizeCompositeTestCoverage("node --test && vitest run", ["tests/a.test.js"], config, "a503c856fc59e7be4c6da6a2f316024f68e56b06").discovery,
     "unknown"
   );
   assert.equal(
     summarizeCompositeTestCoverage(
       "node --test tests/*.test.js test/*.test.mjs && vitest run",
       ["tests/a.test.js"],
-      config
+      config,
+      "a503c856fc59e7be4c6da6a2f316024f68e56b06"
     ).discovery,
     "unknown"
   );
@@ -1351,5 +1352,25 @@ test("audit snapshot rejects missing, malformed, or unsafe commit and tree ident
   ]) {
     assert.throws(() => resolveAuditSnapshot(branch, payload), /immutable commit snapshot/i);
   }
+});
+
+test("Suite composite coverage rejects a changed Vitest config blob even when the extracted patterns look familiar", () => {
+  const config = `
+export default defineConfig({
+  test: {
+    include: ['packages/**/*.{test,spec}.js', 'apps/**/*.{test,spec}.js'],
+    exclude: ['**/node_modules/**', '**/dist/**', 'Brightdesk-Workspace/**', 'Brightdesk-Forms/**']
+  }
+});
+`;
+  const summary = summarizeCompositeTestCoverage(
+    "node --test tests/*.test.js test/*.test.mjs && vitest run",
+    ["tests/a.test.js", "packages/core/example.test.js"],
+    config,
+    "c".repeat(40)
+  );
+
+  assert.equal(summary.discovery, "unknown");
+  assert.deepEqual(summary.selectedTestFiles, []);
 });
 

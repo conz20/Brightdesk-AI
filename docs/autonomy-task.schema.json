@@ -22,7 +22,7 @@
     },
     "repository": {
       "type": "string",
-      "pattern": "^Brightdesk-[A-Za-z0-9][A-Za-z0-9-]*$",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$",
       "description": "Repository name only. The worker always resolves this slug beneath the fixed GitHub owner conz20 and checks access using the dedicated read-only credential."
     },
     "ref": {

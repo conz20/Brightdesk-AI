@@ -642,9 +642,9 @@ function readStaticStringArray(source, property) {
   if (matches.length !== 1) return null;
 
   const body = matches[0][1];
-  const pattern = /(['"])([^'"\\\\]*)\\1/g;
+  const pattern = /(['"])([^'"\\]*)\1/g;
   const values = [...body.matchAll(pattern)].map(match => match[2]);
-  const residue = body.replace(pattern, "").replace(/[\\s,]/g, "");
+  const residue = body.replace(pattern, "").replace(/[\s,]/g, "");
   return residue ? null : values;
 }
 
@@ -695,15 +695,15 @@ export function summarizeCompositeTestCoverage(testCommand, testEntries = [], vi
   }
 
   const isNodeGlobMatch = path =>
-    /^tests\\/[^/]+\\.test\\.js$/.test(path) ||
-    /^test\\/[^/]+\\.test\\.mjs$/.test(path);
+    /^tests\/[^/]+\.test\.js$/.test(path) ||
+    /^test\/[^/]+\.test\.mjs$/.test(path);
 
   const isVitestMatch = path => {
     const segments = path.split("/");
     if (!["packages", "apps"].includes(segments[0])) return false;
     if (segments.some(segment => segment === "node_modules" || segment === "dist")) return false;
     if (path.startsWith("Brightdesk-Workspace/") || path.startsWith("Brightdesk-Forms/")) return false;
-    return /^(?:packages|apps)\\/(?:.*\\/)?[^/]+\\.(?:test|spec)\\.js$/.test(path);
+    return /^(?:packages|apps)\/(?:.*\/)?[^/]+\.(?:test|spec)\.js$/.test(path);
   };
 
   const selectedTestFiles = discoveredTestFiles.filter(path =>
@@ -718,4 +718,3 @@ export function summarizeCompositeTestCoverage(testCommand, testEntries = [], vi
     unselectedTestFiles: discoveredTestFiles.filter(path => !selected.has(path))
   };
 }
-

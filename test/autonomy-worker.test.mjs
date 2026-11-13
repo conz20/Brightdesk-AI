@@ -802,12 +802,12 @@ test("does not request a model proposal when the pinned package manifest is unav
   assert.equal(modelCalls, 0);
 });
 
-test("can read source from a repository without a Node package manifest and marks testing for manual review", async () => {
+test("can read an owner repository outside the Brightdesk naming pattern without enabling test execution", async () => {
   let modelCalls = 0;
   const rustTask = {
     ...task,
-    id: "engine-rust-review",
-    repository: "Brightdesk-Engine",
+    id: "owner-repo-manual-review",
+    repository: "Private-Research-Repo",
     allowedPaths: ["Cargo.toml"]
   };
   const result = await runAutonomousTask(rustTask, {
@@ -827,7 +827,7 @@ test("can read source from a repository without a Node package manifest and mark
   });
 
   assert.equal(modelCalls, 1);
-  assert.equal(result.repository, "Brightdesk-Engine");
+  assert.equal(result.repository, "Private-Research-Repo");
   assert.equal(result.testProfile.verificationStatus, "manual-review-required");
   assert.deepEqual(result.testProfile.command, []);
   assert.equal(result.testProfile.executionEnabled, false);

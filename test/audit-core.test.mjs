@@ -1101,6 +1101,21 @@ test("runs the full read-only portfolio audit on owner-authored pull requests", 
   assert.ok(!auditJob.includes("GITHUB_TOKEN"));
 });
 
+test("uploads the private audit report after a failed inventory and warns if no report was produced", async () => {
+  const workflow = await readFile(new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url), "utf8");
+  const auditJob = workflow.split("\\n  audit:\\n")[1];
+  assert.ok(auditJob, "the read-only audit job must exist");
+
+  const saveStep = auditJob.split("- name: Save private audit report")[1];
+  assert.ok(saveStep, "the private audit artifact step must exist");
+  assert.ok(
+    saveStep.indexOf("if: always()") >= 0 && saveStep.indexOf("if: always()") < saveStep.indexOf("uses:"),
+    "the report must upload even when the audit command fails"
+  );
+  assert.ok(saveStep.includes("if-no-files-found: warn"), "a missing report must not hide the original audit failure");
+  assert.ok(saveStep.includes("retention-days: 30"), "the report must retain its private 30-day limit");
+});
+
 test("inventories repositories without package.json and leaves test verification for manual review", () => {
   const summary = summarizeNonNodeRepository([
     "Cargo.toml",

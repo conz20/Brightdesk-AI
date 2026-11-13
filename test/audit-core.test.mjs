@@ -1146,10 +1146,10 @@ test("runs the full read-only portfolio audit on owner-authored pull requests", 
     "owner-authored pull requests must run the full inventory audit"
   );
   assert.ok(auditGate.includes("github.event_name == 'schedule'"));
-  assert.ok(auditGate.includes("github.event_name == 'workflow_dispatch''));
+  assert.ok(auditGate.includes("github.event_name == 'workflow_dispatch'"));
 
-  assert.ok(auditJob.includes("BRIGHTDESK_ECOSYSTEM_READ: \${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}"));
-  assert.ok(auditJob.includes("GITHUB_TOKEN: \${{ github.token }}"));
+  assert.ok(auditJob.includes("BRIGHTDESK_ECOSYSTEM_READ: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}"));
+  assert.ok(auditJob.includes("GITHUB_TOKEN: ${{ github.token }}"));
 });
 
 test("writes the private audit report to the workflow summary after failure without using artifact storage", async () => {

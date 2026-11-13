@@ -37,6 +37,48 @@ async function setup(t, { clock, idFactory } = {}) {
   };
 }
 
+test("accepts every current and future repository name beneath the fixed conz20 owner", async t => {
+  const { journal } = await setup(t);
+  const repositories = [
+    "Brightdesk-suite", "Brightdesk-Pages", "Brightdesk-Sheets",
+    "Brightdesk-Decks", "Brightdesk-Notes", "Brightdesk-Database",
+    "Brightdesk-Forms", "Brightdesk-AI", "Brightdesk-Lists",
+    "Brightdesk-Planner", "Brightdesk-To-Do", "Brightdesk-Workspace",
+    "Brightdesk-Fonts", "Brightdesk-Localization", "Brightdesk-Engine",
+    "Brightdesk-Design-System", "Brightdesk-Common-Libs",
+    "Brightdesk-Common-Actions", "Brightdesk-Developer-Tools",
+    "Brightdesk-Extensions", "Brightdesk-Wiki", "Brightdesk-Release-Tools",
+    "Brightdesk-Services", "Brightdesk-Type-Preview", "Brightdesk-Assets",
+    "Brightdesk-Printing", "Brightdesk-Voice", "Future-Private-Repo"
+  ];
+
+  for (const [index, repository] of repositories.entries()) {
+    await journal.enqueue({ ...task, id: "owner-repo-" + index, repository });
+  }
+
+  const snapshot = await journal.getSnapshot();
+  assert.equal(snapshot.tasks.length, repositories.length);
+  assert.deepEqual(snapshot.tasks.map(record => record.task.repository), repositories);
+});
+
+test("rejects repository names that could escape the fixed conz20 owner", async t => {
+  const { journal } = await setup(t);
+  const invalidRepositories = [
+    "another-owner/private-repo",
+    "../Brightdesk-Voice",
+    "Brightdesk-AI?ref=main",
+    "repository name with spaces",
+    ""
+  ];
+
+  for (const [index, repository] of invalidRepositories.entries()) {
+    await assert.rejects(
+      journal.enqueue({ ...task, id: "invalid-repo-" + index, repository }),
+      error => error.code === "INVALID_QUEUE_TASK"
+    );
+  }
+});
+
 test("persists a task and treats a repeated identical enqueue as idempotent", async t => {
   const { journal, statePath } = await setup(t);
   const first = await journal.enqueue(task);
@@ -195,6 +237,32 @@ test("renews only the current unexpired lease", async t => {
   });
 
   assert.ok(renewed.lease.expiresAt > claimed.lease.expiresAt);
+});
+
+test("accepts draft pull request evidence only for the canonical conz20 owner", async t => {
+  const { journal } = await setup(t);
+  await journal.enqueue(task);
+  const claimed = await journal.claim({ workerId: "worker-01", leaseDurationMs: 30_000 });
+
+  await assert.rejects(
+    journal.transition({
+      taskId: task.id,
+      workerId: "worker-01",
+      leaseToken: claimed.leaseToken,
+      nextState: "source-pinned",
+      evidence: { draftPullRequestUrl: "https://github.com/connormolloy12/Brightdesk-Voice/pull/44" }
+    }),
+    error => error.code === "INVALID_TASK_EVIDENCE"
+  );
+
+  const updated = await journal.transition({
+    taskId: task.id,
+    workerId: "worker-01",
+    leaseToken: claimed.leaseToken,
+    nextState: "source-pinned",
+    evidence: { draftPullRequestUrl: "https://github.com/conz20/Brightdesk-Voice/pull/44" }
+  });
+  assert.equal(updated.state, "source-pinned");
 });
 
 test("stores only bounded, allowlisted evidence fields", async t => {

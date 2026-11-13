@@ -217,27 +217,36 @@ export async function readRemoteSourceFiles({
   }
 
   const treeEntries = await readPinnedTreeEntries(safeRepository, treeSha, credential, fetchImpl);
-  // Only requested source paths are required. Repositories may use Rust,
-  // documentation, shell tooling, or another layout without package.json.
-  for (const path of paths) requirePinnedRegularFile(path, treeEntries);
+  // Existing paths must be regular files. A missing path may be proposed as a
+  // new file only when every parent is an existing, verified Git tree directory.
+  const pinnedSourceEntries = new Map(
+    paths.map(path => [path, resolvePinnedSourcePath(path, treeEntries)])
+  );
 
   const sourceFiles = [];
   const evidenceFiles = [];
   let totalBytes = 0;
 
   for (const path of paths) {
+    const pinnedEntry = pinnedSourceEntries.get(path);
+    if (!pinnedEntry) {
+      sourceFiles.push({ path, exists: false, content: "" });
+      evidenceFiles.push({ path, exists: false, bytes: 0 });
+      continue;
+    }
+
     const encodedPath = path.split("/").map(encodeURIComponent).join("/");
     const url = API_ROOT + "/repos/" + OWNER + "/" + encodeURIComponent(safeRepository) +
       "/contents/" + encodedPath + "?ref=" + encodeURIComponent(commitSha);
     const payload = await fetchGitHubPayload(url, credential, fetchImpl, "source");
-    const decoded = decodeContents(payload, path, requirePinnedRegularFile(path, treeEntries).sha);
+    const decoded = decodeContents(payload, path, pinnedEntry.sha);
     totalBytes += decoded.bytes;
     if (totalBytes > MAX_TOTAL_SOURCE_BYTES) {
       throw fail("The combined approved source context exceeds the 16 KB limit.", "SOURCE_CONTEXT_TOO_LARGE");
     }
 
     sourceFiles.push({ path: decoded.path, exists: true, content: decoded.content });
-    evidenceFiles.push({ path: decoded.path, sha: decoded.sha, bytes: decoded.bytes });
+    evidenceFiles.push({ path: decoded.path, exists: true, sha: decoded.sha, bytes: decoded.bytes });
   }
 
   return {
@@ -328,6 +337,26 @@ function requirePinnedRegularFile(path, treeEntries) {
     throw fail("The requested source path is not a regular file in the pinned commit.", "UNSAFE_SOURCE_RESPONSE");
   }
   return entry;
+}
+
+function resolvePinnedSourcePath(path, treeEntries) {
+  const entry = treeEntries.get(path);
+  if (entry) return requirePinnedRegularFile(path, treeEntries);
+
+  const segments = path.split("/");
+  for (let index = 1; index < segments.length; index += 1) {
+    const parentPath = segments.slice(0, index).join("/");
+    const parent = treeEntries.get(parentPath);
+    if (!parent) {
+      throw fail("A new source file must be placed inside an existing directory.", "SOURCE_PARENT_NOT_FOUND");
+    }
+    if (parent.type !== "tree" || parent.mode !== "040000" ||
+        !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(parent.sha)) {
+      throw fail("A new source file cannot be placed beneath a symlink, submodule, or unsafe tree entry.", "UNSAFE_SOURCE_RESPONSE");
+    }
+  }
+
+  return null;
 }
 
 async function readPinnedTestProfile(repository, commitSha, token, fetchImpl, treeEntries) {

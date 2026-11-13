@@ -1136,7 +1136,6 @@ test("portfolio Rust verification uses current Rust rollout PR heads and live ma
 });
 
 test("runs the full read-only portfolio audit on owner-authored pull requests", async () => {");
-    const escapedRef = ref.replace(/[.*+?^\u007b\u007d()|[\]\\]/g, "\\test("runs the full read-only portfolio audit on owner-authored pull requests", async () => {");
     assert.match(matrix, new RegExp("- project: " + escapedProject + "\\s+[^\\n]*\\n\\s+ref: " + escapedRef));
   }
   assert.equal((matrix.match(/^\\s+- project:/gm) ?? []).length, 11);

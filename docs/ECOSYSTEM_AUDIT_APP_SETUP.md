@@ -51,7 +51,7 @@ Do not grant Contents write, Issues, Pull requests, Workflows, Administration, A
 3. Install the App on only the 26 repositories listed above. Do not select all repositories.
 4. Generate an App private key. Treat the downloaded key as a secret: do not paste it into ChatGPT, an issue, a pull request, a log, or a repository file.
 5. In the private `conz20/Brightdesk-AI` repository, open **Settings → Secrets and variables → Actions**:
-   - Add the repository variable `BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID` with the App's Client ID.
+   - Add `BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID` with the App's Client ID under either **Variables** or **Secrets**. The workflows accept either location; use the exact name.
    - Add the repository secret `BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY` with the complete private-key PEM contents.
 6. Verify the App installation still covers exactly the 26 listed repositories and that its only repository permission is Contents: Read-only.
 
@@ -64,7 +64,7 @@ The auditor keeps two credentials separate:
 - `GITHUB_TOKEN`: workflow-scoped read-only access to Brightdesk-AI itself.
 - `BRIGHTDESK_ECOSYSTEM_READ`: the legacy cross-repository credential. It remains untouched, but these workflows no longer reference it.
 
-The workflow does not fall back to a broad personal access token. If either App configuration value is missing, token creation fails and the audit does not proceed as if the inventory were complete.
+The workflow does not fall back to a broad personal access token. If either App configuration value is missing, token creation fails and the audit does not proceed as if the inventory were complete. The Client ID may be stored as a repository variable or a repository secret; the private key must remain a secret.
 
 ## Existing secret and acceptance
 

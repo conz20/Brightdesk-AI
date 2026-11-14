@@ -1187,6 +1187,19 @@ test("portfolio Rust verification uses current Rust rollout PR heads and live ma
     "Brightdesk-suite": "main"
   };
 
+  const expectedNativeTestFiles = {
+    "Brightdesk-Pages": "tests/rust-engine.test.js",
+    "Brightdesk-Sheets": "tests/rust-engine.test.js",
+    "Brightdesk-Decks": "tests/rust-engine.test.js",
+    "Brightdesk-Notes": "tests/rust-engine.test.js",
+    "Brightdesk-Database": "tests/rust-engine.test.js",
+    "Brightdesk-Forms": "tests/rust-engine.test.js",
+    "Brightdesk-Lists": "tests/rust-engine.test.mjs tests/embedding-bridge.test.js",
+    "Brightdesk-Planner": "tests/rust-engine.test.mjs tests/embedding-bridge.test.js",
+    "Brightdesk-To-Do": "tests/rust-engine.test.mjs tests/embedding-bridge.test.js",
+    "Brightdesk-Workspace": "tests/rust-engine.test.mjs tests/embedding-bridge.test.js"
+  };
+
   const lines = matrix.split("\n");
   for (const [project, ref] of Object.entries(expectedTargets)) {
     const projectLine = lines.findIndex(line => line.trim() === "- project: " + project);
@@ -1194,6 +1207,17 @@ test("portfolio Rust verification uses current Rust rollout PR heads and live ma
     const refLine = lines.slice(projectLine + 1, projectLine + 4)
       .find(line => line.trim().startsWith("ref:"));
     assert.equal(refLine?.trim(), "ref: " + ref, project + " must use its reviewed immutable target");
+    const nativeTestLine = lines.slice(projectLine + 1, projectLine + 5)
+      .find(line => line.trim().startsWith("native_test_files:"));
+    if (expectedNativeTestFiles[project]) {
+      assert.equal(
+        nativeTestLine?.trim(),
+        "native_test_files: " + expectedNativeTestFiles[project],
+        project + " must run test files that exist at its selected ref"
+      );
+    } else {
+      assert.equal(nativeTestLine, undefined, project + " uses the complete npm test suite");
+    }
   }
   assert.equal(lines.filter(line => line.trim().startsWith("- project:")).length, 11);
   assert.match(workflow, /cancel-in-progress:\s*true/);

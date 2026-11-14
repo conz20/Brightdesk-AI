@@ -194,6 +194,14 @@ test("rejects traversal, workflow, secret and dependency paths before fetching",
     "node_modules/example/index.js",
     "id_rsa",
     "keys/production.pem",
+    ".aws/credentials",
+    ".docker/config.json",
+    ".netrc",
+    ".git-credentials",
+    "credentials.json",
+    "service-account.json",
+    ".npmrc.backup",
+    "keys/id_ed25519.backup",
     "src/a" + String.fromCharCode(10) + "b.js"
   ];
   for (const path of blocked) {

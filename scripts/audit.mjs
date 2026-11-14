@@ -21,7 +21,7 @@ async function request(path) {
 }
 
 
-const ADOBE_AUDIT_FILE_LIMIT = 80;
+const ADOBE_AUDIT_FILE_LIMIT = 400;
 const DEPENDENCY_MANIFEST_NAMES = new Set([
   "package.json", "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml",
   "yarn.lock", "cargo.toml", "cargo.lock", "gemfile", "gemfile.lock",

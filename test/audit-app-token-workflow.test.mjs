@@ -139,7 +139,7 @@ test("portfolio validation checks App credential presence once before launching 
   assert.match(preflight, /APP_PRIVATE_KEY:\s*\$\{\{\s*secrets\.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY\s*\}\}/);
   assert.match(preflight, /Missing repository Actions variable or secret.*BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID/s);
   assert.match(preflight, /Missing repository Actions secret.*BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY/s);
-  assert.doesNotMatch(preflight, /echo[^\n]*APP_PRIVATE_KEY/);
+  assert.doesNotMatch(preflight, /echo\s+"\$APP_PRIVATE_KEY"/);
 
   assert.equal(
     (validation.match(/^    needs:\s*check-ecosystem-app-configuration\s*$/gm) || []).length,

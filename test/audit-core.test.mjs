@@ -1149,3 +1149,20 @@ test("Adobe-controlled dependency URLs in lockfiles are treated as dependency ev
   assert.equal(result.overall, "review-required");
   assert.equal(result.findings[0].classification, "dependency-declaration");
 });
+
+
+test("Adobe-controlled package source URLs in Yarn and pnpm lockfiles are dependency evidence", () => {
+  const yarn = classifyAdobeBoundaryEvidence([{
+    path: "yarn.lock",
+    content: 'pdf-helper@^1.0.0:\\n  resolved "https://packages.adobe.com/pdf-helper.tgz"\\n'
+  }]);
+  const pnpm = classifyAdobeBoundaryEvidence([{
+    path: "pnpm-lock.yaml",
+    content: '  pdf-helper:\\n    resolution: {tarball: https://registry.adobe.com/pdf-helper.tgz}\\n'
+  }]);
+
+  assert.equal(yarn.findings[0].classification, "dependency-declaration");
+  assert.equal(pnpm.findings[0].classification, "dependency-declaration");
+  assert.equal(yarn.overall, "review-required");
+  assert.equal(pnpm.overall, "review-required");
+});

@@ -46,3 +46,19 @@ test("auditor uses the short-lived App token only cross-repository and keeps its
   assert.doesNotMatch(workflow, /secrets\.BRIGHTDESK_ECOSYSTEM_READ/);
   assert.match(workflow, /persist-credentials:\s*false/);
 });
+
+test("owner setup guide explains the missing App installation and keeps the private key out of source", async () => {
+  const guide = await readFile(
+    new URL("../docs/ECOSYSTEM_AUDIT_APP_SETUP.md", import.meta.url),
+    "utf8"
+  );
+
+  assert.match(guide, /has not been created or installed/i);
+  assert.match(guide, /Contents — Read-only/);
+  assert.match(guide, /install.*only the 26 repositories/i);
+  assert.match(guide, /do not paste it into ChatGPT/i);
+  assert.match(guide, /BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID/);
+  assert.match(guide, /BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY/);
+  assert.match(guide, /does not delete or change/i);
+  assert.match(guide, /Brightdesk-AI is deliberately excluded/i);
+});

@@ -54,7 +54,7 @@ jobs:
         id: ecosystem-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
-          client-id: ${{ vars.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID }}
+          client-id: ${{ vars.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID || secrets.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID }}
           private-key: ${{ secrets.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY }}
           owner: conz20
           repositories: |
@@ -235,7 +235,7 @@ jobs:
         id: ecosystem-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
-          client-id: ${{ vars.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID }}
+          client-id: ${{ vars.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID || secrets.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID }}
           private-key: ${{ secrets.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY }}
           owner: conz20
           repositories: |
@@ -306,7 +306,7 @@ jobs:
         id: ecosystem-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
-          client-id: ${{ vars.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID }}
+          client-id: ${{ vars.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID || secrets.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID }}
           private-key: ${{ secrets.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY }}
           owner: conz20
           repositories: |
@@ -373,7 +373,7 @@ jobs:
         id: ecosystem-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
-          client-id: ${{ vars.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID }}
+          client-id: ${{ vars.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID || secrets.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID }}
           private-key: ${{ secrets.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY }}
           owner: conz20
           repositories: |
@@ -444,7 +444,7 @@ jobs:
         id: ecosystem-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
-          client-id: ${{ vars.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID }}
+          client-id: ${{ vars.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID || secrets.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID }}
           private-key: ${{ secrets.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY }}
           owner: conz20
           repositories: |
@@ -515,7 +515,7 @@ jobs:
         id: ecosystem-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
-          client-id: ${{ vars.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID }}
+          client-id: ${{ vars.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID || secrets.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID }}
           private-key: ${{ secrets.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY }}
           owner: conz20
           repositories: |
@@ -583,7 +583,7 @@ jobs:
         id: ecosystem-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
-          client-id: ${{ vars.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID }}
+          client-id: ${{ vars.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID || secrets.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID }}
           private-key: ${{ secrets.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY }}
           owner: conz20
           repositories: |
@@ -662,7 +662,7 @@ jobs:
         id: ecosystem-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
-          client-id: ${{ vars.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID }}
+          client-id: ${{ vars.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID || secrets.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID }}
           private-key: ${{ secrets.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY }}
           owner: conz20
           repositories: |

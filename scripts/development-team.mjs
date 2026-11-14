@@ -353,7 +353,9 @@ export function createDevelopmentTeam({
         if (!sourceFile || typeof sourceFile !== "object" || Array.isArray(sourceFile) ||
             typeof sourceFile.path !== "string" || !allowedPaths.includes(sourceFile.path) ||
             typeof sourceFile.exists !== "boolean" || typeof sourceFile.content !== "string" ||
-            sourceFile.content.length > 12_000 || hasUnsupportedSourceFileKeys(sourceFile)) {
+            sourceFile.content.length > 12_000 ||
+            (sourceFile.exists === false && sourceFile.content !== "") ||
+            hasUnsupportedSourceFileKeys(sourceFile)) {
           throw new TypeError("sourceFiles must contain bounded content for explicitly approved paths.");
         }
         validateRelativePath(sourceFile.path);

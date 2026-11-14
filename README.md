@@ -20,6 +20,8 @@ The count is **1 Suite + 10 customer products + 1 separate AI engineering reposi
 
 A repository count or open pull request does not prove that an implementation is production-ready. Track source code, tests, consumer integration, native platform builds, runtime behavior and release acceptance separately.
 
+The 14 November root-level scaffold check is recorded in [the live portfolio audit](reports/portfolio-root-scaffold-2026-11-14.md). It confirms root contents only and does not replace the full recursive audit.
+
 ### Latest live engineering and verification status — 13 November 2026
 
 - **Engine:** [PR #5](https://github.com/conz20/Brightdesk-Engine/pull/5), qualifying the pinned English (Australia) dictionary, is merged.
@@ -254,15 +256,20 @@ The current audit implementation is under review in [Brightdesk-AI PR #33](https
 
 The separate Voice validation job no longer uses a vendored snapshot. It checks out Brightdesk-Voice directly at reviewed `main` commit `ee738b79772d9b8ecdcdd67f0671af2e30de71d1`, with checkout credentials not persisted, then runs the workflow-policy check, Rust formatting, locked workspace tests and Clippy using Rust 1.99.1. These checks remain unverified until the job completes successfully.
 
-At PR #33 head `621e92c6002adae35d8460521db29b4a5dc5b0f5`, the following GitHub Actions workflows have started and are still pending; none is counted as a pass:
+## Latest exact-head portfolio update — 14 November 2026
 
-- Brightdesk portfolio Rust verification: pending — https://github.com/conz20/Brightdesk-AI/actions/runs/43563901464
-- Brightdesk Rust Node-API engine: pending — https://github.com/conz20/Brightdesk-AI/actions/runs/43563901502
-- README freshness: queued — https://github.com/conz20/Brightdesk-AI/actions/runs/43563901409
-- Brightdesk ecosystem audit: pending — https://github.com/conz20/Brightdesk-AI/actions/runs/43563901416
+At the prior exact PR #33 head `4968bbb65cec5277c0adf77ba42bfd46bef6de43`, the observed checks were:
 
-PR #33 remains open and unmerged. Keep the live repository inventory restricted to scheduled/manual runs on `main`; do not weaken that restriction to make pull-request checks green. No customer release, repository-visibility change or merge is performed by this PR.
+- README freshness: **passed** — run [43567986388](https://github.com/conz20/Brightdesk-AI/actions/runs/43567986388).
+- Brightdesk Rust Node-API engine: **passed** — run [43567986415](https://github.com/conz20/Brightdesk-AI/actions/runs/43567986415).
+- Brightdesk ecosystem audit: **passed** — run [43567986470](https://github.com/conz20/Brightdesk-AI/actions/runs/43567986470). On the pull-request event this verifies the test path only; the live repository inventory remains scheduled/manual on `main`.
+- Brightdesk portfolio Rust verification: **failed at configuration preflight** — run [43567986420](https://github.com/conz20/Brightdesk-AI/actions/runs/43567986420).
 
+The failed preflight found both `BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID` and `BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY` empty. It stopped before token creation, cross-repository checkout, or source validation; all downstream matrix jobs were skipped. The private key's validity and the App's repository permissions remain untested. Follow [the read-only App setup guide](docs/ECOSYSTEM_AUDIT_APP_SETUP.md); do not substitute a broad personal access token.
+
+A separate live root-contents spot-check through the connected GitHub integration confirmed all 27 repositories are private, unarchived, and on `main`; every root listing contained entries beyond a README. No empty or README-only root was found. This is not a recursive tree scan and does not certify source, runtime, installer, or release readiness. The evidence and limits are recorded in [the 14 November root-scaffold report](reports/portfolio-root-scaffold-2026-11-14.md).
+
+PR #33 remains open and unmerged. Keep the live recursive inventory restricted to scheduled/manual runs on `main`; do not weaken that boundary to make pull-request checks green. No customer release, repository-visibility change, or merge is performed by this PR.
 
 ## Permanent Brightdesk customer boundary: free, accountless and offline
 

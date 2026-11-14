@@ -76,3 +76,7 @@ test("live 27-repository inventory does not run on pull requests", () => {
   assert.match(auditJob, /github\.event_name == 'workflow_dispatch'/);
   assert.match(auditJob, /github\.ref == 'refs\/heads\/main'/);
 });
+
+test("audit workflow concurrency is isolated per Git ref", () => {
+  assert.match(workflow, /group:\\s*brightdesk-ecosystem-audit-\\$\\{\\{\\s*github\\.ref\\s*\\}\\}/);
+});

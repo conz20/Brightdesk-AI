@@ -51,12 +51,19 @@ function validateSourcePath(path) {
   const parts = lower.split("/");
   const filename = parts.at(-1) ?? "";
   const protectedSegment = parts.some(part =>
-    [".git", "node_modules", "secrets", "credentials", ".ssh", "dist", "target"].includes(part)
+    [
+      ".git", "node_modules", "secrets", "credentials", ".ssh",
+      ".aws", ".docker", ".azure", ".kube", ".gnupg", "dist", "target"
+    ].includes(part)
   );
   const protectedFile = /^\.env(?:\.|$)/.test(filename) ||
-    filename === ".npmrc" ||
-    filename === ".pypirc" ||
-    /(^|\/)(id_rsa|id_ed25519|.*\.(?:pem|p12|pfx|key))$/.test(lower);
+    /^\.npmrc(?:\..*)?$/.test(filename) ||
+    /^\.pypirc(?:\..*)?$/.test(filename) ||
+    [".netrc", ".git-credentials"].includes(filename) ||
+    /^credentials?(?:[._-].*)?$/.test(filename) ||
+    /^service-account(?:[-_.].*)?\.json$/.test(filename) ||
+    /(^|\/)(?:id_rsa|id_ed25519)(?:\.(?:bak|backup|old|orig|save|swp)|~)*$/.test(lower) ||
+    /(^|\/)[^/]+\.(?:pem|p12|pfx|key)(?:\.(?:bak|backup|old|orig|save|swp)|~)*$/.test(lower);
   if (protectedSegment || lower.includes(".github/workflows/") || lower === ".github/workflows" || protectedFile) {
     throw fail("A source path targets a protected file or directory.", "PROTECTED_PATH");
   }

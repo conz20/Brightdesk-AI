@@ -100,7 +100,229 @@ export function normalizeInventory(results) {
   };
 }
 
-function repositoryDetail(item) {
+const SOURCE_LANGUAGE_DEFINITIONS = Object.freeze([
+  { name: "JavaScript", extensions: [".js", ".mjs", ".cjs", ".jsx"] },
+  { name: "TypeScript", extensions: [".ts", ".mts", ".cts", ".tsx"] },
+  { name: "Rust", extensions: [".rs"] },
+  { name: "Python", extensions: [".py", ".pyi"] },
+  { name: "Go", extensions: [".go"] },
+  { name: "Java", extensions: [".java"] },
+  { name: "Kotlin", extensions: [".kt", ".kts"] },
+  { name: "Swift", extensions: [".swift"] },
+  { name: "Objective-C", extensions: [".m", ".mm"] },
+  { name: "C", extensions: [".c", ".h"] },
+  { name: "C++", extensions: [".cc", ".cpp", ".cxx", ".hh", ".hpp", ".hxx"] },
+  { name: "C#", extensions: [".cs"] },
+  { name: "F#", extensions: [".fs", ".fsi", ".fsx"] },
+  { name: "Ruby", extensions: [".rb"] },
+  { name: "PHP", extensions: [".php"] },
+  { name: "Dart", extensions: [".dart"] },
+  { name: "Lua", extensions: [".lua"] },
+  { name: "R", extensions: [".r"] },
+  { name: "Scala", extensions: [".scala", ".sc"] },
+  { name: "Perl", extensions: [".pl", ".pm"] },
+  { name: "Elixir", extensions: [".ex", ".exs"] },
+  { name: "Erlang", extensions: [".erl", ".hrl"] },
+  { name: "Haskell", extensions: [".hs", ".lhs"] },
+  { name: "Julia", extensions: [".jl"] },
+  { name: "Groovy", extensions: [".groovy", ".gradle"] },
+  { name: "SQL", extensions: [".sql"] },
+  { name: "HTML", extensions: [".html", ".htm", ".xhtml"] },
+  { name: "CSS", extensions: [".css", ".scss", ".sass", ".less"] },
+  { name: "Shell", extensions: [".sh", ".bash", ".zsh"] },
+  { name: "PowerShell", extensions: [".ps1", ".psm1", ".psd1"] }
+]);
+
+const SUPPORT_FORMAT_DEFINITIONS = Object.freeze([
+  { name: "JSON", extensions: [".json", ".jsonc", ".json5"] },
+  { name: "YAML", extensions: [".yml", ".yaml"] },
+  { name: "TOML", extensions: [".toml"] },
+  { name: "XML", extensions: [".xml"] },
+  { name: "Markdown", extensions: [".md", ".mdx"] },
+  { name: "SVG", extensions: [".svg"] },
+  { name: "INI", extensions: [".ini"] },
+  { name: "Text", extensions: [".txt"] }
+]);
+
+const GENERATED_DIRECTORY_NAMES = new Set([
+  ".git", "node_modules", "coverage", "target", "dist", "release"
+]);
+
+export function summarizeLanguageInventory(filePaths) {
+  if (!Array.isArray(filePaths)) {
+    throw new TypeError("Repository file paths must be an array");
+  }
+
+  const languageCounts = new Map(SOURCE_LANGUAGE_DEFINITIONS.map((item) => [item.name, { files: 0, samplePaths: [] }]));
+  const formatCounts = new Map(SUPPORT_FORMAT_DEFINITIONS.map((item) => [item.name, { files: 0, samplePaths: [] }]));
+  let filesScanned = 0;
+  let otherFiles = 0;
+
+  for (const rawPath of filePaths) {
+    if (typeof rawPath !== "string" || !rawPath.trim()) {
+      throw new TypeError("Every repository file path must be a non-empty string");
+    }
+
+    const normalized = rawPath.startsWith("./") ? rawPath.slice(2) : rawPath;
+    const segments = normalized.split("/");
+    if (segments.some((segment) => GENERATED_DIRECTORY_NAMES.has(segment.toLowerCase()))) continue;
+
+    filesScanned += 1;
+    const basename = segments.at(-1).toLowerCase();
+    const dot = basename.lastIndexOf(".");
+    const extension = dot > 0 ? basename.slice(dot) : "";
+
+    const language = SOURCE_LANGUAGE_DEFINITIONS.find((item) => item.extensions.includes(extension));
+    if (language) {
+      const entry = languageCounts.get(language.name);
+      entry.files += 1;
+      if (entry.samplePaths.length < 3) entry.samplePaths.push(normalized);
+      continue;
+    }
+
+    const format = SUPPORT_FORMAT_DEFINITIONS.find((item) => item.extensions.includes(extension));
+    if (format) {
+      const entry = formatCounts.get(format.name);
+      entry.files += 1;
+      if (entry.samplePaths.length < 3) entry.samplePaths.push(normalized);
+      continue;
+    }
+
+    otherFiles += 1;
+  }
+
+  return {
+    filesScanned,
+    languages: [...languageCounts.entries()]
+      .filter(([, value]) => value.files > 0)
+      .map(([name, value]) => ({ name, files: value.files, samplePaths: value.samplePaths })),
+    formats: [...formatCounts.entries()]
+      .filter(([, value]) => value.files > 0)
+      .map(([name, value]) => ({ name, files: value.files, samplePaths: value.samplePaths })),
+    otherFiles
+  };
+}
+
+
+
+const ADOBE_BOUNDARY_TERMS = /\\b(?:adobe|acrobat|photoshop|illustrator|creative\\s+cloud|premiere\\s+pro|after\\s+effects|indesign)\\b/gi;
+
+function matchedAdobeTerms(content) {
+  return [...new Set((content.match(ADOBE_BOUNDARY_TERMS) ?? []).map((term) => term.toLowerCase()))];
+}
+
+function isDocumentationFile(path) {
+  return /(?:^|\\/)docs?(?:\\/|$)/i.test(path) || /\\.(?:md|mdx|rst|adoc|txt)$/i.test(path);
+}
+
+function isDependencyManifest(path) {
+  const name = path.split("/").at(-1).toLowerCase();
+  return new Set([
+    "package.json", "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml",
+    "yarn.lock", "cargo.toml", "cargo.lock", "gemfile", "gemfile.lock",
+    "requirements.txt", "pyproject.toml", "poetry.lock", "go.mod", "go.sum",
+    "composer.json", "composer.lock", "pom.xml", "build.gradle", "build.gradle.kts",
+    "gradle.lockfile", "bun.lock"
+  ]).has(name);
+}
+
+function hasAdobeDependencyDeclaration(path, content) {
+  const name = path.split("/").at(-1).toLowerCase();
+  if (["package.json", "package-lock.json", "npm-shrinkwrap.json"].includes(name)) {
+    try {
+      const manifest = JSON.parse(content);
+      const matches = (value) => {
+        if (!value || typeof value !== "object") return false;
+        if (Array.isArray(value)) return value.some(matches);
+        return Object.entries(value).some(([key, entry]) =>
+          /adobe|acrobat|photoshop|illustrator|creative.?cloud|premiere.?pro|after.?effects|indesign/i.test(key) ||
+          (key === "name" && typeof entry === "string" && /adobe|acrobat|photoshop|illustrator|creative.?cloud|premiere.?pro|after.?effects|indesign/i.test(entry)) ||
+          (typeof entry === "object" && matches(entry))
+        );
+      };
+      const dependencySections = [
+        manifest.dependencies, manifest.devDependencies, manifest.optionalDependencies,
+        manifest.peerDependencies, manifest.packages
+      ];
+      if (dependencySections.some(matches)) return true;
+    } catch {
+      return /(?:@adobe\\/|node_modules\\/(?:@adobe\\/)?(?:adobe|acrobat|photoshop|illustrator)|["'](?:adobe|acrobat|photoshop|illustrator)[^"']*["']\\s*:)/i.test(content);
+    }
+    return false;
+  }
+
+  if (["cargo.toml", "cargo.lock"].includes(name)) {
+    return /^\\s*name\\s*=\\s*["'][^"']*(?:adobe|acrobat|photoshop|illustrator)[^"']*["']/im.test(content) ||
+      /^\\s*(?:git|registry)\\s*=\\s*["'][^"']*(?:adobe|acrobat|photoshop|illustrator)[^"']*["']/im.test(content);
+  }
+
+  return /(?:@adobe\\/|(?:adobe|acrobat|photoshop|illustrator|creative.?cloud|premiere.?pro|after.?effects|indesign)[-_][a-z0-9._-]+)/i.test(content);
+}
+
+function isInstallerFile(path) {
+  return /(?:^|\\/)(?:installer|installers|packaging|build)\\//i.test(path) ||
+    /(?:electron-builder.*\\.(?:js|cjs|mjs|json|ya?ml)|\\.(?:nsi|wxs|iss|appxmanifest|spec|plist|desktop))$/i.test(path);
+}
+
+function isSourceCodeFile(path) {
+  return /\\.(?:[cm]?js|jsx|tsx?|rs|py|go|java|kt|swift|m|mm|c|h|cc|cpp|cxx|cs|rb|php|dart|sh|bash|zsh|ps1)$/i.test(path);
+}
+
+/**
+ * Classify Adobe-related text by file role. This is evidence triage, not a
+ * compliance certificate: source and deployment candidates always require
+ * contextual review before a pass can be claimed.
+ */
+export function classifyAdobeBoundaryEvidence(files) {
+  if (!Array.isArray(files)) {
+    throw new TypeError("Adobe boundary evidence must be an array of files");
+  }
+
+  const findings = [];
+  for (const file of files) {
+    if (!file || typeof file.path !== "string" || !file.path.trim() ||
+        typeof file.content !== "string") {
+      throw new TypeError("Every Adobe boundary file must include a path and text content");
+    }
+
+    const terms = matchedAdobeTerms(file.content);
+    if (terms.length === 0) continue;
+
+    let classification;
+    let severity;
+    if (isDocumentationFile(file.path)) {
+      classification = "permitted-reference";
+      severity = "info";
+    } else if (isDependencyManifest(file.path)) {
+      classification = hasAdobeDependencyDeclaration(file.path, file.content)
+        ? "dependency-declaration"
+        : "manifest-reference-needs-review";
+      severity = classification === "dependency-declaration" ? "high" : "review";
+    } else if (isInstallerFile(file.path)) {
+      classification = "installer-content-candidate";
+      severity = "high";
+    } else if (isSourceCodeFile(file.path) &&
+      /\\b(?:spawn|exec|execFile|fork|open|launch|start|Process\\.Start|ShellExecute|CreateProcess)\\b/i.test(file.content)) {
+      classification = "runtime-launch-candidate";
+      severity = "high";
+    } else {
+      classification = "source-reference-needs-review";
+      severity = "review";
+    }
+
+    findings.push({ path: file.path, classification, severity, terms });
+  }
+
+  const hasRisk = findings.some((item) => item.severity !== "info");
+  return {
+    filesScanned: files.length,
+    findings,
+    overall: hasRisk ? "review-required" :
+      findings.length > 0 ? "references-only" : "no-matches-in-scanned-files",
+    compliance: "not-certified"
+  };
+}
+\nfunction repositoryDetail(item) {
   if (item.status === "ok") {
     const entries = Array.isArray(item.rootEntries)
       ? item.rootEntries.join(", ") || "(empty directory)"
@@ -169,6 +391,41 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
       );
     } else if (item.testInventoryStatus) {
       lines.push("  - test inventory status=" + item.testInventoryStatus);
+    }
+
+    if (item.languageInventoryStatus === "ok" && item.languageSummary) {
+      const languages = item.languageSummary.languages.map((entry) =>
+        entry.name + " (" + entry.files + ")"
+      ).join(", ") || "none detected";
+      const formats = item.languageSummary.formats.map((entry) =>
+        entry.name + " (" + entry.files + ")"
+      ).join(", ") || "none detected";
+      lines.push(
+        "  - language inventory=complete; files scanned=" + item.languageSummary.filesScanned +
+        "; source languages=" + languages +
+        "; support formats=" + formats +
+        "; other files=" + item.languageSummary.otherFiles
+      );
+    } else if (item.languageInventoryStatus) {
+      lines.push(
+        "  - language inventory status=" + item.languageInventoryStatus +
+        (item.languageInventoryReason ? "; reason=" + item.languageInventoryReason : "")
+      );
+    }
+
+    if (item.adobeBoundary) {
+      lines.push(
+        "  - Adobe boundary evidence=" + item.adobeBoundary.overall +
+        "; files scanned=" + item.adobeBoundary.filesScanned +
+        "; findings=" + item.adobeBoundary.findings.length +
+        "; compliance=" + item.adobeBoundary.compliance
+      );
+      for (const finding of item.adobeBoundary.findings) {
+        lines.push(
+          "    - " + finding.path + ": " + finding.classification +
+          " (" + finding.severity + "; terms=" + finding.terms.join(", ") + ")"
+        );
+      }
     }
   }
 

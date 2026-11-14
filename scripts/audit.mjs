@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { analyzeSource } from "./rust-engine.mjs";
-import { buildAuditReport, classifyGitHubResponse, classifyHttpResult, discoverTestFiles, REPOSITORIES, summarizeManifest, summarizeTestCoverage } from "./audit-core.mjs";
+import { buildAuditReport, classifyAdobeBoundaryEvidence, classifyGitHubResponse, classifyHttpResult, discoverTestFiles, REPOSITORIES, summarizeLanguageInventory, summarizeManifest, summarizeTestCoverage } from "./audit-core.mjs";
 
 const owner = process.env.GITHUB_OWNER ?? "conz20";
 const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || process.env.GITHUB_TOKEN || "";
@@ -18,6 +18,146 @@ async function request(path) {
     headers,
     signal: AbortSignal.timeout(20_000)
   });
+}
+
+
+const ADOBE_AUDIT_FILE_LIMIT = 80;
+const DEPENDENCY_MANIFEST_NAMES = new Set([
+  "package.json", "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml",
+  "yarn.lock", "cargo.toml", "cargo.lock", "gemfile", "gemfile.lock",
+  "requirements.txt", "pyproject.toml", "poetry.lock", "go.mod", "go.sum",
+  "composer.json", "composer.lock", "pom.xml", "build.gradle", "build.gradle.kts",
+  "gradle.lockfile", "bun.lock"
+]);
+
+function adobeAuditPriority(path) {
+  const name = path.split("/").at(-1).toLowerCase();
+  if (DEPENDENCY_MANIFEST_NAMES.has(name)) return 0;
+  if (/(?:^|\\/)(?:installer|installers|packaging|build)(?:\\/|$)/i.test(path) ||
+      /(?:electron-builder.*\\.(?:js|cjs|mjs|json|ya?ml)|\\.(?:nsi|wxs|iss|appxmanifest|plist))$/i.test(path)) return 1;
+  if (/^(?:readme(?:\\.md)?|docs?\\/)/i.test(path) &&
+      /(?:readme|visual|brand|design|architecture|policy|standard|integration|reference)/i.test(path)) return 3;
+  if (/\\.(?:[cm]?js|jsx|tsx?|rs|py|go|java|kt|swift|m|mm|c|h|cc|cpp|cxx|cs|rb|php|dart|sh|bash|zsh|ps1)$/i.test(path) &&
+      /(?:^|\\/)(?:scripts|installer|installers|build|native|rust|src\\/(?:main|platform|services|integration))(?:\\/|$)|(?:launch|external|process|shell|protocol|integration|bootstrap|open|handler|update)/i.test(path)) return 2;
+  return null;
+}
+
+async function inspectPortfolioTree(apiPath, defaultBranch) {
+  try {
+    const commitResponse = await request(
+      apiPath + "/commits/" + encodeURIComponent(defaultBranch)
+    );
+    if (!commitResponse.ok) {
+      const status = await classifyGitHubResponse(commitResponse);
+      return {
+        languageInventoryStatus: status,
+        languageInventoryReason: "Default-branch commit lookup returned HTTP " + commitResponse.status,
+        adobeBoundaryStatus: status,
+        adobeBoundary: {
+          filesScanned: 0, findings: [], overall: "not-scanned",
+          compliance: "not-certified", scope: "not scanned"
+        }
+      };
+    }
+
+    const commit = await commitResponse.json();
+    const treeSha = commit?.commit?.tree?.sha;
+    if (typeof treeSha !== "string" || !treeSha) {
+      throw new Error("Default-branch commit did not include a Git tree SHA");
+    }
+
+    const treeResponse = await request(
+      apiPath + "/git/trees/" + encodeURIComponent(treeSha) + "?recursive=1"
+    );
+    if (!treeResponse.ok) {
+      const status = await classifyGitHubResponse(treeResponse);
+      return {
+        languageInventoryStatus: status,
+        languageInventoryReason: "Recursive Git tree lookup returned HTTP " + treeResponse.status,
+        adobeBoundaryStatus: status,
+        adobeBoundary: {
+          filesScanned: 0, findings: [], overall: "not-scanned",
+          compliance: "not-certified", scope: "not scanned"
+        }
+      };
+    }
+
+    const tree = await treeResponse.json();
+    if (!tree || !Array.isArray(tree.tree)) {
+      throw new Error("GitHub returned an unexpected recursive tree response");
+    }
+
+    const blobs = tree.tree.filter((entry) =>
+      entry?.type === "blob" && typeof entry.path === "string"
+    );
+    const filePaths = blobs.map((entry) => entry.path);
+    const languageSummary = summarizeLanguageInventory(filePaths);
+    const candidates = blobs
+      .map((entry) => ({ ...entry, auditPriority: adobeAuditPriority(entry.path) }))
+      .filter((entry) => entry.auditPriority !== null)
+      .sort((a, b) => a.auditPriority - b.auditPriority || a.path.localeCompare(b.path));
+    const selected = candidates.slice(0, ADOBE_AUDIT_FILE_LIMIT);
+    const evidenceFiles = [];
+    let incomplete = Boolean(tree.truncated) || candidates.length > selected.length;
+    let failureReason = tree.truncated
+      ? "GitHub truncated the recursive tree response"
+      : candidates.length > selected.length
+        ? "The targeted Adobe evidence-file limit was reached"
+        : null;
+
+    for (const entry of selected) {
+      if (!Number.isInteger(entry.size) || entry.size > 1_000_000 ||
+          typeof entry.sha !== "string") {
+        incomplete = true;
+        failureReason ??= "One or more candidate files were too large or lacked a Git blob SHA";
+        continue;
+      }
+
+      const blobResponse = await request(apiPath + "/git/blobs/" + encodeURIComponent(entry.sha));
+      if (!blobResponse.ok) {
+        incomplete = true;
+        failureReason ??= "A candidate evidence blob returned HTTP " + blobResponse.status;
+        continue;
+      }
+
+      const blob = await blobResponse.json();
+      if (!blob || blob.encoding !== "base64" || typeof blob.content !== "string") {
+        incomplete = true;
+        failureReason ??= "GitHub returned an unexpected candidate evidence blob";
+        continue;
+      }
+
+      const decoded = Buffer.from(blob.content, "base64").toString("utf8");
+      evidenceFiles.push({ path: entry.path, content: decoded });
+    }
+
+    const adobeBoundary = classifyAdobeBoundaryEvidence(evidenceFiles);
+    adobeBoundary.scope =
+      "targeted dependency manifests/locks, installer/build configuration, selected launcher/runtime source paths and selected design references";
+    adobeBoundary.candidateFiles = candidates.length;
+    adobeBoundary.omittedFiles = Math.max(0, candidates.length - evidenceFiles.length);
+    adobeBoundary.reason = failureReason;
+    return {
+      languageInventoryStatus: tree.truncated ? "partial" : "ok",
+      languageSummary,
+      languageInventoryReason: tree.truncated
+        ? "GitHub truncated the recursive tree response; language counts cover only returned paths"
+        : null,
+      adobeBoundaryStatus: incomplete ? "partial" : "targeted",
+      adobeBoundary
+    };
+  } catch (error) {
+    const reason = error instanceof Error ? error.name + ": " + error.message : "Unknown portfolio tree error";
+    return {
+      languageInventoryStatus: "error",
+      languageInventoryReason: reason,
+      adobeBoundaryStatus: "error",
+      adobeBoundary: {
+        filesScanned: 0, findings: [], overall: "not-scanned",
+        compliance: "not-certified", scope: "not scanned", reason
+      }
+    };
+  }
 }
 
 async function inspectRepository(repo) {
@@ -43,6 +183,8 @@ async function inspectRepository(repo) {
         reason: "GitHub returned repository metadata without a default branch"
       };
     }
+
+    const portfolioTree = await inspectPortfolioTree(apiPath, metadata.default_branch);
 
     const contentsResponse = await request(
       apiPath + "/contents?ref=" + encodeURIComponent(metadata.default_branch)
@@ -77,7 +219,8 @@ async function inspectRepository(repo) {
       defaultBranch: metadata.default_branch,
       archived: Boolean(metadata.archived),
       updatedAt: metadata.updated_at ?? null,
-      rootEntries
+      rootEntries,
+      ...portfolioTree
     };
 
     if (contents.length >= 1000) {
@@ -176,7 +319,10 @@ async function inspectRepository(repo) {
       manifestStatus: "ok",
       manifestSummary,
       testInventoryStatus: "ok",
-      testSummary: summarizeTestCoverage(manifest.scripts?.test, testFiles)
+      testSummary: summarizeTestCoverage(manifest.scripts?.test, testFiles),
+      status: portfolioTree.languageInventoryStatus === "ok" && portfolioTree.adobeBoundaryStatus !== "error"
+        ? "ok"
+        : "partial"
     };
   } catch (error) {
     return {

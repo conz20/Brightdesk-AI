@@ -212,7 +212,9 @@ function matchedAdobeTerms(content) {
 }
 
 function isDocumentationFile(path) {
-  return /(?:^|\/)docs?(?:\/|$)/i.test(path) || /\.(?:md|mdx|rst|adoc|txt)$/i.test(path);
+  return /(?:^|\/)docs?(?:\/|$)/i.test(path) ||
+    /^apps\/wiki\//i.test(path) ||
+    /\.(?:md|mdx|rst|adoc|txt)$/i.test(path);
 }
 
 function isDependencyManifest(path) {

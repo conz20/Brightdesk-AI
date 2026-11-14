@@ -144,6 +144,12 @@ const definitions = [
     profileId: "node-test-discovery",
     testScript: "node --test",
     manifestBlobSha: "13eb184720040d3e44455381fe8286db13402a2e"
+  },
+  {
+    repository: "Brightdesk-Type-Preview",
+    profileId: "node-test-explicit",
+    testScript: "node --test test/preview-model.test.mjs test/system-fonts.test.mjs test/native-system-fonts.test.mjs test/workflow-policy.test.mjs",
+    manifestBlobSha: "fa10642fc05fa8bb7eea573a001b6c223eb87d13"
   }
 ];
 

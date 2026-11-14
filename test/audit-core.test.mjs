@@ -1194,12 +1194,19 @@ test("repository scaffold inventory distinguishes empty, README-only and populat
   assert.deepEqual(summarizeRepositoryScaffold(["README.md", "src/index.mjs"]), {
     classification: "has-content",
     trackedEntries: 2,
-    rootEntries: 1
+    rootEntries: 2
   });
   assert.deepEqual(summarizeRepositoryScaffold(["docs/README.md"]), {
     classification: "has-content",
     trackedEntries: 1,
-    rootEntries: 0
+    rootEntries: 1
+  });
+  assert.deepEqual(summarizeRepositoryScaffold([
+    "README.md", "src/index.mjs", "src/worker.mjs", "docs/guide.md"
+  ]), {
+    classification: "has-content",
+    trackedEntries: 4,
+    rootEntries: 3
   });
 });
 

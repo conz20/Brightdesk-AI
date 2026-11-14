@@ -9,6 +9,8 @@ import {
   classifyGitHubResponse,
   buildAuditReport,
   normalizeInventory,
+  summarizeLanguageInventory,
+  classifyAdobeBoundaryEvidence,
   summarizeManifest,
   summarizeTestCoverage,
   discoverTestFiles,
@@ -1075,4 +1077,53 @@ test("existing Brightdesk repositories are inventoried with their current privat
       ["Brightdesk-Voice", true]
     ]
   );
+});
+
+
+test("language inventory covers repository source files while excluding generated trees", () => {
+  const summary = summarizeLanguageInventory([
+    "src/app.js", "src/types.d.ts", "native/lib.rs", "scripts/check.ps1",
+    "docs/guide.md", "package.json", "node_modules/pkg/index.js", "target/debug/out.rs"
+  ]);
+  assert.deepEqual(summary.languages.map(({ name, files }) => [name, files]), [
+    ["JavaScript", 1], ["TypeScript", 1], ["Rust", 1], ["PowerShell", 1]
+  ]);
+  assert.deepEqual(summary.formats.map(({ name, files }) => [name, files]), [
+    ["Markdown", 1], ["JSON", 1]
+  ]);
+  assert.equal(summary.filesScanned, 6);
+});
+
+test("Adobe policy evidence separates permitted references from dependency, installer and runtime risks", () => {
+  const result = classifyAdobeBoundaryEvidence([
+    { path: "README.md", content: "Adobe Creative Suite is a secondary workflow reference only." },
+    { path: "package.json", content: JSON.stringify({ dependencies: { "@adobe/acrobat": "^1.0.0" } }) },
+    { path: "src/launch.mjs", content: 'spawn("Photoshop.exe", ["--open", filePath]);' },
+    { path: "installer/windows/app.nsi", content: 'ExecWait "AcrobatSetup.exe /quiet"' }
+  ]);
+
+  assert.equal(result.filesScanned, 4);
+  assert.equal(result.overall, "review-required");
+  assert.deepEqual(result.findings.map(({ path, classification }) => [path, classification]), [
+    ["README.md", "permitted-reference"],
+    ["package.json", "dependency-declaration"],
+    ["src/launch.mjs", "runtime-launch-candidate"],
+    ["installer/windows/app.nsi", "installer-content-candidate"]
+  ]);
+});
+
+test("Adobe text in source without a launch or dependency signal stays a review candidate", () => {
+  const result = classifyAdobeBoundaryEvidence([
+    { path: "src/help.mjs", content: 'const guide = "Adobe Creative Suite is a reference point";' }
+  ]);
+  assert.equal(result.overall, "review-required");
+  assert.equal(result.findings[0].classification, "source-reference-needs-review");
+});
+
+test("Adobe audit does not claim compliance when it finds no references", () => {
+  const result = classifyAdobeBoundaryEvidence([
+    { path: "package.json", content: '{"name":"brightdesk-product","dependencies":{"electron":"45.2.1"}}' }
+  ]);
+  assert.equal(result.overall, "no-matches-in-scanned-files");
+  assert.equal(result.compliance, "not-certified");
 });

@@ -415,6 +415,16 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
   for (const item of inventory.known) {
     lines.push("- **" + item.name + "** — " + item.status + ": " + repositoryDetail(item));
 
+    if (item.repositoryContentSummary) {
+      const summary = item.repositoryContentSummary;
+      const observed = summary.classification === "incomplete" ? "observed " : "";
+      lines.push(
+        "  - repository scaffold=" + summary.classification +
+        "; " + observed + "tracked entries=" + summary.trackedEntries +
+        "; " + observed + "root-level entries=" + summary.rootEntries
+      );
+    }
+
     if (item.manifestStatus === "ok" && item.manifestSummary) {
       const summary = item.manifestSummary;
       lines.push(

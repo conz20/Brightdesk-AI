@@ -96,28 +96,28 @@ test("every cross-repository portfolio validation job uses the short-lived read-
 
   assert.equal(tokenSteps.length, 7, "the 11-project matrix and six shared verification jobs each mint a scoped token");
   assert.equal(
-    (validation.match(/token:\\s*\\$\\{\\{\\s*steps\\.ecosystem-token\\.outputs\\.token\\s*\\}\\}/g) || []).length,
+    (validation.match(/token:\s*\$\{\{\s*steps\.ecosystem-token\.outputs\.token\s*\}\}/g) || []).length,
     7,
     "every private repository checkout must use the scoped token"
   );
-  assert.match(validation, /vars\\.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID/);
-  assert.match(validation, /secrets\\.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY/);
-  assert.match(validation, /PORTFOLIO_TOKEN:\\s*\\$\\{\\{\\s*steps\\.ecosystem-token\\.outputs\\.token\\s*\\}\\}/);
-  assert.doesNotMatch(validation, /secrets\\.BRIGHTDESK_ECOSYSTEM_READ/);
+  assert.match(validation, /vars\.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID/);
+  assert.match(validation, /secrets\.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY/);
+  assert.match(validation, /PORTFOLIO_TOKEN:\s*\$\{\{\s*steps\.ecosystem-token\.outputs\.token\s*\}\}/);
+  assert.doesNotMatch(validation, /secrets\.BRIGHTDESK_ECOSYSTEM_READ/);
 
   for (const step of tokenSteps) {
     const listStart = step.indexOf("repositories: |");
     assert.notEqual(listStart, -1, "each App token must declare an explicit repository allowlist");
-    const listContentStart = step.indexOf("\\n", listStart) + 1;
-    const permissionsStart = step.indexOf("\\n          permission-contents:", listContentStart);
+    const listContentStart = step.indexOf("\n", listStart) + 1;
+    const permissionsStart = step.indexOf("\n          permission-contents:", listContentStart);
     assert.ok(permissionsStart > listContentStart, "each App token must explicitly set read permissions");
     const actual = step.slice(listContentStart, permissionsStart)
-      .split(/\\r?\\n/)
+      .split(/\r?\n/)
       .map((line) => line.trim())
       .filter(Boolean);
     assert.deepEqual(actual, expected);
-    assert.match(step, /permission-contents:\\s*read/);
-    assert.match(step, /permission-metadata:\\s*read/);
-    assert.doesNotMatch(step, /permission-[a-z-]+:\\s*write/);
+    assert.match(step, /permission-contents:\s*read/);
+    assert.match(step, /permission-metadata:\s*read/);
+    assert.doesNotMatch(step, /permission-[a-z-]+:\s*write/);
   }
 });

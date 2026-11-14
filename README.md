@@ -20,7 +20,7 @@ The count is **1 Suite + 10 customer products + 1 separate AI engineering reposi
 
 A repository count or open pull request does not prove that an implementation is production-ready. Track source code, tests, consumer integration, native platform builds, runtime behavior and release acceptance separately.
 
-The 14 November root-level scaffold check is recorded in [the live portfolio audit](reports/portfolio-root-scaffold-2026-11-14.md). It confirms root contents only and does not replace the full recursive audit.
+The 14 November root-level scaffold check is recorded in [the live portfolio audit](reports/portfolio-root-scaffold-2026-11-14.md). It confirms root contents only and does not replace the full recursive audit. The follow-on [recursive Git tree audit](reports/portfolio-recursive-tree-audit-2026-11-14.md) checked all 27 `main` trees: 3,945 tracked entries, all complete and untruncated, with no empty or README-only repository.
 
 ### Latest live engineering and verification status — 13 November 2026
 

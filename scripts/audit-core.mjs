@@ -308,10 +308,7 @@ export function classifyAdobeBoundaryEvidence(files) {
 
     let classification;
     let severity;
-    if (isDocumentationFile(file.path)) {
-      classification = "permitted-reference";
-      severity = "info";
-    } else if (isDependencyManifest(file.path)) {
+    if (isDependencyManifest(file.path)) {
       classification = hasAdobeDependencyDeclaration(file.path, file.content)
         ? "dependency-declaration"
         : "manifest-reference-needs-review";
@@ -319,6 +316,9 @@ export function classifyAdobeBoundaryEvidence(files) {
     } else if (isInstallerFile(file.path)) {
       classification = "installer-content-candidate";
       severity = "high";
+    } else if (isDocumentationFile(file.path)) {
+      classification = "permitted-reference";
+      severity = "info";
     } else if (isSourceCodeFile(file.path) &&
       /\b(?:spawn|exec|execFile|fork|open|launch|start|Process\.Start|ShellExecute|CreateProcess)\b/i.test(file.content)) {
       classification = "runtime-launch-candidate";

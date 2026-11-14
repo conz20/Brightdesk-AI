@@ -1129,3 +1129,21 @@ test("Adobe audit does not claim compliance when it finds no references", () => 
   assert.equal(result.overall, "no-matches-in-scanned-files");
   assert.equal(result.compliance, "not-certified");
 });
+
+
+test("Adobe-controlled dependency URLs in lockfiles are treated as dependency evidence", () => {
+  const result = classifyAdobeBoundaryEvidence([{
+    path: "package-lock.json",
+    content: JSON.stringify({
+      packages: {
+        "": { name: "brightdesk-product" },
+        "node_modules/pdf-helper": {
+          name: "pdf-helper",
+          resolved: "https://registry.adobe.com/pdf-helper.tgz"
+        }
+      }
+    })
+  }]);
+  assert.equal(result.overall, "review-required");
+  assert.equal(result.findings[0].classification, "dependency-declaration");
+});

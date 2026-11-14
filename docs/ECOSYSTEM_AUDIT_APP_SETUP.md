@@ -1,6 +1,6 @@
 # Read-only GitHub App setup for the Brightdesk ecosystem audit
 
-**Status:** The workflow supports a dedicated GitHub App, but its live configuration is not yet verified. The latest completed portfolio run received an empty Client ID input before any repository checkout; it did not test the private key or installation permissions. The connected GitHub integration's installation listing does not identify an App by name and is not proof of the dedicated audit App's setup. The cross-repository audit must remain unverified until the dedicated App can mint a token and complete a successful live inventory.
+**Status:** The dedicated GitHub App configuration is not yet verified. The latest exact-head portfolio preflight confirmed that both `BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID` and `BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY` resolve to empty values in the repository Actions workflow context. The preflight stopped before token creation, repository checkout, or source validation. The private key's validity and the App installation permissions remain untested. The connected GitHub integration's installation listing does not identify an App by name and is not proof of the dedicated audit App's setup. The cross-repository audit must remain unverified until the dedicated App can mint a token and complete a successful live inventory.
 
 ## Purpose and permission boundary
 

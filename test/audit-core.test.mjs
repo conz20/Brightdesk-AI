@@ -1097,15 +1097,17 @@ test("language inventory covers repository source files while excluding generate
 test("Adobe policy evidence separates permitted references from dependency, installer and runtime risks", () => {
   const result = classifyAdobeBoundaryEvidence([
     { path: "README.md", content: "Adobe Creative Suite is a secondary workflow reference only." },
+    { path: "apps/wiki/index.html", content: "<p>Adobe is a design workflow reference only.</p>" },
     { path: "package.json", content: JSON.stringify({ dependencies: { "@adobe/acrobat": "^1.0.0" } }) },
     { path: "src/launch.mjs", content: 'spawn("Photoshop.exe", ["--open", filePath]);' },
     { path: "installer/windows/app.nsi", content: 'ExecWait "AcrobatSetup.exe /quiet"' }
   ]);
 
-  assert.equal(result.filesScanned, 4);
+  assert.equal(result.filesScanned, 5);
   assert.equal(result.overall, "review-required");
   assert.deepEqual(result.findings.map(({ path, classification }) => [path, classification]), [
     ["README.md", "permitted-reference"],
+    ["apps/wiki/index.html", "permitted-reference"],
     ["package.json", "dependency-declaration"],
     ["src/launch.mjs", "runtime-launch-candidate"],
     ["installer/windows/app.nsi", "installer-content-candidate"]

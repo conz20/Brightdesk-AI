@@ -1166,3 +1166,9 @@ test("Adobe-controlled package source URLs in Yarn and pnpm lockfiles are depend
   assert.equal(yarn.overall, "review-required");
   assert.equal(pnpm.overall, "review-required");
 });
+
+
+test("Adobe boundary file selection includes Electron runtime entry points", async () => {
+  const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
+  assert.match(source, /main\|preload\|native-engine/);
+});

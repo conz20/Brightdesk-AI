@@ -29,7 +29,7 @@ test("each matrix job checks out its exact repository and pinned ref with the re
   );
   assert.match(checkoutStep, /repository: conz20\/\$\{\{ matrix\.project \}\}/);
   assert.equal(
-    (workflow.match(/name: Check out \\$\\{\\{ matrix\\.project \\}\\} at its Rust integration revision/g) ?? []).length,
+    workflow.split("name: Check out ${{ matrix.project }} at its Rust integration revision").length - 1,
     1,
     "each matrix job must check out its source exactly once"
   );

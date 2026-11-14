@@ -26,9 +26,16 @@ test("ecosystem App token is restricted to the exact 26 non-AI Brightdesk reposi
   assert.notEqual(stepStart, -1, "token creation step must exist");
   assert.ok(stepEnd > stepStart, "token creation must happen before the audit");
   const step = workflow.slice(stepStart, stepEnd);
-  const match = step.match(/repositories:\s*\|\s*\n((?:\s{14}[A-Za-z0-9.-]+\s*\n)+)/);
-  assert.ok(match, "token repository allowlist must be a block scalar");
-  const actual = match[1].split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const listStart = step.indexOf("repositories: |");
+  assert.notEqual(listStart, -1, "token repository allowlist must be a block scalar");
+  const listContentStart = step.indexOf("\n", listStart) + 1;
+  const permissionsStart = step.indexOf("\n          permission-contents:", listContentStart);
+  assert.ok(permissionsStart > listContentStart, "permission settings must follow the allowlist");
+  const actual = step.slice(listContentStart, permissionsStart)
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
   const expected = REPOSITORIES
     .filter((repository) => repository.name !== "Brightdesk-AI")
     .map((repository) => repository.name);
@@ -60,7 +67,7 @@ test("owner setup guide explains missing App installation and keeps private key 
   assert.match(guide, /do not paste it into ChatGPT/i);
   assert.match(guide, /BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID/);
   assert.match(guide, /BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY/);
-  assert.match(guide, /does not delete or change/i);
+  assert.match(guide, /is not deleted or changed/i);
   assert.match(guide, /Brightdesk-AI is deliberately excluded/i);
 });
 

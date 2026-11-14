@@ -1,17 +1,17 @@
 # Brightdesk portfolio recursive Git tree audit
 
-**Checked:** 14 November 2026, approximately 07:09 UTC  
+**Refreshed:** 14 November 2026, approximately 07:43 UTC  
 **Owner:** `conz20`  
 **Branch scope:** default branch `main`  
-**Method:** connected GitHub read-only integration; GitHub commit and recursive Git Tree API reads  
-**Status:** complete for all 27 repositories; all recursive trees reported `truncated: false`
+**Method:** connected GitHub read-only integration; current `main` commit checks for all 27 repositories; recursive Git Tree API reads refreshed for all five repositories whose `main` commit changed since the prior complete snapshot  
+**Status:** current `main` commits confirmed for all 27; 22 unchanged trees retain their prior complete reads; five changed trees were re-read and all reported `truncated: false`
 
 ## Executive result
 
 - **27 of 27** existing private repositories were read successfully.
-- **3,945** tracked non-directory Git tree entries were inspected.
-- **3,944** entries are file blobs and **1** is a Git submodule entry.
-- **434** root-level entries were counted in total across the 27 repository roots.
+- **3,977** tracked non-directory Git tree entries are now recorded.
+- **3,976** entries are file blobs and **1** is a Git submodule entry.
+- **435** root-level entries are counted in total across the 27 repository roots.
 - **27** repositories have substantive tracked content.
 - **0** repositories are empty.
 - **0** repositories are README-only.
@@ -21,7 +21,7 @@ This supersedes the older 26-repository and README-only descriptions in the hist
 
 ## Method
 
-For each repository the audit:
+For each repository the original complete audit read its pinned `main` commit and full recursive tree. In this refresh, all 27 `main` commit SHAs were checked again. Twenty-two still match the previously audited SHA; the five changed commits below were each read again with `recursive=1` and returned `truncated: false`. For each newly changed repository the audit:
 
 1. Read `GET /repos/conz20/{repo}/commits/main` to pin the exact default-branch commit and tree.
 2. Read `GET /repos/conz20/{repo}/git/trees/{tree_sha}?recursive=1`.
@@ -47,25 +47,35 @@ The reads used the connected GitHub integration. No credentials, repository perm
 | Brightdesk-Planner | `ea1aab24ad10` | 163 | 25 | 163 | 0 |
 | Brightdesk-To-Do | `1f519a8b61d0` | 164 | 25 | 164 | 0 |
 | Brightdesk-Workspace | `f919e3c00b58` | 163 | 25 | 163 | 0 |
-| Brightdesk-Fonts | `3562b84fa230` | 13 | 11 | 13 | 0 |
-| Brightdesk-Localization | `92f142e8c737` | 21 | 8 | 21 | 0 |
+| Brightdesk-Fonts | `979bd37e7b12` | 13 | 11 | 13 | 0 |
+| Brightdesk-Localization | `44ba1dcd82e0` | 26 | 8 | 26 | 0 |
 | Brightdesk-Engine | `9278ca9b1591` | 32 | 13 | 31 | 1 |
 | Brightdesk-Design-System | `b5a21ef714d2` | 17 | 9 | 17 | 0 |
 | Brightdesk-Common-Libs | `aafefd9f6f1b` | 14 | 8 | 14 | 0 |
 | Brightdesk-Common-Actions | `c86f75f40f8d` | 5 | 5 | 5 | 0 |
 | Brightdesk-Developer-Tools | `619f1c9e6ef8` | 42 | 9 | 42 | 0 |
 | Brightdesk-Extensions | `7479fb0c4475` | 14 | 8 | 14 | 0 |
-| Brightdesk-Wiki | `1110d622c8af` | 80 | 13 | 80 | 0 |
+| Brightdesk-Wiki | `f4d2c95efcd4` | 93 | 13 | 93 | 0 |
 | Brightdesk-Release-Tools | `0cc0a5e57e30` | 12 | 6 | 12 | 0 |
-| Brightdesk-Services | `002a74f7891b` | 17 | 9 | 17 | 0 |
+| Brightdesk-Services | `cef4e0be2ae7` | 18 | 9 | 18 | 0 |
 | Brightdesk-Type-Preview | `e0fcd220fd92` | 31 | 9 | 31 | 0 |
-| Brightdesk-Assets | `11d7ceb47381` | 48 | 8 | 48 | 0 |
+| Brightdesk-Assets | `92e908d76069` | 61 | 9 | 61 | 0 |
 | Brightdesk-Printing | `70d41095616c` | 33 | 13 | 33 | 0 |
 | Brightdesk-Voice | `ee738b79772d` | 100 | 17 | 100 | 0 |
 
-**Totals:** 3,945 tracked entries; 434 root entries; 3,944 file blobs; 1 submodule entry.
+**Refreshed totals:** 3,977 tracked entries; 435 root entries; 3,976 file blobs; 1 submodule entry.
 
 Brightdesk-Engine contains the single submodule entry. It counts as repository content even though its nested contents are owned by the submodule revision.
+
+### Changes since the earlier complete snapshot
+
+- **Brightdesk-Fonts:** the validation-only merge changes existing files; the repository remains at 13 tracked entries.
+- **Brightdesk-Services:** the loopback experiment threat model adds one tracked documentation file (18 total).
+- **Brightdesk-Localization:** the source-only common English catalogue resolver adds five tracked files (26 total). These are implementation/schema/test/documentation files, not approved translations or dictionary packs.
+- **Brightdesk-Wiki:** current `main` has 93 tracked entries, including refreshed original icons and diagrams, workflow illustrations, product guide pages and screenshot evidence templates. These are artwork or evidence templates, not genuine application screenshots.
+- **Brightdesk-Assets:** current `main` has 61 tracked entries, including the SVG gallery, source catalogue and original product artwork. `ASSET-GALLERY.md` adds one root-level entry. Asset presence does not establish redistribution approval.
+
+The other 22 repository commit SHAs still match the previous complete snapshot, so their prior full-tree reads remain pinned to the same commits.
 
 ## Interpretation
 

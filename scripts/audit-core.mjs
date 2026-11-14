@@ -274,7 +274,7 @@ function hasAdobeDependencyDeclaration(path, content) {
       /^\s*(?:git|registry|source)\s*=\s*["'][^"']*(?:adobe|acrobat|photoshop|illustrator)[^"']*["']/im.test(content);
   }
 
-  return /(?:@adobe\/|(?:adobe|acrobat|photoshop|illustrator|creative.?cloud|premiere.?pro|after.?effects|indesign)[-_][a-z0-9._-]+)/i.test(content);
+  return /(?:@adobe\\/|https?:\\/\\/(?:[a-z0-9-]+\\.)*(?:adobe\\.com|adobe\\.io|adobe\\.net)(?:[:/]|\\b)|(?:adobe|acrobat|photoshop|illustrator|creative.?cloud|premiere.?pro|after.?effects|indesign)[-_][a-z0-9._-]+)/i.test(content);
 }
 
 function isInstallerFile(path) {

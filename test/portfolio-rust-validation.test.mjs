@@ -7,7 +7,7 @@ const workflow = readFileSync(
   "utf8"
 );
 const preflightStep = workflow
-  .split("name: Verify the portfolio read-only credential")[1]
+  .split("name: Confirm the read-only portfolio credential is configured")[1]
   ?.split("\n  validate:")[0] ?? "";
 const checkoutStep = workflow
   .split("id: portfolio_checkout")[1]

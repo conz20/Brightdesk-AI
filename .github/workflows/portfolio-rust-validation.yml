@@ -50,11 +50,47 @@ jobs:
           - project: Brightdesk-suite
             ref: 720a6df12ac5ab626ae34fe122f4c7ab1304aa9a
     steps:
+      - name: Create short-lived read-only ecosystem token
+        id: ecosystem-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY }}
+          owner: conz20
+          repositories: |
+              Brightdesk-suite
+              Brightdesk-Pages
+              Brightdesk-Sheets
+              Brightdesk-Decks
+              Brightdesk-Notes
+              Brightdesk-Database
+              Brightdesk-Forms
+              Brightdesk-Lists
+              Brightdesk-Planner
+              Brightdesk-To-Do
+              Brightdesk-Workspace
+              Brightdesk-Design-System
+              Brightdesk-Fonts
+              Brightdesk-Localization
+              Brightdesk-Engine
+              Brightdesk-Common-Libs
+              Brightdesk-Common-Actions
+              Brightdesk-Developer-Tools
+              Brightdesk-Extensions
+              Brightdesk-Wiki
+              Brightdesk-Release-Tools
+              Brightdesk-Services
+              Brightdesk-Type-Preview
+              Brightdesk-Assets
+              Brightdesk-Printing
+              Brightdesk-Voice
+          permission-contents: read
+          permission-metadata: read
       - id: portfolio_access
         name: Verify repository access and Rust project readiness
         shell: bash
         env:
-          PORTFOLIO_TOKEN: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
+          PORTFOLIO_TOKEN: ${{ steps.ecosystem-token.outputs.token }}
           SOURCE_REPOSITORY: conz20/${{ matrix.project }}
           SOURCE_REF: ${{ matrix.ref }}
         run: |
@@ -120,7 +156,7 @@ jobs:
         with:
           repository: conz20/${{ matrix.project }}
           ref: ${{ matrix.ref }}
-          token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
+          token: ${{ steps.ecosystem-token.outputs.token }}
           path: source
           persist-credentials: false
 
@@ -195,12 +231,48 @@ jobs:
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 15
     steps:
+      - name: Create short-lived read-only ecosystem token
+        id: ecosystem-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY }}
+          owner: conz20
+          repositories: |
+              Brightdesk-suite
+              Brightdesk-Pages
+              Brightdesk-Sheets
+              Brightdesk-Decks
+              Brightdesk-Notes
+              Brightdesk-Database
+              Brightdesk-Forms
+              Brightdesk-Lists
+              Brightdesk-Planner
+              Brightdesk-To-Do
+              Brightdesk-Workspace
+              Brightdesk-Design-System
+              Brightdesk-Fonts
+              Brightdesk-Localization
+              Brightdesk-Engine
+              Brightdesk-Common-Libs
+              Brightdesk-Common-Actions
+              Brightdesk-Developer-Tools
+              Brightdesk-Extensions
+              Brightdesk-Wiki
+              Brightdesk-Release-Tools
+              Brightdesk-Services
+              Brightdesk-Type-Preview
+              Brightdesk-Assets
+              Brightdesk-Printing
+              Brightdesk-Voice
+          permission-contents: read
+          permission-metadata: read
       - name: Check out Brightdesk Fonts at the reviewed PR revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: conz20/Brightdesk-Fonts
           ref: 8351aec081db9a5f8df671f9ce41f1f15a93206b
-          token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
+          token: ${{ steps.ecosystem-token.outputs.token }}
           path: font-source
           persist-credentials: false
       - name: Set up Node.js 24.22.2
@@ -230,12 +302,48 @@ jobs:
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 15
     steps:
+      - name: Create short-lived read-only ecosystem token
+        id: ecosystem-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY }}
+          owner: conz20
+          repositories: |
+              Brightdesk-suite
+              Brightdesk-Pages
+              Brightdesk-Sheets
+              Brightdesk-Decks
+              Brightdesk-Notes
+              Brightdesk-Database
+              Brightdesk-Forms
+              Brightdesk-Lists
+              Brightdesk-Planner
+              Brightdesk-To-Do
+              Brightdesk-Workspace
+              Brightdesk-Design-System
+              Brightdesk-Fonts
+              Brightdesk-Localization
+              Brightdesk-Engine
+              Brightdesk-Common-Libs
+              Brightdesk-Common-Actions
+              Brightdesk-Developer-Tools
+              Brightdesk-Extensions
+              Brightdesk-Wiki
+              Brightdesk-Release-Tools
+              Brightdesk-Services
+              Brightdesk-Type-Preview
+              Brightdesk-Assets
+              Brightdesk-Printing
+              Brightdesk-Voice
+          permission-contents: read
+          permission-metadata: read
       - name: Check out Brightdesk Common Actions at the reviewed PR revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: conz20/Brightdesk-Common-Actions
           ref: c4d380a27c972871ec3bd8fe76eaba79c1eb25b2
-          token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
+          token: ${{ steps.ecosystem-token.outputs.token }}
           path: common-actions
           persist-credentials: false
       - name: Run the Brightdesk Node.js 24 composite action
@@ -261,12 +369,48 @@ jobs:
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 15
     steps:
+      - name: Create short-lived read-only ecosystem token
+        id: ecosystem-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY }}
+          owner: conz20
+          repositories: |
+              Brightdesk-suite
+              Brightdesk-Pages
+              Brightdesk-Sheets
+              Brightdesk-Decks
+              Brightdesk-Notes
+              Brightdesk-Database
+              Brightdesk-Forms
+              Brightdesk-Lists
+              Brightdesk-Planner
+              Brightdesk-To-Do
+              Brightdesk-Workspace
+              Brightdesk-Design-System
+              Brightdesk-Fonts
+              Brightdesk-Localization
+              Brightdesk-Engine
+              Brightdesk-Common-Libs
+              Brightdesk-Common-Actions
+              Brightdesk-Developer-Tools
+              Brightdesk-Extensions
+              Brightdesk-Wiki
+              Brightdesk-Release-Tools
+              Brightdesk-Services
+              Brightdesk-Type-Preview
+              Brightdesk-Assets
+              Brightdesk-Printing
+              Brightdesk-Voice
+          permission-contents: read
+          permission-metadata: read
       - name: Check out Brightdesk Wiki at the reviewed PR revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: conz20/Brightdesk-Wiki
           ref: b5410ea481391ecf61256f5faee2fa61464f4b3a
-          token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
+          token: ${{ steps.ecosystem-token.outputs.token }}
           path: wiki-source
           persist-credentials: false
       - name: Set up Node.js 24.22.2
@@ -296,12 +440,48 @@ jobs:
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 15
     steps:
+      - name: Create short-lived read-only ecosystem token
+        id: ecosystem-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY }}
+          owner: conz20
+          repositories: |
+              Brightdesk-suite
+              Brightdesk-Pages
+              Brightdesk-Sheets
+              Brightdesk-Decks
+              Brightdesk-Notes
+              Brightdesk-Database
+              Brightdesk-Forms
+              Brightdesk-Lists
+              Brightdesk-Planner
+              Brightdesk-To-Do
+              Brightdesk-Workspace
+              Brightdesk-Design-System
+              Brightdesk-Fonts
+              Brightdesk-Localization
+              Brightdesk-Engine
+              Brightdesk-Common-Libs
+              Brightdesk-Common-Actions
+              Brightdesk-Developer-Tools
+              Brightdesk-Extensions
+              Brightdesk-Wiki
+              Brightdesk-Release-Tools
+              Brightdesk-Services
+              Brightdesk-Type-Preview
+              Brightdesk-Assets
+              Brightdesk-Printing
+              Brightdesk-Voice
+          permission-contents: read
+          permission-metadata: read
       - name: Check out Brightdesk Extensions at the reviewed PR revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: conz20/Brightdesk-Extensions
           ref: 9e4ff118ce413f0a39fef59fb6ca023c039266bf
-          token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
+          token: ${{ steps.ecosystem-token.outputs.token }}
           path: extensions-source
           persist-credentials: false
       - name: Set up Node.js 24.22.2
@@ -331,12 +511,48 @@ jobs:
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 15
     steps:
+      - name: Create short-lived read-only ecosystem token
+        id: ecosystem-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY }}
+          owner: conz20
+          repositories: |
+              Brightdesk-suite
+              Brightdesk-Pages
+              Brightdesk-Sheets
+              Brightdesk-Decks
+              Brightdesk-Notes
+              Brightdesk-Database
+              Brightdesk-Forms
+              Brightdesk-Lists
+              Brightdesk-Planner
+              Brightdesk-To-Do
+              Brightdesk-Workspace
+              Brightdesk-Design-System
+              Brightdesk-Fonts
+              Brightdesk-Localization
+              Brightdesk-Engine
+              Brightdesk-Common-Libs
+              Brightdesk-Common-Actions
+              Brightdesk-Developer-Tools
+              Brightdesk-Extensions
+              Brightdesk-Wiki
+              Brightdesk-Release-Tools
+              Brightdesk-Services
+              Brightdesk-Type-Preview
+              Brightdesk-Assets
+              Brightdesk-Printing
+              Brightdesk-Voice
+          permission-contents: read
+          permission-metadata: read
       - name: Check out Brightdesk Common Libraries at the reviewed PR revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: conz20/Brightdesk-Common-Libs
           ref: 5b17d727f51b2ca8774175883a221f169697934e
-          token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
+          token: ${{ steps.ecosystem-token.outputs.token }}
           path: common-libs-source
           persist-credentials: false
       - name: Set up Node.js 24.22.2
@@ -363,12 +579,48 @@ jobs:
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 15
     steps:
+      - name: Create short-lived read-only ecosystem token
+        id: ecosystem-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY }}
+          owner: conz20
+          repositories: |
+              Brightdesk-suite
+              Brightdesk-Pages
+              Brightdesk-Sheets
+              Brightdesk-Decks
+              Brightdesk-Notes
+              Brightdesk-Database
+              Brightdesk-Forms
+              Brightdesk-Lists
+              Brightdesk-Planner
+              Brightdesk-To-Do
+              Brightdesk-Workspace
+              Brightdesk-Design-System
+              Brightdesk-Fonts
+              Brightdesk-Localization
+              Brightdesk-Engine
+              Brightdesk-Common-Libs
+              Brightdesk-Common-Actions
+              Brightdesk-Developer-Tools
+              Brightdesk-Extensions
+              Brightdesk-Wiki
+              Brightdesk-Release-Tools
+              Brightdesk-Services
+              Brightdesk-Type-Preview
+              Brightdesk-Assets
+              Brightdesk-Printing
+              Brightdesk-Voice
+          permission-contents: read
+          permission-metadata: read
       - name: Check out Brightdesk Developer Tools at the reviewed PR revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: conz20/Brightdesk-Developer-Tools
           ref: f6d7dd0e25f5c7457b181f7ded23d992d8e366f8
-          token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
+          token: ${{ steps.ecosystem-token.outputs.token }}
           path: developer-tools-source
           persist-credentials: false
       - name: Set up Node.js 24.22.2

@@ -1100,17 +1100,19 @@ test("Adobe policy evidence separates permitted references from dependency, inst
     { path: "apps/wiki/index.html", content: "<p>Adobe is a design workflow reference only.</p>" },
     { path: "package.json", content: JSON.stringify({ dependencies: { "@adobe/acrobat": "^1.0.0" } }) },
     { path: "src/launch.mjs", content: 'spawn("Photoshop.exe", ["--open", filePath]);' },
-    { path: "installer/windows/app.nsi", content: 'ExecWait "AcrobatSetup.exe /quiet"' }
+    { path: "installer/windows/app.nsi", content: 'ExecWait "AcrobatSetup.exe /quiet"' },
+    { path: "installer/mac-welcome.txt", content: "Adobe application setup is not required." }
   ]);
 
-  assert.equal(result.filesScanned, 5);
+  assert.equal(result.filesScanned, 6);
   assert.equal(result.overall, "review-required");
   assert.deepEqual(result.findings.map(({ path, classification }) => [path, classification]), [
     ["README.md", "permitted-reference"],
     ["apps/wiki/index.html", "permitted-reference"],
     ["package.json", "dependency-declaration"],
     ["src/launch.mjs", "runtime-launch-candidate"],
-    ["installer/windows/app.nsi", "installer-content-candidate"]
+    ["installer/windows/app.nsi", "installer-content-candidate"],
+    ["installer/mac-welcome.txt", "installer-content-candidate"]
   ]);
 });
 

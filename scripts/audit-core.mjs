@@ -148,6 +148,42 @@ const GENERATED_DIRECTORY_NAMES = new Set([
   ".git", "node_modules", "coverage", "target", "dist", "release"
 ]);
 
+export function summarizeRepositoryScaffold(paths, { complete = true } = {}) {
+  if (!Array.isArray(paths)) {
+    throw new TypeError("Repository paths must be an array");
+  }
+  if (typeof complete !== "boolean") {
+    throw new TypeError("Repository tree complete flag must be a boolean");
+  }
+
+  const normalizedPaths = paths.map((rawPath) => {
+    if (typeof rawPath !== "string" || !rawPath.trim()) {
+      throw new TypeError("Every repository path must be a non-empty string");
+    }
+    return rawPath.replace(/^\.\/+/, "");
+  });
+
+  const rootEntries = normalizedPaths.filter((path) => !path.includes("/")).length;
+  let classification = "has-content";
+  if (!complete) {
+    classification = "incomplete";
+  } else if (normalizedPaths.length === 0) {
+    classification = "empty";
+  } else if (
+    normalizedPaths.length === 1 &&
+    rootEntries === 1 &&
+    /^readme(?:\.[^/]+)?$/i.test(normalizedPaths[0])
+  ) {
+    classification = "readme-only";
+  }
+
+  return {
+    classification,
+    trackedEntries: normalizedPaths.length,
+    rootEntries
+  };
+}
+
 export function summarizeLanguageInventory(filePaths) {
   if (!Array.isArray(filePaths)) {
     throw new TypeError("Repository file paths must be an array");

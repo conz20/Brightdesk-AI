@@ -114,15 +114,15 @@ jobs:
             native_test_files: tests/rust-engine.test.js
           - project: Brightdesk-Lists
             ref: main
+            native_test_files: tests/rust-engine.test.mjs tests/embedding-bridge.test.js
           - project: Brightdesk-Planner
             ref: main
             native_test_files: tests/rust-engine.test.mjs tests/embedding-bridge.test.js
-            native_test_files: tests/rust-engine.test.mjs tests/embedding-bridge.test.js
           - project: Brightdesk-To-Do
             ref: main
+            native_test_files: tests/rust-engine.test.mjs tests/embedding-bridge.test.js
           - project: Brightdesk-Workspace
             ref: main
-            native_test_files: tests/rust-engine.test.mjs tests/embedding-bridge.test.js
             native_test_files: tests/rust-engine.test.mjs tests/embedding-bridge.test.js
           - project: Brightdesk-suite
             ref: main

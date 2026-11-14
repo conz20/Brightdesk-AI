@@ -1089,7 +1089,7 @@ test("GitHub secondary rate limits are reported distinctly from access restricti
     { status: 403, headers: { "retry-after": "60" } }
   );
 
-  assert.equal(await classifyGitHubResponse(response), "error");
+  assert.equal(await classifyGitHubResponse(response), "rate-limited");
 });
 
 test("ordinary GitHub permission failures remain inaccessible", async () => {

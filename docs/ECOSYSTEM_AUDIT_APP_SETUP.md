@@ -57,7 +57,9 @@ Do not grant Contents write, Issues, Pull requests, Workflows, Administration, A
 
 ## Token lifecycle
 
-The workflow uses the pinned `actions/create-github-app-token` action to exchange the App identity for a short-lived installation token at job runtime. The request is restricted again to the same 26 repository names and to Contents: Read. The action revokes the token in its post-job cleanup by default; no token is committed, cached, or printed.
+The workflow uses the pinned `actions/create-github-app-token` action to exchange the App identity for a short-lived installation token at job runtime. The request is restricted again to the same 26 repository names and to Contents: Read plus Metadata: Read. The action revokes the token in its post-job cleanup by default; no token is committed, cached, or printed.
+
+The unit-test job still runs on owner-authored pull requests. The full live 27-repository inventory runs only on scheduled `main` workflows or an owner-requested manual audit on `main`; it does not consume the portfolio API quota on every pull-request update.
 
 The auditor keeps two credentials separate:
 

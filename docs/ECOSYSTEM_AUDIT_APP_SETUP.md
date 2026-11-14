@@ -4,7 +4,7 @@
 
 ## Purpose and permission boundary
 
-The scheduled/manual ecosystem audit and the portfolio-validation workflow need read access to 26 private Brightdesk repositories. The portfolio workflow mints a separate short-lived token in each of its eight cross-repository validation jobs. Brightdesk-AI itself remains on the workflow-scoped `GITHUB_TOKEN`.
+The scheduled/manual ecosystem audit and the portfolio-validation workflow need read access to 26 private Brightdesk repositories. The portfolio workflow defines eight token-minting steps: one inside the 11-project product matrix and seven shared-repository jobs. Each matrix execution mints a separate short-lived token; each standalone shared-repository job mints its own token. Brightdesk-AI itself remains on the workflow-scoped `GITHUB_TOKEN`.
 
 Create a dedicated GitHub App for this audit. Configure only:
 
@@ -57,7 +57,7 @@ Do not grant Contents write, Issues, Pull requests, Workflows, Administration, A
 
 ## Token lifecycle
 
-Both workflows use the pinned `actions/create-github-app-token` action to exchange the App identity for short-lived installation tokens at job runtime. The scheduled audit creates one token for its read-only scan; the portfolio-validation workflow creates one token per product matrix/shared-repository job, including Voice so private preflight requests and checkouts use the same least-privilege scope. Every request is restricted again to the same 26 repository names and to Contents: Read. The action revokes each token in its post-job cleanup by default; no token is committed, cached, or printed.
+Both workflows use the pinned `actions/create-github-app-token` action to exchange the App identity for short-lived installation tokens at job runtime. The scheduled audit creates one token for its read-only scan; the portfolio-validation workflow creates one token per product-matrix execution and per standalone shared-repository job, including Voice so private preflight requests and checkouts use the same least-privilege scope. Every request is restricted again to the same 26 repository names and to Contents: Read. The action revokes each token in its post-job cleanup by default; no token is committed, cached, or printed.
 
 The auditor keeps two credentials separate:
 

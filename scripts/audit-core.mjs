@@ -257,11 +257,12 @@ function hasAdobeDependencyDeclaration(path, content) {
             brandTerm.test(entry))
         );
       };
-      const dependencySections = [
-        manifest.dependencies, manifest.devDependencies, manifest.optionalDependencies,
-        manifest.peerDependencies, manifest.packages
+      const dependencySectionNamesToScan = [
+        "dependencies", "devDependencies", "optionalDependencies", "peerDependencies", "packages"
       ];
-      if (dependencySections.some((section) => matches(section))) return true;
+      if (dependencySectionNamesToScan.some((sectionName) =>
+        matches(manifest[sectionName], sectionName)
+      )) return true;
     } catch {
       return /(?:@adobe\/|node_modules\/(?:@adobe\/)?(?:adobe|acrobat|photoshop|illustrator)|["'](?:adobe|acrobat|photoshop|illustrator)[^"']*["']\s*:)/i.test(content);
     }

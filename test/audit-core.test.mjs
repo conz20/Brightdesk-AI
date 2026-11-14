@@ -10,6 +10,7 @@ import {
   buildAuditReport,
   normalizeInventory,
   summarizeLanguageInventory,
+  summarizeRepositoryScaffold,
   classifyAdobeBoundaryEvidence,
   summarizeManifest,
   summarizeTestCoverage,
@@ -1171,4 +1172,71 @@ test("Adobe-controlled package source URLs in Yarn and pnpm lockfiles are depend
 test("Adobe boundary file selection includes Electron runtime entry points", async () => {
   const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
   assert.match(source, /main\|preload\|native-engine/);
+});
+
+
+test("repository scaffold inventory distinguishes empty, README-only and populated trees", () => {
+  assert.deepEqual(summarizeRepositoryScaffold([]), {
+    classification: "empty",
+    trackedEntries: 0,
+    rootEntries: 0
+  });
+  assert.deepEqual(summarizeRepositoryScaffold(["README.md"]), {
+    classification: "readme-only",
+    trackedEntries: 1,
+    rootEntries: 1
+  });
+  assert.deepEqual(summarizeRepositoryScaffold(["readme.txt"]), {
+    classification: "readme-only",
+    trackedEntries: 1,
+    rootEntries: 1
+  });
+  assert.deepEqual(summarizeRepositoryScaffold(["README.md", "src/index.mjs"]), {
+    classification: "has-content",
+    trackedEntries: 2,
+    rootEntries: 1
+  });
+  assert.deepEqual(summarizeRepositoryScaffold(["docs/README.md"]), {
+    classification: "has-content",
+    trackedEntries: 1,
+    rootEntries: 0
+  });
+});
+
+test("repository scaffold inventory never labels a truncated tree as empty or README-only", () => {
+  assert.deepEqual(summarizeRepositoryScaffold([], { complete: false }), {
+    classification: "incomplete",
+    trackedEntries: 0,
+    rootEntries: 0
+  });
+  assert.deepEqual(summarizeRepositoryScaffold(["README.md"], { complete: false }), {
+    classification: "incomplete",
+    trackedEntries: 1,
+    rootEntries: 1
+  });
+});
+
+test("repository scaffold inventory rejects malformed paths and completeness flags", () => {
+  assert.throws(() => summarizeRepositoryScaffold("README.md"), /array/);
+  assert.throws(() => summarizeRepositoryScaffold([""]), /non-empty/);
+  assert.throws(() => summarizeRepositoryScaffold([], { complete: "yes" }), /complete/);
+});
+
+test("audit report exposes scaffold classification and tracked-entry counts", () => {
+  const report = buildAuditReport({
+    checkedAt: "2026-11-14T00:00:00.000Z",
+    tokenConfigured: true,
+    results: [{
+      name: "Brightdesk-suite",
+      status: "ok",
+      repositoryContentSummary: {
+        classification: "readme-only",
+        trackedEntries: 1,
+        rootEntries: 1
+      }
+    }]
+  });
+  assert.match(report, /repository scaffold=readme-only/);
+  assert.match(report, /tracked entries=1/);
+  assert.match(report, /root-level entries=1/);
 });

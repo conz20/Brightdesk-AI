@@ -1,0 +1,48 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { REPOSITORIES } from "../scripts/audit-core.mjs";
+
+const workflow = await readFile(
+  new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url),
+  "utf8"
+);
+
+test("ecosystem audit uses the pinned GitHub App token action with read-only contents access", () => {
+  assert.ok(workflow.includes(
+    "uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1"
+  ));
+  assert.match(workflow, /app-id:\s*\$\{\{\s*vars\.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID\s*\}\}/);
+  assert.match(workflow, /private-key:\s*\$\{\{\s*secrets\.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY\s*\}\}/);
+  assert.match(workflow, /owner:\s*conz20/);
+  assert.match(workflow, /permission-contents:\s*read/);
+  assert.doesNotMatch(workflow, /permission-contents:\s*write|permission-administration:\s*write/);
+});
+
+test("ecosystem App token is restricted to the exact 26 non-AI Brightdesk repositories", () => {
+  const stepStart = workflow.indexOf("      - name: Create short-lived read-only ecosystem token");
+  const stepEnd = workflow.indexOf("      - name: Inspect approved Brightdesk repositories", stepStart);
+  assert.notEqual(stepStart, -1, "token creation step must exist");
+  assert.ok(stepEnd > stepStart, "token creation must happen before the audit");
+  const step = workflow.slice(stepStart, stepEnd);
+  const match = step.match(/repositories:\s*\|\s*\n((?:\s{14}[A-Za-z0-9.-]+\s*\n)+)/);
+  assert.ok(match, "token repository allowlist must be a block scalar");
+  const actual = match[1].split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const expected = REPOSITORIES
+    .filter(repository => repository.name !== "Brightdesk-AI")
+    .map(repository => repository.name);
+
+  assert.deepEqual(actual, expected);
+  assert.equal(actual.length, 26);
+  assert.equal(actual.includes("Brightdesk-AI"), false);
+});
+
+test("auditor uses the short-lived App token only cross-repository and keeps its own repo on GITHUB_TOKEN", () => {
+  assert.match(workflow, /GITHUB_TOKEN:\s*\$\{\{\s*github\.token\s*\}\}/);
+  assert.match(
+    workflow,
+    /BRIGHTDESK_ECOSYSTEM_READ:\s*\$\{\{\s*steps\.ecosystem-token\.outputs\.token\s*\}\}/
+  );
+  assert.doesNotMatch(workflow, /secrets\.BRIGHTDESK_ECOSYSTEM_READ/);
+  assert.match(workflow, /persist-credentials:\s*false/);
+});

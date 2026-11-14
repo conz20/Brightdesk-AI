@@ -16,7 +16,35 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check-ecosystem-app-configuration:
+    if: github.actor == 'conz20'
+    name: Check read-only GitHub App configuration
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 5
+    steps:
+      - name: Check required GitHub App credentials are available
+        shell: bash
+        env:
+          APP_CLIENT_ID: ${{ vars.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID || secrets.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          missing=0
+          if [[ -z "$APP_CLIENT_ID" ]]; then
+            echo "::error::Missing repository Actions variable or secret BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID."
+            missing=1
+          fi
+          if [[ -z "$APP_PRIVATE_KEY" ]]; then
+            echo "::error::Missing repository Actions secret BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY."
+            missing=1
+          fi
+          if [[ "$missing" -ne 0 ]]; then
+            exit 1
+          fi
+          echo "Both GitHub App credential inputs are present. Portfolio jobs will validate the App identity and installation access."
+
   validate:
+    needs: check-ecosystem-app-configuration
     if: github.actor == 'conz20'
     name: Verify ${{ matrix.project }} on macOS
     runs-on: [self-hosted, macOS, ARM64]
@@ -226,6 +254,7 @@ jobs:
         run: npm test
 
   validate-font-catalogue:
+    needs: check-ecosystem-app-configuration
     if: github.actor == 'conz20'
     name: Verify Brightdesk Fonts catalogue and licence records
     runs-on: [self-hosted, macOS, ARM64]
@@ -297,6 +326,7 @@ jobs:
         run: npm run verify
 
   validate-common-actions:
+    needs: check-ecosystem-app-configuration
     if: github.actor == 'conz20'
     name: Verify Brightdesk Common Actions composite action
     runs-on: [self-hosted, macOS, ARM64]
@@ -364,6 +394,7 @@ jobs:
         run: npm run verify
 
   validate-wiki:
+    needs: check-ecosystem-app-configuration
     if: github.actor == 'conz20'
     name: Verify Brightdesk Wiki documentation and local links
     runs-on: [self-hosted, macOS, ARM64]
@@ -435,6 +466,7 @@ jobs:
         run: npm run links
 
   validate-extensions:
+    needs: check-ecosystem-app-configuration
     if: github.actor == 'conz20'
     name: Verify Brightdesk Extensions manifest and permission contract
     runs-on: [self-hosted, macOS, ARM64]
@@ -506,6 +538,7 @@ jobs:
         run: node ../../scripts/verify-extension-manifest.mjs
 
   validate-common-libs:
+    needs: check-ecosystem-app-configuration
     if: github.actor == 'conz20'
     name: Verify Brightdesk Common Libraries JSON storage contract
     runs-on: [self-hosted, macOS, ARM64]
@@ -574,6 +607,7 @@ jobs:
         run: npm test
 
   validate-developer-tools:
+    needs: check-ecosystem-app-configuration
     if: github.actor == 'conz20'
     name: Verify Brightdesk Developer Tools read-only doctor
     runs-on: [self-hosted, macOS, ARM64]
@@ -645,6 +679,7 @@ jobs:
         run: node bin/brightdesk-dev.mjs doctor --root . --json > doctor-report.json
 
   validate-shared-rust:
+    needs: check-ecosystem-app-configuration
     if: github.actor == 'conz20'
     name: Verify ${{ matrix.project }} Rust workspace on private macOS ARM64
     runs-on: [self-hosted, macOS, ARM64]

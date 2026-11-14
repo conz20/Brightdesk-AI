@@ -163,7 +163,7 @@ export function summarizeRepositoryScaffold(paths, { complete = true } = {}) {
     return rawPath.replace(/^\.\/+/, "");
   });
 
-  const rootEntries = normalizedPaths.filter((path) => !path.includes("/")).length;
+  const rootEntries = new Set(normalizedPaths.map((path) => path.split("/")[0])).size;
   let classification = "has-content";
   if (!complete) {
     classification = "incomplete";

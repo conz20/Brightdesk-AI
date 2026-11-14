@@ -22,7 +22,11 @@ const profiles = {
   "Brightdesk-Common-Actions": "node --test",
   "Brightdesk-Assets": "node --test",
   "Brightdesk-Printing": "node --test",
-  "Brightdesk-AI": "node --test"
+  "Brightdesk-AI": "node --test",
+  "Brightdesk-Extensions": "node --test",
+  "Brightdesk-Wiki": "node --test",
+  "Brightdesk-Release-Tools": "node --test",
+  "Brightdesk-Services": "node --test"
 };
 
 const baselineHashes = new Map(
@@ -71,6 +75,32 @@ test("reviewed legacy product profiles match the current main-branch test script
     assert.deepEqual(result.command, ["npm", "test"]);
     assert.equal(result.executionEnabled, false);
     assert.match(result.expectedPackageTestScript, /common-libs-storage\.test\.js$/);
+  }
+});
+
+test("adds reviewed non-executing Node profiles for shared support repositories", () => {
+  const expected = {
+    "Brightdesk-Extensions": "031f578bee3730d3f5240ec38c63a8332e60152e",
+    "Brightdesk-Wiki": "01ca5e3d6df028df4fbe95a1525c7f1c9930d09e",
+    "Brightdesk-Release-Tools": "a87ec5724492739b86e7d83347752d1270550bd5",
+    "Brightdesk-Services": "8f6034654529bc3e97decf6116e8fd4c5d7c7a03"
+  };
+  const byRepository = new Map(listTestProfiles().map(profile => [profile.repository, profile]));
+
+  for (const [repository, sha] of Object.entries(expected)) {
+    const profile = byRepository.get(repository);
+    assert.ok(profile, `missing reviewed profile: ${repository}`);
+    assert.equal(profile.profileId, "node-test-discovery");
+    assert.equal(profile.baselinePackageManifestBlobSha, sha);
+    const result = resolveTestProfile(repository, {
+      engines: { node: "24.22.2" },
+      scripts: { test: "node --test" }
+    }, sha);
+    assert.equal(result.verificationStatus, "profile-matched");
+    assert.equal(result.nodeVersion, "24.22.2");
+    assert.deepEqual(result.command, ["npm", "test"]);
+    assert.equal(result.executionEnabled, false);
+    assert.equal(result.requiresIsolatedSandbox, true);
   }
 });
 
@@ -142,7 +172,7 @@ test("marks missing test scripts for manual verification and rejects malformed m
 
 test("lists only fixed profile metadata and never exposes a shell command string", () => {
   const list = listTestProfiles();
-  assert.equal(list.length, 19);
+  assert.equal(list.length, 23);
   assert.ok(list.every(profile => profile.executionEnabled === false));
   assert.ok(list.every(profile => Array.isArray(profile.command)));
   assert.ok(list.every(profile => !("shell" in profile)));

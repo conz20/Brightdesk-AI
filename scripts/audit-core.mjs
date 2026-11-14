@@ -134,11 +134,11 @@ const SOURCE_LANGUAGE_DEFINITIONS = Object.freeze([
 ]);
 
 const SUPPORT_FORMAT_DEFINITIONS = Object.freeze([
+  { name: "Markdown", extensions: [".md", ".mdx"] },
   { name: "JSON", extensions: [".json", ".jsonc", ".json5"] },
   { name: "YAML", extensions: [".yml", ".yaml"] },
   { name: "TOML", extensions: [".toml"] },
   { name: "XML", extensions: [".xml"] },
-  { name: "Markdown", extensions: [".md", ".mdx"] },
   { name: "SVG", extensions: [".svg"] },
   { name: "INI", extensions: [".ini"] },
   { name: "Text", extensions: [".txt"] }
@@ -205,7 +205,7 @@ export function summarizeLanguageInventory(filePaths) {
 
 
 
-const ADOBE_BOUNDARY_TERMS = /\b(?:adobe|acrobat|photoshop|illustrator|creative\s+cloud|premiere\s+pro|after\s+effects|indesign)\b/gi;
+const ADOBE_BOUNDARY_TERMS = /(?:adobe|acrobat|photoshop|illustrator|creative[\s_-]*cloud|premiere[\s_-]*pro|after[\s_-]*effects|indesign)/gi;
 
 function matchedAdobeTerms(content) {
   return [...new Set((content.match(ADOBE_BOUNDARY_TERMS) ?? []).map((term) => term.toLowerCase()))];

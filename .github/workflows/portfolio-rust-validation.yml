@@ -96,7 +96,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "$PORTFOLIO_TOKEN" ]]; then
-            echo "::error::BRIGHTDESK_ECOSYSTEM_READ is not configured in Brightdesk-AI secrets."
+            echo "::error::The short-lived GitHub App token was not created; check the App Client ID and private-key Actions settings."
             exit 1
           fi
 

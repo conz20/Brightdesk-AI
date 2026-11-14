@@ -100,12 +100,19 @@ function isProtectedPath(path) {
   const parts = lower.split("/");
   const filename = parts.at(-1) ?? "";
   return (
-    parts.some(part => [".git", "node_modules", "secrets", "credentials", ".ssh", "dist", "target"].includes(part)) ||
+    parts.some(part => [
+      ".git", "node_modules", "secrets", "credentials", ".ssh",
+      ".aws", ".docker", ".azure", ".kube", ".gnupg", "dist", "target"
+    ].includes(part)) ||
     parts.some(part => part === ".github" && lower.includes(".github/workflows")) ||
     /^\.env(?:\.|$)/.test(filename) ||
-    /(^|\/)(id_rsa|id_ed25519|.*\.pem|.*\.p12|.*\.pfx|.*\.key)$/.test(lower) ||
-    filename === ".npmrc" ||
-    filename === ".pypirc"
+    /^\.npmrc(?:\..*)?$/.test(filename) ||
+    /^\.pypirc(?:\..*)?$/.test(filename) ||
+    [".netrc", ".git-credentials"].includes(filename) ||
+    /^credentials?(?:[._-].*)?$/.test(filename) ||
+    /^service-account(?:[-_.].*)?\.json$/.test(filename) ||
+    /(^|\/)(?:id_rsa|id_ed25519)(?:\.(?:bak|backup|old|orig|save|swp)|~)*$/.test(lower) ||
+    /(^|\/)[^/]+\.(?:pem|p12|pfx|key)(?:\.(?:bak|backup|old|orig|save|swp)|~)*$/.test(lower)
   );
 }
 

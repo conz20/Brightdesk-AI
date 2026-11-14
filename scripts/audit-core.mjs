@@ -411,6 +411,43 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
     lines.push("| " + app.name + " | " + (app.repository ?? "not created") + " | " + app.status + " |");
   }
 
+  const scaffoldPriorities = inventory.known
+    .filter((item) => ["empty", "readme-only"].includes(item.repositoryContentSummary?.classification))
+    .sort((a, b) => {
+      const priority = { empty: 0, "readme-only": 1 };
+      return priority[a.repositoryContentSummary.classification] -
+        priority[b.repositoryContentSummary.classification] ||
+        a.name.localeCompare(b.name);
+    });
+  lines.push(
+    "",
+    "## Repository scaffold priorities",
+    "",
+    "| Classification | Repository | Tracked entries | Root-level entries |",
+    "|---|---|---:|---:|"
+  );
+  if (scaffoldPriorities.length === 0) {
+    lines.push("| none | No empty or README-only repository identified in the complete scans | — | — |");
+  } else {
+    for (const item of scaffoldPriorities) {
+      const summary = item.repositoryContentSummary;
+      lines.push(
+        "| " + summary.classification + " | " + item.name + " | " +
+        summary.trackedEntries + " | " + summary.rootEntries + " |"
+      );
+    }
+  }
+
+  const incompleteScans = inventory.known.filter((item) =>
+    item.repositoryContentSummary?.classification === "incomplete"
+  );
+  if (incompleteScans.length > 0) {
+    lines.push("", "Incomplete scans (not empty/README-only conclusions):");
+    for (const item of incompleteScans) {
+      lines.push("- incomplete — " + item.name);
+    }
+  }
+
   lines.push("", "## Existing repositories", "");
   for (const item of inventory.known) {
     lines.push("- **" + item.name + "** — " + item.status + ": " + repositoryDetail(item));

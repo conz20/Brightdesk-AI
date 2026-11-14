@@ -4,7 +4,7 @@
 
 Brightdesk-AI is the private development and maintenance control plane for the Brightdesk ecosystem. It is not a customer application and must never be included in customer installers, app packages, update feeds, or telemetry.
 
-## Current repository portfolio — 13 November 2026
+## Current repository portfolio — 14 November 2026
 
 The live GitHub inventory for the authenticated owner `conz20` confirms **27 existing private repositories**. All 27 currently use `main` as their default branch and are unarchived.
 
@@ -74,6 +74,14 @@ Brightdesk-AI is the private engineering control plane, not a customer-facing pr
 **5 November 2026 consistency audit:** all ten approved product repositories contain a shared portfolio-level UI styling layer, common focus-visible and reduced-motion treatments, a product-specific original icon/accent and a link to the central visual standard. All ten product entry points also enforce a blocking Terms and Conditions acceptance gate before opening the workspace. Their configured desktop package targets are Windows x64 NSIS (.exe), universal macOS (.dmg/.pkg/.zip), and Linux x64 AppImage/.deb.
 
 The style-source review confirms common design tokens and shared interaction rules; it is not a substitute for visual comparison of genuine running application windows. The package formats are configured targets, not proof of successful native builds, installation, updates or uninstallation. Keep these checks separate in every audit and report any missing platform evidence as unverified.
+
+## Adobe and external creative-software exclusion boundary
+
+Microsoft is Brightdesk's primary design and product inspiration. Adobe Creative Suite is permitted only as a secondary capability and workflow reference. Brightdesk must not include, install, bundle, depend on, integrate with, launch, or require any Adobe application, plug-in, runtime, SDK, or service. This applies to the Suite, all ten customer products, and every customer installer.
+
+The audit must distinguish harmless documentation and design references from evidence in dependency manifests and lockfiles, installer/build configuration, packaged contents, and runtime launch paths. A keyword match in a README is not a product dependency. Conversely, a clean text search is not proof that an application, service, or binary is absent. Findings must be recorded per repository and file path, with their evidence category and scan coverage. Unreadable files, truncated trees, omitted candidates, and uninspected artifact contents remain partial or unverified; the audit must never convert missing evidence into a compliance pass.
+
+**Initial evidence review — 14 November 2026:** the live inventory contains 27 private repositories, all on `main`, unarchived, and with complete recursive Git tree responses. The 26 available root Node.js manifests declare Node.js 24.22.2 and show no Adobe-related dependency names. The 18 discovered `package-lock.json` files contain no Adobe-related package names or resolved Adobe URLs. The inspected Suite, Engine and Voice Cargo lockfiles and the four newer product Rust manifests contain no Adobe-related names or URLs. GitHub code search returned three Suite documentation/reference mentions and no Adobe-term matches in the other 26 repositories. The three Suite references are not evidence of a shipped dependency; one older Wiki page uses broad design-reference wording and should be kept clearly secondary to Microsoft. This review does **not** verify every source file, external service call, installer manifest, or built installer payload, so it is not a compliance certification.
 
 ## Product version relationship
 
@@ -236,7 +244,13 @@ The private Rust Node-API workflow runs on pushes to `main`, `feature/**`, and t
 
 ## Auditor implementation status
 
-The portfolio auditor's source inventory declares the Suite, Brightdesk-AI, all ten product repositories and all eleven existing shared infrastructure repositories, including Brightdesk-Release-Tools and Brightdesk-Services. Neither repository is classed as planned or not-created. Repositories without a root Node.js package manifest are still inventoried by metadata and root contents; they are not incorrectly treated as missing or failed merely because they use another toolchain or contain documentation only. A successful inventory does not prove that shared packages are implemented or connected.
+The portfolio auditor now inventories the complete 27-repository structure: one Suite, exactly ten customer products, one separate private AI engineering repository, thirteen shared/engineering repositories, and two supporting repositories. All 27 current recursive Git trees were retrieved without truncation on 14 November 2026. The audit also calculates source-language and support-format inventories from the Git tree, excluding generated folders and marking truncated results as partial.
+
+The auditor classifies Adobe-related evidence separately as permitted documentation references, dependency declarations, installer-content candidates, runtime-launch candidates, or source/manifest references requiring review. It scans targeted dependency manifests and lockfiles, installer/build configuration, selected launcher/runtime source paths, and selected design references. Its path-targeted scan has a per-repository file limit and does not inspect every source file or built installer binary. A result of `no-matches-in-scanned-files` therefore means exactly that; compliance remains `not-certified` until the remaining source and artifact checks are completed.
+
+The 14 November review found no Adobe-related dependency names or resolved URLs in the inspected Node.js manifests, discovered npm lockfiles, or inspected Cargo files. GitHub code search returned three documentation/reference mentions in the Suite and no matching results in the other 26 repositories. These are useful leads, not proof of runtime or installer compliance. The full per-repository scanner still requires successful cross-repository read access before it can produce a complete run.
+
+The current audit implementation is under review in [Brightdesk-AI PR #33](https://github.com/conz20/Brightdesk-AI/pull/33). Its exact-head workflow still has outstanding failures: the portfolio validation jobs are blocked by HTTP 403 responses from the configured cross-repository read credential, and the vendored Brightdesk-Voice source snapshot fails `cargo fmt --check`. The auditor must remain read-only and fail closed; do not change secrets, permissions, or repository settings to hide these failures. An owner-authorised least-privilege access correction and a formatting correction at the authoritative Voice source are required before the PR can be considered complete.
 
 
 ## Permanent Brightdesk customer boundary: free, accountless and offline

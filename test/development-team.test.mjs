@@ -515,3 +515,28 @@ test("rejects non-empty content marked as a missing source file before any model
   );
   assert.equal(providerCalls, 0);
 });
+
+test("blocks common credential-store paths even when the task allowlist names them", async () => {
+  const blockedPaths = [
+    ".aws/credentials",
+    ".docker/config.json",
+    ".netrc",
+    ".git-credentials",
+    "credentials.json",
+    "service-account.json",
+    ".npmrc.backup",
+    "keys/id_ed25519.backup"
+  ];
+  const team = createDevelopmentTeam({
+    providers: [provider("brightdesk-local-qwen", JSON.stringify(validProposal))],
+    policy: { zeroSpend: true }
+  });
+
+  for (const path of blockedPaths) {
+    await assert.rejects(
+      team.run({ ...task, allowedPaths: [path] }),
+      error => error.code === "PROTECTED_PATH",
+      path
+    );
+  }
+});

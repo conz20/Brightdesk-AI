@@ -129,20 +129,20 @@ test("portfolio validation checks App credential presence once before launching 
     new URL("../.github/workflows/portfolio-rust-validation.yml", import.meta.url),
     "utf8"
   );
-  const preflightStart = validation.indexOf("\\n  check-ecosystem-app-configuration:\\n");
-  const portfolioStart = validation.indexOf("\\n  validate:\\n");
+  const preflightStart = validation.indexOf("\n  check-ecosystem-app-configuration:\n");
+  const portfolioStart = validation.indexOf("\n  validate:\n");
   assert.ok(preflightStart >= 0, "a shared App credential preflight job must exist");
   assert.ok(portfolioStart > preflightStart, "the preflight must be declared before portfolio jobs");
   const preflight = validation.slice(preflightStart, portfolioStart);
 
-  assert.match(preflight, /APP_CLIENT_ID:\\s*\\$\\{\\{\\s*vars\\.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID\\s*\\|\\|\\s*secrets\\.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID\\s*\\}\\}/);
-  assert.match(preflight, /APP_PRIVATE_KEY:\\s*\\$\\{\\{\\s*secrets\\.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY\\s*\\}\\}/);
+  assert.match(preflight, /APP_CLIENT_ID:\s*\$\{\{\s*vars\.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID\s*\|\|\s*secrets\.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID\s*\}\}/);
+  assert.match(preflight, /APP_PRIVATE_KEY:\s*\$\{\{\s*secrets\.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY\s*\}\}/);
   assert.match(preflight, /Missing repository Actions variable or secret.*BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID/s);
   assert.match(preflight, /Missing repository Actions secret.*BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY/s);
-  assert.doesNotMatch(preflight, /echo[^\\n]*APP_PRIVATE_KEY/);
+  assert.doesNotMatch(preflight, /echo[^\n]*APP_PRIVATE_KEY/);
 
   assert.equal(
-    (validation.match(/^    needs:\\s*check-ecosystem-app-configuration\\s*$/gm) || []).length,
+    (validation.match(/^    needs:\s*check-ecosystem-app-configuration\s*$/gm) || []).length,
     8,
     "the matrix job and all seven shared-repository jobs must wait for the single preflight"
   );

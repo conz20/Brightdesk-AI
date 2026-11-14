@@ -62,7 +62,7 @@ test("owner setup guide explains missing App installation and keeps private key 
     "utf8"
   );
 
-  assert.match(guide, /live configuration is not yet verified/i);
+  assert.match(guide, /GitHub App configuration is not yet verified/i);
   assert.match(guide, /Contents — Read-only/);
   assert.match(guide, /install.*only the 26 repositories/i);
   assert.match(guide, /do not paste it into ChatGPT/i);

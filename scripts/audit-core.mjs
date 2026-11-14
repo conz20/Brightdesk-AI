@@ -264,7 +264,7 @@ function hasAdobeDependencyDeclaration(path, content) {
         matches(manifest[sectionName], sectionName)
       )) return true;
     } catch {
-      return /(?:@adobe\/|node_modules\/(?:@adobe\/)?(?:adobe|acrobat|photoshop|illustrator)|["'](?:adobe|acrobat|photoshop|illustrator)[^"']*["']\s*:)/i.test(content);
+  return /(?:@adobe\/|https?:\/\/(?:[a-z0-9-]+\.)*(?:adobe\.com|adobe\.io|adobe\.net)(?:[:/]|\b)|(?:adobe|acrobat|photoshop|illustrator|creative.?cloud|premiere.?pro|after.?effects|indesign)[-_][a-z0-9._-]+)/i.test(content);
     }
     return false;
   }

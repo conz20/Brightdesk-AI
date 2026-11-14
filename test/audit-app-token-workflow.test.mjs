@@ -62,3 +62,14 @@ test("owner setup guide explains the missing App installation and keeps the priv
   assert.match(guide, /does not delete or change/i);
   assert.match(guide, /Brightdesk-AI is deliberately excluded/i);
 });
+
+test("live 27-repository inventory does not run on pull requests", () => {
+  const auditJobStart = workflow.indexOf("\\n  audit:\\n");
+  assert.notEqual(auditJobStart, -1);
+  const auditJob = workflow.slice(auditJobStart);
+
+  assert.doesNotMatch(auditJob, /github\\.event_name == 'pull_request'/);
+  assert.match(auditJob, /github\\.event_name == 'schedule'/);
+  assert.match(auditJob, /github\\.event_name == 'workflow_dispatch'/);
+  assert.match(auditJob, /github\\.ref == 'refs\\/heads\\/main'/);
+});

@@ -81,3 +81,23 @@ test("live 27-repository inventory does not run on pull requests", () => {
   assert.match(auditJob, /github\.event_name == 'workflow_dispatch'/);
   assert.match(auditJob, /github\.ref == 'refs\/heads\/main'/);
 });
+
+
+test("every cross-repository portfolio validation job uses the short-lived read-only App token", async () => {
+  const validation = await readFile(
+    new URL("../.github/workflows/portfolio-rust-validation.yml", import.meta.url),
+    "utf8"
+  );
+  const tokenAction = "actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1";
+  const occurrences = validation.split(tokenAction).length - 1;
+
+  assert.equal(occurrences, 7, "the 11-project matrix and six shared verification jobs each mint a scoped token");
+  assert.match(validation, /vars\.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID/);
+  assert.match(validation, /secrets\.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY/);
+  assert.match(validation, /steps\.ecosystem-token\.outputs\.token/);
+  assert.doesNotMatch(validation, /secrets\.BRIGHTDESK_ECOSYSTEM_READ/);
+
+  for (const name of REPOSITORIES.filter((repository) => repository.name !== "Brightdesk-AI").map((repository) => repository.name)) {
+    assert.ok(validation.includes(name), "portfolio token allowlist is missing " + name);
+  }
+});

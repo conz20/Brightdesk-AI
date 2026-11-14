@@ -230,23 +230,38 @@ function isDependencyManifest(path) {
 
 function hasAdobeDependencyDeclaration(path, content) {
   const name = path.split("/").at(-1).toLowerCase();
+  const brandTerm = /adobe|acrobat|photoshop|illustrator|creative.?cloud|premiere.?pro|after.?effects|indesign/i;
+
   if (["package.json", "package-lock.json", "npm-shrinkwrap.json"].includes(name)) {
     try {
       const manifest = JSON.parse(content);
-      const matches = (value) => {
-        if (!value || typeof value !== "object") return false;
-        if (Array.isArray(value)) return value.some(matches);
+      const dependencySectionNames = new Set([
+        "dependencies", "devDependencies", "optionalDependencies", "peerDependencies", "packages"
+      ]);
+      const dependencySourceFields = new Set([
+        "resolved", "repository", "url", "git", "source"
+      ]);
+      const matches = (value, parentKey = "") => {
+        if (Array.isArray(value)) return value.some((entry) => matches(entry, parentKey));
+        if (!value || typeof value !== "object") {
+          return typeof value === "string" &&
+            ((dependencySectionNames.has(parentKey) || dependencySourceFields.has(parentKey)) &&
+              brandTerm.test(value));
+        }
         return Object.entries(value).some(([key, entry]) =>
-          /adobe|acrobat|photoshop|illustrator|creative.?cloud|premiere.?pro|after.?effects|indesign/i.test(key) ||
-          (key === "name" && typeof entry === "string" && /adobe|acrobat|photoshop|illustrator|creative.?cloud|premiere.?pro|after.?effects|indesign/i.test(entry)) ||
-          (typeof entry === "object" && matches(entry))
+          brandTerm.test(key) ||
+          (key === "name" && typeof entry === "string" && brandTerm.test(entry)) ||
+          (typeof entry === "object" && matches(entry, key)) ||
+          (typeof entry === "string" &&
+            (dependencySectionNames.has(parentKey) || dependencySourceFields.has(key)) &&
+            brandTerm.test(entry))
         );
       };
       const dependencySections = [
         manifest.dependencies, manifest.devDependencies, manifest.optionalDependencies,
         manifest.peerDependencies, manifest.packages
       ];
-      if (dependencySections.some(matches)) return true;
+      if (dependencySections.some((section) => matches(section))) return true;
     } catch {
       return /(?:@adobe\/|node_modules\/(?:@adobe\/)?(?:adobe|acrobat|photoshop|illustrator)|["'](?:adobe|acrobat|photoshop|illustrator)[^"']*["']\s*:)/i.test(content);
     }
@@ -255,7 +270,7 @@ function hasAdobeDependencyDeclaration(path, content) {
 
   if (["cargo.toml", "cargo.lock"].includes(name)) {
     return /^\s*name\s*=\s*["'][^"']*(?:adobe|acrobat|photoshop|illustrator)[^"']*["']/im.test(content) ||
-      /^\s*(?:git|registry)\s*=\s*["'][^"']*(?:adobe|acrobat|photoshop|illustrator)[^"']*["']/im.test(content);
+      /^\s*(?:git|registry|source)\s*=\s*["'][^"']*(?:adobe|acrobat|photoshop|illustrator)[^"']*["']/im.test(content);
   }
 
   return /(?:@adobe\/|(?:adobe|acrobat|photoshop|illustrator|creative.?cloud|premiere.?pro|after.?effects|indesign)[-_][a-z0-9._-]+)/i.test(content);

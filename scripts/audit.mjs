@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { analyzeSource } from "./rust-engine.mjs";
-import { buildAuditReport, classifyAdobeBoundaryEvidence, classifyGitHubResponse, classifyHttpResult, discoverTestFiles, REPOSITORIES, summarizeLanguageInventory, summarizeManifest, summarizeTestCoverage } from "./audit-core.mjs";
+import { buildAuditReport, classifyAdobeBoundaryEvidence, classifyGitHubResponse, classifyHttpResult, discoverTestFiles, REPOSITORIES, summarizeLanguageInventory, summarizeRepositoryScaffold, summarizeManifest, summarizeTestCoverage } from "./audit-core.mjs";
 
 const owner = process.env.GITHUB_OWNER ?? "conz20";
 const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || process.env.GITHUB_TOKEN || "";
@@ -92,10 +92,15 @@ async function inspectPortfolioTree(apiPath, defaultBranch) {
       throw new Error("GitHub returned an unexpected recursive tree response");
     }
 
-    const blobs = tree.tree.filter((entry) =>
-      entry?.type === "blob" && typeof entry.path === "string"
+    const trackedEntries = tree.tree.filter((entry) =>
+      (entry?.type === "blob" || entry?.type === "commit") && typeof entry.path === "string"
     );
+    const blobs = trackedEntries.filter((entry) => entry.type === "blob");
     const filePaths = blobs.map((entry) => entry.path);
+    const repositoryContentSummary = summarizeRepositoryScaffold(
+      trackedEntries.map((entry) => entry.path),
+      { complete: !tree.truncated }
+    );
     const languageSummary = summarizeLanguageInventory(filePaths);
     const candidates = blobs
       .map((entry) => ({ ...entry, auditPriority: adobeAuditPriority(entry.path) }))
@@ -143,6 +148,7 @@ async function inspectPortfolioTree(apiPath, defaultBranch) {
     adobeBoundary.omittedFiles = Math.max(0, candidates.length - evidenceFiles.length);
     adobeBoundary.reason = failureReason;
     return {
+      repositoryContentSummary,
       languageInventoryStatus: tree.truncated ? "partial" : "ok",
       languageSummary,
       languageInventoryReason: tree.truncated

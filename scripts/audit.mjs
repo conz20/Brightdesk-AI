@@ -35,8 +35,9 @@ function adobeAuditPriority(path) {
   if (DEPENDENCY_MANIFEST_NAMES.has(name)) return 0;
   if (/(?:^|\/)(?:installer|installers|packaging|build)(?:\/|$)/i.test(path) ||
       /(?:electron-builder.*\.(?:js|cjs|mjs|json|ya?ml)|\.(?:nsi|wxs|iss|appxmanifest|plist))$/i.test(path)) return 1;
-  if (/^(?:readme(?:\.md)?|docs?\/)/i.test(path) &&
-      /(?:readme|visual|brand|design|architecture|policy|standard|integration|reference)/i.test(path)) return 3;
+  if ((/^(?:readme(?:\.md)?|docs?\/)/i.test(path) &&
+       /(?:readme|visual|brand|design|architecture|policy|standard|integration|reference)/i.test(path)) ||
+      /^apps\/wiki\/.*\.(?:html|md|mdx)$/i.test(path)) return 3;
   if (/\.(?:[cm]?js|jsx|tsx?|rs|py|go|java|kt|swift|m|mm|c|h|cc|cpp|cxx|cs|rb|php|dart|sh|bash|zsh|ps1)$/i.test(path) &&
       /(?:^|\/)(?:scripts|installer|installers|build|native|rust|src\/(?:main|platform|services|integration))(?:\/|$)|(?:launch|external|process|shell|protocol|integration|bootstrap|open|handler|update)/i.test(path)) return 2;
   return null;

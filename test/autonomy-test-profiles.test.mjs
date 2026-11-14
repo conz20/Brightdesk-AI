@@ -27,7 +27,8 @@ const profiles = {
   "Brightdesk-Wiki": "node --test",
   "Brightdesk-Release-Tools": "node --test",
   "Brightdesk-Services": "node --test",
-  "Brightdesk-Developer-Tools": "node --test"
+  "Brightdesk-Developer-Tools": "node --test",
+  "Brightdesk-Type-Preview": "node --test test/preview-model.test.mjs test/system-fonts.test.mjs test/native-system-fonts.test.mjs test/workflow-policy.test.mjs"
 };
 
 const baselineHashes = new Map(
@@ -106,6 +107,39 @@ test("adds reviewed non-executing Node profiles for shared support repositories"
   }
 });
 
+test("adds a reviewed explicit Node profile for Brightdesk Type Preview", () => {
+  const repository = "Brightdesk-Type-Preview";
+  const script = "node --test test/preview-model.test.mjs test/system-fonts.test.mjs test/native-system-fonts.test.mjs test/workflow-policy.test.mjs";
+  const manifestBlobSha = "fa10642fc05fa8bb7eea573a001b6c223eb87d13";
+  const profile = listTestProfiles().find(entry => entry.repository === repository);
+
+  assert.ok(profile, "Type Preview must have an explicit reviewed profile");
+  assert.equal(profile.profileId, "node-test-explicit");
+  assert.equal(profile.baselinePackageManifestBlobSha, manifestBlobSha);
+  assert.equal(profile.expectedPackageTestScript, script);
+
+  const result = resolveTestProfile(repository, {
+    engines: { node: "24.22.2" },
+    scripts: { test: script }
+  }, manifestBlobSha);
+  assert.equal(result.verificationStatus, "profile-matched");
+  assert.equal(result.nodeVersion, "24.22.2");
+  assert.equal(result.expectedPackageTestScript, script);
+  assert.deepEqual(result.command, ["npm", "test"]);
+  assert.equal(result.executionEnabled, false);
+  assert.equal(result.requiresIsolatedSandbox, true);
+
+  for (const fingerprint of [undefined, "0".repeat(40)]) {
+    const unmatched = resolveTestProfile(repository, {
+      engines: { node: "24.22.2" },
+      scripts: { test: script }
+    }, fingerprint);
+    assert.equal(unmatched.verificationStatus, "manual-review-required");
+    assert.deepEqual(unmatched.command, []);
+    assert.equal(unmatched.executionEnabled, false);
+  }
+});
+
 test("requires the exact reviewed package manifest fingerprint before approving a profile", () => {
   const pages = listTestProfiles().find(profile => profile.repository === "Brightdesk-Pages");
   const manifest = {
@@ -174,7 +208,7 @@ test("marks missing test scripts for manual verification and rejects malformed m
 
 test("lists only fixed profile metadata and never exposes a shell command string", () => {
   const list = listTestProfiles();
-  assert.equal(list.length, 24);
+  assert.equal(list.length, 25);
   assert.ok(list.every(profile => profile.executionEnabled === false));
   assert.ok(list.every(profile => Array.isArray(profile.command)));
   assert.ok(list.every(profile => !("shell" in profile)));

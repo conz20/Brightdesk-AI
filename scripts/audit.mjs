@@ -38,8 +38,12 @@ function adobeAuditPriority(path) {
   if ((/^(?:readme(?:\.md)?|docs?\/)/i.test(path) &&
        /(?:readme|visual|brand|design|architecture|policy|standard|integration|reference)/i.test(path)) ||
       /^apps\/wiki\/.*\.(?:html|md|mdx)$/i.test(path)) return 3;
-  if (/\.(?:[cm]?js|jsx|tsx?|rs|py|go|java|kt|swift|m|mm|c|h|cc|cpp|cxx|cs|rb|php|dart|sh|bash|zsh|ps1)$/i.test(path) &&
-      /(?:^|\/)(?:scripts|installer|installers|build|native|rust|src\/(?:main|platform|services|integration))(?:\/|$)|(?:launch|external|process|shell|protocol|integration|bootstrap|open|handler|update)/i.test(path)) return 2;
+  const isSourceCode = /\\.(?:[cm]?js|jsx|tsx?|rs|py|go|java|kt|swift|m|mm|c|h|cc|cpp|cxx|cs|rb|php|dart|sh|bash|zsh|ps1)$/i.test(path);
+  const isRuntimePath =
+    /(?:^|\\/)(?:scripts|installer|installers|build|native|rust|src\\/(?:main|platform|services|integration))(?:\\/|$)/i.test(path) ||
+    /(?:^|\\/)(?:main|preload|native-engine|protocol|launcher|bootstrap)\\.(?:[cm]?js|jsx|tsx?|rs)$/i.test(path) ||
+    /(?:launch|external|process|shell|protocol|integration|bootstrap|open|handler|update)/i.test(path);
+  if (isSourceCode && isRuntimePath) return 2;
   return null;
 }
 

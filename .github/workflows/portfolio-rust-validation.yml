@@ -652,42 +652,58 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 1
-      # Validate the latest stacked Voice foundation at its exact reviewed PR head.
+      # Validate the current Voice main source from an exact reviewed commit.
       matrix:
         include:
           - project: Brightdesk-Voice
-            ref: 0cd04f1c8a0b56943c58803754215e907cd479e8
+            ref: ee738b79772d9b8ecdcdd67f0671af2e30de71d1
     steps:
-      - name: Verify and stage the reviewed Voice source snapshot
-        shell: bash
-        env:
-          VOICE_SOURCE: vendor/brightdesk-voice-validation
-          SOURCE_REF: ${{ matrix.ref }}
-        run: |
-          set -euo pipefail
-          test -s "$VOICE_SOURCE/SOURCE-REVISION.txt"
-          grep -Fxq 'repository=conz20/Brightdesk-Voice' "$VOICE_SOURCE/SOURCE-REVISION.txt"
-          grep -Fxq 'pull_request=11' "$VOICE_SOURCE/SOURCE-REVISION.txt"
-          grep -Fxq 'branch=feature/audio-device-discovery' "$VOICE_SOURCE/SOURCE-REVISION.txt"
-          grep -Fxq "commit=$SOURCE_REF" "$VOICE_SOURCE/SOURCE-REVISION.txt"
-          grep -Fxq 'source_tree_files=51' "$VOICE_SOURCE/SOURCE-REVISION.txt"
-          source_file_count="$(find "$VOICE_SOURCE" -type f | wc -l | tr -d '[:space:]')"
-          test "$source_file_count" = 52
-          test -s "$VOICE_SOURCE/Cargo.toml"
-          test -s "$VOICE_SOURCE/Cargo.lock"
-          test -s "$VOICE_SOURCE/rust-toolchain.toml"
-          test -s "$VOICE_SOURCE/.github/workflows/repository-foundation.yml"
-          test -s "$VOICE_SOURCE/crates/brightdesk-voice-audio/src/worker.rs"
-          test -s "$VOICE_SOURCE/crates/brightdesk-voice-audio/src/dictation.rs"
-          test -s "$VOICE_SOURCE/crates/brightdesk-voice-audio/src/device.rs"
-          test -s "$VOICE_SOURCE/crates/brightdesk-voice-audio/tests/recognition_worker.rs"
-          test -s "$VOICE_SOURCE/crates/brightdesk-voice-audio/tests/dictation_session.rs"
-          test -s "$VOICE_SOURCE/crates/brightdesk-voice-audio/tests/input_config.rs"
-          test -s "$VOICE_SOURCE/crates/brightdesk-voice-core/src/lib.rs"
-          mkdir -p source
-          cp -R "$VOICE_SOURCE/." source/
-          test -s source/Cargo.toml
-          echo "Staged private Brightdesk-Voice PR #11 snapshot at $SOURCE_REF."
+      - name: Create short-lived read-only ecosystem token
+        id: ecosystem-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY }}
+          owner: conz20
+          repositories: |
+              Brightdesk-suite
+              Brightdesk-Pages
+              Brightdesk-Sheets
+              Brightdesk-Decks
+              Brightdesk-Notes
+              Brightdesk-Database
+              Brightdesk-Forms
+              Brightdesk-Lists
+              Brightdesk-Planner
+              Brightdesk-To-Do
+              Brightdesk-Workspace
+              Brightdesk-Design-System
+              Brightdesk-Fonts
+              Brightdesk-Localization
+              Brightdesk-Engine
+              Brightdesk-Common-Libs
+              Brightdesk-Common-Actions
+              Brightdesk-Developer-Tools
+              Brightdesk-Extensions
+              Brightdesk-Wiki
+              Brightdesk-Release-Tools
+              Brightdesk-Services
+              Brightdesk-Type-Preview
+              Brightdesk-Assets
+              Brightdesk-Printing
+              Brightdesk-Voice
+          permission-contents: read
+          permission-metadata: read
+
+      - name: Check out ${{ matrix.project }} at the reviewed source revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: conz20/${{ matrix.project }}
+          ref: ${{ matrix.ref }}
+          token: ${{ steps.ecosystem-token.outputs.token }}
+          path: source
+          persist-credentials: false
+
       - name: Install pinned Rust 1.99.1 toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
         with:

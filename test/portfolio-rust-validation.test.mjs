@@ -69,29 +69,17 @@ test("portfolio verification runs the Rust test files present in each product ge
   assert.ok(workflow.includes("run: node --test tests/rust-engine.test.mjs tests/embedding-bridge.test.js"));
 });
 
-test("the Voice Rust workspace is validated on the existing private portfolio runner", () => {
+test("Voice Rust validation checks the exact current main commit through the private source repository", () => {
   const sharedRustJob = workflow.split("\n  validate-shared-rust:\n")[1] ?? "";
   assert.ok(sharedRustJob.length > 0, "missing shared Rust validation job");
   assert.ok(sharedRustJob.includes("Brightdesk-Voice"));
-  assert.ok(sharedRustJob.includes("0cd04f1c8a0b56943c58803754215e907cd479e8"));
+  assert.ok(sharedRustJob.includes("ee738b79772d9b8ecdcdd67f0671af2e30de71d1"));
   assert.ok(sharedRustJob.includes("runs-on: [self-hosted, macOS, ARM64]"));
-  assert.ok(sharedRustJob.includes("working-directory: source\n        run: bash scripts/check-workflow-policy.sh"));
-  assert.ok(sharedRustJob.includes("toolchain: 1.99.1"));
-  assert.ok(sharedRustJob.includes("cargo fmt --manifest-path source/Cargo.toml --all -- --check"));
-  assert.ok(sharedRustJob.includes("cargo test --manifest-path source/Cargo.toml --workspace --all-features --locked"));
-  assert.ok(sharedRustJob.includes("cargo clippy --manifest-path source/Cargo.toml --workspace --all-targets --all-features --locked -- -D warnings"));
-});
-
-test("the Voice Rust workspace is validated from the exact private PR #11 snapshot", () => {
-  const sharedRustJob = workflow.split("\n  validate-shared-rust:\n")[1] ?? "";
-  assert.ok(sharedRustJob.length > 0, "missing shared Rust validation job");
-  assert.ok(sharedRustJob.includes("Brightdesk-Voice"));
-  assert.ok(sharedRustJob.includes("0cd04f1c8a0b56943c58803754215e907cd479e8"));
-  assert.ok(sharedRustJob.includes("runs-on: [self-hosted, macOS, ARM64]"));
-  assert.ok(sharedRustJob.includes("VOICE_SOURCE: vendor/brightdesk-voice-validation"));
-  assert.ok(sharedRustJob.includes("SOURCE-REVISION.txt"));
-  assert.ok(sharedRustJob.includes("SOURCE_REF: ${{ matrix.ref }}"));
-  assert.ok(sharedRustJob.includes('grep -Fxq "commit=$SOURCE_REF" "$VOICE_SOURCE/SOURCE-REVISION.txt"'));
+  assert.ok(sharedRustJob.includes("repository: conz20/${{ matrix.project }}"));
+  assert.ok(sharedRustJob.includes("ref: ${{ matrix.ref }}"));
+  assert.ok(sharedRustJob.includes("path: source"));
+  assert.ok(sharedRustJob.includes("token: ${{ steps.ecosystem-token.outputs.token }}"));
+  assert.ok(sharedRustJob.includes("persist-credentials: false"));
   assert.ok(sharedRustJob.includes("toolchain: 1.99.1"));
   assert.ok(sharedRustJob.includes("working-directory: source\n        run: bash scripts/check-workflow-policy.sh"));
   assert.ok(sharedRustJob.includes("cargo fmt --manifest-path source/Cargo.toml --all -- --check"));
@@ -99,29 +87,15 @@ test("the Voice Rust workspace is validated from the exact private PR #11 snapsh
   assert.ok(sharedRustJob.includes("cargo clippy --manifest-path source/Cargo.toml --workspace --all-targets --all-features --locked -- -D warnings"));
 });
 
-test("the Voice snapshot includes the latest audio capture, dictation and input configuration contracts", () => {
+test("Voice source validation mints only the exact read-only App token and no longer uses the stale vendor snapshot", () => {
   const sharedRustJob = workflow.split("\n  validate-shared-rust:\n")[1] ?? "";
-  for (const path of [
-    "crates/brightdesk-voice-audio/src/worker.rs",
-    "crates/brightdesk-voice-audio/src/dictation.rs",
-    "crates/brightdesk-voice-audio/src/device.rs",
-    "crates/brightdesk-voice-audio/tests/recognition_worker.rs",
-    "crates/brightdesk-voice-audio/tests/dictation_session.rs",
-    "crates/brightdesk-voice-audio/tests/input_config.rs"
-  ]) {
-    assert.ok(sharedRustJob.includes('test -s "$VOICE_SOURCE/' + path + '"' ), "missing Voice snapshot file check: " + path);
-  }
-});
-
-test("Voice source staging is local and does not depend on cross-repository credentials", () => {
-  const sharedRustJob = workflow.split("\n  validate-shared-rust:\n")[1] ?? "";
-  assert.ok(sharedRustJob.includes("mkdir -p source"));
-  assert.ok(sharedRustJob.includes('cp -R "$VOICE_SOURCE/." source/'));
-  assert.ok(sharedRustJob.includes("SOURCE-REVISION.txt"));
-  assert.ok(!sharedRustJob.includes("PORTFOLIO_TOKEN"));
-  assert.ok(!sharedRustJob.includes("BRIGHTDESK_ECOSYSTEM_READ"));
-  assert.ok(!sharedRustJob.includes("api.github.com"));
-  assert.ok(!sharedRustJob.includes("codeload.github.com"));
+  assert.ok(sharedRustJob.includes("actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1"));
+  assert.ok(sharedRustJob.includes("vars.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID"));
+  assert.ok(sharedRustJob.includes("secrets.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY"));
+  assert.ok(sharedRustJob.includes("permission-contents: read"));
+  assert.ok(sharedRustJob.includes("permission-metadata: read"));
+  assert.ok(sharedRustJob.includes("Brightdesk-Voice"));
+  assert.ok(!sharedRustJob.includes("vendor/brightdesk-voice-validation"));
+  assert.ok(!sharedRustJob.includes("SOURCE-REVISION.txt"));
   assert.ok(!sharedRustJob.includes("curl "));
-  assert.ok(!sharedRustJob.includes("uses: actions/checkout"));
 });

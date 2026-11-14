@@ -94,10 +94,10 @@ test("every cross-repository portfolio validation job uses the short-lived read-
     .filter((repository) => repository.name !== "Brightdesk-AI")
     .map((repository) => repository.name);
 
-  assert.equal(tokenSteps.length, 7, "the 11-project matrix and six shared verification jobs each mint a scoped token");
+  assert.equal(tokenSteps.length, 8, "the 11-project matrix and seven shared verification jobs each mint a scoped token");
   assert.equal(
     (validation.match(/token:\s*\$\{\{\s*steps\.ecosystem-token\.outputs\.token\s*\}\}/g) || []).length,
-    7,
+    8,
     "every private repository checkout must use the scoped token"
   );
   assert.match(validation, /vars\.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID/);

@@ -13,6 +13,7 @@ test("ecosystem audit uses the pinned GitHub App token action with read-only con
     "uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1"
   ));
   assert.match(workflow, /client-id:\s*\$\{\{\s*vars\.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID\s*\|\|\s*secrets\.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID\s*\}\}/);
+  assert.match(workflow, /APP_CLIENT_ID:\s*\$\{\{\s*vars\.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID\s*\|\|\s*secrets\.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID\s*\}\}/);
   assert.match(workflow, /private-key:\s*\$\{\{\s*secrets\.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY\s*\}\}/);
   assert.match(workflow, /owner:\s*conz20/);
   assert.match(workflow, /permission-contents:\s*read/);
@@ -103,6 +104,7 @@ test("every cross-repository portfolio validation job uses the short-lived read-
   assert.match(validation, /vars\.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID\s*\|\|\s*secrets\.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID/);
   assert.match(validation, /secrets\.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY/);
   assert.match(validation, /PORTFOLIO_TOKEN:\s*\$\{\{\s*steps\.ecosystem-token\.outputs\.token\s*\}\}/);
+  assert.match(validation, /short-lived GitHub App token was not created/);
   assert.doesNotMatch(validation, /secrets\.BRIGHTDESK_ECOSYSTEM_READ/);
 
   for (const step of tokenSteps) {

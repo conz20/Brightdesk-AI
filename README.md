@@ -4,7 +4,7 @@
 
 Brightdesk-AI is the private development and maintenance control plane for the Brightdesk ecosystem. It is not a customer application and must never be included in customer installers, app packages, update feeds, or telemetry.
 
-## Current repository portfolio — 13 November 2026
+## Current repository portfolio — 14 November 2026
 
 The live GitHub inventory for the authenticated owner `conz20` confirms **27 existing private repositories**. All 27 currently use `main` as their default branch and are unarchived.
 
@@ -85,7 +85,7 @@ Safety and capability boundaries:
 - The worker resolves the requested ref to an immutable commit and tree. Every fetched source blob is verified against the pinned tree. Each source file is limited to 12 KB and the combined source context to 16 KB.
 - All repository source is private. It is sent only to the explicitly enabled local Qwen development provider. GitHub and cloud-provider credentials are not passed to the model; cloud review is not used for private source.
 - The separate in-memory patch validator checks proposed unified diffs against the exact fetched source. A proposal that changes unapproved paths or does not match the source is rejected.
-- Repositories with a reviewed Node.js test profile receive that fixed, non-executing profile. Repositories without a `package.json`, with a different build system, or with an unreviewed test script remain available for source review and proposals; their test status is **manual review required** and the worker returns no command. It never guesses or executes a test command.
+- The fixed profile registry contains **25 reviewed Node.js profiles** for the current 27-repository portfolio. Every profile is non-executing (`executionEnabled: false`) and requires the exact pinned `package.json` blob, exact Node.js `24.22.2` engine, and exact reviewed `scripts.test` value. Brightdesk-Type-Preview now has an explicit four-file `node --test` profile for `preview-model`, `system-fonts`, `native-system-fonts` and workflow-policy tests. Brightdesk-Engine and Brightdesk-Voice remain manual-review-only until their Rust-only and mixed-runtime test entry points are separately reviewed. Repositories with no reviewed profile remain available for source review and proposals, but the worker returns no test command. It never guesses or executes a test command.
 - All profiles have `executionEnabled: false`. The worker does not install dependencies, execute product tests, or prove the proposed code compiles or behaves correctly.
 - Generated changes remain proposals. The worker does not write repository files, run commands, create branches, push commits, open pull requests, merge, publish, or change repository settings.
 

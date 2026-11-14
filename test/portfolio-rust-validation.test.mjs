@@ -28,6 +28,11 @@ test("each matrix job checks out its exact repository and pinned ref with the re
     "source checkout must happen before the local readiness check"
   );
   assert.match(checkoutStep, /repository: conz20\/\$\{\{ matrix\.project \}\}/);
+  assert.equal(
+    (workflow.match(/name: Check out \\$\\{\\{ matrix\\.project \\}\\} at its Rust integration revision/g) ?? []).length,
+    1,
+    "each matrix job must check out its source exactly once"
+  );
   assert.match(checkoutStep, /ref: \$\{\{ matrix\.ref \}\}/);
   assert.match(checkoutStep, /token: \$\{\{ secrets\.BRIGHTDESK_ECOSYSTEM_READ \}\}/);
   assert.match(checkoutStep, /path: source/);

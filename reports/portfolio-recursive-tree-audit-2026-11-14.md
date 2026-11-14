@@ -11,7 +11,7 @@
 - **27 of 27** existing private repositories were read successfully.
 - **3,945** tracked non-directory Git tree entries were inspected.
 - **3,944** entries are file blobs and **1** is a Git submodule entry.
-- **434** unique root-level paths were counted across the 27 repository roots.
+- **434** root-level entries were counted in total across the 27 repository roots.
 - **27** repositories have substantive tracked content.
 - **0** repositories are empty.
 - **0** repositories are README-only.

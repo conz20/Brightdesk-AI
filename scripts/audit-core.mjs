@@ -205,14 +205,14 @@ export function summarizeLanguageInventory(filePaths) {
 
 
 
-const ADOBE_BOUNDARY_TERMS = /\\b(?:adobe|acrobat|photoshop|illustrator|creative\\s+cloud|premiere\\s+pro|after\\s+effects|indesign)\\b/gi;
+const ADOBE_BOUNDARY_TERMS = /\b(?:adobe|acrobat|photoshop|illustrator|creative\s+cloud|premiere\s+pro|after\s+effects|indesign)\b/gi;
 
 function matchedAdobeTerms(content) {
   return [...new Set((content.match(ADOBE_BOUNDARY_TERMS) ?? []).map((term) => term.toLowerCase()))];
 }
 
 function isDocumentationFile(path) {
-  return /(?:^|\\/)docs?(?:\\/|$)/i.test(path) || /\\.(?:md|mdx|rst|adoc|txt)$/i.test(path);
+  return /(?:^|\/)docs?(?:\/|$)/i.test(path) || /\.(?:md|mdx|rst|adoc|txt)$/i.test(path);
 }
 
 function isDependencyManifest(path) {
@@ -246,26 +246,26 @@ function hasAdobeDependencyDeclaration(path, content) {
       ];
       if (dependencySections.some(matches)) return true;
     } catch {
-      return /(?:@adobe\\/|node_modules\\/(?:@adobe\\/)?(?:adobe|acrobat|photoshop|illustrator)|["'](?:adobe|acrobat|photoshop|illustrator)[^"']*["']\\s*:)/i.test(content);
+      return /(?:@adobe\/|node_modules\/(?:@adobe\/)?(?:adobe|acrobat|photoshop|illustrator)|["'](?:adobe|acrobat|photoshop|illustrator)[^"']*["']\s*:)/i.test(content);
     }
     return false;
   }
 
   if (["cargo.toml", "cargo.lock"].includes(name)) {
-    return /^\\s*name\\s*=\\s*["'][^"']*(?:adobe|acrobat|photoshop|illustrator)[^"']*["']/im.test(content) ||
-      /^\\s*(?:git|registry)\\s*=\\s*["'][^"']*(?:adobe|acrobat|photoshop|illustrator)[^"']*["']/im.test(content);
+    return /^\s*name\s*=\s*["'][^"']*(?:adobe|acrobat|photoshop|illustrator)[^"']*["']/im.test(content) ||
+      /^\s*(?:git|registry)\s*=\s*["'][^"']*(?:adobe|acrobat|photoshop|illustrator)[^"']*["']/im.test(content);
   }
 
-  return /(?:@adobe\\/|(?:adobe|acrobat|photoshop|illustrator|creative.?cloud|premiere.?pro|after.?effects|indesign)[-_][a-z0-9._-]+)/i.test(content);
+  return /(?:@adobe\/|(?:adobe|acrobat|photoshop|illustrator|creative.?cloud|premiere.?pro|after.?effects|indesign)[-_][a-z0-9._-]+)/i.test(content);
 }
 
 function isInstallerFile(path) {
-  return /(?:^|\\/)(?:installer|installers|packaging|build)\\//i.test(path) ||
-    /(?:electron-builder.*\\.(?:js|cjs|mjs|json|ya?ml)|\\.(?:nsi|wxs|iss|appxmanifest|spec|plist|desktop))$/i.test(path);
+  return /(?:^|\/)(?:installer|installers|packaging|build)\//i.test(path) ||
+    /(?:electron-builder.*\.(?:js|cjs|mjs|json|ya?ml)|\.(?:nsi|wxs|iss|appxmanifest|spec|plist|desktop))$/i.test(path);
 }
 
 function isSourceCodeFile(path) {
-  return /\\.(?:[cm]?js|jsx|tsx?|rs|py|go|java|kt|swift|m|mm|c|h|cc|cpp|cxx|cs|rb|php|dart|sh|bash|zsh|ps1)$/i.test(path);
+  return /\.(?:[cm]?js|jsx|tsx?|rs|py|go|java|kt|swift|m|mm|c|h|cc|cpp|cxx|cs|rb|php|dart|sh|bash|zsh|ps1)$/i.test(path);
 }
 
 /**
@@ -302,7 +302,7 @@ export function classifyAdobeBoundaryEvidence(files) {
       classification = "installer-content-candidate";
       severity = "high";
     } else if (isSourceCodeFile(file.path) &&
-      /\\b(?:spawn|exec|execFile|fork|open|launch|start|Process\\.Start|ShellExecute|CreateProcess)\\b/i.test(file.content)) {
+      /\b(?:spawn|exec|execFile|fork|open|launch|start|Process\.Start|ShellExecute|CreateProcess)\b/i.test(file.content)) {
       classification = "runtime-launch-candidate";
       severity = "high";
     } else {
@@ -416,10 +416,19 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
     if (item.adobeBoundary) {
       lines.push(
         "  - Adobe boundary evidence=" + item.adobeBoundary.overall +
+        "; scan status=" + (item.adobeBoundaryStatus ?? "targeted") +
         "; files scanned=" + item.adobeBoundary.filesScanned +
+        "; candidate files=" + (item.adobeBoundary.candidateFiles ?? item.adobeBoundary.filesScanned) +
+        "; omitted files=" + (item.adobeBoundary.omittedFiles ?? 0) +
         "; findings=" + item.adobeBoundary.findings.length +
         "; compliance=" + item.adobeBoundary.compliance
       );
+      if (item.adobeBoundary.scope) {
+        lines.push("    - scope: " + item.adobeBoundary.scope);
+      }
+      if (item.adobeBoundary.reason) {
+        lines.push("    - scan limitation: " + item.adobeBoundary.reason);
+      }
       for (const finding of item.adobeBoundary.findings) {
         lines.push(
           "    - " + finding.path + ": " + finding.classification +

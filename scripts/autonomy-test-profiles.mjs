@@ -114,6 +114,30 @@ const definitions = [
     profileId: "node-test-discovery",
     testScript: "node --test",
     manifestBlobSha: "7678ba9972f5801eeebabb90a1c90545941d229b"
+  },
+  {
+    repository: "Brightdesk-Extensions",
+    profileId: "node-test-discovery",
+    testScript: "node --test",
+    manifestBlobSha: "031f578bee3730d3f5240ec38c63a8332e60152e"
+  },
+  {
+    repository: "Brightdesk-Wiki",
+    profileId: "node-test-discovery",
+    testScript: "node --test",
+    manifestBlobSha: "01ca5e3d6df028df4fbe95a1525c7f1c9930d09e"
+  },
+  {
+    repository: "Brightdesk-Release-Tools",
+    profileId: "node-test-discovery",
+    testScript: "node --test",
+    manifestBlobSha: "a87ec5724492739b86e7d83347752d1270550bd5"
+  },
+  {
+    repository: "Brightdesk-Services",
+    profileId: "node-test-discovery",
+    testScript: "node --test",
+    manifestBlobSha: "8f6034654529bc3e97decf6116e8fd4c5d7c7a03"
   }
 ];
 

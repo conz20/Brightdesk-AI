@@ -88,16 +88,36 @@ test("every cross-repository portfolio validation job uses the short-lived read-
     new URL("../.github/workflows/portfolio-rust-validation.yml", import.meta.url),
     "utf8"
   );
-  const tokenAction = "actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1";
-  const occurrences = validation.split(tokenAction).length - 1;
+  const tokenStepTitle = "      - name: Create short-lived read-only ecosystem token";
+  const tokenSteps = validation.split(tokenStepTitle).slice(1);
+  const expected = REPOSITORIES
+    .filter((repository) => repository.name !== "Brightdesk-AI")
+    .map((repository) => repository.name);
 
-  assert.equal(occurrences, 7, "the 11-project matrix and six shared verification jobs each mint a scoped token");
-  assert.match(validation, /vars\.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID/);
-  assert.match(validation, /secrets\.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY/);
-  assert.match(validation, /steps\.ecosystem-token\.outputs\.token/);
-  assert.doesNotMatch(validation, /secrets\.BRIGHTDESK_ECOSYSTEM_READ/);
+  assert.equal(tokenSteps.length, 7, "the 11-project matrix and six shared verification jobs each mint a scoped token");
+  assert.equal(
+    (validation.match(/token:\\s*\\$\\{\\{\\s*steps\\.ecosystem-token\\.outputs\\.token\\s*\\}\\}/g) || []).length,
+    7,
+    "every private repository checkout must use the scoped token"
+  );
+  assert.match(validation, /vars\\.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID/);
+  assert.match(validation, /secrets\\.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY/);
+  assert.match(validation, /PORTFOLIO_TOKEN:\\s*\\$\\{\\{\\s*steps\\.ecosystem-token\\.outputs\\.token\\s*\\}\\}/);
+  assert.doesNotMatch(validation, /secrets\\.BRIGHTDESK_ECOSYSTEM_READ/);
 
-  for (const name of REPOSITORIES.filter((repository) => repository.name !== "Brightdesk-AI").map((repository) => repository.name)) {
-    assert.ok(validation.includes(name), "portfolio token allowlist is missing " + name);
+  for (const step of tokenSteps) {
+    const listStart = step.indexOf("repositories: |");
+    assert.notEqual(listStart, -1, "each App token must declare an explicit repository allowlist");
+    const listContentStart = step.indexOf("\\n", listStart) + 1;
+    const permissionsStart = step.indexOf("\\n          permission-contents:", listContentStart);
+    assert.ok(permissionsStart > listContentStart, "each App token must explicitly set read permissions");
+    const actual = step.slice(listContentStart, permissionsStart)
+      .split(/\\r?\\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+    assert.deepEqual(actual, expected);
+    assert.match(step, /permission-contents:\\s*read/);
+    assert.match(step, /permission-metadata:\\s*read/);
+    assert.doesNotMatch(step, /permission-[a-z-]+:\\s*write/);
   }
 });

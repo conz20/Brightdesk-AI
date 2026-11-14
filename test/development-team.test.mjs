@@ -485,3 +485,33 @@ test("accepts a structurally valid new-file unified diff", async () => {
   assert.equal(result.proposal.files[0].path, path);
   assert.equal(result.applied, false);
 });
+
+test("rejects non-empty content marked as a missing source file before any model call", async () => {
+  let providerCalls = 0;
+  const qwen = provider("brightdesk-local-qwen", () => {
+    providerCalls += 1;
+    return JSON.stringify(validProposal);
+  });
+  const gemini = provider("gemini", () => {
+    providerCalls += 1;
+    return review("approve");
+  });
+  const team = createDevelopmentTeam({
+    providers: [qwen, gemini],
+    policy: { zeroSpend: true }
+  });
+
+  await assert.rejects(
+    team.run({
+      ...task,
+      dataClass: "public",
+      sourceFiles: [{
+        path: "src/validator.mjs",
+        exists: false,
+        content: "private repository source must not be sent to a public provider"
+      }]
+    }),
+    /sourceFiles/
+  );
+  assert.equal(providerCalls, 0);
+});

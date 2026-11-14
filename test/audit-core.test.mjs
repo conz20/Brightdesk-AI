@@ -1240,3 +1240,43 @@ test("audit report exposes scaffold classification and tracked-entry counts", ()
   assert.match(report, /tracked entries=1/);
   assert.match(report, /root-level entries=1/);
 });
+
+test("audit report puts empty and README-only repositories first in a dedicated scaffold priority list", () => {
+  const report = buildAuditReport({
+    checkedAt: "2026-11-14T00:00:00.000Z",
+    tokenConfigured: true,
+    results: [
+      {
+        name: "Brightdesk-suite",
+        status: "ok",
+        repositoryContentSummary: { classification: "readme-only", trackedEntries: 1, rootEntries: 1 }
+      },
+      {
+        name: "Brightdesk-Pages",
+        status: "ok",
+        repositoryContentSummary: { classification: "empty", trackedEntries: 0, rootEntries: 0 }
+      },
+      {
+        name: "Brightdesk-Sheets",
+        status: "ok",
+        repositoryContentSummary: { classification: "has-content", trackedEntries: 14, rootEntries: 3 }
+      },
+      {
+        name: "Brightdesk-Decks",
+        status: "ok",
+        repositoryContentSummary: { classification: "incomplete", trackedEntries: 6, rootEntries: 2 }
+      }
+    ]
+  });
+  const start = report.indexOf("## Repository scaffold priorities");
+  const end = report.indexOf("## Existing repositories");
+  assert.ok(start >= 0, "missing scaffold priority section");
+  assert.ok(end > start, "scaffold priorities must precede the full inventory");
+  const priority = report.slice(start, end);
+  const empty = priority.indexOf("empty | Brightdesk-Pages");
+  const readmeOnly = priority.indexOf("readme-only | Brightdesk-suite");
+  assert.ok(empty >= 0, "empty repositories must be listed");
+  assert.ok(readmeOnly > empty, "README-only repositories follow empty repositories");
+  assert.doesNotMatch(priority, /Brightdesk-Sheets/);
+  assert.match(priority, /incomplete.*Brightdesk-Decks/);
+});

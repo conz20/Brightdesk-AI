@@ -999,14 +999,14 @@ test("self-hosted workflows only execute pull requests from the owner and audit 
   const auditJob = workflow.slice(auditJobStart);
 
   assert.match(testJob, /github\.event_name == 'pull_request'/);
-  assert.match(testJob, /github\.event\.pull_request\.user\.login == 'connormolloy12'/);
+  assert.match(testJob, /github\.event\.pull_request\.user\.login == 'conz20'/);
   assert.match(testJob, /github\.event_name == 'workflow_dispatch'/);
-  assert.match(testJob, /github\.actor == 'connormolloy12'/);
+  assert.match(testJob, /github\.actor == 'conz20'/);
   assert.match(testJob, /github\.ref == 'refs\/heads\/main'/);
 
   assert.match(auditJob, /github\.event_name == 'schedule'/);
   assert.match(auditJob, /github\.event_name == 'workflow_dispatch'/);
-  assert.match(auditJob, /github\.actor == 'connormolloy12'/);
+  assert.match(auditJob, /github\.actor == 'conz20'/);
   assert.match(auditJob, /github\.ref == 'refs\/heads\/main'/);
   assert.match(auditJob, /BRIGHTDESK_ECOSYSTEM_READ:/);
   assert.match(auditJob, /persist-credentials: false/);

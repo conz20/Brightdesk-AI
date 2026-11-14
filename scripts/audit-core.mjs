@@ -340,7 +340,7 @@ export function classifyAdobeBoundaryEvidence(files) {
     compliance: "not-certified"
   };
 }
-\nfunction repositoryDetail(item) {
+function repositoryDetail(item) {
   if (item.status === "ok") {
     const entries = Array.isArray(item.rootEntries)
       ? item.rootEntries.join(", ") || "(empty directory)"

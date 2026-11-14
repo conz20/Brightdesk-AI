@@ -1,6 +1,6 @@
 # Read-only GitHub App setup for the Brightdesk ecosystem audit
 
-**Status:** The workflow supports a dedicated GitHub App, but the App has not been created or installed and its Actions variable/secret have not been configured. The cross-repository audit will fail closed until the owner completes these steps.
+**Status:** The workflow supports a dedicated GitHub App, but its live configuration is not yet verified. The latest completed portfolio run received an empty Client ID input before any repository checkout; it did not test the private key or installation permissions. The connected GitHub integration's installation listing does not identify an App by name and is not proof of the dedicated audit App's setup. The cross-repository audit must remain unverified until the dedicated App can mint a token and complete a successful live inventory.
 
 ## Purpose and permission boundary
 

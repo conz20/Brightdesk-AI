@@ -33,12 +33,12 @@ const DEPENDENCY_MANIFEST_NAMES = new Set([
 function adobeAuditPriority(path) {
   const name = path.split("/").at(-1).toLowerCase();
   if (DEPENDENCY_MANIFEST_NAMES.has(name)) return 0;
-  if (/(?:^|\\/)(?:installer|installers|packaging|build)(?:\\/|$)/i.test(path) ||
-      /(?:electron-builder.*\\.(?:js|cjs|mjs|json|ya?ml)|\\.(?:nsi|wxs|iss|appxmanifest|plist))$/i.test(path)) return 1;
-  if (/^(?:readme(?:\\.md)?|docs?\\/)/i.test(path) &&
+  if (/(?:^|\/)(?:installer|installers|packaging|build)(?:\/|$)/i.test(path) ||
+      /(?:electron-builder.*\.(?:js|cjs|mjs|json|ya?ml)|\.(?:nsi|wxs|iss|appxmanifest|plist))$/i.test(path)) return 1;
+  if (/^(?:readme(?:\.md)?|docs?\/)/i.test(path) &&
       /(?:readme|visual|brand|design|architecture|policy|standard|integration|reference)/i.test(path)) return 3;
-  if (/\\.(?:[cm]?js|jsx|tsx?|rs|py|go|java|kt|swift|m|mm|c|h|cc|cpp|cxx|cs|rb|php|dart|sh|bash|zsh|ps1)$/i.test(path) &&
-      /(?:^|\\/)(?:scripts|installer|installers|build|native|rust|src\\/(?:main|platform|services|integration))(?:\\/|$)|(?:launch|external|process|shell|protocol|integration|bootstrap|open|handler|update)/i.test(path)) return 2;
+  if (/\.(?:[cm]?js|jsx|tsx?|rs|py|go|java|kt|swift|m|mm|c|h|cc|cpp|cxx|cs|rb|php|dart|sh|bash|zsh|ps1)$/i.test(path) &&
+      /(?:^|\/)(?:scripts|installer|installers|build|native|rust|src\/(?:main|platform|services|integration))(?:\/|$)|(?:launch|external|process|shell|protocol|integration|bootstrap|open|handler|update)/i.test(path)) return 2;
   return null;
 }
 
@@ -197,6 +197,7 @@ async function inspectRepository(repo) {
         visibility: metadata.private ? "private" : "public",
         visibilityPrivate: Boolean(metadata.private),
         defaultBranch: metadata.default_branch,
+        ...portfolioTree,
         reason: "Repository metadata was readable, but root contents returned HTTP " +
           contentsResponse.status
       };
@@ -235,7 +236,9 @@ async function inspectRepository(repo) {
     if (!rootEntries.includes("package.json")) {
       return {
         ...baseResult,
-        status: "ok",
+        status: portfolioTree.languageInventoryStatus === "ok" && portfolioTree.adobeBoundaryStatus === "targeted"
+          ? "ok"
+          : "partial",
         manifestStatus: "not-applicable",
         testInventoryStatus: "not-applicable",
         reason: "Repository metadata and root listing were verified. No root package.json is present; this repository may use another language/toolchain or contain documentation only."
@@ -315,14 +318,13 @@ async function inspectRepository(repo) {
 
     return {
       ...baseResult,
-      status: "ok",
+      status: portfolioTree.languageInventoryStatus === "ok" && portfolioTree.adobeBoundaryStatus === "targeted"
+        ? "ok"
+        : "partial",
       manifestStatus: "ok",
       manifestSummary,
       testInventoryStatus: "ok",
-      testSummary: summarizeTestCoverage(manifest.scripts?.test, testFiles),
-      status: portfolioTree.languageInventoryStatus === "ok" && portfolioTree.adobeBoundaryStatus !== "error"
-        ? "ok"
-        : "partial"
+      testSummary: summarizeTestCoverage(manifest.scripts?.test, testFiles)
     };
   } catch (error) {
     return {

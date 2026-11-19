@@ -4,9 +4,11 @@
 
 Brightdesk-AI is the private development and maintenance control plane for the Brightdesk ecosystem. It is not a customer application and must never be included in customer installers, app packages, update feeds, or telemetry.
 
-## Current repository portfolio — 14 November 2026
+## Current repository portfolio — 20 November 2026
 
-The live GitHub inventory for the authenticated owner `conz20` confirms **27 existing private repositories**. All 27 currently use `main` as their default branch and are unarchived.
+The live GitHub inventory for the authenticated owner `conz20` confirms **27 existing repositories**. All 27 currently use `main` as their default branch and are unarchived.
+
+**Visibility exception:** GitHub currently reports 14 repositories as private and 13 as public. The public repositories are Brightdesk-suite, Brightdesk-Pages, Brightdesk-Sheets, Brightdesk-Decks, Brightdesk-Database, Brightdesk-Forms, Brightdesk-Planner, Brightdesk-To-Do, Brightdesk-Workspace, Brightdesk-Design-System, Brightdesk-Extensions, Brightdesk-Wiki and Brightdesk-Assets. This conflicts with the permanent portfolio requirement that every repository remain private. This audit did not change repository visibility, permissions or settings.
 
 - **Desktop Suite:** [Brightdesk-suite](https://github.com/conz20/Brightdesk-suite).
 - **Exactly ten customer products:** [Pages](https://github.com/conz20/Brightdesk-Pages), [Sheets](https://github.com/conz20/Brightdesk-Sheets), [Decks](https://github.com/conz20/Brightdesk-Decks), [Notes](https://github.com/conz20/Brightdesk-Notes), [Database](https://github.com/conz20/Brightdesk-Database), [Forms](https://github.com/conz20/Brightdesk-Forms), [Lists](https://github.com/conz20/Brightdesk-Lists), [Planner](https://github.com/conz20/Brightdesk-Planner), [To Do](https://github.com/conz20/Brightdesk-To-Do) and [Workspace](https://github.com/conz20/Brightdesk-Workspace).

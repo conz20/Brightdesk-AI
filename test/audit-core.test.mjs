@@ -1136,7 +1136,7 @@ test("existing Brightdesk repositories are inventoried with their current privat
   );
 });
 
-test("portfolio Rust matrix waits for a read-only preflight of all target refs", async () => {
+test("portfolio Rust matrix gates on a configured read-only credential and checks out pinned target refs", async () => {
   const workflow = await readFile(
     new URL("../.github/workflows/portfolio-rust-validation.yml", import.meta.url),
     "utf8"
@@ -1144,8 +1144,16 @@ test("portfolio Rust matrix waits for a read-only preflight of all target refs",
   const preflight = workflow.split("\n  preflight:\n")[1]?.split("\n  validate:\n")[0];
   assert.ok(preflight, "the repository-access preflight job must exist");
   assert.match(preflight, /BRIGHTDESK_ECOSYSTEM_READ/);
-  assert.match(preflight, /\/commits\/\$ref/);
-  assert.match(preflight, /rate limit|abuse detection/i);
+  assert.match(preflight, /Dedicated read-only portfolio credential is configured/);
+  assert.doesNotMatch(preflight, /\/commits\/\$ref/);
+  assert.doesNotMatch(preflight, /\b(?:curl|gh api)\b/i);
+
+  const checkout = workflow.split("      - id: portfolio_checkout\n")[1]?.split("\n      - id: portfolio_access\n")[0];
+  assert.ok(checkout, "each matrix job must check out its pinned repository ref");
+  assert.match(checkout, /repository: conz20\/\$\{\{\s*matrix\.project\s*\}\}/);
+  assert.match(checkout, /ref: \$\{\{\s*matrix\.ref\s*\}\}/);
+  assert.match(checkout, /token: \$\{\{\s*secrets\.BRIGHTDESK_ECOSYSTEM_READ\s*\}\}/);
+  assert.match(checkout, /persist-credentials: false/);
   for (const target of [
     "Brightdesk-Pages|35c404f7c821920c3af2bbbbf5430e07290f3440",
     "Brightdesk-Sheets|05a2ba57ec3270cc28c2d80793311bd6a0427cf2",

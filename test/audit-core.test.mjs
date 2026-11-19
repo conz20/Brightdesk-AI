@@ -1101,7 +1101,7 @@ test("ordinary GitHub permission failures remain inaccessible", async () => {
   assert.equal(await classifyGitHubResponse(response), "inaccessible");
 });
 
-test("existing Brightdesk repositories are inventoried with their current private visibility", () => {
+test("portfolio inventory retains the required private-visibility policy", () => {
   assert.deepEqual(
     REPOSITORIES.map((repository) => [repository.name, repository.private]),
     [

@@ -951,14 +951,16 @@ test("GitHub-hosted audit workflows keep pull requests and manual inventory runs
   const auditJob = workflow.slice(auditJobStart);
 
   assert.match(testJob, /github\.event_name == 'pull_request'/);
-  assert.match(testJob, /github\\.event\\.pull_request\\.user\\.login == github\\.repository_owner/);
+  assert.match(testJob, /runs-on: ubuntu-latest/);
+  assert.match(testJob, /github\.event\.pull_request\.user\.login == github\.repository_owner/);
   assert.match(testJob, /github\.event_name == 'workflow_dispatch'/);
-  assert.match(testJob, /github\\.actor == github\\.repository_owner/);
+  assert.match(testJob, /github\.actor == github\.repository_owner/);
   assert.match(testJob, /github\.ref == 'refs\/heads\/main'/);
 
   assert.match(auditJob, /github\.event_name == 'schedule'/);
+  assert.match(auditJob, /runs-on: ubuntu-latest/);
   assert.match(auditJob, /github\.event_name == 'workflow_dispatch'/);
-  assert.match(auditJob, /github\\.actor == github\\.repository_owner/);
+  assert.match(auditJob, /github\.actor == github\.repository_owner/);
   assert.match(auditJob, /github\.ref == 'refs\/heads\/main'/);
   assert.match(auditJob, /BRIGHTDESK_ECOSYSTEM_READ:/);
   assert.match(auditJob, /persist-credentials: false/);

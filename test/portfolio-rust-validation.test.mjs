@@ -19,3 +19,11 @@ test("only repositories without an application package are deferred", () => {
     /"\$package_status" == "404" \|\| "\$rust_status" == "404"/
   );
 });
+
+
+test("AI native Rust Node-API workflow uses GitHub-hosted macOS", () => {
+  assert.match(workflow, /runs-on: macos-latest/);
+  assert.doesNotMatch(workflow, /self-hosted/);
+  assert.match(workflow, /node-version: "24\\.22\\.2"/);
+  assert.match(workflow, /toolchain: 1\\.99\\.1/);
+});

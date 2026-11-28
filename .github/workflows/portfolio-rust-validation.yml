@@ -17,9 +17,9 @@ concurrency:
 
 jobs:
   validate:
-    if: github.actor == 'connormolloy12'
-    name: Verify ${{ matrix.project }} on macOS
-    runs-on: [self-hosted, macOS, ARM64]
+    if: github.actor == github.repository_owner
+    name: Verify ${{ matrix.project }} on GitHub-hosted macOS
+    runs-on: macos-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -54,7 +54,7 @@ jobs:
         shell: bash
         env:
           PORTFOLIO_TOKEN: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
-          SOURCE_REPOSITORY: connormolloy12/${{ matrix.project }}
+          SOURCE_REPOSITORY: conz20/${{ matrix.project }}
           SOURCE_REF: ${{ matrix.ref }}
         run: |
           set -euo pipefail
@@ -117,7 +117,7 @@ jobs:
         if: steps.portfolio_access.outputs.ready == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: connormolloy12/${{ matrix.project }}
+          repository: conz20/${{ matrix.project }}
           ref: ${{ matrix.ref }}
           token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
           path: source

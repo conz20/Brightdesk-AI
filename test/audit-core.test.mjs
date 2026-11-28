@@ -4,10 +4,14 @@ import { readFile } from "node:fs/promises";
 import {
   APPLICATIONS,
   REPOSITORIES,
+  PLANNED_REPOSITORIES,
   classifyHttpResult,
   classifyGitHubResponse,
   buildAuditReport,
   normalizeInventory,
+  summarizeLanguageInventory,
+  summarizeRepositoryScaffold,
+  classifyAdobeBoundaryEvidence,
   summarizeManifest,
   summarizeTestCoverage,
   discoverTestFiles,
@@ -22,10 +26,55 @@ test("the approved portfolio contains exactly the ten fixed applications", () =>
   assert.equal(APPLICATIONS.length, 10);
 });
 
-test("uncreated application repositories are reported without inventing repositories", () => {
+test("all ten approved products map to their existing private repositories", () => {
   const inventory = normalizeInventory([]);
-  const missing = inventory.applications.filter((item) => item.status === "repository-not-created");
-  assert.deepEqual(missing.map((item) => item.name), ["Lists", "Planner", "To Do", "Workspace"]);
+  assert.deepEqual(APPLICATIONS.map((item) => item.repository), [
+    "Brightdesk-Pages", "Brightdesk-Sheets", "Brightdesk-Decks", "Brightdesk-Notes",
+    "Brightdesk-Database", "Brightdesk-Forms", "Brightdesk-Lists", "Brightdesk-Planner",
+    "Brightdesk-To-Do", "Brightdesk-Workspace"
+  ]);
+  assert.deepEqual(inventory.applications.filter((item) => item.status === "repository-not-created"), []);
+});
+
+test("portfolio inventory includes the Suite, AI, ten products, thirteen shared and two supporting repositories", () => {
+  const names = REPOSITORIES.map((item) => item.name);
+  assert.equal(REPOSITORIES.length, 27);
+  assert.ok(names.includes("Brightdesk-suite"));
+  assert.ok(names.includes("Brightdesk-AI"));
+  assert.ok(names.includes("Brightdesk-Engine"));
+  assert.ok(names.includes("Brightdesk-Design-System"));
+  assert.ok(names.includes("Brightdesk-Common-Libs"));
+  assert.ok(names.includes("Brightdesk-Wiki"));
+  assert.ok(names.includes("Brightdesk-Release-Tools"));
+  assert.ok(names.includes("Brightdesk-Services"));
+  assert.ok(names.includes("Brightdesk-Type-Preview"));
+  assert.ok(names.includes("Brightdesk-Assets"));
+  assert.ok(names.includes("Brightdesk-Printing"));
+  assert.ok(names.includes("Brightdesk-Voice"));
+  assert.equal(REPOSITORIES.filter((item) => item.purpose === "shared-infrastructure").length, 13);
+  assert.equal(REPOSITORIES.filter((item) => item.purpose === "supporting").length, 2);
+  assert.deepEqual(PLANNED_REPOSITORIES, []);
+});
+
+test("the audit report includes Release Tools among existing repositories, not planned repositories", () => {
+  const report = buildAuditReport({
+    checkedAt: "2026-11-07T00:00:00.000Z",
+    tokenConfigured: true,
+    results: []
+  });
+  assert.match(report, /Brightdesk-AI/);
+  assert.match(report, /Brightdesk-Engine/);
+  assert.match(report, /Brightdesk-Design-System/);
+  assert.match(report, /Existing repositories/);
+  assert.match(report, /Brightdesk-Release-Tools/);
+  assert.match(report, /Brightdesk-Services/);
+  assert.doesNotMatch(report, /Brightdesk-Release-Tools.*planned-not-created/);
+  assert.doesNotMatch(report, /Brightdesk-Services.*planned-not-created/);
+});
+
+test("the auditor defaults to the current canonical GitHub owner", async () => {
+  const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
+  assert.ok(source.includes('const owner = process.env.GITHUB_OWNER ?? "conz20";'));
 });
 
 test("unknown or duplicate repository results are rejected", () => {
@@ -951,14 +1000,14 @@ test("self-hosted workflows only execute pull requests from the owner and audit 
   const auditJob = workflow.slice(auditJobStart);
 
   assert.match(testJob, /github\.event_name == 'pull_request'/);
-  assert.match(testJob, /github\.event\.pull_request\.user\.login == 'connormolloy12'/);
+  assert.match(testJob, /github\.event\.pull_request\.user\.login == 'conz20'/);
   assert.match(testJob, /github\.event_name == 'workflow_dispatch'/);
-  assert.match(testJob, /github\.actor == 'connormolloy12'/);
+  assert.match(testJob, /github\.actor == 'conz20'/);
   assert.match(testJob, /github\.ref == 'refs\/heads\/main'/);
 
   assert.match(auditJob, /github\.event_name == 'schedule'/);
   assert.match(auditJob, /github\.event_name == 'workflow_dispatch'/);
-  assert.match(auditJob, /github\.actor == 'connormolloy12'/);
+  assert.match(auditJob, /github\.actor == 'conz20'/);
   assert.match(auditJob, /github\.ref == 'refs\/heads\/main'/);
   assert.match(auditJob, /BRIGHTDESK_ECOSYSTEM_READ:/);
   assert.match(auditJob, /persist-credentials: false/);
@@ -1001,12 +1050,240 @@ test("existing Brightdesk repositories are inventoried with their current privat
     REPOSITORIES.map((repository) => [repository.name, repository.private]),
     [
       ["Brightdesk-suite", true],
+      ["Brightdesk-AI", true],
       ["Brightdesk-Pages", true],
       ["Brightdesk-Sheets", true],
       ["Brightdesk-Decks", true],
       ["Brightdesk-Notes", true],
       ["Brightdesk-Database", true],
-      ["Brightdesk-Forms", true]
+      ["Brightdesk-Forms", true],
+      ["Brightdesk-Lists", true],
+      ["Brightdesk-Planner", true],
+      ["Brightdesk-To-Do", true],
+      ["Brightdesk-Workspace", true],
+      ["Brightdesk-Design-System", true],
+      ["Brightdesk-Fonts", true],
+      ["Brightdesk-Localization", true],
+      ["Brightdesk-Engine", true],
+      ["Brightdesk-Common-Libs", true],
+      ["Brightdesk-Common-Actions", true],
+      ["Brightdesk-Developer-Tools", true],
+      ["Brightdesk-Extensions", true],
+      ["Brightdesk-Wiki", true],
+      ["Brightdesk-Release-Tools", true],
+      ["Brightdesk-Services", true],
+      ["Brightdesk-Type-Preview", true],
+      ["Brightdesk-Assets", true],
+      ["Brightdesk-Printing", true],
+      ["Brightdesk-Voice", true]
     ]
   );
+});
+
+
+test("language inventory covers repository source files while excluding generated trees", () => {
+  const summary = summarizeLanguageInventory([
+    "src/app.js", "src/types.d.ts", "native/lib.rs", "scripts/check.ps1",
+    "docs/guide.md", "package.json", "node_modules/pkg/index.js", "target/debug/out.rs"
+  ]);
+  assert.deepEqual(summary.languages.map(({ name, files }) => [name, files]), [
+    ["JavaScript", 1], ["TypeScript", 1], ["Rust", 1], ["PowerShell", 1]
+  ]);
+  assert.deepEqual(summary.formats.map(({ name, files }) => [name, files]), [
+    ["Markdown", 1], ["JSON", 1]
+  ]);
+  assert.equal(summary.filesScanned, 6);
+});
+
+test("Adobe policy evidence separates permitted references from dependency, installer and runtime risks", () => {
+  const result = classifyAdobeBoundaryEvidence([
+    { path: "README.md", content: "Adobe Creative Suite is a secondary workflow reference only." },
+    { path: "apps/wiki/index.html", content: "<p>Adobe is a design workflow reference only.</p>" },
+    { path: "package.json", content: JSON.stringify({ dependencies: { "@adobe/acrobat": "^1.0.0" } }) },
+    { path: "src/launch.mjs", content: 'spawn("Photoshop.exe", ["--open", filePath]);' },
+    { path: "installer/windows/app.nsi", content: 'ExecWait "AcrobatSetup.exe /quiet"' },
+    { path: "installer/mac-welcome.txt", content: "Adobe application setup is not required." }
+  ]);
+
+  assert.equal(result.filesScanned, 6);
+  assert.equal(result.overall, "review-required");
+  assert.deepEqual(result.findings.map(({ path, classification }) => [path, classification]), [
+    ["README.md", "permitted-reference"],
+    ["apps/wiki/index.html", "permitted-reference"],
+    ["package.json", "dependency-declaration"],
+    ["src/launch.mjs", "runtime-launch-candidate"],
+    ["installer/windows/app.nsi", "installer-content-candidate"],
+    ["installer/mac-welcome.txt", "installer-content-candidate"]
+  ]);
+});
+
+test("Adobe text in source without a launch or dependency signal stays a review candidate", () => {
+  const result = classifyAdobeBoundaryEvidence([
+    { path: "src/help.mjs", content: 'const guide = "Adobe Creative Suite is a reference point";' }
+  ]);
+  assert.equal(result.overall, "review-required");
+  assert.equal(result.findings[0].classification, "source-reference-needs-review");
+});
+
+test("Adobe audit does not claim compliance when it finds no references", () => {
+  const result = classifyAdobeBoundaryEvidence([
+    { path: "package.json", content: '{"name":"brightdesk-product","dependencies":{"electron":"45.2.1"}}' }
+  ]);
+  assert.equal(result.overall, "no-matches-in-scanned-files");
+  assert.equal(result.compliance, "not-certified");
+});
+
+
+test("Adobe-controlled dependency URLs in lockfiles are treated as dependency evidence", () => {
+  const result = classifyAdobeBoundaryEvidence([{
+    path: "package-lock.json",
+    content: JSON.stringify({
+      packages: {
+        "": { name: "brightdesk-product" },
+        "node_modules/pdf-helper": {
+          name: "pdf-helper",
+          resolved: "https://registry.adobe.com/pdf-helper.tgz"
+        }
+      }
+    })
+  }]);
+  assert.equal(result.overall, "review-required");
+  assert.equal(result.findings[0].classification, "dependency-declaration");
+});
+
+
+test("Adobe-controlled package source URLs in Yarn and pnpm lockfiles are dependency evidence", () => {
+  const yarn = classifyAdobeBoundaryEvidence([{
+    path: "yarn.lock",
+    content: 'pdf-helper@^1.0.0:\\n  resolved "https://packages.adobe.com/pdf-helper.tgz"\\n'
+  }]);
+  const pnpm = classifyAdobeBoundaryEvidence([{
+    path: "pnpm-lock.yaml",
+    content: '  pdf-helper:\\n    resolution: {tarball: https://registry.adobe.com/pdf-helper.tgz}\\n'
+  }]);
+
+  assert.equal(yarn.findings[0].classification, "dependency-declaration");
+  assert.equal(pnpm.findings[0].classification, "dependency-declaration");
+  assert.equal(yarn.overall, "review-required");
+  assert.equal(pnpm.overall, "review-required");
+});
+
+
+test("Adobe boundary file selection includes Electron runtime entry points", async () => {
+  const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
+  assert.match(source, /main\|preload\|native-engine/);
+});
+
+
+test("repository scaffold inventory distinguishes empty, README-only and populated trees", () => {
+  assert.deepEqual(summarizeRepositoryScaffold([]), {
+    classification: "empty",
+    trackedEntries: 0,
+    rootEntries: 0
+  });
+  assert.deepEqual(summarizeRepositoryScaffold(["README.md"]), {
+    classification: "readme-only",
+    trackedEntries: 1,
+    rootEntries: 1
+  });
+  assert.deepEqual(summarizeRepositoryScaffold(["readme.txt"]), {
+    classification: "readme-only",
+    trackedEntries: 1,
+    rootEntries: 1
+  });
+  assert.deepEqual(summarizeRepositoryScaffold(["README.md", "src/index.mjs"]), {
+    classification: "has-content",
+    trackedEntries: 2,
+    rootEntries: 2
+  });
+  assert.deepEqual(summarizeRepositoryScaffold(["docs/README.md"]), {
+    classification: "has-content",
+    trackedEntries: 1,
+    rootEntries: 1
+  });
+  assert.deepEqual(summarizeRepositoryScaffold([
+    "README.md", "src/index.mjs", "src/worker.mjs", "docs/guide.md"
+  ]), {
+    classification: "has-content",
+    trackedEntries: 4,
+    rootEntries: 3
+  });
+});
+
+test("repository scaffold inventory never labels a truncated tree as empty or README-only", () => {
+  assert.deepEqual(summarizeRepositoryScaffold([], { complete: false }), {
+    classification: "incomplete",
+    trackedEntries: 0,
+    rootEntries: 0
+  });
+  assert.deepEqual(summarizeRepositoryScaffold(["README.md"], { complete: false }), {
+    classification: "incomplete",
+    trackedEntries: 1,
+    rootEntries: 1
+  });
+});
+
+test("repository scaffold inventory rejects malformed paths and completeness flags", () => {
+  assert.throws(() => summarizeRepositoryScaffold("README.md"), /array/);
+  assert.throws(() => summarizeRepositoryScaffold([""]), /non-empty/);
+  assert.throws(() => summarizeRepositoryScaffold([], { complete: "yes" }), /complete/);
+});
+
+test("audit report exposes scaffold classification and tracked-entry counts", () => {
+  const report = buildAuditReport({
+    checkedAt: "2026-11-14T00:00:00.000Z",
+    tokenConfigured: true,
+    results: [{
+      name: "Brightdesk-suite",
+      status: "ok",
+      repositoryContentSummary: {
+        classification: "readme-only",
+        trackedEntries: 1,
+        rootEntries: 1
+      }
+    }]
+  });
+  assert.match(report, /repository scaffold=readme-only/);
+  assert.match(report, /tracked entries=1/);
+  assert.match(report, /root-level entries=1/);
+});
+
+test("audit report puts empty and README-only repositories first in a dedicated scaffold priority list", () => {
+  const report = buildAuditReport({
+    checkedAt: "2026-11-14T00:00:00.000Z",
+    tokenConfigured: true,
+    results: [
+      {
+        name: "Brightdesk-suite",
+        status: "ok",
+        repositoryContentSummary: { classification: "readme-only", trackedEntries: 1, rootEntries: 1 }
+      },
+      {
+        name: "Brightdesk-Pages",
+        status: "ok",
+        repositoryContentSummary: { classification: "empty", trackedEntries: 0, rootEntries: 0 }
+      },
+      {
+        name: "Brightdesk-Sheets",
+        status: "ok",
+        repositoryContentSummary: { classification: "has-content", trackedEntries: 14, rootEntries: 3 }
+      },
+      {
+        name: "Brightdesk-Decks",
+        status: "ok",
+        repositoryContentSummary: { classification: "incomplete", trackedEntries: 6, rootEntries: 2 }
+      }
+    ]
+  });
+  const start = report.indexOf("## Repository scaffold priorities");
+  const end = report.indexOf("## Existing repositories");
+  assert.ok(start >= 0, "missing scaffold priority section");
+  assert.ok(end > start, "scaffold priorities must precede the full inventory");
+  const priority = report.slice(start, end);
+  const empty = priority.indexOf("empty | Brightdesk-Pages");
+  const readmeOnly = priority.indexOf("readme-only | Brightdesk-suite");
+  assert.ok(empty >= 0, "empty repositories must be listed");
+  assert.ok(readmeOnly > empty, "README-only repositories follow empty repositories");
+  assert.doesNotMatch(priority, /Brightdesk-Sheets/);
+  assert.match(priority, /incomplete.*Brightdesk-Decks/);
 });

@@ -5,25 +5,40 @@ export const APPLICATIONS = Object.freeze([
   { name: "Notes", repository: "Brightdesk-Notes" },
   { name: "Database", repository: "Brightdesk-Database" },
   { name: "Forms", repository: "Brightdesk-Forms" },
-  { name: "Lists", repository: null },
-  { name: "Planner", repository: null },
-  { name: "To Do", repository: null },
-  { name: "Workspace", repository: null }
+  { name: "Lists", repository: "Brightdesk-Lists" },
+  { name: "Planner", repository: "Brightdesk-Planner" },
+  { name: "To Do", repository: "Brightdesk-To-Do" },
+  { name: "Workspace", repository: "Brightdesk-Workspace" }
 ]);
 
 export const REPOSITORIES = Object.freeze([
   { name: "Brightdesk-suite", purpose: "shared-suite", private: true },
-  { name: "Brightdesk-Pages", purpose: "application", private: true },
-  { name: "Brightdesk-Sheets", purpose: "application", private: true },
-  { name: "Brightdesk-Decks", purpose: "application", private: true },
-  { name: "Brightdesk-Notes", purpose: "application", private: true },
-  { name: "Brightdesk-Database", purpose: "application", private: true },
-  { name: "Brightdesk-Forms", purpose: "application", private: true }
+  { name: "Brightdesk-AI", purpose: "ai-control-plane", private: true },
+  ...APPLICATIONS.map((application) => ({
+    name: application.repository,
+    purpose: "application",
+    private: true
+  })),
+  { name: "Brightdesk-Design-System", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Fonts", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Localization", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Engine", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Common-Libs", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Common-Actions", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Developer-Tools", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Extensions", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Wiki", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Release-Tools", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Services", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Type-Preview", purpose: "supporting", private: true },
+  { name: "Brightdesk-Assets", purpose: "supporting", private: true },
+  { name: "Brightdesk-Printing", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Voice", purpose: "shared-infrastructure", private: true }
 ]);
 
-export const NOT_CREATED = Object.freeze([
-  "Brightdesk-Lists", "Brightdesk-Planner", "Brightdesk-To-Do", "Brightdesk-Workspace"
-]);
+export const PLANNED_REPOSITORIES = Object.freeze([]);
+
+export const NOT_CREATED = Object.freeze([]);
 
 export function classifyHttpResult(status) {
   if (Number.isInteger(status) && status >= 200 && status < 300) return "ok";
@@ -78,12 +93,289 @@ export function normalizeInventory(results) {
     })),
     applications: APPLICATIONS.map((app) => ({
       ...app,
-      status: app.repository ? (byName.get(app.repository)?.status ?? "not-checked") : "repository-not-created"
+      status: byName.get(app.repository)?.status ?? "not-checked"
     })),
+    planned: PLANNED_REPOSITORIES.map((repo) => ({ ...repo, status: "planned-not-created" })),
     notCreated: [...NOT_CREATED]
   };
 }
 
+const SOURCE_LANGUAGE_DEFINITIONS = Object.freeze([
+  { name: "JavaScript", extensions: [".js", ".mjs", ".cjs", ".jsx"] },
+  { name: "TypeScript", extensions: [".ts", ".mts", ".cts", ".tsx"] },
+  { name: "Rust", extensions: [".rs"] },
+  { name: "Python", extensions: [".py", ".pyi"] },
+  { name: "Go", extensions: [".go"] },
+  { name: "Java", extensions: [".java"] },
+  { name: "Kotlin", extensions: [".kt", ".kts"] },
+  { name: "Swift", extensions: [".swift"] },
+  { name: "Objective-C", extensions: [".m", ".mm"] },
+  { name: "C", extensions: [".c", ".h"] },
+  { name: "C++", extensions: [".cc", ".cpp", ".cxx", ".hh", ".hpp", ".hxx"] },
+  { name: "C#", extensions: [".cs"] },
+  { name: "F#", extensions: [".fs", ".fsi", ".fsx"] },
+  { name: "Ruby", extensions: [".rb"] },
+  { name: "PHP", extensions: [".php"] },
+  { name: "Dart", extensions: [".dart"] },
+  { name: "Lua", extensions: [".lua"] },
+  { name: "R", extensions: [".r"] },
+  { name: "Scala", extensions: [".scala", ".sc"] },
+  { name: "Perl", extensions: [".pl", ".pm"] },
+  { name: "Elixir", extensions: [".ex", ".exs"] },
+  { name: "Erlang", extensions: [".erl", ".hrl"] },
+  { name: "Haskell", extensions: [".hs", ".lhs"] },
+  { name: "Julia", extensions: [".jl"] },
+  { name: "Groovy", extensions: [".groovy", ".gradle"] },
+  { name: "SQL", extensions: [".sql"] },
+  { name: "HTML", extensions: [".html", ".htm", ".xhtml"] },
+  { name: "CSS", extensions: [".css", ".scss", ".sass", ".less"] },
+  { name: "Shell", extensions: [".sh", ".bash", ".zsh"] },
+  { name: "PowerShell", extensions: [".ps1", ".psm1", ".psd1"] }
+]);
+
+const SUPPORT_FORMAT_DEFINITIONS = Object.freeze([
+  { name: "Markdown", extensions: [".md", ".mdx"] },
+  { name: "JSON", extensions: [".json", ".jsonc", ".json5"] },
+  { name: "YAML", extensions: [".yml", ".yaml"] },
+  { name: "TOML", extensions: [".toml"] },
+  { name: "XML", extensions: [".xml"] },
+  { name: "SVG", extensions: [".svg"] },
+  { name: "INI", extensions: [".ini"] },
+  { name: "Text", extensions: [".txt"] }
+]);
+
+const GENERATED_DIRECTORY_NAMES = new Set([
+  ".git", "node_modules", "coverage", "target", "dist", "release"
+]);
+
+export function summarizeRepositoryScaffold(paths, { complete = true } = {}) {
+  if (!Array.isArray(paths)) {
+    throw new TypeError("Repository paths must be an array");
+  }
+  if (typeof complete !== "boolean") {
+    throw new TypeError("Repository tree complete flag must be a boolean");
+  }
+
+  const normalizedPaths = paths.map((rawPath) => {
+    if (typeof rawPath !== "string" || !rawPath.trim()) {
+      throw new TypeError("Every repository path must be a non-empty string");
+    }
+    return rawPath.replace(/^\.\/+/, "");
+  });
+
+  const rootEntries = new Set(normalizedPaths.map((path) => path.split("/")[0])).size;
+  let classification = "has-content";
+  if (!complete) {
+    classification = "incomplete";
+  } else if (normalizedPaths.length === 0) {
+    classification = "empty";
+  } else if (
+    normalizedPaths.length === 1 &&
+    rootEntries === 1 &&
+    /^readme(?:\.[^/]+)?$/i.test(normalizedPaths[0])
+  ) {
+    classification = "readme-only";
+  }
+
+  return {
+    classification,
+    trackedEntries: normalizedPaths.length,
+    rootEntries
+  };
+}
+
+export function summarizeLanguageInventory(filePaths) {
+  if (!Array.isArray(filePaths)) {
+    throw new TypeError("Repository file paths must be an array");
+  }
+
+  const languageCounts = new Map(SOURCE_LANGUAGE_DEFINITIONS.map((item) => [item.name, { files: 0, samplePaths: [] }]));
+  const formatCounts = new Map(SUPPORT_FORMAT_DEFINITIONS.map((item) => [item.name, { files: 0, samplePaths: [] }]));
+  let filesScanned = 0;
+  let otherFiles = 0;
+
+  for (const rawPath of filePaths) {
+    if (typeof rawPath !== "string" || !rawPath.trim()) {
+      throw new TypeError("Every repository file path must be a non-empty string");
+    }
+
+    const normalized = rawPath.startsWith("./") ? rawPath.slice(2) : rawPath;
+    const segments = normalized.split("/");
+    if (segments.some((segment) => GENERATED_DIRECTORY_NAMES.has(segment.toLowerCase()))) continue;
+
+    filesScanned += 1;
+    const basename = segments.at(-1).toLowerCase();
+    const dot = basename.lastIndexOf(".");
+    const extension = dot > 0 ? basename.slice(dot) : "";
+
+    const language = SOURCE_LANGUAGE_DEFINITIONS.find((item) => item.extensions.includes(extension));
+    if (language) {
+      const entry = languageCounts.get(language.name);
+      entry.files += 1;
+      if (entry.samplePaths.length < 3) entry.samplePaths.push(normalized);
+      continue;
+    }
+
+    const format = SUPPORT_FORMAT_DEFINITIONS.find((item) => item.extensions.includes(extension));
+    if (format) {
+      const entry = formatCounts.get(format.name);
+      entry.files += 1;
+      if (entry.samplePaths.length < 3) entry.samplePaths.push(normalized);
+      continue;
+    }
+
+    otherFiles += 1;
+  }
+
+  return {
+    filesScanned,
+    languages: [...languageCounts.entries()]
+      .filter(([, value]) => value.files > 0)
+      .map(([name, value]) => ({ name, files: value.files, samplePaths: value.samplePaths })),
+    formats: [...formatCounts.entries()]
+      .filter(([, value]) => value.files > 0)
+      .map(([name, value]) => ({ name, files: value.files, samplePaths: value.samplePaths })),
+    otherFiles
+  };
+}
+
+
+
+const ADOBE_BOUNDARY_TERMS = /(?:adobe|acrobat|photoshop|illustrator|creative[\s_-]*cloud|premiere[\s_-]*pro|after[\s_-]*effects|indesign)/gi;
+
+function matchedAdobeTerms(content) {
+  return [...new Set((content.match(ADOBE_BOUNDARY_TERMS) ?? []).map((term) => term.toLowerCase()))];
+}
+
+function isDocumentationFile(path) {
+  return /(?:^|\/)docs?(?:\/|$)/i.test(path) ||
+    /^apps\/wiki\//i.test(path) ||
+    /\.(?:md|mdx|rst|adoc|txt)$/i.test(path);
+}
+
+function isDependencyManifest(path) {
+  const name = path.split("/").at(-1).toLowerCase();
+  return new Set([
+    "package.json", "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml",
+    "yarn.lock", "cargo.toml", "cargo.lock", "gemfile", "gemfile.lock",
+    "requirements.txt", "pyproject.toml", "poetry.lock", "go.mod", "go.sum",
+    "composer.json", "composer.lock", "pom.xml", "build.gradle", "build.gradle.kts",
+    "gradle.lockfile", "bun.lock"
+  ]).has(name);
+}
+
+function hasAdobeDependencyDeclaration(path, content) {
+  const name = path.split("/").at(-1).toLowerCase();
+  const brandTerm = /adobe|acrobat|photoshop|illustrator|creative.?cloud|premiere.?pro|after.?effects|indesign/i;
+
+  if (["package.json", "package-lock.json", "npm-shrinkwrap.json"].includes(name)) {
+    try {
+      const manifest = JSON.parse(content);
+      const dependencySectionNames = new Set([
+        "dependencies", "devDependencies", "optionalDependencies", "peerDependencies", "packages"
+      ]);
+      const dependencySourceFields = new Set([
+        "resolved", "repository", "url", "git", "source"
+      ]);
+      const matches = (value, parentKey = "") => {
+        if (Array.isArray(value)) return value.some((entry) => matches(entry, parentKey));
+        if (!value || typeof value !== "object") {
+          return typeof value === "string" &&
+            ((dependencySectionNames.has(parentKey) || dependencySourceFields.has(parentKey)) &&
+              brandTerm.test(value));
+        }
+        return Object.entries(value).some(([key, entry]) =>
+          brandTerm.test(key) ||
+          (key === "name" && typeof entry === "string" && brandTerm.test(entry)) ||
+          (typeof entry === "object" && matches(entry, key)) ||
+          (typeof entry === "string" &&
+            (dependencySectionNames.has(parentKey) || dependencySourceFields.has(key)) &&
+            brandTerm.test(entry))
+        );
+      };
+      const dependencySectionNamesToScan = [
+        "dependencies", "devDependencies", "optionalDependencies", "peerDependencies", "packages"
+      ];
+      if (dependencySectionNamesToScan.some((sectionName) =>
+        matches(manifest[sectionName], sectionName)
+      )) return true;
+    } catch {
+  return /(?:@adobe\/|https?:\/\/(?:[a-z0-9-]+\.)*(?:adobe\.com|adobe\.io|adobe\.net)(?:[:/]|\b)|(?:adobe|acrobat|photoshop|illustrator|creative.?cloud|premiere.?pro|after.?effects|indesign)[-_][a-z0-9._-]+)/i.test(content);
+    }
+    return false;
+  }
+
+  if (["cargo.toml", "cargo.lock"].includes(name)) {
+    return /^\s*name\s*=\s*["'][^"']*(?:adobe|acrobat|photoshop|illustrator)[^"']*["']/im.test(content) ||
+      /^\s*(?:git|registry|source)\s*=\s*["'][^"']*(?:adobe|acrobat|photoshop|illustrator)[^"']*["']/im.test(content);
+  }
+
+  return /(?:@adobe\/|https?:\/\/(?:[a-z0-9-]+\.)*(?:adobe\.com|adobe\.io|adobe\.net)(?:[:/]|\b)|(?:adobe|acrobat|photoshop|illustrator|creative.?cloud|premiere.?pro|after.?effects|indesign)[-_][a-z0-9._-]+)/i.test(content);
+}
+
+function isInstallerFile(path) {
+  return /(?:^|\/)(?:installer|installers|packaging|build)\//i.test(path) ||
+    /(?:electron-builder.*\.(?:js|cjs|mjs|json|ya?ml)|\.(?:nsi|wxs|iss|appxmanifest|spec|plist|desktop))$/i.test(path);
+}
+
+function isSourceCodeFile(path) {
+  return /\.(?:[cm]?js|jsx|tsx?|rs|py|go|java|kt|swift|m|mm|c|h|cc|cpp|cxx|cs|rb|php|dart|sh|bash|zsh|ps1)$/i.test(path);
+}
+
+/**
+ * Classify Adobe-related text by file role. This is evidence triage, not a
+ * compliance certificate: source and deployment candidates always require
+ * contextual review before a pass can be claimed.
+ */
+export function classifyAdobeBoundaryEvidence(files) {
+  if (!Array.isArray(files)) {
+    throw new TypeError("Adobe boundary evidence must be an array of files");
+  }
+
+  const findings = [];
+  for (const file of files) {
+    if (!file || typeof file.path !== "string" || !file.path.trim() ||
+        typeof file.content !== "string") {
+      throw new TypeError("Every Adobe boundary file must include a path and text content");
+    }
+
+    const terms = matchedAdobeTerms(file.content);
+    if (terms.length === 0) continue;
+
+    let classification;
+    let severity;
+    if (isDependencyManifest(file.path)) {
+      classification = hasAdobeDependencyDeclaration(file.path, file.content)
+        ? "dependency-declaration"
+        : "manifest-reference-needs-review";
+      severity = classification === "dependency-declaration" ? "high" : "review";
+    } else if (isInstallerFile(file.path)) {
+      classification = "installer-content-candidate";
+      severity = "high";
+    } else if (isDocumentationFile(file.path)) {
+      classification = "permitted-reference";
+      severity = "info";
+    } else if (isSourceCodeFile(file.path) &&
+      /\b(?:spawn|exec|execFile|fork|open|launch|start|Process\.Start|ShellExecute|CreateProcess)\b/i.test(file.content)) {
+      classification = "runtime-launch-candidate";
+      severity = "high";
+    } else {
+      classification = "source-reference-needs-review";
+      severity = "review";
+    }
+
+    findings.push({ path: file.path, classification, severity, terms });
+  }
+
+  const hasRisk = findings.some((item) => item.severity !== "info");
+  return {
+    filesScanned: files.length,
+    findings,
+    overall: hasRisk ? "review-required" :
+      findings.length > 0 ? "references-only" : "no-matches-in-scanned-files",
+    compliance: "not-certified"
+  };
+}
 function repositoryDetail(item) {
   if (item.status === "ok") {
     const entries = Array.isArray(item.rootEntries)
@@ -119,9 +411,56 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
     lines.push("| " + app.name + " | " + (app.repository ?? "not created") + " | " + app.status + " |");
   }
 
+  const scaffoldPriorities = inventory.known
+    .filter((item) => ["empty", "readme-only"].includes(item.repositoryContentSummary?.classification))
+    .sort((a, b) => {
+      const priority = { empty: 0, "readme-only": 1 };
+      return priority[a.repositoryContentSummary.classification] -
+        priority[b.repositoryContentSummary.classification] ||
+        a.name.localeCompare(b.name);
+    });
+  lines.push(
+    "",
+    "## Repository scaffold priorities",
+    "",
+    "| Classification | Repository | Tracked entries | Root-level entries |",
+    "|---|---|---:|---:|"
+  );
+  if (scaffoldPriorities.length === 0) {
+    lines.push("| none | No empty or README-only repository identified in the complete scans | — | — |");
+  } else {
+    for (const item of scaffoldPriorities) {
+      const summary = item.repositoryContentSummary;
+      lines.push(
+        "| " + summary.classification + " | " + item.name + " | " +
+        summary.trackedEntries + " | " + summary.rootEntries + " |"
+      );
+    }
+  }
+
+  const incompleteScans = inventory.known.filter((item) =>
+    item.repositoryContentSummary?.classification === "incomplete"
+  );
+  if (incompleteScans.length > 0) {
+    lines.push("", "Incomplete scans (not empty/README-only conclusions):");
+    for (const item of incompleteScans) {
+      lines.push("- incomplete — " + item.name);
+    }
+  }
+
   lines.push("", "## Existing repositories", "");
   for (const item of inventory.known) {
     lines.push("- **" + item.name + "** — " + item.status + ": " + repositoryDetail(item));
+
+    if (item.repositoryContentSummary) {
+      const summary = item.repositoryContentSummary;
+      const observed = summary.classification === "incomplete" ? "observed " : "";
+      lines.push(
+        "  - repository scaffold=" + summary.classification +
+        "; " + observed + "tracked entries=" + summary.trackedEntries +
+        "; " + observed + "root-level entries=" + summary.rootEntries
+      );
+    }
 
     if (item.manifestStatus === "ok" && item.manifestSummary) {
       const summary = item.manifestSummary;
@@ -154,6 +493,55 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
     } else if (item.testInventoryStatus) {
       lines.push("  - test inventory status=" + item.testInventoryStatus);
     }
+
+    if (item.languageInventoryStatus === "ok" && item.languageSummary) {
+      const languages = item.languageSummary.languages.map((entry) =>
+        entry.name + " (" + entry.files + ")"
+      ).join(", ") || "none detected";
+      const formats = item.languageSummary.formats.map((entry) =>
+        entry.name + " (" + entry.files + ")"
+      ).join(", ") || "none detected";
+      lines.push(
+        "  - language inventory=complete; files scanned=" + item.languageSummary.filesScanned +
+        "; source languages=" + languages +
+        "; support formats=" + formats +
+        "; other files=" + item.languageSummary.otherFiles
+      );
+    } else if (item.languageInventoryStatus) {
+      lines.push(
+        "  - language inventory status=" + item.languageInventoryStatus +
+        (item.languageInventoryReason ? "; reason=" + item.languageInventoryReason : "")
+      );
+    }
+
+    if (item.adobeBoundary) {
+      lines.push(
+        "  - Adobe boundary evidence=" + item.adobeBoundary.overall +
+        "; scan status=" + (item.adobeBoundaryStatus ?? "targeted") +
+        "; files scanned=" + item.adobeBoundary.filesScanned +
+        "; candidate files=" + (item.adobeBoundary.candidateFiles ?? item.adobeBoundary.filesScanned) +
+        "; omitted files=" + (item.adobeBoundary.omittedFiles ?? 0) +
+        "; findings=" + item.adobeBoundary.findings.length +
+        "; compliance=" + item.adobeBoundary.compliance
+      );
+      if (item.adobeBoundary.scope) {
+        lines.push("    - scope: " + item.adobeBoundary.scope);
+      }
+      if (item.adobeBoundary.reason) {
+        lines.push("    - scan limitation: " + item.adobeBoundary.reason);
+      }
+      for (const finding of item.adobeBoundary.findings) {
+        lines.push(
+          "    - " + finding.path + ": " + finding.classification +
+          " (" + finding.severity + "; terms=" + finding.terms.join(", ") + ")"
+        );
+      }
+    }
+  }
+
+  lines.push("", "## Planned repositories", "");
+  for (const item of inventory.planned) {
+    lines.push("- **" + item.name + "** — " + item.status + " (not included in the existing repository count).");
   }
 
   lines.push(

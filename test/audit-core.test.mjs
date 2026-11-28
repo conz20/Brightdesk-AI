@@ -940,7 +940,7 @@ test("Node automatic discovery excludes hidden files and hidden directories", ()
 });
 
 
-test("self-hosted workflows only execute pull requests from the owner and audit trusted main-branch events", async () => {
+test("GitHub-hosted audit workflows keep pull requests and manual inventory runs owner-controlled", async () => {
   const workflow = await readFile(
     new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url),
     "utf8"

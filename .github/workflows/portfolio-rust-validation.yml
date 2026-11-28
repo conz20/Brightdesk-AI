@@ -5,14 +5,14 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, feature/rust-engine-model-bridge, fix/portfolio-rust-validation-scope]
+    branches: [main, feature/rust-engine-model-bridge, fix/portfolio-rust-validation-scope, feature/qwen-live-rust-ranking]
     paths: [".github/workflows/portfolio-rust-validation.yml"]
 
 permissions:
   contents: read
 
 concurrency:
-  group: brightdesk-portfolio-rust-validation
+  group: brightdesk-portfolio-rust-validation-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -24,30 +24,31 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 1
+      # Pin exact reviewed heads; refresh these when a product PR or main branch moves.
       matrix:
         include:
           - project: Brightdesk-Pages
-            ref: 75278f573c14baa78e1d38c9071eea7ca88705ec
+            ref: 35c404f7c821920c3af2bbbbf5430e07290f3440
           - project: Brightdesk-Sheets
-            ref: cb9dee135934c41df879f772154733a4f2974405
+            ref: 05a2ba57ec3270cc28c2d80793311bd6a0427cf2
           - project: Brightdesk-Decks
-            ref: 65f532f4d1605ad72420fe24c72d97d836194caa
+            ref: 5f4e4299f0cbf88c675afffbead61ff5683ce462
           - project: Brightdesk-Notes
-            ref: 75f00b478c09df528f4572ffcb99c9a712d00cbf
+            ref: ed7f09674a7ec3a61382be740b11ac46e050fe9e
           - project: Brightdesk-Database
-            ref: cd205ea6b5c32425e080cfa23602d4816d972c9b
+            ref: 0b107f0e890d3f80f20bc6ac118a77351082e295
           - project: Brightdesk-Forms
-            ref: aad4058d8aad43fbb2d2b65560176563cfbc3968
+            ref: 9b4ad89f3fdeac272d2b99b2972779be8fb8e937
           - project: Brightdesk-Lists
-            ref: main
+            ref: a8d79ebf8597e739681b5c399104496971ac0931
           - project: Brightdesk-Planner
-            ref: main
+            ref: 9ef61a545beebed1843ebdef7447d9f9694039a6
           - project: Brightdesk-To-Do
-            ref: main
+            ref: c1e7f516db6e55aebadebd4a45ef6bb0eb763dd9
           - project: Brightdesk-Workspace
-            ref: 14358f343758defea5629d6691ef58c2f79aa169
+            ref: 4a5ddde326210235bd39f4e84deb32e01e8433bd
           - project: Brightdesk-suite
-            ref: 6a7c1a761b88edb50331dbd0a93ee4fb836d066e
+            ref: 720a6df12ac5ab626ae34fe122f4c7ab1304aa9a
     steps:
       - id: portfolio_access
         name: Verify repository access and Rust project readiness
@@ -167,8 +168,15 @@ jobs:
         working-directory: source
         run: npm run native:build
 
-      - name: Run standalone app Rust and embedding tests with native engine required
-        if: steps.portfolio_access.outputs.ready == 'true' && matrix.project != 'Brightdesk-suite'
+      - name: Run Rust engine tests for the original six products
+        if: steps.portfolio_access.outputs.ready == 'true' && contains(fromJSON('["Brightdesk-Pages","Brightdesk-Sheets","Brightdesk-Decks","Brightdesk-Notes","Brightdesk-Database","Brightdesk-Forms"]'), matrix.project)
+        working-directory: source
+        env:
+          BRIGHTDESK_REQUIRE_NATIVE_ENGINE: "1"
+        run: node --test tests/rust-engine.test.js
+
+      - name: Run Rust engine and embedding bridge tests for the newer four products
+        if: steps.portfolio_access.outputs.ready == 'true' && contains(fromJSON('["Brightdesk-Lists","Brightdesk-Planner","Brightdesk-To-Do","Brightdesk-Workspace"]'), matrix.project)
         working-directory: source
         env:
           BRIGHTDESK_REQUIRE_NATIVE_ENGINE: "1"

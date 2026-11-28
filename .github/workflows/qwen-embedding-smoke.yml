@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/rust-engine-model-bridge
+      - feature/qwen-live-rust-ranking
 
 permissions:
   contents: read
@@ -105,6 +106,24 @@ jobs:
             normalizedDocumentVector.reduce((sum, value) => sum + value * value, 0)
           );
           assert.ok(Math.abs(magnitude - 1) < 1e-6, "Rust must return a unit-normalized embedding");
+
+          const ranking = await bridge.rank(
+            "Find the function that validates an authentication token.",
+            [
+              "export function validateToken(token) { return token && token.length > 10; }",
+              "export function formatCurrency(amount) { return new Intl.NumberFormat().format(amount); }"
+            ],
+            2
+          );
+          assert.equal(ranking.length, 2);
+          assert.ok(ranking.every(item => Number.isInteger(item.index) && Number.isFinite(item.score)));
+          assert.ok(ranking[0].score >= ranking[1].score, "Rust must return real Qwen vectors in descending similarity order");
+
+          console.log(
+            "Qwen semantic ranking succeeded: %d candidate scores; top score %.6f.",
+            ranking.length,
+            ranking[0].score
+          );
 
           console.log(
             "Qwen semantic embedding succeeded: %d dimensions; Rust normalized the real vector (L2=%.6f).",

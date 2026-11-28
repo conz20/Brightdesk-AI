@@ -189,3 +189,6 @@ The private Rust Node-API workflow runs on pushes to `main`, `feature/**`, and t
 ## Current GitHub-only runner policy
 
 All active Brightdesk-AI tests, repository audits, documentation checks and Rust validation run on GitHub-hosted GitHub Actions runners. The audit jobs use Ubuntu; the cross-repository native Rust qualification uses a GitHub-hosted macOS runner. No active workflow requires the owner's MacBook, another personal computer or a self-hosted runner. Do not enable paid runner overages; report unavailable included capacity as a blocker.
+
+
+The native AI Rust Node-API workflow now runs on GitHub-hosted macOS, using Node.js 24.22.2 and Rust 1.99.1. The separate portfolio Rust qualification also uses GitHub-hosted macOS. Historical references above to owner-managed local Mac runs describe past evidence only; they are not current CI requirements.

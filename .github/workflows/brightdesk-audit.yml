@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: brightdesk-ecosystem-audit
+  group: brightdesk-ecosystem-audit-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -41,10 +41,9 @@ jobs:
 
   audit:
     name: Read-only repository inventory
-    # Run the full credential-backed inventory only after tests pass on an
-    # owner-authored PR, or on the scheduled/manual main-branch audit.
+    # Run the credential-backed inventory only on its scheduled or owner-requested main-branch audit.
+    # Pull requests still run the unit-test job but do not consume the live 27-repository API quota.
     if: >-
-      (github.event_name == 'pull_request' && github.event.pull_request.user.login == 'conz20') ||
       (github.event_name == 'schedule' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'workflow_dispatch' && github.actor == 'conz20' && github.ref == 'refs/heads/main')
     needs: test
@@ -62,11 +61,57 @@ jobs:
         with:
           node-version: "24.22.2"
           package-manager-cache: false
+      - name: Verify GitHub App audit credentials are configured
+        env:
+          APP_CLIENT_ID: ${{ vars.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY }}
+        shell: bash
+        run: |
+          if [[ -z "$APP_CLIENT_ID" || -z "$APP_PRIVATE_KEY" ]]; then
+            echo "::error::Configure BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID and BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY using docs/ECOSYSTEM_AUDIT_APP_SETUP.md."
+            exit 1
+          fi
+      - name: Create short-lived read-only ecosystem token
+        id: ecosystem-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.BRIGHTDESK_ECOSYSTEM_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_ECOSYSTEM_APP_PRIVATE_KEY }}
+          owner: conz20
+          repositories: |
+              Brightdesk-suite
+              Brightdesk-Pages
+              Brightdesk-Sheets
+              Brightdesk-Decks
+              Brightdesk-Notes
+              Brightdesk-Database
+              Brightdesk-Forms
+              Brightdesk-Lists
+              Brightdesk-Planner
+              Brightdesk-To-Do
+              Brightdesk-Workspace
+              Brightdesk-Design-System
+              Brightdesk-Fonts
+              Brightdesk-Localization
+              Brightdesk-Engine
+              Brightdesk-Common-Libs
+              Brightdesk-Common-Actions
+              Brightdesk-Developer-Tools
+              Brightdesk-Extensions
+              Brightdesk-Wiki
+              Brightdesk-Release-Tools
+              Brightdesk-Services
+              Brightdesk-Type-Preview
+              Brightdesk-Assets
+              Brightdesk-Printing
+              Brightdesk-Voice
+          permission-contents: read
+          permission-metadata: read
       - name: Inspect approved Brightdesk repositories
         env:
           GITHUB_OWNER: conz20
           GITHUB_TOKEN: ${{ github.token }}
-          BRIGHTDESK_ECOSYSTEM_READ: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
+          BRIGHTDESK_ECOSYSTEM_READ: ${{ steps.ecosystem-token.outputs.token }}
         run: npm run audit
       - name: Add private audit report to workflow summary
         if: always()

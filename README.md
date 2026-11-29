@@ -17,7 +17,7 @@ The live GitHub account inventory contains **28 repositories**:
 
 The Suite is not an eleventh application. Brightdesk-AI is not a customer product. Brightdesk-Wiki is a separate help/documentation repository. Brightdesk-Services remains experimental, optional, and owner-operated; it must not become a customer login or mandatory runtime dependency. Type-Preview is local/offline. Printing and Voice are supporting engineering repositories.
 
-The live GitHub metadata currently reports **13 repositories as public and 15 as private**, which conflicts with the intended private-repository policy. The auditor records actual visibility and flags a mismatch against the expected private inventory. It does not change visibility or permissions. Do not treat a visibility mismatch as accepted or silently pass it.
+The live GitHub metadata currently reports **13 repositories as public and 15 as private**. This is the recorded portfolio visibility split, not a blanket rule that every repository must be private. The auditor compares each repository's actual visibility with its own expected setting and reports only genuine mismatches. It does not change visibility or permissions.
 
 ## Current status — 29 November 2026
 

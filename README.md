@@ -81,6 +81,7 @@ Brightdesk-AI assists the Archive by:
 - Auditing the exact 28-repository inventory and checking that the Archive manifest lists all 27 working repositories plus Brightdesk-Archives.
 - Reading `ARCHIVE-MANIFEST.json` and `BACKUP-STATUS.md` from the Archive's pinned commit. Manifest automation, backup, and recovery fields are reported only as owner-recorded claims, not independent verification. The auditor checks repository names, full GitHub paths, and each repository's expected visibility.
 - Comparing the live branch and tag refs in each of the 27 working repositories with the matching stable `refs/archive/{repository}/heads/*` and `tags/*` refs, using exact ref names and object SHAs. The report lists missing or mismatched refs and retained historical refs.
+- Marking the Archive audit **partial** unless all 27 repositories have complete live branch/tag ref parity. A complete manifest alone never makes the Archive operationally OK.
 - Distinguishing live ref parity from backup proof. A manifest entry marked `verified`, a matching ref name/SHA, or an initial commit pointer does not prove copied object reachability, bundle integrity, private recovery-asset read-back, or a fresh restore. The auditor always reports independent Git-object, checksum, and restore verification separately as not performed.
 - Flagging missing repositories, stale status records, incomplete backup entries, and absent Archive self-recovery evidence for owner action.
 

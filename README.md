@@ -23,7 +23,7 @@ The shared Brightdesk Suite coordinates these products. Brightdesk-AI and the sh
 
 ## Current status — 29 November 2026
 
-<badge>**In development — not finished**</badge>
+**Status: In development — not finished**
 
 Brightdesk-AI has working source foundations, but it is not yet a complete, continuously operating or autonomous engineering system. The main branch does not yet meet the full cross-repository coverage and current-head verification requirements.
 

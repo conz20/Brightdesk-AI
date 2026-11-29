@@ -1009,10 +1009,21 @@ test("ordinary GitHub permission failures remain inaccessible", async () => {
   assert.equal(await classifyGitHubResponse(response), "inaccessible");
 });
 
-test("all 28 repositories retain the expected private-visibility policy", () => {
+test("all 28 repositories use their verified visibility and distinct archive role", () => {
   assert.equal(REPOSITORIES.length, 28);
-  assert.ok(REPOSITORIES.every(repository => repository.private === true));
-  assert.ok(REPOSITORIES.some(repository => repository.name === "Brightdesk-Archives"));
+  const expectedPublic = new Set([
+    "Brightdesk-suite", "Brightdesk-Pages", "Brightdesk-Sheets", "Brightdesk-Decks",
+    "Brightdesk-Database", "Brightdesk-Forms", "Brightdesk-Planner", "Brightdesk-To-Do",
+    "Brightdesk-Workspace", "Brightdesk-Design-System", "Brightdesk-Extensions",
+    "Brightdesk-Wiki", "Brightdesk-Assets"
+  ]);
+  for (const repository of REPOSITORIES) {
+    assert.equal(repository.private, !expectedPublic.has(repository.name), repository.name);
+  }
+  const archive = REPOSITORIES.find(repository => repository.name === "Brightdesk-Archives");
+  assert.equal(archive?.purpose, "archive");
+  assert.equal(archive?.private, true);
+  assert.equal(REPOSITORIES.filter(repository => repository.purpose === "application").length, 10);
 });
 
 

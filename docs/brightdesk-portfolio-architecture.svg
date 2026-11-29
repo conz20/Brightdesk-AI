@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120" role="img" aria-labelledby="title desc">
 <title id="title">Brightdesk portfolio architecture</title>
-<desc id="desc">Brightdesk Office Suite is the customer desktop product containing ten approved applications. Each product card embeds the exact original icon used by its dedicated repository and the Suite repository. Brightdesk-AI is shown separately as a private engineering and maintenance system, not an eleventh customer application. The portfolio inventory is twelve private repositories: one Suite, ten product repositories and one AI engineering repository.</desc>
+<desc id="desc">Brightdesk Office Suite is the customer desktop product containing ten approved applications. Each product card embeds the exact original icon used by its dedicated repository and the Suite repository. Brightdesk-AI is shown separately as a private engineering and maintenance system, not an eleventh customer application. The diagram shows the customer product architecture: one Suite, ten customer product repositories and Brightdesk-AI as separate private engineering tooling. The current full portfolio contains 28 repositories: 27 working repositories plus Brightdesk-Archives; supporting and archive repositories are not drawn as customer products.</desc>
 <defs>
   <linearGradient id="canvas" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F5F7FB"/><stop offset="1" stop-color="#EAF0F7"/></linearGradient>
   <linearGradient id="ai-panel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#14233F"/><stop offset="1" stop-color="#243B63"/></linearGradient>

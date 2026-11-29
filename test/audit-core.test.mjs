@@ -1057,13 +1057,15 @@ test("Archive readiness summary verifies the 28-entry manifest and reports disab
     portfolio: "Brightdesk",
     repository_count: 28,
     archive_repository: "conz20/Brightdesk-Archives",
+    archive_visibility: "private",
     owner: "conz20",
     baseline_status: "pending",
     continuous_backup_status: "not_configured",
     repositories: REPOSITORIES.map(repository => ({
       name: repository.name,
       full_name: "conz20/" + repository.name,
-      backup_status: repository.name === "Brightdesk-Archives" ? "not_started" : "not_started"
+      expected_visibility: repository.private ? "private" : "public",
+      backup_status: "not_started"
     })),
     backup_automation_proposal: {
       status: "merged_to_main_not_configured_not_activated"
@@ -1087,6 +1089,66 @@ test("Archive readiness summary verifies the 28-entry manifest and reports disab
   assert.equal(summary.mirrorAutomation, "merged_not_configured_or_activated");
   assert.equal(summary.selfRecovery, "implemented_not_configured_or_activated");
   assert.equal(summary.liveBackupVerified, false);
+});
+
+test("Archive manifest rejects incorrect full names and expected visibility values", () => {
+  const manifest = {
+    schema_version: 1,
+    portfolio: "Brightdesk",
+    repository_count: 28,
+    archive_repository: "conz20/Brightdesk-Archives",
+    archive_visibility: "private",
+    owner: "conz20",
+    repositories: REPOSITORIES.map(repository => ({
+      name: repository.name,
+      full_name: "conz20/" + repository.name,
+      expected_visibility: repository.private ? "private" : "public",
+      backup_status: "not_started"
+    }))
+  };
+  const status = [
+    "**Portfolio:** 28 repositories total — 27 working repositories plus Brightdesk-Archives"
+  ].join("\\n");
+  const wrongFullName = structuredClone(manifest);
+  wrongFullName.repositories[0].full_name = "another-owner/Brightdesk-suite";
+  assert.equal(summarizeArchiveState(JSON.stringify(wrongFullName), status).manifestComplete, false);
+  const wrongVisibility = structuredClone(manifest);
+  wrongVisibility.repositories[0].expected_visibility = "private";
+  assert.equal(summarizeArchiveState(JSON.stringify(wrongVisibility), status).manifestComplete, false);
+  const wrongArchiveVisibility = { ...manifest, archive_visibility: "public" };
+  assert.equal(summarizeArchiveState(JSON.stringify(wrongArchiveVisibility), status).manifestComplete, false);
+});
+
+test("manifest verification fields remain claims and never become independent backup or restore proof", () => {
+  const manifest = {
+    schema_version: 1,
+    portfolio: "Brightdesk",
+    repository_count: 28,
+    archive_repository: "conz20/Brightdesk-Archives",
+    archive_visibility: "private",
+    owner: "conz20",
+    repositories: REPOSITORIES.map(repository => ({
+      name: repository.name,
+      full_name: "conz20/" + repository.name,
+      expected_visibility: repository.private ? "private" : "public",
+      backup_status: repository.name === "Brightdesk-Archives" ? "not_started" : "verified",
+      last_verified_backup: repository.name === "Brightdesk-Archives" ? null : "2026-11-29T00:00:00Z"
+    })),
+    backup_automation_proposal: { status: "active" },
+    archive_self_recovery: {
+      status: "verified",
+      last_verified_recovery: "2026-11-29T00:00:00Z"
+    }
+  };
+  const status = "**Portfolio:** 28 repositories total — 27 working repositories plus Brightdesk-Archives";
+  const summary = summarizeArchiveState(JSON.stringify(manifest), status);
+  assert.equal(summary.status, "ok");
+  assert.equal(summary.manifestRecordsAllBackupsVerified, true);
+  assert.equal(summary.manifestRecordsArchiveSelfRecoveryVerified, true);
+  assert.equal(summary.independentBackupVerification, "not_performed");
+  assert.equal(summary.independentArchiveRecoveryVerification, "not_performed");
+  assert.match(summary.reason, /owner-recorded claims/);
+  assert.match(summary.reason, /not independently checked/);
 });
 
 test("Archive readiness fails closed for wrong repository counts, missing repositories, or malformed manifests", () => {
@@ -1113,16 +1175,18 @@ test("the auditor reads Archive readiness documents from the pinned Archive comm
   assert.match(source, /summarizeArchiveState/);
 });
 
-test("Archive readiness report never equates configured automation with a verified backup", () => {
+test("Archive report labels manifest status as claims and states independent verification was not performed", () => {
   const archiveSummary = {
     status: "ok",
     repositoryCount: 28,
     workingRepositoryCount: 27,
-    mirrorAutomation: "merged_not_configured_or_activated",
-    selfRecovery: "implemented_not_configured_or_activated",
-    liveBackupVerified: false,
-    archiveSelfRecoveryVerified: false,
-    reason: "The 28-repository manifest is present, but a verified 27-repository backup baseline is not recorded"
+    mirrorAutomation: "manifest_records_active",
+    selfRecovery: "manifest_records_active",
+    manifestRecordsAllBackupsVerified: true,
+    manifestRecordsArchiveSelfRecoveryVerified: true,
+    independentBackupVerification: "not_performed",
+    independentArchiveRecoveryVerification: "not_performed",
+    reason: "The manifest is complete. Backup and recovery fields are owner-recorded claims; this auditor has not independently checked copied Git objects, refs, private recovery assets, checksums, or a fresh restore."
   };
   const report = buildAuditReport({
     checkedAt: "2026-11-29T00:00:00.000Z",
@@ -1136,9 +1200,11 @@ test("Archive readiness report never equates configured automation with a verifi
   assert.match(report, /Brightdesk-Archives.*ok/);
   assert.match(report, /repositories=28/);
   assert.match(report, /working repositories=27/);
-  assert.match(report, /live 27-repository backup verified=no/);
-  assert.match(report, /Archive self-recovery verified=no/);
-  assert.match(report, /verified 27-repository backup baseline is not recorded/);
+  assert.match(report, /manifest-recorded 27-repository backup claim=yes/);
+  assert.match(report, /independent backup verification=not_performed/);
+  assert.match(report, /manifest-recorded Archive self-recovery claim=yes/);
+  assert.match(report, /independent Archive restore verification=not_performed/);
+  assert.match(report, /owner-recorded claims/);
 });
 
 test("the auditor defaults to conz20 and never falls back to a generic token for other repositories", async () => {

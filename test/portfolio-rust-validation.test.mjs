@@ -19,3 +19,14 @@ test("only repositories without an application package are deferred", () => {
     /"\$package_status" == "404" \|\| "\$rust_status" == "404"/
   );
 });
+
+test("uses exact current repository revisions and matching declared toolchains", () => {
+  assert.match(workflow, /project: Brightdesk-Lists\\s+ref: e51ee9135c870ab0b4707fe8aa0fbe353517fff4/);
+  assert.match(workflow, /project: Brightdesk-Planner\\s+ref: 4aafa752a3cb63ccb626af26888a1309daf73ceb\\s+node_version: "24\\.22\\.3"\\s+rust_toolchain: "1\\.100\\.1"/);
+  assert.match(workflow, /project: Brightdesk-To-Do\\s+ref: 49126bf333a8102e465dd886c083d8831248499f\\s+node_version: "24\\.22\\.3"\\s+rust_toolchain: "1\\.100\\.1"/);
+  assert.match(workflow, /project: Brightdesk-Workspace\\s+ref: 6c149bbd8d6f6e6e9b22d493153a5faaa570ffbf\\s+node_version: "24\\.22\\.3"\\s+rust_toolchain: "1\\.100\\.1"/);
+  assert.match(workflow, /repository: conz20\\/\\$\\{\\{ matrix\\.project \\}\\}/);
+  assert.doesNotMatch(workflow, /connormolloy12/);
+  assert.match(workflow, /matrix\\.node_version \\|\\| '24\\.22\\.2'/);
+  assert.match(workflow, /matrix\\.rust_toolchain \\|\\| '1\\.99\\.1'/);
+});

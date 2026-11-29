@@ -309,6 +309,26 @@ export function hasAuditFailures(results) {
     repository.testSummary?.discovery === "unknown"
   );
 }
+export function nextGitHubApiPage(linkHeader) {
+  if (linkHeader == null || linkHeader === "") return null;
+  if (typeof linkHeader !== "string") {
+    throw new TypeError("GitHub Link header must be a string");
+  }
+
+  const links = linkHeader.split(/,\\s*(?=<)/);
+  const nextLink = links.find(link => /;\\s*rel="?next"?\\s*(?:;|$)/i.test(link));
+  if (!nextLink) return null;
+
+  const match = nextLink.match(/<([^>]+)>/);
+  if (!match) throw new Error("GitHub next-page link is malformed");
+
+  const url = new URL(match[1]);
+  if (url.origin !== "https://api.github.com" || !url.pathname.startsWith("/repos/")) {
+    throw new Error("GitHub pagination link must stay within the GitHub REST API");
+  }
+  return url.pathname + url.search;
+}
+
 export async function classifyGitHubResponse(response) {
   if (!response || !Number.isInteger(response.status)) {
     throw new TypeError("response must be a Fetch API Response");

@@ -16,7 +16,8 @@ import {
   PLANNED_REPOSITORIES,
   selectAuditCredential,
   summarizeNonNodeRepository,
-  hasAuditFailures
+  hasAuditFailures,
+  summarizeArchiveState
 } from "../scripts/audit-core.mjs";
 
 test("the approved portfolio contains exactly the ten fixed applications", () => {
@@ -1048,6 +1049,59 @@ test("the audit inventory covers all 28 live repositories and keeps the ten-prod
   assert.equal(REPOSITORIES.filter(item => item.purpose === "supporting").length, 2);
   assert.equal(REPOSITORIES.filter(item => item.purpose === "archive").length, 1);
   assert.equal(REPOSITORIES.find(item => item.name === "Brightdesk-Archives")?.purpose, "archive");
+});
+
+test("Archive readiness summary verifies the 28-entry manifest and reports disabled backups honestly", () => {
+  const manifest = {
+    schema_version: 1,
+    portfolio: "Brightdesk",
+    repository_count: 28,
+    archive_repository: "conz20/Brightdesk-Archives",
+    owner: "conz20",
+    baseline_status: "pending",
+    continuous_backup_status: "not_configured",
+    repositories: REPOSITORIES.map(repository => ({
+      name: repository.name,
+      full_name: "conz20/" + repository.name,
+      backup_status: repository.name === "Brightdesk-Archives" ? "not_started" : "not_started"
+    })),
+    backup_automation_proposal: {
+      status: "merged_to_main_not_configured_not_activated"
+    },
+    archive_self_recovery: {
+      status: "implemented_not_configured_not_activated",
+      last_verified_recovery: null
+    }
+  };
+  const status = [
+    "# Brightdesk Backup and Protection Status",
+    "**Portfolio:** 28 repositories total — 27 working repositories plus Brightdesk-Archives",
+    "No full mirror, private recovery release, remote asset read-back or restore is currently verified."
+  ].join("\\n");
+
+  const summary = summarizeArchiveState(JSON.stringify(manifest), status);
+  assert.equal(summary.status, "ok");
+  assert.equal(summary.repositoryCount, 28);
+  assert.equal(summary.workingRepositoryCount, 27);
+  assert.equal(summary.manifestComplete, true);
+  assert.equal(summary.mirrorAutomation, "merged_not_configured_or_activated");
+  assert.equal(summary.selfRecovery, "implemented_not_configured_or_activated");
+  assert.equal(summary.liveBackupVerified, false);
+});
+
+test("Archive readiness fails closed for wrong repository counts, missing repositories, or malformed manifests", () => {
+  const manifest = {
+    schema_version: 1,
+    portfolio: "Brightdesk",
+    repository_count: 28,
+    archive_repository: "conz20/Brightdesk-Archives",
+    owner: "conz20",
+    repositories: REPOSITORIES.map(repository => ({ name: repository.name }))
+  };
+  const status = "No full mirror, private recovery release, remote asset read-back or restore is currently verified.";
+  assert.equal(summarizeArchiveState(JSON.stringify({ ...manifest, repository_count: 27 }), status).status, "incomplete");
+  assert.equal(summarizeArchiveState(JSON.stringify({ ...manifest, repositories: manifest.repositories.slice(1) }), status).manifestComplete, false);
+  assert.equal(summarizeArchiveState("{", status).status, "error");
 });
 
 test("the auditor defaults to conz20 and never falls back to a generic token for other repositories", async () => {

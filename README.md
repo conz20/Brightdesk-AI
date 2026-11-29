@@ -8,11 +8,12 @@
 
 ## Portfolio structure — 29 November 2026
 
-The connected Brightdesk portfolio contains **12 private repositories**:
+The connected Brightdesk portfolio contains **28 repositories**: 27 working repositories plus the separate Brightdesk-Archives repository.
 
 - **Brightdesk-suite** — the shared customer desktop product and owner of the customer-facing release version.
 - **Ten dedicated product repositories** — one for each approved application listed below.
 - **Brightdesk-AI** — this separate private engineering repository; it is not an eleventh customer application.
+- **Shared and supporting repositories** — engineering, fonts, localization, documentation, release, infrastructure and backup support. They are not additional customer products.
 
 The fixed customer scope is exactly ten products. Do not add, rename, duplicate or infer additional products.
 

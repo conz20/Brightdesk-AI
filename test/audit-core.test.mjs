@@ -20,8 +20,112 @@ import {
   summarizeArchiveState,
   summarizeArchiveRefCoverage,
   classifyArchiveAuditStatus,
-  nextGitHubApiPage
+  nextGitHubApiPage,
+  summarizeLanguageInventory,
+  classifyAdobeBoundaryEvidence
 } from "../scripts/audit-core.mjs";
+
+test("language inventory covers repository source files while excluding generated trees", () => {
+  const summary = summarizeLanguageInventory([
+    "src/app.js", "src/types.d.ts", "native/lib.rs", "scripts/check.ps1",
+    "docs/guide.md", "package.json", "node_modules/pkg/index.js", "target/debug/out.rs"
+  ]);
+  assert.deepEqual(summary.languages.map(({ name, files }) => [name, files]), [
+    ["JavaScript", 1], ["TypeScript", 1], ["Rust", 1], ["PowerShell", 1]
+  ]);
+  assert.deepEqual(summary.formats.map(({ name, files }) => [name, files]), [
+    ["Markdown", 1], ["JSON", 1]
+  ]);
+  assert.equal(summary.filesScanned, 6);
+});
+
+test("Adobe policy evidence separates permitted references from dependency, installer and runtime risks", () => {
+  const result = classifyAdobeBoundaryEvidence([
+    { path: "README.md", content: "Adobe Creative Suite is a secondary workflow reference only." },
+    { path: "apps/wiki/index.html", content: "<p>Adobe is a design workflow reference only.</p>" },
+    { path: "package.json", content: JSON.stringify({ dependencies: { "@adobe/acrobat": "^1.0.0" } }) },
+    { path: "src/launch.mjs", content: 'spawn("Photoshop.exe", ["--open", filePath]);' },
+    { path: "installer/windows/app.nsi", content: 'ExecWait "AcrobatSetup.exe /quiet"' },
+    { path: "installer/mac-welcome.txt", content: "Adobe application setup is not required." }
+  ]);
+
+  assert.equal(result.filesScanned, 6);
+  assert.equal(result.overall, "review-required");
+  assert.deepEqual(result.findings.map(({ path, classification }) => [path, classification]), [
+    ["README.md", "permitted-reference"],
+    ["apps/wiki/index.html", "permitted-reference"],
+    ["package.json", "dependency-declaration"],
+    ["src/launch.mjs", "runtime-launch-candidate"],
+    ["installer/windows/app.nsi", "installer-content-candidate"],
+    ["installer/mac-welcome.txt", "installer-content-candidate"]
+  ]);
+});
+
+test("Adobe text in source without a launch or dependency signal stays a review candidate", () => {
+  const result = classifyAdobeBoundaryEvidence([
+    { path: "src/help.mjs", content: 'const guide = "Adobe Creative Suite is a reference point";' }
+  ]);
+  assert.equal(result.overall, "review-required");
+  assert.equal(result.findings[0].classification, "source-reference-needs-review");
+});
+
+test("Adobe audit does not claim compliance when it finds no references", () => {
+  const result = classifyAdobeBoundaryEvidence([
+    { path: "package.json", content: '{"name":"brightdesk-product","dependencies":{"electron":"45.2.1"}}' }
+  ]);
+  assert.equal(result.overall, "no-matches-in-scanned-files");
+  assert.equal(result.compliance, "not-certified");
+});
+
+
+test("Adobe-controlled dependency URLs in lockfiles are treated as dependency evidence", () => {
+  const result = classifyAdobeBoundaryEvidence([{
+    path: "package-lock.json",
+    content: JSON.stringify({
+      packages: {
+        "": { name: "brightdesk-product" },
+        "node_modules/pdf-helper": {
+          name: "pdf-helper",
+          resolved: "https://registry.adobe.com/pdf-helper.tgz"
+        }
+      }
+    })
+  }]);
+  assert.equal(result.overall, "review-required");
+  assert.equal(result.findings[0].classification, "dependency-declaration");
+});
+
+
+test("Adobe-controlled package source URLs in Yarn and pnpm lockfiles are dependency evidence", () => {
+  const yarn = classifyAdobeBoundaryEvidence([{
+    path: "yarn.lock",
+    content: 'pdf-helper@^1.0.0:\\n  resolved "https://packages.adobe.com/pdf-helper.tgz"\\n'
+  }]);
+  const pnpm = classifyAdobeBoundaryEvidence([{
+    path: "pnpm-lock.yaml",
+    content: '  pdf-helper:\\n    resolution: {tarball: https://registry.adobe.com/pdf-helper.tgz}\\n'
+  }]);
+
+  assert.equal(yarn.findings[0].classification, "dependency-declaration");
+  assert.equal(pnpm.findings[0].classification, "dependency-declaration");
+  assert.equal(yarn.overall, "review-required");
+  assert.equal(pnpm.overall, "review-required");
+});
+
+
+test("Adobe boundary file selection includes Electron runtime entry points", async () => {
+  const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
+  assert.match(source, /main\|preload\|native-engine/);
+});
+
+test("the live portfolio scan is wired to the immutable commit tree and reads candidate blobs", async () => {
+  const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
+  assert.match(source, /inspectPinnedPortfolioTree/);
+  assert.match(source, /auditSnapshot\.treeSha/);
+  assert.match(source, /\/git\/blobs\//);
+  assert.match(source, /summarizeLanguageInventory/);
+  assert.match(source, /classifyAdobeBoundaryEvidence/);
+});
 
 test("the approved portfolio contains exactly the ten fixed applications", () => {
   assert.deepEqual(APPLICATIONS.map((item) => item.name), [

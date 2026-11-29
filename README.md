@@ -58,6 +58,8 @@ The repository contains functioning foundations, but the complete autonomous eng
 - The Rust workspace provides bounded source analysis and embedding-vector processing through the JavaScript bridge.
 - Formatting, Clippy, Rust tests, native addon builds, and JavaScript parity must all be verified on the current revision before the native path is considered qualified.
 
+**Current portfolio validation pins — 29 November 2026:** the 11-project matrix now uses exact current revisions. Pages PR [#41](https://github.com/conz20/Brightdesk-Pages/pull/41), Sheets PR [#14](https://github.com/conz20/Brightdesk-Sheets/pull/14), Decks PR [#13](https://github.com/conz20/Brightdesk-Decks/pull/13), Notes PR [#13](https://github.com/conz20/Brightdesk-Notes/pull/13), Database PR [#13](https://github.com/conz20/Brightdesk-Database/pull/13), and Forms PR [#13](https://github.com/conz20/Brightdesk-Forms/pull/13) are still draft integration proposals; the matrix validates those exact proposal heads rather than claiming their Rust work is on `main`. Lists, Planner, To Do, Workspace and Brightdesk-suite are pinned to the current `main` commit SHA. The first six products use their existing `tests/rust-engine.test.js` path; the newer four use `tests/rust-engine.test.mjs` and `tests/embedding-bridge.test.js`; the Suite runs its complete `npm test` suite. The matrix must be refreshed whenever any pinned PR head or main revision changes.
+
 ### Work not yet complete
 
 - A successful current-head read-only inventory of all 28 repositories using the Actions credential, including the actual visibility discrepancies.

@@ -107,6 +107,12 @@ The latest recorded attempt on PR #39 revision `b2779e65031bd34fd6735146c4d4b60e
 
 **Follow-up exact-head attempt — 29 November 2026, revision `7dbf5c981244a021bc297bf8f15b431702f92658`:** fresh runs were returned for the documentation/security freshness check [run 46219109126](https://github.com/conz20/Brightdesk-AI/actions/runs/46219109126), native Rust Node-API [run 46219109194](https://github.com/conz20/Brightdesk-AI/actions/runs/46219109194), and the 11-project portfolio Rust matrix [run 46219109096](https://github.com/conz20/Brightdesk-AI/actions/runs/46219109096). The documentation and native jobs each recorded zero steps; all 11 portfolio jobs also recorded zero steps. No validation commands or tests ran. The ecosystem audit [run 46219109159](https://github.com/conz20/Brightdesk-AI/actions/runs/46219109159) remained pending with no jobs assigned. These are blocked/unverified outcomes, not source-code test failures or passes. Do not infer a cause from the empty job records. A subsequent documentation-only commit requires its own exact-head checks; no result for that later commit is implied here.
 
+**Latest exact-head attempt — 29 November 2026, revision `ee0c209d22d244069b7c2d9eff02ac32a316f6fa`:**
+
+documentation/security freshness [run 46219989533](https://github.com/conz20/Brightdesk-AI/actions/runs/46219989533) and native Rust Node-API [run 46219989544](https://github.com/conz20/Brightdesk-AI/actions/runs/46219989544) failed with zero recorded steps; portfolio Rust [run 46219989578](https://github.com/conz20/Brightdesk-AI/actions/runs/46219989578) had all 11 jobs fail with zero recorded steps; ecosystem audit [run 46219989545](https://github.com/conz20/Brightdesk-AI/actions/runs/46219989545) remained pending with no jobs assigned.
+
+The three failed jobs returned empty step lists and their log downloads returned 404, so no validation commands or tests ran. GitHub's public status page reported Actions operational and no incidents for 29 November; that does not identify the cause of these earlier job-start failures. Treat these results as blocked/unverified, not passing checks or source-code failures. The Archive regression-test correction in this revision requires fresh exact-head validation.
+
 The connected GitHub inventory confirms 28 repository records, but connector visibility does not prove the separate Actions secret has equivalent access. A full audit only passes when every expected repository is successfully inspected; inaccessible or not-checked entries remain failures to resolve.
 
 ## Development setup

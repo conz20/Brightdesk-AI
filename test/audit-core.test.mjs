@@ -1089,9 +1089,12 @@ test("Archive readiness summary verifies the 28-entry manifest and reports disab
   assert.equal(summary.repositoryCount, 28);
   assert.equal(summary.workingRepositoryCount, 27);
   assert.equal(summary.manifestComplete, true);
-  assert.equal(summary.mirrorAutomation, "merged_not_configured_or_activated");
-  assert.equal(summary.selfRecovery, "implemented_not_configured_or_activated");
-  assert.equal(summary.liveBackupVerified, false);
+  assert.equal(summary.mirrorAutomation, "manifest_records_merged_not_configured_or_activated");
+  assert.equal(summary.selfRecovery, "manifest_records_implemented_not_configured_or_activated");
+  assert.equal(summary.manifestRecordsAllBackupsVerified, false);
+  assert.equal(summary.manifestRecordsArchiveSelfRecoveryVerified, false);
+  assert.equal(summary.independentBackupVerification, "not_performed");
+  assert.equal(summary.independentArchiveRecoveryVerification, "not_performed");
 });
 
 test("Archive manifest rejects incorrect full names and expected visibility values", () => {

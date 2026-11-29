@@ -1104,6 +1104,43 @@ test("Archive readiness fails closed for wrong repository counts, missing reposi
   assert.equal(summarizeArchiveState("{", status).status, "error");
 });
 
+test("the auditor reads Archive readiness documents from the pinned Archive commit", async () => {
+  const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
+  assert.match(source, /repo\.name === "Brightdesk-Archives"/);
+  assert.match(source, /ARCHIVE-MANIFEST\.json/);
+  assert.match(source, /BACKUP-STATUS\.md/);
+  assert.match(source, /auditSnapshot\.commitSha/);
+  assert.match(source, /summarizeArchiveState/);
+});
+
+test("Archive readiness report never equates configured automation with a verified backup", () => {
+  const archiveSummary = {
+    status: "ok",
+    repositoryCount: 28,
+    workingRepositoryCount: 27,
+    mirrorAutomation: "merged_not_configured_or_activated",
+    selfRecovery: "implemented_not_configured_or_activated",
+    liveBackupVerified: false,
+    archiveSelfRecoveryVerified: false,
+    reason: "The 28-repository manifest is present, but a verified 27-repository backup baseline is not recorded"
+  };
+  const report = buildAuditReport({
+    checkedAt: "2026-11-29T00:00:00.000Z",
+    tokenConfigured: true,
+    results: [{
+      name: "Brightdesk-Archives",
+      status: "ok",
+      archiveSummary
+    }]
+  });
+  assert.match(report, /Brightdesk-Archives.*ok/);
+  assert.match(report, /repositories=28/);
+  assert.match(report, /working repositories=27/);
+  assert.match(report, /live 27-repository backup verified=no/);
+  assert.match(report, /Archive self-recovery verified=no/);
+  assert.match(report, /verified 27-repository backup baseline is not recorded/);
+});
+
 test("the auditor defaults to conz20 and never falls back to a generic token for other repositories", async () => {
   const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
   assert.match(source, /const owner = process\.env\.GITHUB_OWNER \?\? "conz20"/);

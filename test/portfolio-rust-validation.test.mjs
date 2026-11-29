@@ -10,6 +10,18 @@ const nativeWorkflow = readFileSync(
   new URL("../.github/workflows/rust-engine.yml", import.meta.url),
   "utf8"
 );
+const auditWorkflow = readFileSync(
+  new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url),
+  "utf8"
+);
+const packageManifest = JSON.parse(readFileSync(
+  new URL("../package.json", import.meta.url),
+  "utf8"
+));
+const rustToolchain = readFileSync(
+  new URL("../rust-toolchain.toml", import.meta.url),
+  "utf8"
+);
 const readinessStep = workflow
   .split("id: portfolio_access")[1]
   ?.split("\n      - name: Report repository awaiting its application scaffold")[0] ?? "";
@@ -28,8 +40,9 @@ test("AI native Rust Node-API workflow uses GitHub-hosted Ubuntu and pinned tool
   assert.match(nativeWorkflow, /runs-on: ubuntu-latest/);
   assert.doesNotMatch(nativeWorkflow, /macos-latest|self-hosted/);
   assert.doesNotMatch(nativeWorkflow, /self-hosted/);
-  assert.match(nativeWorkflow, /node-version: "24\\.22\\.2"/);
-  assert.match(nativeWorkflow, /toolchain: 1\\.99\\.1/);
+  assert.match(nativeWorkflow, /node-version: "24\\.22\\.3"/);
+  assert.match(nativeWorkflow, /toolchain: 1\\.100\\.1/);
+  assert.match(auditWorkflow, /node-version: "24\\.22\\.3"/);
 });
 
 test("portfolio Rust workflow uses GitHub-hosted Ubuntu and current repository-owner identity", () => {
@@ -41,23 +54,34 @@ test("portfolio Rust workflow uses GitHub-hosted Ubuntu and current repository-o
   assert.match(workflow, /repository: conz20\\/\\$\\{\\{ matrix\\.project \\}\\}/);
 });
 
-test("portfolio Rust matrix pins the current six integration PR heads and five current main revisions", () => {
+test("Brightdesk-AI uses the current approved Node.js and Rust toolchains", () => {
+  assert.equal(packageManifest.engines.node, "24.22.3");
+  assert.match(rustToolchain, /channel\\s*=\\s*"?1\\.100\\.1"?/);
+});
+
+test("portfolio Rust matrix pins all eleven immutable revisions and each repository's declared toolchains", () => {
   const expected = {
-    "Brightdesk-Pages": "35c404f7c821920c3af2bbbbf5430e07290f3440",
-    "Brightdesk-Sheets": "05a2ba57ec3270cc28c2d80793311bd6a0427cf2",
-    "Brightdesk-Decks": "5f4e4299f0cbf88c675afffbead61ff5683ce462",
-    "Brightdesk-Notes": "ed7f09674a7ec3a61382be740b11ac46e050fe9e",
-    "Brightdesk-Database": "0b107f0e890d3f80f20bc6ac118a77351082e295",
-    "Brightdesk-Forms": "9b4ad89f3fdeac272d2b99b2972779be8fb8e937",
-    "Brightdesk-Lists": "e51ee9135c870ab0b4707fe8aa0fbe353517fff4",
-    "Brightdesk-Planner": "4abd039b0a3535e09f7a9a3d1538537b459b46b3",
-    "Brightdesk-To-Do": "8da2f34b0d4636e65a473dd61e4942a55929ac78",
-    "Brightdesk-Workspace": "1960f9cf21fc7cdee7fa8dd3f3f973ced420cee3",
-    "Brightdesk-suite": "dc37537be6b70981d53bbafee6fc38b93503d61f"
+    "Brightdesk-Pages": { ref: "35c404f7c821920c3af2bbbbf5430e07290f3440", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-Sheets": { ref: "05a2ba57ec3270cc28c2d80793311bd6a0427cf2", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-Decks": { ref: "5f4e4299f0cbf88c675afffbead61ff5683ce462", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-Notes": { ref: "ed7f09674a7ec3a61382be740b11ac46e050fe9e", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-Database": { ref: "0b107f0e890d3f80f20bc6ac118a77351082e295", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-Forms": { ref: "9b4ad89f3fdeac272d2b99b2972779be8fb8e937", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-Lists": { ref: "e51ee9135c870ab0b4707fe8aa0fbe353517fff4", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-Planner": { ref: "4abd039b0a3535e09f7a9a3d1538537b459b46b3", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-To-Do": { ref: "8da2f34b0d4636e65a473dd61e4942a55929ac78", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-Workspace": { ref: "3197191bb3f0dbaea84b9caefe660fcdc46de920", node: "24.22.3", rust: "1.100.1" },
+    "Brightdesk-suite": { ref: "776c5e931b7c8c24c5f7b9b6c5168f60521f9921", node: "24.22.3", rust: "1.100.1" }
   };
   assert.equal(Object.keys(expected).length, 11);
-  for (const [project, ref] of Object.entries(expected)) {
-    assert.match(workflow, new RegExp(`- project: ${project}\\s+ref: ${ref}`));
+  assert.ok(workflow.includes('node-version: "${{ matrix.node_version }}"'));
+  assert.ok(workflow.includes("toolchain: ${{ matrix.rust_version }}"));
+  for (const [project, versions] of Object.entries(expected)) {
+    const pattern = new RegExp(
+      "- project: " + project + "\\s+ref: " + versions.ref +
+      "\\s+node_version: \"" + versions.node + "\"\\s+rust_version: \"" + versions.rust + "\""
+    );
+    assert.match(workflow, pattern);
   }
 });
 

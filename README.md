@@ -1,153 +1,148 @@
 # Brightdesk-AI
 
-Brightdesk-AI is Brightdesk's private engineering assistant and development control plane. It supports repository inspection, code analysis, model-assisted collaboration, and bounded development proposals across the Brightdesk ecosystem.
+Brightdesk-AI is Brightdesk's private engineering assistant and development control plane. It supports read-only repository inspection, code analysis, opt-in model collaboration, and bounded development proposals across the Brightdesk ecosystem.
 
-It is an internal engineering tool, not a customer application. It is not included in customer installers, application packages, update feeds, or customer runtime dependencies.
+It is internal engineering infrastructure, not a customer application. It is not included in customer installers, application packages, update feeds, or customer runtime dependencies.
 
 ## Brightdesk portfolio
 
-The current Brightdesk portfolio contains **28 repositories**. The customer product scope remains exactly ten desktop applications:
+The live GitHub account inventory contains **28 repositories**:
 
-- Pages
-- Sheets
-- Decks
-- Notes
-- Database
-- Forms
-- Lists
-- Planner
-- To Do
-- Workspace
+- **1 shared desktop Suite:** Brightdesk-suite.
+- **Exactly 10 customer applications:** Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace.
+- **1 separate engineering control plane:** Brightdesk-AI.
+- **13 shared engineering repositories:** Design-System, Fonts, Localization, Engine, Common-Libs, Common-Actions, Developer-Tools, Extensions, Wiki, Release-Tools, Services, Printing, and Voice.
+- **3 supporting repositories:** Type-Preview, Assets, and Archives.
 
-The shared Brightdesk Suite coordinates these products. Brightdesk-AI and the shared engineering/support repositories are separate internal infrastructure; they do not add customer products. Do not create additional products or duplicate product repositories.
+The Suite is not an eleventh application. Brightdesk-AI is not a customer product. Brightdesk-Wiki is a separate help/documentation repository. Brightdesk-Services remains experimental, optional, and owner-operated; it must not become a customer login or mandatory runtime dependency. Type-Preview is local/offline. Printing and Voice are supporting engineering repositories.
+
+The live GitHub metadata currently reports **13 repositories as public and 15 as private**, which conflicts with the intended private-repository policy. The auditor records actual visibility and flags a mismatch against the expected private inventory. It does not change visibility or permissions. Do not treat a visibility mismatch as accepted or silently pass it.
 
 ## Current status — 29 November 2026
 
-**Status: In development — not finished**
+**Status: In development — not finished.**
 
-Brightdesk-AI has working source foundations, but it is not yet a complete, continuously operating or autonomous engineering system. The main branch does not yet meet the full cross-repository coverage and current-head verification requirements.
+The repository contains functioning foundations, but the complete autonomous engineering system is not yet operational. Source implementation, current-head automated checks, credential access, real model execution, application validation, and release readiness are separate gates.
 
-### Implemented in the current main branch
+### Implemented capabilities
 
-**Read-only repository auditor**
+**Read-only ecosystem auditor**
 
-- `scripts/audit.mjs` reads GitHub repository metadata, root contents, package manifests, declared scripts, and recursively discovered test candidates.
-- `scripts/audit-core.mjs` compares discovered test files with declared test commands and preserves inaccessible or incomplete results instead of treating them as passes.
-- The auditor writes a local `brightdesk-audit-report.md` report.
-- The auditor inventories declarations; it does not execute the application repositories' test commands or prove their builds and installers work.
+- `scripts/audit.mjs` inventories the 28 approved repositories under the fixed owner `conz20`.
+- The inventory keeps the customer application list fixed at exactly ten products and treats Brightdesk-AI, the Suite, shared infrastructure, and supporting repositories as separate categories.
+- It pins each repository's default branch to an immutable commit/tree before inspecting contents.
+- It records repository metadata and visibility, manifests, declared scripts, and test-file coverage.
+- It recursively inspects Git trees and classifies non-Node repositories for manual review rather than guessing or executing a test command.
+- It records inaccessible, incomplete, partial, and rate-limited results distinctly and fails the audit when any required repository is not verified.
+- Brightdesk-AI itself uses its workflow-scoped token. Other repositories require the dedicated `BRIGHTDESK_ECOSYSTEM_READ` credential. There is no generic personal-token fallback.
+- The audit is read-only. It does not edit repositories, execute application tests, create branches, merge, or publish.
 
 **Model collaboration**
 
-- `scripts/collaboration-runtime.mjs` coordinates the available model adapters.
-- The local Qwen chat adapter uses a fixed loopback endpoint and is disabled unless explicitly enabled.
-- The Gemini adapter is optional and disabled by default. Its code restricts requests to public data and requires an API key plus explicit confirmation that the Google project is on the free tier. Metered providers are blocked by the zero-spend coordinator policy.
-- The local Qwen embedding adapter and embedding bridge provide embedding and similarity-ranking interfaces. The local model server must be started separately; the adapter does not establish an always-on model service.
-- Provider adapters and their tests are not proof that a model server is running or that a live collaboration session has succeeded on the current main commit.
+- `scripts/collaboration-runtime.mjs` coordinates the configured providers.
+- The local Qwen chat and embedding adapters use fixed loopback endpoints and are disabled unless explicitly enabled.
+- The Gemini adapter is optional, disabled by default, and restricted in code to public data. It requires an API key and explicit free-tier confirmation; the coordinator blocks metered providers under the zero-spend policy.
+- Rust normalises embedding vectors and ranks supplied vectors; it does not generate semantic embeddings or call language models.
+- Adapter code and unit tests do not prove that a local model server is running or that a live session has succeeded on the current main commit.
 
 **Bounded development proposals**
 
-- `scripts/develop.mjs` accepts a structured development task and an explicit list of approved source paths.
-- Source loading is limited to one to five repository-relative files, with per-file and total-size limits. Protected paths, workflow files, credentials, symlinks, and paths outside the repository are rejected.
-- The development team validates a structured diff proposal and requests an independent review from a different provider.
-- The output is an untrusted proposal for human review. It does not write source files, execute commands or tests, create branches or pull requests, merge changes, or publish releases.
+- `scripts/develop.mjs` accepts a structured task and a list of explicitly approved local source paths.
+- Source paths are bounded and repository-relative. Protected locations, symlinks, credentials, oversized files, and paths outside the repository are rejected.
+- The development team validates a structured proposal and requests independent review.
+- The output is an untrusted proposal. It does not write source files, execute commands, create branches or pull requests, merge changes, or publish releases.
 
 **Rust and Node-API foundation**
 
-- The repository contains a Rust workspace and a JavaScript bridge for bounded source analysis and embedding-vector normalisation/ranking.
-- Rust is an analysis component; it does not generate embeddings or call language models.
-- Native build and cross-platform qualification must be verified on the current commit and supported build environments before the native path is described as production-ready.
+- The Rust workspace provides bounded source analysis and embedding-vector processing through the JavaScript bridge.
+- Formatting, Clippy, Rust tests, native addon builds, and JavaScript parity must all be verified on the current revision before the native path is considered qualified.
 
-## Important gaps and current blockers
+### Work not yet complete
 
-### Portfolio audit is behind the live repository inventory
+- A successful current-head read-only inventory of all 28 repositories using the Actions credential, including the actual visibility discrepancies.
+- Fresh passing Node.js, Rust, native Node-API, README/security freshness, and portfolio checks on the current commit.
+- Successful end-to-end local Qwen collaboration, embeddings, ranking, and independent review against the current commit.
+- A reviewed cross-repository worker with confirmed access to all intended repositories and current exact-head validation.
+- Automated source repair or draft pull-request creation through a separate permission-limited broker.
+- Non-publishing Windows, macOS, and Linux product builds, plus installation, launch, upgrade, persistence, and uninstall acceptance.
+- Manual accessibility and core-workflow acceptance for supported platforms.
+- Approved maintenance automation with rollback and owner-controlled review.
 
-The current main-branch `scripts/audit-core.mjs` still defines only seven audit targets: the shared Suite and six standalone applications. It still marks Lists, Planner, To Do, and Workspace as not created. That no longer matches the current 28-repository portfolio or the ten existing product repositories.
+There is no verified always-on worker, autonomous source-writing agent, automatic merger, or release publisher in the current approved implementation. Open or draft pull requests are proposals, not merged functionality.
 
-The current `scripts/audit.mjs` also defaults `GITHUB_OWNER` to the former owner handle `connormolloy12`; the current repository owner is `conz20`. The owner can be overridden through the environment, but the default is stale. The audit credential selection also still accepts a generic `GITHUB_TOKEN` fallback. These mismatches must be corrected and regression-tested before the auditor can be relied on for a complete current-portfolio report.
+## Current verification evidence
 
-### Current-head CI is not verified
+The last recorded successful main-line Node.js test result is **67 passed, 0 failed, 0 skipped** in [run 41757065412](https://github.com/conz20/Brightdesk-AI/actions/runs/41757065412), using Node.js 24.22.2 and npm 11.19.1 on 4 November 2026. This is historical evidence for the tested tree, not a fresh result for the current commit.
 
-- The last recorded successful main-line Node.js test result is **67 passed, 0 failed, 0 skipped** in [run 41757065412](https://github.com/conz20/Brightdesk-AI/actions/runs/41757065412), using Node.js 24.22.2 and npm 11.19.1 on 4 November 2026. This is historical evidence for the tested tree, not a fresh test result for the current commit.
-- The 28 November runner-migration pull request's README freshness and native Rust jobs failed before any job steps started. GitHub reported no assigned runner; no tests ran. See [README freshness run 46152957852](https://github.com/conz20/Brightdesk-AI/actions/runs/46152957852) and [Rust Node-API run 46152957510](https://github.com/conz20/Brightdesk-AI/actions/runs/46152957510).
-- The associated ecosystem audit run [46152957506](https://github.com/conz20/Brightdesk-AI/actions/runs/46152957506) was still pending at the last recorded check.
-- A failed-before-start or pending workflow is blocked/unverified, not a test failure and not a pass.
+The 28 November runner-migration attempt reported jobs failing before their first steps because GitHub had not assigned a runner. See [README freshness run 46152957852](https://github.com/conz20/Brightdesk-AI/actions/runs/46152957852) and [Rust Node-API run 46152957510](https://github.com/conz20/Brightdesk-AI/actions/runs/46152957510). The ecosystem audit run [46152957506](https://github.com/conz20/Brightdesk-AI/actions/runs/46152957506) was pending at the last recorded check. These are blocked/unverified outcomes, not passing tests or confirmed source-code failures.
 
-### Planned work is not part of main until reviewed and merged
-
-The repository has open development proposals for broader cross-repository development assistance, complete portfolio inventory, live embedding/ranking qualification, short-lived read-only audit credentials, and CI runner/security changes. Open pull requests are proposals, not completed main-branch capabilities. In particular, the broader worker and portfolio audit changes must not be described as operational until their exact-head checks pass and the changes are merged.
-
-### Not yet complete
-
-- A current, accurate read-only audit of all 28 repositories.
-- Fresh successful Node.js, Rust, native Node-API, and workflow checks on the current main commit.
-- Verified live model collaboration and end-to-end development proposal workflows on the current main commit.
-- Executed dependency, licence, application-test, and workflow-security checks with inspectable evidence across the intended repository scope.
-- Non-publishing Windows, macOS, and Linux candidate builds and real install, launch, upgrade, and uninstall verification.
-- Manual accessibility and core-workflow acceptance for the supported desktop platforms.
-- A separately designed, permission-limited repair worker that can safely apply changes and open draft pull requests.
-
-There is no always-on worker, autonomous source-writing agent, automatic merge, or release publisher in the verified current main implementation. Brightdesk-AI must not be described as finished until the outstanding stages have been implemented, tested, and accepted.
+The connected GitHub inventory confirms 28 repository records, but connector visibility does not prove the separate Actions secret has equivalent access. A full audit only passes when every expected repository is successfully inspected; inaccessible or not-checked entries remain failures to resolve.
 
 ## Development setup
 
 Use **Node.js 24.22.2**.
-
-Install the repository's locked dependencies, then run the Node.js test suite:
 
 ```sh
 npm ci
 npm test
 ```
 
-Run the read-only repository auditor:
+Run the read-only ecosystem auditor:
 
 ```sh
 npm run audit
 ```
 
-Run Rust formatting, Clippy, Rust tests, and the native build:
+Run Rust formatting, Clippy, Rust tests, and the native addon build:
 
 ```sh
 npm run rust:check
 ```
 
-The collaboration and development CLIs read one JSON request from standard input:
+Run the structured collaboration or local development proposal CLI:
 
 ```sh
 npm run collaborate
 npm run develop
 ```
 
-The development CLI requires an explicit `allowedPaths` list. It returns a proposal only; review and apply any accepted change separately through the normal owner-controlled development process.
+Both CLIs read one JSON request from standard input. The development CLI requires explicit approved source paths and returns a proposal only; it does not apply or execute that proposal.
 
-## Toolchain and ownership boundaries
+## Toolchain and operating boundaries
 
 - Node.js: **24.22.2**.
-- Rust: **1.99.1** for the approved Brightdesk toolchain.
-- Brightdesk-AI remains private and internally maintained.
-- The ten approved customer applications remain independent of Brightdesk-AI.
-- Customer product data and private source must not be sent to an external model. The Gemini adapter is restricted in code to public data; local Qwen is the local-only provider path.
-- Do not introduce paid AI usage, paid runner usage, broad credentials, or automatic publishing as a workaround for blocked checks.
-- Owner review remains required for repository changes, merges, permissions, and releases.
+- Rust: **1.99.1**.
+- Brightdesk-AI remains private internal tooling.
+- The ten customer applications remain independent of Brightdesk-AI.
+- Do not introduce paid AI usage, paid runner overages, broad credentials, remote customer-content processing, or automatic publishing as a workaround for blocked checks.
+- Repository visibility and access discrepancies must be reported, not silently changed.
+- Owner approval remains required for repository changes, merges, permissions, and releases.
 
-## Project structure
+## Repository structure
 
 | Path | Purpose |
 | --- | --- |
-| `scripts/audit.mjs` | Read-only GitHub repository and manifest auditor |
-| `scripts/audit-core.mjs` | Inventory, manifest, and test-coverage analysis |
+| `scripts/audit.mjs` | Read-only 28-repository inventory |
+| `scripts/audit-core.mjs` | Portfolio, manifest, and test-coverage analysis |
 | `scripts/collaboration-runtime.mjs` | Model and embedding collaboration runtime |
-| `scripts/model-coordinator.mjs` | Provider allowlisting, data-class policy, zero-spend controls, and provenance |
+| `scripts/model-coordinator.mjs` | Provider allowlisting, data policy, zero-spend controls, and provenance |
 | `scripts/development-team.mjs` | Bounded builder and independent-review proposal workflow |
-| `scripts/develop.mjs` | Safe source loading and development proposal CLI |
+| `scripts/develop.mjs` | Local source loading and proposal CLI |
 | `scripts/local-qwen-provider.mjs` | Optional loopback-only Qwen chat adapter |
 | `scripts/local-qwen-embedding-provider.mjs` | Optional loopback-only Qwen embedding adapter |
 | `scripts/embedding-bridge.mjs` | Embedding normalisation and ranking bridge |
-| `rust/` | Native Rust analysis and vector operations |
-| `docs/` | Architecture, implementation plan, and verification records |
+| `rust/` | Native analysis and vector operations |
+| `test/` | Node.js regression and integration tests |
+| `docs/` | Architecture, implementation plans, and verification records |
+
+## README and security maintenance
+
+Brightdesk-AI maintains its own root `README.md` and `SECURITY.md`. Every source, test, dependency, build, workflow, credential, provider, or security-control change must update **both** files in the same pull request or direct-push batch.
+
+The documentation-freshness workflow enforces that requirement. It checks inclusion, not factual correctness; owner review must still verify that the documents match the code and that security controls remain appropriate. The AI may prepare updates but must not approve, merge, or publish its own changes.
+
+See [SECURITY.md](SECURITY.md) for the full security policy and review boundaries.
 
 ## Completion standard
 
-A capability is complete only when its implementation is merged, the exact current commit passes the relevant automated checks, and any required real-world workflow has been exercised. Static source inspection, a configured workflow, a queued job, or an earlier passing commit is not a substitute for current execution evidence.
-
-Keep this README aligned with the code and the latest verified results. Record untested or blocked work as such; never describe a planned capability as complete.
+A capability is complete only when its implementation is merged, the exact current commit passes the relevant automated checks, and any required real workflow has been exercised. Static source inspection, a configured workflow, an older passing commit, a queued job, or a skipped job is not a substitute for current execution evidence.

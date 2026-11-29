@@ -1,9 +1,10 @@
 import { writeFile } from "node:fs/promises";
 import { analyzeSource } from "./rust-engine.mjs";
-import { buildAuditReport, classifyGitHubResponse, classifyHttpResult, discoverTestFiles, REPOSITORIES, summarizeManifest, summarizeTestCoverage } from "./audit-core.mjs";
+import { APPLICATIONS, buildAuditReport, classifyGitHubResponse, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, resolveAuditSnapshot, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage, selectAuditCredential } from "./audit-core.mjs";
 
-const owner = process.env.GITHUB_OWNER ?? "connormolloy12";
-const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || process.env.GITHUB_TOKEN || "";
+const owner = process.env.GITHUB_OWNER ?? "conz20";
+const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || "";
+const currentRepositoryToken = process.env.GITHUB_TOKEN || "";
 const tokenConfigured = Boolean(process.env.BRIGHTDESK_ECOSYSTEM_READ);
 const headers = {
   accept: "application/vnd.github+json",
@@ -11,27 +12,42 @@ const headers = {
   "user-agent": "Brightdesk-AI-read-only-auditor"
 };
 
-if (token) headers.authorization = "Bearer " + token;
+async function request(path, repositoryName) {
+  const credential = selectAuditCredential(repositoryName, {
+    currentRepositoryToken,
+    ecosystemToken: token
+  });
+  const requestHeaders = { ...headers };
+  if (credential) requestHeaders.authorization = "Bearer " + credential;
 
-async function request(path) {
   return fetch("https://api.github.com" + path, {
-    headers,
+    headers: requestHeaders,
     signal: AbortSignal.timeout(20_000)
   });
+}
+
+let githubRateLimitDetected = false;
+
+async function classifyResponse(response) {
+  const classification = await classifyGitHubResponse(response);
+  if (classification === "rate-limited") githubRateLimitDetected = true;
+  return classification;
 }
 
 async function inspectRepository(repo) {
   const apiPath = "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo.name);
 
   try {
-    const metadataResponse = await request(apiPath);
-    const metadataStatus = await classifyGitHubResponse(metadataResponse);
+    const metadataResponse = await request(apiPath, repo.name);
+    const metadataStatus = await classifyResponse(metadataResponse);
 
     if (metadataStatus !== "ok") {
       return {
         name: repo.name,
         status: metadataStatus,
-        reason: "Repository metadata API returned HTTP " + metadataResponse.status
+        reason: metadataStatus === "rate-limited"
+          ? "GitHub API rate-limit or abuse protection blocked the request (HTTP " + metadataResponse.status + ")"
+          : "Repository metadata API returned HTTP " + metadataResponse.status
       };
     }
 
@@ -44,19 +60,53 @@ async function inspectRepository(repo) {
       };
     }
 
-    const contentsResponse = await request(
-      apiPath + "/contents?ref=" + encodeURIComponent(metadata.default_branch)
+    const commitResponse = await request(
+      apiPath + "/commits/" + encodeURIComponent(metadata.default_branch),
+      repo.name
     );
 
-    if (!contentsResponse.ok) {
+    if (!commitResponse.ok) {
+      const classification = await classifyResponse(commitResponse);
       return {
         name: repo.name,
-        status: "partial",
+        status: classification === "rate-limited" ? "rate-limited" : "partial",
         visibility: metadata.private ? "private" : "public",
         visibilityPrivate: Boolean(metadata.private),
         defaultBranch: metadata.default_branch,
-        reason: "Repository metadata was readable, but root contents returned HTTP " +
-          contentsResponse.status
+        reason: classification === "rate-limited"
+          ? "GitHub API rate-limit or abuse protection blocked commit lookup (HTTP " + commitResponse.status + ")"
+          : "Repository metadata was readable, but the default branch could not be pinned to a commit (HTTP " +
+            commitResponse.status + ")"
+      };
+    }
+
+    let auditSnapshot;
+    try {
+      auditSnapshot = resolveAuditSnapshot(metadata.default_branch, await commitResponse.json());
+    } catch (error) {
+      return {
+        name: repo.name,
+        status: "error",
+        reason: error instanceof Error ? error.message : "GitHub returned an invalid commit snapshot"
+      };
+    }
+
+    const contentsResponse = await request(
+      apiPath + "/contents?ref=" + encodeURIComponent(auditSnapshot.commitSha),
+      repo.name
+    );
+
+    if (!contentsResponse.ok) {
+      const classification = await classifyResponse(contentsResponse);
+      return {
+        name: repo.name,
+        status: classification === "rate-limited" ? "rate-limited" : "partial",
+        visibility: metadata.private ? "private" : "public",
+        visibilityPrivate: Boolean(metadata.private),
+        defaultBranch: metadata.default_branch,
+        reason: classification === "rate-limited"
+          ? "GitHub API rate-limit or abuse protection blocked root contents (HTTP " + contentsResponse.status + ")"
+          : "Repository metadata was readable, but root contents returned HTTP " + contentsResponse.status
       };
     }
 
@@ -75,6 +125,7 @@ async function inspectRepository(repo) {
       visibility: metadata.private ? "private" : "public",
       visibilityPrivate: Boolean(metadata.private),
       defaultBranch: metadata.default_branch,
+      commitSha: auditSnapshot.commitSha,
       archived: Boolean(metadata.archived),
       updatedAt: metadata.updated_at ?? null,
       rootEntries
@@ -92,21 +143,21 @@ async function inspectRepository(repo) {
     if (!rootEntries.includes("package.json")) {
       return {
         ...baseResult,
-        status: "partial",
-        manifestStatus: "missing",
-        reason: "Repository metadata and root listing were readable, but package.json is missing"
+        status: "ok",
+        ...summarizeNonNodeRepository(rootEntries)
       };
     }
 
     const manifestResponse = await request(
-      apiPath + "/contents/package.json?ref=" + encodeURIComponent(metadata.default_branch)
+      apiPath + "/contents/package.json?ref=" + encodeURIComponent(auditSnapshot.commitSha),
+      repo.name
     );
 
     if (!manifestResponse.ok) {
       return {
         ...baseResult,
         status: "partial",
-        manifestStatus: await classifyGitHubResponse(manifestResponse),
+        manifestStatus: await classifyResponse(manifestResponse),
         reason: "Repository metadata and root listing were readable, but package.json returned HTTP " +
           manifestResponse.status
       };
@@ -127,46 +178,85 @@ async function inspectRepository(repo) {
     const manifestSummary = summarizeManifest(manifest, rootEntries);
     baseResult.manifestSourceStats = analyzeSource(manifestText);
 
-    let testFiles;
+    const treeResponse = await request(
+      apiPath + "/git/trees/" + encodeURIComponent(auditSnapshot.treeSha) + "?recursive=1",
+      repo.name
+    );
+
+    if (!treeResponse.ok) {
+      const classification = await classifyResponse(treeResponse);
+      return {
+        ...baseResult,
+        status: "partial",
+        manifestStatus: "ok",
+        manifestSummary,
+        testInventoryStatus: classification,
+        reason: "Repository metadata, root listing and package manifest were readable, but recursive Git tree returned HTTP " +
+          treeResponse.status
+      };
+    }
+
+    let treeInventory;
     try {
-      testFiles = await discoverTestFiles(".", async (directoryPath) => {
-        const encodedPath = directoryPath
-          ? "/" + directoryPath.split("/").map(encodeURIComponent).join("/")
-          : "";
-        const response = await request(
-          apiPath + "/contents" + encodedPath + "?ref=" + encodeURIComponent(metadata.default_branch)
-        );
-
-        if (!response.ok) {
-          const error = new Error(
-            (directoryPath || "root") + " directory returned HTTP " + response.status
-          );
-          error.httpStatus = response.status;
-          error.httpClassification = await classifyGitHubResponse(response);
-          throw error;
-        }
-
-        const entries = await response.json();
-        if (!Array.isArray(entries)) {
-          throw new Error(
-            "GitHub returned an unexpected " + (directoryPath || "root") + " directory response"
-          );
-        }
-        return entries;
-      }, { initialEntries: contents });
+      treeInventory = summarizeGitTreeTestFiles(await treeResponse.json(), {
+        excludeTopLevelDirectories: repo.name === "Brightdesk-suite"
+          ? APPLICATIONS.map((application) => application.repository)
+          : []
+      });
     } catch (error) {
       return {
         ...baseResult,
         status: "partial",
         manifestStatus: "ok",
         manifestSummary,
-        testInventoryStatus: Number.isInteger(error?.httpStatus)
-          ? (error.httpClassification ?? classifyHttpResult(error.httpStatus))
-          : error?.code === "TEST_INVENTORY_LIMIT"
-            ? "partial"
-            : "error",
-        reason: error instanceof Error ? error.message : "Unknown test inventory error"
+        testInventoryStatus: "error",
+        reason: error instanceof Error ? error.message : "Unknown Git tree inventory error"
       };
+    }
+
+    if (treeInventory.status !== "ok") {
+      return {
+        ...baseResult,
+        status: "partial",
+        manifestStatus: "ok",
+        manifestSummary,
+        testInventoryStatus: "partial",
+        reason: treeInventory.reason
+      };
+    }
+
+    const testCommand = manifest.scripts?.test;
+    let testSummary;
+
+    if (typeof testCommand === "string" &&
+        testCommand.includes("&& vitest run") &&
+        rootEntries.includes("vitest.config.js")) {
+      const vitestResponse = await request(
+        apiPath + "/contents/vitest.config.js?ref=" + encodeURIComponent(auditSnapshot.commitSha),
+        repo.name
+      );
+      if (!vitestResponse.ok) await classifyResponse(vitestResponse);
+
+      let vitestConfig = "";
+      let vitestConfigBlobSha = "";
+      if (vitestResponse.ok) {
+        const vitestPayload = await vitestResponse.json();
+        if (vitestPayload?.encoding === "base64" &&
+            typeof vitestPayload.content === "string" &&
+            typeof vitestPayload.sha === "string") {
+          vitestConfig = Buffer.from(vitestPayload.content, "base64").toString("utf8");
+          vitestConfigBlobSha = vitestPayload.sha;
+        }
+      }
+
+      testSummary = summarizeCompositeTestCoverage(
+        testCommand,
+        treeInventory.testFiles,
+        vitestConfig,
+        vitestConfigBlobSha
+      );
+    } else {
+      testSummary = summarizeTestCoverage(testCommand, treeInventory.testFiles);
     }
 
     return {
@@ -175,7 +265,7 @@ async function inspectRepository(repo) {
       manifestStatus: "ok",
       manifestSummary,
       testInventoryStatus: "ok",
-      testSummary: summarizeTestCoverage(manifest.scripts?.test, testFiles)
+      testSummary
     };
   } catch (error) {
     return {
@@ -187,7 +277,24 @@ async function inspectRepository(repo) {
 }
 
 const results = [];
-for (const repo of REPOSITORIES) results.push(await inspectRepository(repo));
+// Check Brightdesk-AI first with its workflow-scoped token. If the separate
+// cross-repository credential is throttled later, record that fact once and
+// leave the remaining inventory explicitly not-checked instead of hammering
+// the GitHub API with repeated requests that cannot succeed.
+const auditRepositories = [...REPOSITORIES].sort((left, right) =>
+  Number(right.name === "Brightdesk-AI") - Number(left.name === "Brightdesk-AI")
+);
+for (const repo of auditRepositories) {
+  if (githubRateLimitDetected) {
+    results.push({
+      name: repo.name,
+      status: "not-checked",
+      reason: "Skipped after GitHub API rate-limit or abuse protection was detected."
+    });
+    continue;
+  }
+  results.push(await inspectRepository(repo));
+}
 
 const baseReport = buildAuditReport({
   checkedAt: new Date().toISOString(),
@@ -205,6 +312,6 @@ const report = baseReport + (localRustStats.length
 await writeFile("brightdesk-audit-report.md", report, "utf8");
 console.log(report);
 
-if (results.some((item) => item.status === "error" || item.status === "partial")) {
+if (hasAuditFailures(results)) {
   process.exitCode = 1;
 }

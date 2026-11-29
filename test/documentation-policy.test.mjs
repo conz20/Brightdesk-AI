@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const [workflow, security, codeowners] = await Promise.all([
+  readFile(new URL("../.github/workflows/readme-freshness.yml", import.meta.url), "utf8"),
+  readFile(new URL("../SECURITY.md", import.meta.url), "utf8"),
+  readFile(new URL("../CODEOWNERS", import.meta.url), "utf8")
+]);
+
+test("documentation guard runs on an ephemeral GitHub-hosted runner", () => {
+  assert.match(workflow, /runs-on: ubuntu-latest/);
+  assert.doesNotMatch(workflow, /self-hosted/);
+});
+
+test("implementation changes require both README and SECURITY updates", () => {
+  assert.match(workflow, /readme_changed=false/);
+  assert.match(workflow, /security_changed=false/);
+  assert.match(workflow, /implementation_changed=false/);
+  assert.match(workflow, /README\.md/);
+  assert.match(workflow, /SECURITY\.md/);
+  assert.match(workflow, /implementation_changed.*readme_changed/s);
+  assert.match(workflow, /implementation_changed.*security_changed/s);
+});
+
+test("security policy requires AI self-documentation but forbids self-approval and self-merge", () => {
+  assert.match(security, /both\*\* root documents in the same pull request/i);
+  assert.match(security, /must never approve its own changes/i);
+  assert.match(security, /must not.*merge/i);
+});
+
+test("repository owner review routing is present", () => {
+  assert.match(codeowners, /\* @conz20/);
+});

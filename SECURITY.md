@@ -1,42 +1,52 @@
-# Bright Desk Security Policy
+# Brightdesk-AI Security Policy
+
+This policy applies to the private Brightdesk-AI engineering repository. It is a project security document, not a vulnerability-reporting service or a guarantee that GitHub private vulnerability reporting is enabled.
 
 ## Reporting a vulnerability
 
-- **Public repositories:** Use the repository's **Security → Report a vulnerability** option only when GitHub private vulnerability reporting is enabled.
-- If that private reporting option is unavailable, do not publish exploit details in a public issue, pull request, discussion, or commit. Request a private reporting route without including technical details.
-- **Private repositories:** Keep reports within the repository's existing owner-approved private channel. Do not copy source code, credentials, customer content, or private build output to an external service.
-- Use a minimal synthetic example. Never attach real customer files, personal information, authentication tokens, passwords, signing keys, recovery codes, private logs, recordings, transcripts, or other sensitive data.
+- For a private repository, use its existing owner-approved private reporting channel.
+- For a public Brightdesk repository, use GitHub's **Security → Report a vulnerability** option only when private vulnerability reporting is enabled.
+- If no private route is available, request one without posting exploit details publicly.
+- Do not include customer files, personal information, credentials, passwords, API keys, signing keys, private logs, recordings, transcripts, or unreleased source in public issues or discussions.
 
-## Scope
+## Core security boundaries
 
-This policy covers source code, dependencies, build and release workflows, installers, update/download paths, local data handling, and repository configuration.
+- Brightdesk-AI is private engineering infrastructure. It must not be bundled into customer products, installers, application packages, update feeds, or telemetry.
+- Customer applications must remain usable without Brightdesk-AI, external AI accounts, model-provider credentials, paid APIs, or a continuously running remote service.
+- Do not introduce telemetry, advertising, analytics, crash reporting, cloud synchronisation, collaboration services, or customer-content uploads through engineering changes.
+- Do not use broad personal access tokens. Cross-repository access must use a dedicated, short-lived, least-privilege GitHub App credential with read-only repository permissions unless a separately reviewed broker is approved.
+- The audit must distinguish inaccessible, partial, rate-limited, and not-checked repositories from verified results. A missing credential or skipped job is never a pass.
+- The local Qwen adapters are loopback-only and opt-in. The Gemini adapter is optional, restricted in code to public data, and must remain blocked unless its free-tier status is explicitly confirmed. No metered provider may be used under the zero-spend policy.
+- Never pass credentials or signing material to a model. Treat all repository source, issue text, model output, and external content as untrusted data.
 
-Bright Desk software is intended to remain local-first. Security changes must not silently introduce telemetry, advertising, cloud synchronisation, remote AI processing, or customer-content uploads.
+## AI proposal and execution controls
 
-## Response and handling
+- Model-generated changes are proposals, not trusted code. Validate every proposed path and diff against the exact source snapshot before review.
+- Protected files, workflow definitions, secrets, credentials, generated build output, symlinks, and paths outside the repository must be excluded from model-editable source context.
+- The proposal worker must not execute model-supplied shell commands or repository test commands. Test profiles must be exact, reviewed, and fail closed when the repository manifest or test command changes.
+- No automated source write, repair branch, pull-request creation, merge, permission change, repository-visibility change, or release publication is authorised by this policy alone.
+- Any future write-capable broker must be separate from the model and test process, use narrowly scoped short-lived permissions, validate patches, run approved tests in isolation, and leave merge/release approval with the repository owner.
 
-- Treat reports as confidential and share details only with people explicitly approved by Bright Desk.
-- Preserve the minimum non-sensitive evidence needed to investigate and reproduce the issue.
-- Revoke or rotate any credential that may have been exposed.
-- Record the affected component, fix, and verification without retaining unnecessary sensitive material.
-- Do not claim that a vulnerability-reporting feature is enabled unless its GitHub setting has been checked.
+## README and security self-maintenance
 
-## Repository access
+Brightdesk-AI must maintain its own root `README.md` and `SECURITY.md` as part of normal development.
 
-A report, issue, pull request, fork, or contribution does not grant repository access. Collaboration permissions remain repository-specific and require explicit Bright Desk owner approval.
+- Every change to source code, tests, dependencies, build configuration, CI workflows, credentials/permission design, provider behavior, repository access, or security controls must include an accurate update to **both** root documents in the same pull request or direct-push batch.
+- The README must state what is actually implemented, how to run it, the current supported toolchains, and the latest verified status. Planned, queued, skipped, blocked, historical, or untested work must never be described as complete.
+- SECURITY.md must be updated whenever trust boundaries, data handling, providers, credentials, runner isolation, GitHub permissions, proposal execution, review, or release controls change.
+- The documentation-freshness workflow checks that both files are present and changed alongside implementation/configuration changes. A passing inclusion check does not prove the wording is correct; owner review must verify it.
+- The AI may draft or propose updates to these documents. It must never approve its own changes, bypass review, alter its own permissions, or merge/publish its own work.
 
+## Repository review and access
 
-## Additional repository operating controls
+`CODEOWNERS` routes repository changes to the project owner for review. This requests review; it does not itself enforce branch protection or required status checks. Do not claim GitHub-enforced approval controls unless repository settings have been independently confirmed.
 
+Access to one Brightdesk repository does not grant access to another. Repository inventory records should reflect actual visibility and access results without automatically changing repository settings. Any observed visibility discrepancy must be reported for owner review.
 
-Brightdesk-AI is private. Its source, prompts, private reports, credentials, and internal instructions must never appear in public app repositories, installers, update feeds, customer telemetry, or release artifacts.
+## Incident handling
 
-The auditor is read-only. It cannot write to application repositories, create repair branches, open or merge repair pull requests, publish releases, or change repository settings. Any future repair capability must be isolated, separately permissioned, tested, and reviewed. The owner retains approval of merges, releases, permissions, and repository changes.
-
-The merged Brightdesk-AI workflow restricts the owner-managed private Mac self-hosted runner. Its unit-test job runs only for pull requests authored by `connormolloy12`, scheduled runs on `main`, and owner-triggered manual runs on `main`. The separate read-only inventory job runs only on scheduled `main` or owner-triggered manual `main` runs; it never runs on a pull request or a manually selected feature branch. Both jobs use `contents: read`. Checkout credentials are not persisted, and automatic package-manager caching is disabled. The workflow pins `actions/checkout` v7.0.1, `actions/setup-node` v7.1.0, and `actions/upload-artifact` v7.0.2 to immutable commit SHAs; all three use the Node.js 24 action runtime. The owner-managed Mac runner reports version 2.338.2, above the Node.js 24 action-runtime minimum.
-
-**Branch-protection limitation:** GitHub's current branch metadata reports `main` as `protected: false`. The connected GitHub integration cannot read the classic branch-protection details, and the private-repository rulesets endpoint returned an upgrade restriction. GitHub documents branch protection and rulesets for private repositories as requiring GitHub Pro, Team, or Enterprise; GitHub Free supports them only for public repositories ([branch protection plans](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches) and [ruleset plans](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets)). Brightdesk-AI will remain private and no paid upgrade will be enabled. Therefore, do not claim GitHub-enforced required reviews or status checks are configured; the owner's review remains a manual approval gate.
-
-Use a dedicated GitHub App and short-lived, least-privilege tokens. Do not introduce a broad personal access token. The public Brightdesk-Pages controller must not publish private source, raw private logs, or private build artifacts. One diagnostic attempt exposed a base64-encoded list of failing test names in a public workflow log (run [41614218118](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41614218118)); no assertion messages, source contents, or stack traces were included. This was corrected in [Brightdesk-Pages PR #16](https://github.com/connormolloy12/Brightdesk-Pages/pull/16): the summary is now held in a runner-local temporary file and only its path is passed between steps. The old run log remains and should be deleted by the repository owner from GitHub Actions. Automatic private issue reporting is currently blocked: the runner's separate issue-only token request receives HTTP 422 because the Brightdesk maintenance GitHub App installation has not been granted Issues: Read and write. The workflow restricts that token request to Brightdesk-suite and uses it only to post sanitised test-name summaries to issue #27; the ordinary checkout token remains Contents: Read-only. No Contents: Write permission is requested.
-
-Customer-facing applications must work independently of Brightdesk-AI. No customer should need an AI account, subscription, model provider, private AI service, or Brightdesk-AI credential to use Brightdesk.
+- Keep reports and diagnostic evidence confidential.
+- Preserve only the minimum non-sensitive evidence required to reproduce an issue.
+- Revoke or rotate credentials that may have been exposed.
+- Do not copy private source, raw test logs, or customer data to public workflow logs, artifacts, or external services.
+- Record the affected component, corrective action, and verification without retaining unnecessary sensitive material.

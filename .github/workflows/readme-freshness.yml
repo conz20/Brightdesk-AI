@@ -1,4 +1,4 @@
-name: README freshness
+name: Brightdesk-AI documentation and security freshness
 
 on:
   pull_request:
@@ -11,16 +11,18 @@ permissions:
   contents: read
 
 jobs:
-  readme-freshness:
-    name: Require README updates for product changes
-    runs-on: [self-hosted, macOS, ARM64]
+  docs-freshness:
+    name: Require current README and SECURITY updates
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Check out the change
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
-      - name: Require a root README update for non-Markdown changes
+      - name: Require both maintained documents for implementation changes
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -32,56 +34,54 @@ jobs:
             DIFF_RANGE="${BASE_SHA}...HEAD"
           elif [[ "$EVENT_NAME" == "push" ]]; then
             if [[ -z "${BASE_SHA:-}" || "${BASE_SHA}" =~ ^0+$ ]]; then
-              echo "No previous commit exists for this push; README freshness check skipped."
+              echo "No previous commit exists for this push; documentation freshness check skipped."
               exit 0
             fi
             DIFF_RANGE="${BASE_SHA}..HEAD"
           else
-            echo "Unsupported event: $EVENT_NAME"
+            echo "::error::Unsupported event: $EVENT_NAME"
             exit 1
           fi
 
-          if [[ ! -f README.md ]]; then
-            echo "::error::The repository root README.md is missing."
-            exit 1
-          fi
+          for required_file in README.md SECURITY.md; do
+            if [[ ! -s "$required_file" ]]; then
+              echo "::error::$required_file is missing or empty."
+              exit 1
+            fi
+          done
 
           changed_files="$(git diff --name-only "$DIFF_RANGE")"
-
           if [[ -z "$changed_files" ]]; then
-            echo "No changed files were found. README freshness check passed."
+            echo "No changed files were found. Documentation freshness check passed."
             exit 0
           fi
 
-          printf 'Changed files:\\n'
-          while IFS= read -r file; do
-            printf '  %s\\n' "$file"
-          done <<< "$changed_files"
-
           readme_changed=false
-          non_markdown_changed=false
+          security_changed=false
+          implementation_changed=false
 
           while IFS= read -r file; do
             [[ -z "$file" ]] && continue
-
-            if [[ "$file" == "README.md" ]]; then
-              readme_changed=true
-            fi
+            [[ "$file" == "README.md" ]] && readme_changed=true
+            [[ "$file" == "SECURITY.md" ]] && security_changed=true
 
             case "$file" in
-              *.md|*.mdx|.github/workflows/readme-freshness.yml)
+              *.md|*.mdx|CODEOWNERS|.github/workflows/readme-freshness.yml)
                 ;;
               *)
-                non_markdown_changed=true
+                implementation_changed=true
                 ;;
             esac
           done <<< "$changed_files"
 
-          if [[ "$non_markdown_changed" == "true" && "$readme_changed" != "true" ]]; then
-            echo "::error::This change includes code, tests, UI, assets, icons, configuration, dependencies, or build/release files but does not update the repository root README.md."
-            echo "Add an accurate README.md update in this same pull request or direct-push batch, including affected feature status, screenshots, visual references, icons, setup/build instructions, or platform support."
+          if [[ "$implementation_changed" == "true" && "$readme_changed" != "true" ]]; then
+            echo "::error::Implementation/configuration changes require an updated root README.md in the same change."
+            exit 1
+          fi
+          if [[ "$implementation_changed" == "true" && "$security_changed" != "true" ]]; then
+            echo "::error::Implementation/configuration changes require an updated root SECURITY.md in the same change."
             exit 1
           fi
 
-          echo "README freshness check passed."
-          echo "This check verifies README.md is included; reviewers must still verify factual accuracy and current visuals."
+          echo "README.md and SECURITY.md freshness checks passed."
+          echo "This verifies both documents are included; owner review must confirm factual accuracy and security impact."

@@ -11,7 +11,12 @@ import {
   summarizeManifest,
   summarizeTestCoverage,
   discoverTestFiles,
-  selectTestDirectories
+  selectTestDirectories,
+  NOT_CREATED,
+  PLANNED_REPOSITORIES,
+  selectAuditCredential,
+  summarizeNonNodeRepository,
+  hasAuditFailures
 } from "../scripts/audit-core.mjs";
 
 test("the approved portfolio contains exactly the ten fixed applications", () => {
@@ -22,10 +27,18 @@ test("the approved portfolio contains exactly the ten fixed applications", () =>
   assert.equal(APPLICATIONS.length, 10);
 });
 
-test("uncreated application repositories are reported without inventing repositories", () => {
+test("all ten approved applications map to existing repositories", () => {
   const inventory = normalizeInventory([]);
-  const missing = inventory.applications.filter((item) => item.status === "repository-not-created");
-  assert.deepEqual(missing.map((item) => item.name), ["Lists", "Planner", "To Do", "Workspace"]);
+  assert.deepEqual(APPLICATIONS.map((item) => item.name), [
+    "Pages", "Sheets", "Decks", "Notes", "Database", "Forms",
+    "Lists", "Planner", "To Do", "Workspace"
+  ]);
+  assert.deepEqual(APPLICATIONS.map((item) => item.repository), [
+    "Brightdesk-Pages", "Brightdesk-Sheets", "Brightdesk-Decks", "Brightdesk-Notes",
+    "Brightdesk-Database", "Brightdesk-Forms", "Brightdesk-Lists", "Brightdesk-Planner",
+    "Brightdesk-To-Do", "Brightdesk-Workspace"
+  ]);
+  assert.deepEqual(inventory.applications.filter((item) => item.status === "repository-not-created"), []);
 });
 
 test("unknown or duplicate repository results are rejected", () => {
@@ -1009,4 +1022,65 @@ test("existing Brightdesk repositories are inventoried with their current privat
       ["Brightdesk-Forms", true]
     ]
   );
+});
+
+
+test("the audit inventory covers all 28 live repositories and keeps the ten-product boundary", () => {
+  const names = REPOSITORIES.map(repository => repository.name);
+  assert.equal(REPOSITORIES.length, 28);
+  assert.equal(APPLICATIONS.length, 10);
+  assert.deepEqual(NOT_CREATED, []);
+  assert.deepEqual(PLANNED_REPOSITORIES, []);
+  for (const name of [
+    "Brightdesk-suite", "Brightdesk-AI",
+    "Brightdesk-Pages", "Brightdesk-Sheets", "Brightdesk-Decks", "Brightdesk-Notes",
+    "Brightdesk-Database", "Brightdesk-Forms", "Brightdesk-Lists", "Brightdesk-Planner",
+    "Brightdesk-To-Do", "Brightdesk-Workspace",
+    "Brightdesk-Design-System", "Brightdesk-Fonts", "Brightdesk-Localization",
+    "Brightdesk-Engine", "Brightdesk-Common-Libs", "Brightdesk-Common-Actions",
+    "Brightdesk-Developer-Tools", "Brightdesk-Extensions", "Brightdesk-Wiki",
+    "Brightdesk-Release-Tools", "Brightdesk-Services", "Brightdesk-Type-Preview",
+    "Brightdesk-Assets", "Brightdesk-Printing", "Brightdesk-Voice", "Brightdesk-Archives"
+  ]) assert.ok(names.includes(name), name + " must be present in the repository inventory");
+  assert.equal(REPOSITORIES.filter(item => item.purpose === "shared-infrastructure").length, 13);
+  assert.equal(REPOSITORIES.filter(item => item.purpose === "supporting").length, 3);
+});
+
+test("the auditor defaults to conz20 and never falls back to a generic token for other repositories", async () => {
+  const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
+  assert.match(source, /const owner = process\.env\.GITHUB_OWNER \?\? "conz20"/);
+  assert.match(source, /const token = process\.env\.BRIGHTDESK_ECOSYSTEM_READ \|\| ""/);
+  assert.match(source, /const currentRepositoryToken = process\.env\.GITHUB_TOKEN \|\| ""/);
+  assert.doesNotMatch(source, /BRIGHTDESK_ECOSYSTEM_READ\s*\|\|\s*process\.env\.GITHUB_TOKEN/);
+});
+
+test("only Brightdesk-AI uses its workflow-scoped token; other repositories require the dedicated read-only credential", () => {
+  assert.equal(selectAuditCredential("Brightdesk-AI", {
+    currentRepositoryToken: "workflow-token",
+    ecosystemToken: "ecosystem-read-token"
+  }), "workflow-token");
+  assert.equal(selectAuditCredential("Brightdesk-Pages", {
+    currentRepositoryToken: "workflow-token",
+    ecosystemToken: "ecosystem-read-token"
+  }), "ecosystem-read-token");
+  assert.equal(selectAuditCredential("Brightdesk-Archives", {
+    currentRepositoryToken: "workflow-token",
+    ecosystemToken: ""
+  }), "");
+});
+
+test("non-Node repositories remain inventoried and require manual test review without guessed commands", () => {
+  const result = summarizeNonNodeRepository(["Cargo.toml", "Cargo.lock", "README.md", "src"]);
+  assert.equal(result.manifestStatus, "not-applicable");
+  assert.equal(result.testInventoryStatus, "manual-review-required");
+  assert.equal(result.testCommand, null);
+});
+
+test("the complete audit gate fails closed when any repository is not verified", () => {
+  const complete = REPOSITORIES.map(repository => ({ name: repository.name, status: "ok" }));
+  assert.equal(hasAuditFailures(complete), false);
+  assert.equal(hasAuditFailures(complete.slice(1)), true);
+  assert.equal(hasAuditFailures(complete.map(item =>
+    item.name === "Brightdesk-Archives" ? { ...item, status: "inaccessible" } : item
+  )), true);
 });

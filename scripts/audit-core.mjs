@@ -5,25 +5,55 @@ export const APPLICATIONS = Object.freeze([
   { name: "Notes", repository: "Brightdesk-Notes" },
   { name: "Database", repository: "Brightdesk-Database" },
   { name: "Forms", repository: "Brightdesk-Forms" },
-  { name: "Lists", repository: null },
-  { name: "Planner", repository: null },
-  { name: "To Do", repository: null },
-  { name: "Workspace", repository: null }
+  { name: "Lists", repository: "Brightdesk-Lists" },
+  { name: "Planner", repository: "Brightdesk-Planner" },
+  { name: "To Do", repository: "Brightdesk-To-Do" },
+  { name: "Workspace", repository: "Brightdesk-Workspace" }
 ]);
 
 export const REPOSITORIES = Object.freeze([
   { name: "Brightdesk-suite", purpose: "shared-suite", private: true },
-  { name: "Brightdesk-Pages", purpose: "application", private: true },
-  { name: "Brightdesk-Sheets", purpose: "application", private: true },
-  { name: "Brightdesk-Decks", purpose: "application", private: true },
-  { name: "Brightdesk-Notes", purpose: "application", private: true },
-  { name: "Brightdesk-Database", purpose: "application", private: true },
-  { name: "Brightdesk-Forms", purpose: "application", private: true }
+  { name: "Brightdesk-AI", purpose: "ai-control-plane", private: true },
+  ...APPLICATIONS.map((application) => ({
+    name: application.repository,
+    purpose: "application",
+    private: true
+  })),
+  { name: "Brightdesk-Design-System", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Fonts", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Localization", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Engine", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Common-Libs", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Common-Actions", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Developer-Tools", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Extensions", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Wiki", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Release-Tools", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Services", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Type-Preview", purpose: "supporting", private: true },
+  { name: "Brightdesk-Assets", purpose: "supporting", private: true },
+  { name: "Brightdesk-Printing", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Voice", purpose: "shared-infrastructure", private: true },
+  { name: "Brightdesk-Archives", purpose: "supporting", private: true }
 ]);
 
-export const NOT_CREATED = Object.freeze([
-  "Brightdesk-Lists", "Brightdesk-Planner", "Brightdesk-To-Do", "Brightdesk-Workspace"
-]);
+export const PLANNED_REPOSITORIES = Object.freeze([]);
+
+export const NOT_CREATED = Object.freeze([]);
+
+/**
+ * Keep the auditor's own repository on the workflow-scoped read token.
+ * All other private repositories use the separately managed ecosystem token.
+ */
+export function selectAuditCredential(repositoryName, {
+  currentRepositoryToken = "",
+  ecosystemToken = ""
+} = {}) {
+  if (repositoryName === "Brightdesk-AI" && currentRepositoryToken) {
+    return currentRepositoryToken;
+  }
+  return ecosystemToken;
+}
 
 export function classifyHttpResult(status) {
   if (Number.isInteger(status) && status >= 200 && status < 300) return "ok";
@@ -35,16 +65,32 @@ export function classifyHttpResult(status) {
  * Classify a GitHub API response without mistaking rate limiting for a
  * repository permission failure. GitHub can use HTTP 403 for both cases.
  */
+/**
+ * An ecosystem audit is incomplete when any known repository cannot be
+ * inspected, even when the credential failure is reported as HTTP 404.
+ */
+export function hasAuditFailures(results) {
+  const inventory = normalizeInventory(results);
+  const incompleteStatuses = new Set(["not-checked", "inaccessible", "rate-limited", "partial", "error", "incomplete"]);
+
+  return inventory.known.some((repository) =>
+    repository.status !== "ok" ||
+    incompleteStatuses.has(repository.manifestStatus) ||
+    incompleteStatuses.has(repository.testInventoryStatus) ||
+    repository.testSummary?.discovery === "unknown"
+  );
+}
 export async function classifyGitHubResponse(response) {
   if (!response || !Number.isInteger(response.status)) {
     throw new TypeError("response must be a Fetch API Response");
   }
 
+  if (response.status === 429) return "rate-limited";
   if (response.status !== 403) return classifyHttpResult(response.status);
 
   const remaining = response.headers?.get?.("x-ratelimit-remaining");
   const retryAfter = response.headers?.get?.("retry-after");
-  if (remaining === "0" || retryAfter) return "error";
+  if (remaining === "0" || retryAfter) return "rate-limited";
 
   let message = "";
   try {
@@ -54,7 +100,7 @@ export async function classifyGitHubResponse(response) {
     // A non-JSON error body is not evidence of a rate limit.
   }
 
-  if (/rate limit|abuse detection/i.test(message)) return "error";
+  if (/rate limit|abuse detection/i.test(message)) return "rate-limited";
   return classifyHttpResult(response.status);
 }
 
@@ -78,8 +124,9 @@ export function normalizeInventory(results) {
     })),
     applications: APPLICATIONS.map((app) => ({
       ...app,
-      status: app.repository ? (byName.get(app.repository)?.status ?? "not-checked") : "repository-not-created"
+      status: byName.get(app.repository)?.status ?? "not-checked"
     })),
+    planned: PLANNED_REPOSITORIES.map((repo) => ({ ...repo, status: "planned-not-created" })),
     notCreated: [...NOT_CREATED]
   };
 }
@@ -138,7 +185,14 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
         "; release script may publish=" + (summary.releaseMayPublish ? "yes" : "no")
       );
     } else if (item.manifestStatus) {
-      lines.push("  - package manifest status=" + item.manifestStatus);
+      const projectFiles = Array.isArray(item.projectFiles) && item.projectFiles.length > 0
+        ? item.projectFiles.join(", ")
+        : "not identified";
+      lines.push(
+        "  - package manifest status=" + item.manifestStatus +
+        (item.manifestStatus === "not-applicable" ? "; project files=" + projectFiles : "")
+      );
+      if (item.reason) lines.push("  - inventory note=" + item.reason);
     }
 
     if (item.testInventoryStatus === "ok" && item.testSummary) {
@@ -147,13 +201,18 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
         "  - test inventory=" + summary.discovery +
         "; files discovered=" + summary.discoveredTestFiles.length +
         "; files selected by the test script=" + summary.selectedTestFiles.length +
-        "; files not selected=" + (summary.discovery === "explicit" || summary.discovery === "automatic"
+        "; files not selected=" + (["explicit", "automatic", "profiled"].includes(summary.discovery)
           ? (summary.unselectedTestFiles.join(", ") || "none")
           : "not determined")
       );
     } else if (item.testInventoryStatus) {
       lines.push("  - test inventory status=" + item.testInventoryStatus);
     }
+  }
+
+  lines.push("", "## Planned repositories", "");
+  for (const item of inventory.planned) {
+    lines.push("- **" + item.name + "** — " + item.status + " (not included in the existing repository count).");
   }
 
   lines.push(
@@ -182,6 +241,51 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
   return lines.join("\n") + "\n";
 }
 
+
+const NON_NODE_PROJECT_FILES = Object.freeze([
+  "Cargo.toml",
+  "Cargo.lock",
+  "pyproject.toml",
+  "go.mod",
+  "pom.xml",
+  "build.gradle",
+  "build.gradle.kts",
+  "Gemfile",
+  "Makefile",
+  "CMakeLists.txt",
+  "Package.swift",
+  "build.zig",
+  "mix.exs",
+  "composer.json",
+  "deno.json",
+  "deno.jsonc"
+]);
+
+/**
+ * A missing Node package manifest is not an incomplete repository inventory.
+ * Keep the repository visible while refusing to guess a test command.
+ */
+export function summarizeNonNodeRepository(rootEntries = []) {
+  if (!Array.isArray(rootEntries) || rootEntries.some(entry => typeof entry !== "string")) {
+    throw new TypeError("rootEntries must be an array of entry names");
+  }
+  if (rootEntries.includes("package.json")) {
+    throw new Error("Use summarizeManifest when package.json is present");
+  }
+
+  const projectFiles = NON_NODE_PROJECT_FILES.filter(name => rootEntries.includes(name));
+  const projectDescription = projectFiles.length > 0
+    ? "Recognised project files: " + projectFiles.join(", ") + "."
+    : "No recognised root project manifest was found.";
+  return Object.freeze({
+    manifestStatus: "not-applicable",
+    testInventoryStatus: "manual-review-required",
+    projectFiles: Object.freeze(projectFiles),
+    testCommand: null,
+    reason: "No root package.json is present. " + projectDescription +
+      " Test tooling must be reviewed for this repository; no test command is inferred or executed."
+  });
+}
 
 export function summarizeManifest(manifest, rootEntries = []) {
   if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) {
@@ -479,5 +583,178 @@ export function summarizeTestCoverage(testCommand, testEntries = []) {
     unselectedTestFiles: discovery === "explicit" || discovery === "automatic"
       ? discoveredTestFiles.filter((name) => !selected.has(name))
       : []
+  };
+}
+
+/**
+ * Extract test candidates from GitHub's recursive Git tree response.
+ * Never treat a truncated tree as complete, and never follow symlinks or submodules.
+ */
+export function summarizeGitTreeTestFiles(payload, {
+  excludeTopLevelDirectories = []
+} = {}) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
+      !Array.isArray(payload.tree) || typeof payload.truncated !== "boolean") {
+    throw new TypeError("Git tree response must include a tree array and truncated flag");
+  }
+  if (!Array.isArray(excludeTopLevelDirectories) ||
+      excludeTopLevelDirectories.some((directory) =>
+        typeof directory !== "string" ||
+        !directory.trim() ||
+        directory.includes("/") ||
+        directory.includes("\\") ||
+        directory === "." ||
+        directory === ".."
+      )) {
+    throw new TypeError("excludeTopLevelDirectories must contain safe top-level directory names");
+  }
+
+  const excludedDirectories = new Set(excludeTopLevelDirectories);
+  if (payload.truncated) {
+    return {
+      status: "partial",
+      reason: "Recursive Git tree response was truncated; test inventory completeness cannot be confirmed",
+      testFiles: []
+    };
+  }
+
+  const testFiles = [];
+  for (const entry of payload.tree) {
+    if (!entry || typeof entry !== "object" ||
+        typeof entry.path !== "string" ||
+        typeof entry.type !== "string" ||
+        typeof entry.mode !== "string") {
+      throw new TypeError("Git tree contains an invalid Git tree entry");
+    }
+
+    const path = normalizeTestPath(entry.path);
+    if (path.startsWith("/") || /^[A-Za-z]:/.test(path) ||
+        path.split("/").some((segment) => !segment || segment === "." || segment === "..")) {
+      throw new Error("Git tree contains a path outside the safe repository-relative path");
+    }
+
+    const regularBlob = entry.type === "blob" && ["100644", "100755"].includes(entry.mode);
+    const symlink = entry.type === "blob" && entry.mode === "120000";
+    const directory = entry.type === "tree" && entry.mode === "040000";
+    const submodule = entry.type === "commit" && entry.mode === "160000";
+    if (!regularBlob && !symlink && !directory && !submodule) {
+      throw new Error("Git tree contains an unsupported entry type or mode");
+    }
+
+    const topLevelDirectory = path.split("/")[0];
+    if (regularBlob && !excludedDirectories.has(topLevelDirectory) && isTestFilePath(path)) {
+      testFiles.push(path);
+    }
+  }
+
+  return {
+    status: "ok",
+    testFiles: [...new Set(testFiles)].sort()
+  };
+}
+
+
+export function resolveAuditSnapshot(defaultBranch, commitPayload) {
+  const validSha = value =>
+    typeof value === "string" && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(value);
+
+  if (typeof defaultBranch !== "string" ||
+      !/^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$/.test(defaultBranch) ||
+      defaultBranch.includes("..") || defaultBranch.includes("//") ||
+      !commitPayload || typeof commitPayload !== "object" || Array.isArray(commitPayload) ||
+      !validSha(commitPayload.sha) ||
+      !validSha(commitPayload.commit?.tree?.sha)) {
+    throw new TypeError("GitHub did not return a safe immutable commit snapshot.");
+  }
+
+  return Object.freeze({
+    defaultBranch,
+    commitSha: commitPayload.sha.toLowerCase(),
+    treeSha: commitPayload.commit.tree.sha.toLowerCase()
+  });
+}
+
+
+function readStaticStringArray(source, property) {
+  const matches = [...source.matchAll(new RegExp("\\b" + property + "\\s*:\\s*\\[([^\\]]*)\\]", "g"))];
+  if (matches.length !== 1) return null;
+
+  const body = matches[0][1];
+  const pattern = /(['"])([^'"\\]*)\1/g;
+  const values = [...body.matchAll(pattern)].map(match => match[2]);
+  const residue = body.replace(pattern, "").replace(/[\s,]/g, "");
+  return residue ? null : values;
+}
+
+/**
+ * Review the fixed Brightdesk Suite composite test command without executing
+ * JavaScript configuration or expanding arbitrary shell input.
+ */
+export function summarizeCompositeTestCoverage(testCommand, testEntries = [], vitestConfig = "", vitestConfigBlobSha = "") {
+  if (typeof testCommand !== "string" || !Array.isArray(testEntries) ||
+      testEntries.some(entry => typeof entry !== "string") ||
+      typeof vitestConfig !== "string") {
+    throw new TypeError("Composite test coverage inputs are invalid");
+  }
+
+  const command = testCommand.trim();
+  const expectedCommand = "node --test tests/*.test.js test/*.test.mjs && vitest run";
+  const expectedVitestConfigBlobSha = "a503c856fc59e7be4c6da6a2f316024f68e56b06";
+  const includes = readStaticStringArray(vitestConfig, "include");
+  const excludes = readStaticStringArray(vitestConfig, "exclude");
+  const expectedIncludes = [
+    "packages/**/*.{test,spec}.js",
+    "apps/**/*.{test,spec}.js"
+  ];
+  const expectedExcludes = [
+    "**/node_modules/**",
+    "**/dist/**",
+    "Brightdesk-Workspace/**",
+    "Brightdesk-Forms/**"
+  ];
+
+  const sameValues = (actual, expected) =>
+    Array.isArray(actual) &&
+    actual.length === expected.length &&
+    expected.every(value => actual.includes(value));
+
+  const discoveredTestFiles = [...new Set(testEntries
+    .filter(name => isTestFilePath(name, name))
+    .map(normalizeTestPath))].sort();
+
+  if (command !== expectedCommand ||
+      vitestConfigBlobSha !== expectedVitestConfigBlobSha ||
+      !sameValues(includes, expectedIncludes) ||
+      !sameValues(excludes, expectedExcludes)) {
+    return {
+      discovery: "unknown",
+      discoveredTestFiles,
+      selectedTestFiles: [],
+      unselectedTestFiles: []
+    };
+  }
+
+  const isNodeGlobMatch = path =>
+    /^tests\/[^/]+\.test\.js$/.test(path) ||
+    /^test\/[^/]+\.test\.mjs$/.test(path);
+
+  const isVitestMatch = path => {
+    const segments = path.split("/");
+    if (!["packages", "apps"].includes(segments[0])) return false;
+    if (segments.some(segment => segment === "node_modules" || segment === "dist")) return false;
+    if (path.startsWith("Brightdesk-Workspace/") || path.startsWith("Brightdesk-Forms/")) return false;
+    return /^(?:packages|apps)\/(?:.*\/)?[^/]+\.(?:test|spec)\.js$/.test(path);
+  };
+
+  const selectedTestFiles = discoveredTestFiles.filter(path =>
+    isNodeGlobMatch(path) || isVitestMatch(path)
+  );
+  const selected = new Set(selectedTestFiles);
+
+  return {
+    discovery: "profiled",
+    discoveredTestFiles,
+    selectedTestFiles,
+    unselectedTestFiles: discoveredTestFiles.filter(path => !selected.has(path))
   };
 }

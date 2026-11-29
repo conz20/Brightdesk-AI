@@ -19,22 +19,22 @@ The fixed customer scope is exactly ten products. Do not add, rename, duplicate 
 
 | Product | Dedicated repository | Current first-use scope |
 |---|---|---|
-| **Pages** | [Brightdesk-Pages](https://github.com/connormolloy12/Brightdesk-Pages) | Create and format documents, use lists and simple tables, set page size, orientation and margins, and export supported documents including PDF. |
-| **Sheets** | [Brightdesk-Sheets](https://github.com/connormolloy12/Brightdesk-Sheets) | Edit spreadsheet cells, use the formula bar and supported basic/range functions, add rows and columns, sort, and import/export CSV or XLSX. |
-| **Decks** | [Brightdesk-Decks](https://github.com/connormolloy12/Brightdesk-Decks) | Create presentations, edit slide text, add/duplicate/delete slides, choose basic themes, present, and use supported PowerPoint import/export. |
-| **Notes** | [Brightdesk-Notes](https://github.com/connormolloy12/Brightdesk-Notes) | Capture and edit local quick notes, save while working, and export Markdown or plain text. |
-| **Database** | [Brightdesk-Database](https://github.com/connormolloy12/Brightdesk-Database) | Create local typed tables, manage and validate records, search and sort, and export tables to CSV. |
-| **Forms** | [Brightdesk-Forms](https://github.com/connormolloy12/Brightdesk-Forms) | Build local forms with supported question types, preview them, collect responses on the device, and review or delete responses. |
-| **Lists** | [Brightdesk-Lists](https://github.com/connormolloy12/Brightdesk-Lists) | Create separate lists, add custom text/date/choice columns, manage records, and search, filter and sort. |
-| **Planner** | [Brightdesk-Planner](https://github.com/connormolloy12/Brightdesk-Planner) | Organise plans, buckets and tasks with descriptions, priorities, progress, due dates and labels. |
-| **To Do** | [Brightdesk-To-Do](https://github.com/connormolloy12/Brightdesk-To-Do) | Manage tasks, notes, priorities and due dates across My Day, Important, Planned, Tasks and Completed views. |
-| **Workspace** | [Brightdesk-Workspace](https://github.com/connormolloy12/Brightdesk-Workspace) | Organise local workspaces and pages with text, headings, lists, callouts, dividers and checklists. |
+| **Pages** | [Brightdesk-Pages](https://github.com/conz20/Brightdesk-Pages) | Create and format documents, use lists and simple tables, set page size, orientation and margins, and export supported documents including PDF. |
+| **Sheets** | [Brightdesk-Sheets](https://github.com/conz20/Brightdesk-Sheets) | Edit spreadsheet cells, use the formula bar and supported basic/range functions, add rows and columns, sort, and import/export CSV or XLSX. |
+| **Decks** | [Brightdesk-Decks](https://github.com/conz20/Brightdesk-Decks) | Create presentations, edit slide text, add/duplicate/delete slides, choose basic themes, present, and use supported PowerPoint import/export. |
+| **Notes** | [Brightdesk-Notes](https://github.com/conz20/Brightdesk-Notes) | Capture and edit local quick notes, save while working, and export Markdown or plain text. |
+| **Database** | [Brightdesk-Database](https://github.com/conz20/Brightdesk-Database) | Create local typed tables, manage and validate records, search and sort, and export tables to CSV. |
+| **Forms** | [Brightdesk-Forms](https://github.com/conz20/Brightdesk-Forms) | Build local forms with supported question types, preview them, collect responses on the device, and review or delete responses. |
+| **Lists** | [Brightdesk-Lists](https://github.com/conz20/Brightdesk-Lists) | Create separate lists, add custom text/date/choice columns, manage records, and search, filter and sort. |
+| **Planner** | [Brightdesk-Planner](https://github.com/conz20/Brightdesk-Planner) | Organise plans, buckets and tasks with descriptions, priorities, progress, due dates and labels. |
+| **To Do** | [Brightdesk-To-Do](https://github.com/conz20/Brightdesk-To-Do) | Manage tasks, notes, priorities and due dates across My Day, Important, Planned, Tasks and Completed views. |
+| **Workspace** | [Brightdesk-Workspace](https://github.com/conz20/Brightdesk-Workspace) | Organise local workspaces and pages with text, headings, lists, callouts, dividers and checklists. |
 
 These descriptions summarise the product repositories' current first-use workflows. They do not promise full Office feature parity, complete file-format round-tripping, cloud collaboration or features marked as unsupported in an individual product README.
 
 ## Shared Brightdesk design and icon contract
 
-The [Brightdesk visual and interaction standard](https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md) is the authoritative design contract for Brightdesk-suite and all ten products.
+The [Brightdesk visual and interaction standard](https://github.com/conz20/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md) is the authoritative design contract for Brightdesk-suite and all ten products.
 
 - Keep the same calm, light workspace surfaces, deep-navy navigation, shared layout rules, typography, focus treatment and interaction patterns across products and operating systems.
 - Use each product's original icon and approved accent. Never replace a product icon with an emoji, letter, generic tile or the Brightdesk Suite mark.

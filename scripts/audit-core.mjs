@@ -50,8 +50,12 @@ export const NOT_CREATED = Object.freeze([]);
 
 export function summarizeArchiveState(manifestText, statusText, expectedRepositories = REPOSITORIES) {
   if (typeof manifestText !== "string" || typeof statusText !== "string" ||
-      !Array.isArray(expectedRepositories)) {
-    throw new TypeError("Archive manifest and status inputs must be text and a repository list");
+      !Array.isArray(expectedRepositories) ||
+      expectedRepositories.some(repository =>
+        !repository || typeof repository.name !== "string" ||
+        typeof repository.private !== "boolean"
+      )) {
+    throw new TypeError("Archive manifest and status inputs must be text and a valid repository list");
   }
 
   let manifest;
@@ -69,6 +73,22 @@ export function summarizeArchiveState(manifestText, statusText, expectedReposito
   const expectedNames = expectedRepositories.map(repository => repository.name);
   const actualNames = manifest.repositories.map(repository => repository?.name);
   const uniqueNames = new Set(actualNames);
+  const entriesByName = new Map(
+    manifest.repositories
+      .filter(repository => repository && typeof repository.name === "string")
+      .map(repository => [repository.name, repository])
+  );
+  const repositoryEntriesMatch = expectedRepositories.every(expected => {
+    const actual = entriesByName.get(expected.name);
+    const expectedVisibility = expected.private ? "private" : "public";
+    return actual &&
+      actual.full_name === manifest.owner + "/" + expected.name &&
+      actual.expected_visibility === expectedVisibility;
+  });
+  const expectedArchive = expectedRepositories.find(repository => repository.name === "Brightdesk-Archives");
+  const archiveVisibilityMatches = expectedArchive
+    ? manifest.archive_visibility === (expectedArchive.private ? "private" : "public")
+    : false;
   const manifestComplete =
     manifest.schema_version === 1 &&
     manifest.portfolio === "Brightdesk" &&
@@ -78,38 +98,40 @@ export function summarizeArchiveState(manifestText, statusText, expectedReposito
     manifest.repositories.length === expectedNames.length &&
     uniqueNames.size === expectedNames.length &&
     expectedNames.every(name => uniqueNames.has(name)) &&
+    repositoryEntriesMatch &&
+    archiveVisibilityMatches &&
     statusText.includes("28 repositories") &&
     statusText.includes("27 working repositories") &&
     statusText.includes("Brightdesk-Archives");
 
   const sourceRepositories = manifest.repositories.filter(
-    repository => repository.name !== "Brightdesk-Archives"
+    repository => repository?.name !== "Brightdesk-Archives"
   );
-  const liveBackupVerified = sourceRepositories.length === 27 &&
+  const manifestRecordsAllBackupsVerified = sourceRepositories.length === 27 &&
     sourceRepositories.every(repository =>
-      repository.backup_status === "verified" &&
+      repository?.backup_status === "verified" &&
       typeof repository.last_verified_backup === "string" &&
       repository.last_verified_backup.length > 0
     );
 
   const archiveRecovery = manifest.archive_self_recovery;
-  const archiveSelfRecoveryVerified =
+  const manifestRecordsArchiveSelfRecoveryVerified =
     archiveRecovery?.status === "verified" &&
     typeof archiveRecovery.last_verified_recovery === "string" &&
     archiveRecovery.last_verified_recovery.length > 0;
 
   const mirrorStatus = manifest.backup_automation_proposal?.status;
   const mirrorAutomation = mirrorStatus === "merged_to_main_not_configured_not_activated"
-    ? "merged_not_configured_or_activated"
+    ? "manifest_records_merged_not_configured_or_activated"
     : mirrorStatus === "active"
-      ? "active"
+      ? "manifest_records_active"
       : "unknown";
 
   const selfRecoveryStatus = archiveRecovery?.status;
   const selfRecovery = selfRecoveryStatus === "implemented_not_configured_not_activated"
-    ? "implemented_not_configured_or_activated"
+    ? "manifest_records_implemented_not_configured_or_activated"
     : selfRecoveryStatus === "active"
-      ? "active"
+      ? "manifest_records_active"
       : "unknown";
 
   return {
@@ -119,16 +141,15 @@ export function summarizeArchiveState(manifestText, statusText, expectedReposito
     manifestComplete,
     mirrorAutomation,
     selfRecovery,
-    liveBackupVerified,
-    archiveSelfRecoveryVerified,
+    manifestRecordsAllBackupsVerified,
+    manifestRecordsArchiveSelfRecoveryVerified,
+    independentBackupVerification: "not_performed",
+    independentArchiveRecoveryVerification: "not_performed",
     reason: manifestComplete
-      ? (liveBackupVerified
-          ? "All 27 working repository backups have manifest verification records"
-          : "The 28-repository manifest is present, but a verified 27-repository backup baseline is not recorded")
-      : "Archive manifest does not match the complete 28-repository portfolio and status record"
+      ? "The manifest lists all 28 expected repositories with matching full names and expected visibility. Backup and recovery fields are owner-recorded claims; this auditor has not independently checked copied Git objects, refs, private recovery assets, checksums, or a fresh restore."
+      : "Archive manifest does not match the complete 28-repository inventory, repository paths, and expected visibility."
   };
 }
-
 
 /**
  * Keep the auditor's own repository on the workflow-scoped read token.
@@ -264,10 +285,12 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
         "  - archive manifest=" + archive.status +
         "; repositories=" + archive.repositoryCount +
         "; working repositories=" + archive.workingRepositoryCount +
-        "; mirror automation=" + archive.mirrorAutomation +
-        "; Archive self-recovery=" + archive.selfRecovery +
-        "; live 27-repository backup verified=" + (archive.liveBackupVerified ? "yes" : "no") +
-        "; Archive self-recovery verified=" + (archive.archiveSelfRecoveryVerified ? "yes" : "no")
+        "; manifest mirror-automation claim=" + archive.mirrorAutomation +
+        "; manifest self-recovery claim=" + archive.selfRecovery +
+        "; manifest-recorded 27-repository backup claim=" + (archive.manifestRecordsAllBackupsVerified ? "yes" : "no") +
+        "; independent backup verification=" + archive.independentBackupVerification +
+        "; manifest-recorded Archive self-recovery claim=" + (archive.manifestRecordsArchiveSelfRecoveryVerified ? "yes" : "no") +
+        "; independent Archive restore verification=" + archive.independentArchiveRecoveryVerification
       );
       lines.push("  - " + archive.reason);
     }

@@ -225,3 +225,21 @@ The Rust branch is now based on `main`, which already contains the merged PR #20
 The Suite-side Qwen adapter is proposed in [Brightdesk Suite PR #41](https://github.com/connormolloy12/Brightdesk-suite/pull/41). It implements the shared chat-model provider contract but does not create a live cross-repository session. Qwen remains separate from the embedding provider interface; Rust only processes vectors returned by an embedding model.
 
 No external provider, paid service, automatic repair, merge, release, or customer-app dependency is introduced. The Office Suite customer applications continue to work independently of Brightdesk-AI.
+
+## Brightdesk-Archives integration and documentation self-maintenance — 29 November 2026
+
+Brightdesk-Archives is repository 28: the private backup/recovery centre for the 27 working repositories. It is not a customer product and must never be mirrored into itself.
+
+Brightdesk-AI now has a read-only Archive readiness check in the ecosystem auditor. It pins the Archive's default branch to an immutable commit, reads `ARCHIVE-MANIFEST.json` and `BACKUP-STATUS.md`, verifies that the manifest accounts for all 28 repositories, and reports whether the 27-repository mirror and separate Archive self-recovery have actually been verified. It does not activate workflows, access backup secrets, write archive refs, or perform restores.
+
+Current Archive evidence from its own status records:
+- The Brightdesk-Pages backup controller PR #80 is merged.
+- The six-hour/manual mirror, optional change polling, and Archive self-recovery remain not configured/not activated.
+- No live 27-repository backup baseline or verified Archive self-recovery restore is recorded.
+- The 28 initial commit references are pointers, not Git-object backups.
+
+The Archive owner setup in [BACKUP-SETUP.md](https://github.com/conz20/Brightdesk-Archives/blob/main/BACKUP-SETUP.md) remains required. Brightdesk-AI must assist by auditing and explaining results, while the dedicated Pages workflow performs the secret-bearing backup work. Any restore requires the Archive [RECOVERY.md](https://github.com/conz20/Brightdesk-Archives/blob/main/RECOVERY.md), preservation of the displaced state, and explicit owner approval.
+
+The root README and SECURITY.md are mandatory maintained project documents. The documentation-freshness workflow on GitHub-hosted Ubuntu requires both files to change with implementation/configuration changes. A passing inclusion check is not proof of factual accuracy; owner review remains required. Brightdesk-AI may draft both documents but must not approve or merge its own changes.
+
+**Acceptance gates:** unit tests must verify correct 28-repository membership, expected visibility, Archive classification, malformed/stale manifest handling, disabled-backup reporting, and fail-closed behavior. The exact PR head must pass the Node.js suite and documentation-freshness workflow. The Archive integration is complete only when a current audit reports the exact evidence and does not claim backups until real mirror/read-back/restore tests pass.

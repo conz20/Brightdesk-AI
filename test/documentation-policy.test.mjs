@@ -29,6 +29,13 @@ test("security policy requires AI self-documentation but forbids self-approval a
   assert.ok(security.includes("merge/publish its own work"));
 });
 
+test("Archive assistance is read-only and requires verified backup and owner-approved restore evidence", () => {
+  assert.ok(security.includes("Brightdesk-Archives assistance boundary"));
+  assert.ok(security.includes("never request, read, echo, persist, or send Archive backup tokens"));
+  assert.ok(security.includes("must not write archive refs"));
+  assert.ok(security.includes("explicit owner approval"));
+});
+
 test("repository owner review routing is present", () => {
   assert.match(codeowners, /\* @conz20/);
 });

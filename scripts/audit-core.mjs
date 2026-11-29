@@ -154,6 +154,113 @@ export function summarizeArchiveState(manifestText, statusText, expectedReposito
 }
 
 /**
+ * Compare the current source branch/tag refs with the stable Archive namespace.
+ * A matching ref name and SHA proves only live ref coverage; it is not a Git
+ * object, checksum, asset-readback or restore verification.
+ */
+export function summarizeArchiveRefCoverage(repositoryName, sourceRefs, archiveRefs) {
+  if (typeof repositoryName !== "string" ||
+      !/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(repositoryName) ||
+      repositoryName === "Brightdesk-Archives") {
+    throw new TypeError("Archive ref coverage requires a valid non-Archive repository name");
+  }
+  if (!Array.isArray(sourceRefs) || !Array.isArray(archiveRefs)) {
+    throw new TypeError("Source and Archive refs must be arrays");
+  }
+
+  const validSha = value =>
+    typeof value === "string" && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(value);
+
+  const sourceByRef = new Map();
+  for (const entry of sourceRefs) {
+    if (!entry || typeof entry !== "object" ||
+        typeof entry.ref !== "string" ||
+        !validSha(entry.object?.sha)) {
+      throw new TypeError("Source refs must contain a ref name and valid object SHA");
+    }
+    if (!entry.ref.startsWith("refs/heads/") && !entry.ref.startsWith("refs/tags/")) {
+      continue;
+    }
+    if (entry.ref.endsWith("/") || sourceByRef.has(entry.ref)) {
+      throw new TypeError("Source refs contain an empty or duplicate branch/tag ref");
+    }
+    sourceByRef.set(entry.ref, entry.object.sha.toLowerCase());
+  }
+
+  const archivePrefix = "refs/archive/" + repositoryName + "/";
+  const stableByRef = new Map();
+  let snapshotRefCount = 0;
+  for (const entry of archiveRefs) {
+    if (!entry || typeof entry !== "object" ||
+        typeof entry.ref !== "string" ||
+        !validSha(entry.object?.sha)) {
+      throw new TypeError("Archive refs must contain a ref name and valid object SHA");
+    }
+    if (!entry.ref.startsWith(archivePrefix)) continue;
+    const localRef = entry.ref.slice(archivePrefix.length);
+    if (localRef.startsWith("snapshots/")) {
+      snapshotRefCount += 1;
+      continue;
+    }
+    if (!localRef.startsWith("heads/") && !localRef.startsWith("tags/")) continue;
+    if (localRef.endsWith("/") || stableByRef.has(entry.ref)) {
+      throw new TypeError("Archive refs contain an empty or duplicate stable ref");
+    }
+    stableByRef.set(entry.ref, entry.object.sha.toLowerCase());
+  }
+
+  const missingRefs = [];
+  const mismatchedRefs = [];
+  const expectedArchiveRefs = new Set();
+  let matchedRefCount = 0;
+
+  for (const [sourceRef, sourceSha] of sourceByRef) {
+    const separator = sourceRef.indexOf("/");
+    const kind = sourceRef.slice("refs/".length, separator);
+    const name = sourceRef.slice(separator + 1);
+    const archiveRef = archivePrefix + kind + "/" + name;
+    expectedArchiveRefs.add(archiveRef);
+    const archiveSha = stableByRef.get(archiveRef);
+
+    if (!archiveSha) {
+      missingRefs.push(sourceRef);
+    } else if (archiveSha !== sourceSha) {
+      mismatchedRefs.push({
+        sourceRef,
+        archiveRef,
+        expectedSha: sourceSha,
+        actualSha: archiveSha
+      });
+    } else {
+      matchedRefCount += 1;
+    }
+  }
+
+  const staleArchiveRefCount = [...stableByRef.keys()]
+    .filter(ref => !expectedArchiveRefs.has(ref)).length;
+  const complete = sourceByRef.size > 0 &&
+    missingRefs.length === 0 &&
+    mismatchedRefs.length === 0;
+
+  return {
+    status: complete ? "all_current_refs_match" : "incomplete",
+    sourceRefCount: sourceByRef.size,
+    matchedRefCount,
+    missingRefs: missingRefs.sort(),
+    mismatchedRefs: mismatchedRefs.sort((a, b) => a.sourceRef.localeCompare(b.sourceRef)),
+    staleArchiveRefCount,
+    snapshotRefCount,
+    independentBackupVerification: "not_performed",
+    restoreVerification: "not_performed",
+    reason: complete
+      ? "Every current source branch and tag has a stable Archive ref with the same object SHA. This does not independently verify object reachability, bundle integrity, asset read-back, or restore."
+      : sourceByRef.size === 0
+        ? "No current source branch or tag refs were available to verify."
+        : "One or more current source branch or tag refs are missing from the stable Archive namespace or point to a different object SHA."
+  };
+}
+
+/**
  * Keep the auditor's own repository on the workflow-scoped read token.
  * All other private repositories use the separately managed ecosystem token.
  */

@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { analyzeSource } from "./rust-engine.mjs";
-import { APPLICATIONS, buildAuditReport, classifyGitHubResponse, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, resolveAuditSnapshot, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage, selectAuditCredential, summarizeArchiveState, summarizeArchiveRefCoverage, classifyArchiveAuditStatus } from "./audit-core.mjs";
+import { APPLICATIONS, buildAuditReport, classifyGitHubResponse, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, resolveAuditSnapshot, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage, selectAuditCredential, summarizeArchiveState, summarizeArchiveRefCoverage, classifyArchiveAuditStatus, nextGitHubApiPage } from "./audit-core.mjs";
 
 const owner = process.env.GITHUB_OWNER ?? "conz20";
 const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || "";
@@ -32,6 +32,41 @@ async function classifyResponse(response) {
   const classification = await classifyGitHubResponse(response);
   if (classification === "rate-limited") githubRateLimitDetected = true;
   return classification;
+}
+
+async function readAllMatchingRefs(apiPath, repositoryName) {
+  const refs = [];
+  const visited = new Set();
+  let nextPath = apiPath;
+
+  while (nextPath) {
+    if (visited.has(nextPath)) {
+      throw new Error("GitHub returned a repeated pagination link while reading refs.");
+    }
+    if (visited.size >= 50) {
+      throw new Error("GitHub ref pagination exceeded the 50-page safety limit.");
+    }
+    visited.add(nextPath);
+
+    const response = await request(nextPath, repositoryName);
+    const status = await classifyResponse(response);
+    if (status !== "ok") {
+      return { status, httpStatus: response.status };
+    }
+
+    const page = await response.json();
+    if (!Array.isArray(page)) {
+      return {
+        status: "error",
+        httpStatus: response.status,
+        reason: "GitHub returned a non-array ref page."
+      };
+    }
+    refs.push(...page);
+    nextPath = nextGitHubApiPage(response.headers?.get?.("link"));
+  }
+
+  return { status: "ok", refs };
 }
 
 async function inspectArchiveRefCoverage() {
@@ -67,36 +102,26 @@ async function inspectArchiveRefCoverage() {
       encodeURIComponent(repository.name);
 
     try {
-      const [headsResponse, tagsResponse, archiveResponse] = await Promise.all([
-        request(sourcePath + "heads", repository.name),
-        request(sourcePath + "tags", repository.name),
-        request(archivePath, "Brightdesk-Archives")
+      const refResults = await Promise.all([
+        readAllMatchingRefs(sourcePath + "heads", repository.name),
+        readAllMatchingRefs(sourcePath + "tags", repository.name),
+        readAllMatchingRefs(archivePath, "Brightdesk-Archives")
       ]);
-      const responses = [headsResponse, tagsResponse, archiveResponse];
-      const classifications = await Promise.all(responses.map(classifyResponse));
-      const failedIndex = classifications.findIndex(value => value !== "ok");
+      const failedIndex = refResults.findIndex(result => result.status !== "ok");
       if (failedIndex !== -1) {
         const names = ["source branch refs", "source tag refs", "Archive stable/snapshot refs"];
+        const failed = refResults[failedIndex];
         repositories.push({
           name: repository.name,
-          status: classifications[failedIndex],
-          reason: "Could not read " + names[failedIndex] +
-            " (GitHub HTTP " + responses[failedIndex].status + ")."
+          status: failed.status,
+          reason: failed.reason ||
+            "Could not read " + names[failedIndex] +
+            " (GitHub HTTP " + failed.httpStatus + ")."
         });
         continue;
       }
 
-      const [heads, tags, archiveRefs] = await Promise.all(
-        responses.map(response => response.json())
-      );
-      if (!Array.isArray(heads) || !Array.isArray(tags) || !Array.isArray(archiveRefs)) {
-        repositories.push({
-          name: repository.name,
-          status: "error",
-          reason: "GitHub returned an unexpected matching-refs response."
-        });
-        continue;
-      }
+      const [heads, tags, archiveRefs] = refResults.map(result => result.refs);
 
       const summary = summarizeArchiveRefCoverage(
         repository.name,

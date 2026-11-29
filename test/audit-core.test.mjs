@@ -4,14 +4,21 @@ import { readFile } from "node:fs/promises";
 import {
   APPLICATIONS,
   REPOSITORIES,
+  PLANNED_REPOSITORIES,
   classifyHttpResult,
   classifyGitHubResponse,
   buildAuditReport,
   normalizeInventory,
   summarizeManifest,
+  summarizeNonNodeRepository,
   summarizeTestCoverage,
   discoverTestFiles,
-  selectTestDirectories
+  summarizeGitTreeTestFiles,
+  summarizeCompositeTestCoverage,
+  resolveAuditSnapshot,
+  hasAuditFailures,
+  selectTestDirectories,
+  selectAuditCredential
 } from "../scripts/audit-core.mjs";
 
 test("the approved portfolio contains exactly the ten fixed applications", () => {
@@ -22,10 +29,85 @@ test("the approved portfolio contains exactly the ten fixed applications", () =>
   assert.equal(APPLICATIONS.length, 10);
 });
 
-test("uncreated application repositories are reported without inventing repositories", () => {
+test("all ten approved products map to their existing repositories", () => {
   const inventory = normalizeInventory([]);
-  const missing = inventory.applications.filter((item) => item.status === "repository-not-created");
-  assert.deepEqual(missing.map((item) => item.name), ["Lists", "Planner", "To Do", "Workspace"]);
+  assert.deepEqual(APPLICATIONS.map((item) => item.repository), [
+    "Brightdesk-Pages", "Brightdesk-Sheets", "Brightdesk-Decks", "Brightdesk-Notes",
+    "Brightdesk-Database", "Brightdesk-Forms", "Brightdesk-Lists", "Brightdesk-Planner",
+    "Brightdesk-To-Do", "Brightdesk-Workspace"
+  ]);
+  assert.deepEqual(inventory.applications.filter((item) => item.status === "repository-not-created"), []);
+});
+
+test("portfolio inventory includes the Suite, AI, ten products, thirteen shared, two supporting and Archives repositories", () => {
+  const names = REPOSITORIES.map((item) => item.name);
+  assert.equal(REPOSITORIES.length, 28);
+  assert.ok(names.includes("Brightdesk-suite"));
+  assert.ok(names.includes("Brightdesk-AI"));
+  assert.ok(names.includes("Brightdesk-Engine"));
+  assert.ok(names.includes("Brightdesk-Design-System"));
+  assert.ok(names.includes("Brightdesk-Common-Libs"));
+  assert.ok(names.includes("Brightdesk-Wiki"));
+  assert.ok(names.includes("Brightdesk-Release-Tools"));
+  assert.ok(names.includes("Brightdesk-Services"));
+  assert.ok(names.includes("Brightdesk-Type-Preview"));
+  assert.ok(names.includes("Brightdesk-Assets"));
+  assert.ok(names.includes("Brightdesk-Printing"));
+  assert.ok(names.includes("Brightdesk-Voice"));
+  assert.ok(names.includes("Brightdesk-Archives"));
+  assert.equal(REPOSITORIES.filter((item) => item.purpose === "shared-infrastructure").length, 13);
+  assert.equal(REPOSITORIES.filter((item) => item.purpose === "supporting").length, 2);
+  assert.equal(REPOSITORIES.filter((item) => item.purpose === "archive").length, 1);
+  assert.deepEqual(PLANNED_REPOSITORIES, []);
+});
+
+test("the audit report includes Release Tools among existing repositories, not planned repositories", () => {
+  const report = buildAuditReport({
+    checkedAt: "2026-11-07T00:00:00.000Z",
+    tokenConfigured: true,
+    results: []
+  });
+  assert.match(report, /Brightdesk-AI/);
+  assert.match(report, /Brightdesk-Engine/);
+  assert.match(report, /Brightdesk-Design-System/);
+  assert.match(report, /Existing repositories/);
+  assert.match(report, /Brightdesk-Release-Tools/);
+  assert.match(report, /Brightdesk-Services/);
+  assert.doesNotMatch(report, /Brightdesk-Release-Tools.*planned-not-created/);
+  assert.doesNotMatch(report, /Brightdesk-Services.*planned-not-created/);
+});
+
+test("audit checks Brightdesk-AI first and stops after a GitHub API rate limit", async () => {
+  const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
+  assert.match(source, /let githubRateLimitDetected = false/);
+  assert.match(source, /Number\(right\.name === "Brightdesk-AI"\) - Number\(left\.name === "Brightdesk-AI"\)/);
+  assert.match(source, /if \(githubRateLimitDetected\) \{[\s\S]*?status: "not-checked"/);
+  assert.match(source, /Skipped after GitHub API rate-limit or abuse protection was detected/);
+});
+
+test("the auditor defaults to the current canonical GitHub owner", async () => {
+  const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
+  assert.ok(source.includes('const owner = process.env.GITHUB_OWNER ?? "conz20";'));
+});
+
+test("the auditor uses separate current-repository and cross-repository credentials", async () => {
+  const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
+  assert.ok(source.includes('const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || "";'));
+  assert.ok(source.includes('process.env.GITHUB_TOKEN'));
+});
+
+test("the auditor uses the workflow token only for its own repository", () => {
+  const credentials = {
+    currentRepositoryToken: "current-repository-token",
+    ecosystemToken: "cross-repository-token"
+  };
+  assert.equal(selectAuditCredential("Brightdesk-AI", credentials), "current-repository-token");
+  assert.equal(selectAuditCredential("Brightdesk-Pages", credentials), "cross-repository-token");
+  assert.equal(selectAuditCredential("Brightdesk-Design-System", credentials), "cross-repository-token");
+  assert.equal(
+    selectAuditCredential("Brightdesk-AI", { currentRepositoryToken: "", ecosystemToken: "fallback-token" }),
+    "fallback-token"
+  );
 });
 
 test("unknown or duplicate repository results are rejected", () => {
@@ -34,6 +116,32 @@ test("unknown or duplicate repository results are rejected", () => {
     { name: "Brightdesk-Pages", status: "ok" },
     { name: "Brightdesk-Pages", status: "ok" }
   ]), /duplicate repository/);
+});
+
+test("distinguishes GitHub rate limits from ordinary permission denials", async () => {
+  const makeResponse = (headers = {}, message = "Forbidden") => ({
+    status: 403,
+    headers: { get: name => headers[name.toLowerCase()] ?? null },
+    clone: () => ({ json: async () => ({ message }) })
+  });
+
+  assert.equal(
+    await classifyGitHubResponse(makeResponse({ "x-ratelimit-remaining": "0" })),
+    "rate-limited"
+  );
+  assert.equal(await classifyGitHubResponse({ status: 429 }), "rate-limited");
+  assert.equal(
+    await classifyGitHubResponse(makeResponse({ "retry-after": "60" })),
+    "rate-limited"
+  );
+  assert.equal(
+    await classifyGitHubResponse(makeResponse({}, "You have exceeded a secondary rate limit. Please wait.")),
+    "rate-limited"
+  );
+  assert.equal(
+    await classifyGitHubResponse(makeResponse({ "x-ratelimit-remaining": "4999" }, "Resource not accessible by integration")),
+    "inaccessible"
+  );
 });
 
 test("authorization and not-found responses are inaccessible, not missing", () => {
@@ -951,21 +1059,20 @@ test("self-hosted workflows only execute pull requests from the owner and audit 
   const auditJob = workflow.slice(auditJobStart);
 
   assert.match(testJob, /github\.event_name == 'pull_request'/);
-  assert.match(testJob, /github\.event\.pull_request\.user\.login == 'connormolloy12'/);
+  assert.match(testJob, /github\.event\.pull_request\.user\.login == 'conz20'/);
   assert.match(testJob, /github\.event_name == 'workflow_dispatch'/);
-  assert.match(testJob, /github\.actor == 'connormolloy12'/);
+  assert.match(testJob, /github\.actor == 'conz20'/);
   assert.match(testJob, /github\.ref == 'refs\/heads\/main'/);
 
   assert.match(auditJob, /github\.event_name == 'schedule'/);
   assert.match(auditJob, /github\.event_name == 'workflow_dispatch'/);
-  assert.match(auditJob, /github\.actor == 'connormolloy12'/);
+  assert.match(auditJob, /github\.actor == 'conz20'/);
   assert.match(auditJob, /github\.ref == 'refs\/heads\/main'/);
   assert.match(auditJob, /BRIGHTDESK_ECOSYSTEM_READ:/);
   assert.match(auditJob, /persist-credentials: false/);
-  assert.match(
-    auditJob,
-    /actions\/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9/
-  );
+  assert.match(auditJob, /GITHUB_STEP_SUMMARY/);
+  assert.match(auditJob, /cat brightdesk-audit-report\.md/);
+  assert.doesNotMatch(auditJob, /actions\/upload-artifact@/);
 });
 
 
@@ -975,16 +1082,16 @@ test("GitHub primary rate limits are reported as errors, not access restrictions
     { status: 403, headers: { "x-ratelimit-remaining": "0" } }
   );
 
-  assert.equal(await classifyGitHubResponse(response), "error");
+  assert.equal(await classifyGitHubResponse(response), "rate-limited");
 });
 
-test("GitHub secondary rate limits are reported as errors, not access restrictions", async () => {
+test("GitHub secondary rate limits are reported distinctly from access restrictions", async () => {
   const response = new Response(
     JSON.stringify({ message: "You have exceeded a secondary rate limit" }),
     { status: 403, headers: { "retry-after": "60" } }
   );
 
-  assert.equal(await classifyGitHubResponse(response), "error");
+  assert.equal(await classifyGitHubResponse(response), "rate-limited");
 });
 
 test("ordinary GitHub permission failures remain inaccessible", async () => {
@@ -996,17 +1103,423 @@ test("ordinary GitHub permission failures remain inaccessible", async () => {
   assert.equal(await classifyGitHubResponse(response), "inaccessible");
 });
 
-test("existing Brightdesk repositories are inventoried with their current private visibility", () => {
+test("portfolio inventory records the current 13-public and 15-private visibility split", () => {
   assert.deepEqual(
     REPOSITORIES.map((repository) => [repository.name, repository.private]),
     [
-      ["Brightdesk-suite", true],
-      ["Brightdesk-Pages", true],
-      ["Brightdesk-Sheets", true],
-      ["Brightdesk-Decks", true],
+      ["Brightdesk-suite", false],
+      ["Brightdesk-AI", true],
+      ["Brightdesk-Pages", false],
+      ["Brightdesk-Sheets", false],
+      ["Brightdesk-Decks", false],
       ["Brightdesk-Notes", true],
-      ["Brightdesk-Database", true],
-      ["Brightdesk-Forms", true]
+      ["Brightdesk-Database", false],
+      ["Brightdesk-Forms", false],
+      ["Brightdesk-Lists", true],
+      ["Brightdesk-Planner", false],
+      ["Brightdesk-To-Do", false],
+      ["Brightdesk-Workspace", false],
+      ["Brightdesk-Design-System", false],
+      ["Brightdesk-Fonts", true],
+      ["Brightdesk-Localization", true],
+      ["Brightdesk-Engine", true],
+      ["Brightdesk-Common-Libs", true],
+      ["Brightdesk-Common-Actions", true],
+      ["Brightdesk-Developer-Tools", true],
+      ["Brightdesk-Extensions", false],
+      ["Brightdesk-Wiki", false],
+      ["Brightdesk-Release-Tools", true],
+      ["Brightdesk-Services", true],
+      ["Brightdesk-Type-Preview", true],
+      ["Brightdesk-Assets", false],
+      ["Brightdesk-Printing", true],
+      ["Brightdesk-Voice", true],
+      ["Brightdesk-Archives", true]
     ]
   );
+  assert.equal(REPOSITORIES.filter(repository => !repository.private).length, 13);
+  assert.equal(REPOSITORIES.filter(repository => repository.private).length, 15);
 });
+
+test("portfolio Rust matrix gates on a configured read-only credential and checks out pinned target refs", async () => {
+  const workflow = await readFile(
+    new URL("../.github/workflows/portfolio-rust-validation.yml", import.meta.url),
+    "utf8"
+  );
+  const preflight = workflow.split("\n  preflight:\n")[1]?.split("\n  validate:\n")[0];
+  assert.ok(preflight, "the repository-access preflight job must exist");
+  assert.match(preflight, /BRIGHTDESK_ECOSYSTEM_READ/);
+  assert.match(preflight, /Dedicated read-only portfolio credential is configured/);
+  assert.doesNotMatch(preflight, /\/commits\/\$ref/);
+  assert.doesNotMatch(preflight, /\b(?:curl|gh api)\b/i);
+
+  const checkout = workflow.split("      - id: portfolio_checkout\n")[1]?.split("\n      - id: portfolio_access\n")[0];
+  assert.ok(checkout, "each matrix job must check out its pinned repository ref");
+  assert.match(checkout, /repository: conz20\/\$\{\{\s*matrix\.project\s*\}\}/);
+  assert.match(checkout, /ref: \$\{\{\s*matrix\.ref\s*\}\}/);
+  assert.match(checkout, /token: \$\{\{\s*secrets\.BRIGHTDESK_ECOSYSTEM_READ\s*\}\}/);
+  assert.match(checkout, /persist-credentials: false/);
+  for (const target of [
+    "Brightdesk-Pages|35c404f7c821920c3af2bbbbf5430e07290f3440",
+    "Brightdesk-Sheets|05a2ba57ec3270cc28c2d80793311bd6a0427cf2",
+    "Brightdesk-Decks|5f4e4299f0cbf88c675afffbead61ff5683ce462",
+    "Brightdesk-Notes|ed7f09674a7ec3a61382be740b11ac46e050fe9e",
+    "Brightdesk-Database|0b107f0e890d3f80f20bc6ac118a77351082e295",
+    "Brightdesk-Forms|9b4ad89f3fdeac272d2b99b2972779be8fb8e937",
+    "Brightdesk-Lists|main",
+    "Brightdesk-Planner|main",
+    "Brightdesk-To-Do|main",
+    "Brightdesk-Workspace|main",
+    "Brightdesk-suite|main"
+  ]) {
+    assert.ok(preflight.includes(target), "preflight must verify " + target);
+  }
+  assert.match(workflow, /validate:\n\s+needs: preflight/);
+  assert.match(workflow, /cancel-in-progress:\s*true/);
+});
+
+test("portfolio Rust verification uses current Rust rollout PR heads and live main refs", async () => {
+  const workflow = await readFile(
+    new URL("../.github/workflows/portfolio-rust-validation.yml", import.meta.url),
+    "utf8"
+  );
+  const matrix = workflow.split("        include:\n")[1]?.split("\n    steps:")[0];
+  assert.ok(matrix, "the portfolio matrix must exist");
+
+  const expectedTargets = {
+    "Brightdesk-Pages": "35c404f7c821920c3af2bbbbf5430e07290f3440",
+    "Brightdesk-Sheets": "05a2ba57ec3270cc28c2d80793311bd6a0427cf2",
+    "Brightdesk-Decks": "5f4e4299f0cbf88c675afffbead61ff5683ce462",
+    "Brightdesk-Notes": "ed7f09674a7ec3a61382be740b11ac46e050fe9e",
+    "Brightdesk-Database": "0b107f0e890d3f80f20bc6ac118a77351082e295",
+    "Brightdesk-Forms": "9b4ad89f3fdeac272d2b99b2972779be8fb8e937",
+    "Brightdesk-Lists": "main",
+    "Brightdesk-Planner": "main",
+    "Brightdesk-To-Do": "main",
+    "Brightdesk-Workspace": "main",
+    "Brightdesk-suite": "main"
+  };
+
+  const expectedNativeTestFiles = {
+    "Brightdesk-Pages": "tests/rust-engine.test.js",
+    "Brightdesk-Sheets": "tests/rust-engine.test.js",
+    "Brightdesk-Decks": "tests/rust-engine.test.js",
+    "Brightdesk-Notes": "tests/rust-engine.test.js",
+    "Brightdesk-Database": "tests/rust-engine.test.js",
+    "Brightdesk-Forms": "tests/rust-engine.test.js",
+    "Brightdesk-Lists": "tests/rust-engine.test.mjs tests/embedding-bridge.test.js",
+    "Brightdesk-Planner": "tests/rust-engine.test.mjs tests/embedding-bridge.test.js",
+    "Brightdesk-To-Do": "tests/rust-engine.test.mjs tests/embedding-bridge.test.js",
+    "Brightdesk-Workspace": "tests/rust-engine.test.mjs tests/embedding-bridge.test.js"
+  };
+
+  const lines = matrix.split("\n");
+  for (const [project, ref] of Object.entries(expectedTargets)) {
+    const projectLine = lines.findIndex(line => line.trim() === "- project: " + project);
+    assert.notEqual(projectLine, -1, project + " must be in the portfolio matrix");
+    const refLine = lines.slice(projectLine + 1, projectLine + 4)
+      .find(line => line.trim().startsWith("ref:"));
+    assert.equal(refLine?.trim(), "ref: " + ref, project + " must use its reviewed immutable target");
+    const nativeTestLine = lines.slice(projectLine + 1, projectLine + 5)
+      .find(line => line.trim().startsWith("native_test_files:"));
+    if (expectedNativeTestFiles[project]) {
+      assert.equal(
+        nativeTestLine?.trim(),
+        "native_test_files: " + expectedNativeTestFiles[project],
+        project + " must run test files that exist at its selected ref"
+      );
+    } else {
+      assert.equal(nativeTestLine, undefined, project + " uses the complete npm test suite");
+    }
+  }
+  assert.equal(lines.filter(line => line.trim().startsWith("- project:")).length, 11);
+  assert.match(workflow, /cancel-in-progress:\s*true/);
+});
+
+test("runs the full read-only portfolio audit on owner-authored pull requests", async () => {
+  const workflow = await readFile(new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url), "utf8");
+  const auditJob = workflow.split("\n  audit:\n")[1];
+  assert.ok(auditJob, "the read-only audit job must exist");
+
+  const auditGate = auditJob.split("\n    needs: test")[0];
+  assert.ok(
+    auditGate.includes("(github.event_name == 'pull_request' && github.event.pull_request.user.login == 'conz20')"),
+    "owner-authored pull requests must run the full inventory audit"
+  );
+  assert.ok(auditGate.includes("github.event_name == 'schedule'"));
+  assert.ok(auditGate.includes("github.event_name == 'workflow_dispatch'"));
+
+  assert.ok(auditJob.includes("BRIGHTDESK_ECOSYSTEM_READ: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}"));
+  assert.ok(auditJob.includes("GITHUB_TOKEN: ${{ github.token }}"));
+});
+
+test("writes the private audit report to the workflow summary after failure without using artifact storage", async () => {
+  const workflow = await readFile(new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url), "utf8");
+  const auditJob = workflow.split("\n  audit:\n")[1];
+  assert.ok(auditJob, "the read-only audit job must exist");
+
+  const summaryStep = auditJob.split("- name: Add private audit report to workflow summary")[1];
+  assert.ok(summaryStep, "the private workflow summary step must exist");
+  assert.ok(
+    summaryStep.indexOf("if: always()") >= 0 && summaryStep.indexOf("if: always()") < summaryStep.indexOf("run:"),
+    "the report must be retained even when the audit command fails"
+  );
+  assert.ok(summaryStep.includes("GITHUB_STEP_SUMMARY"), "the report must be written to this private workflow run's summary");
+  assert.ok(summaryStep.includes("cat brightdesk-audit-report.md"), "the complete report must be preserved when present");
+  assert.ok(summaryStep.includes("if [[ -s brightdesk-audit-report.md ]]"), "a missing report must be handled safely");
+  assert.doesNotMatch(auditJob, /actions\/upload-artifact@/, "the workflow summary must not consume artifact quota");
+});
+
+test("inventories repositories without package.json and leaves test verification for manual review", () => {
+  const summary = summarizeNonNodeRepository([
+    "Cargo.toml",
+    "Cargo.lock",
+    "README.md",
+    "crates"
+  ]);
+
+  assert.equal(summary.manifestStatus, "not-applicable");
+  assert.equal(summary.testInventoryStatus, "manual-review-required");
+  assert.deepEqual(summary.projectFiles, ["Cargo.toml", "Cargo.lock"]);
+  assert.equal(summary.testCommand, null);
+  assert.match(summary.reason, /no test command is inferred or executed/i);
+
+  const report = buildAuditReport({
+    checkedAt: "2026-11-13T00:00:00.000Z",
+    tokenConfigured: true,
+    results: [{
+      name: "Brightdesk-Engine",
+      status: "ok",
+      rootEntries: ["Cargo.toml", "Cargo.lock", "README.md"],
+      ...summary
+    }]
+  });
+  assert.match(report, /Brightdesk-Engine\*\* — ok/);
+  assert.match(report, /test inventory status=manual-review-required/);
+  assert.doesNotMatch(report, /Brightdesk-Engine.*missing/);
+});
+
+test("recursive Git tree inventory includes regular test files but excludes symlinks and submodules", () => {
+  const result = summarizeGitTreeTestFiles({
+    truncated: false,
+    tree: [
+      { path: "test/a.test.js", mode: "100644", type: "blob" },
+      { path: "tests/legacy.spec.js", mode: "100755", type: "blob" },
+      { path: "test/link.test.js", mode: "120000", type: "blob" },
+      { path: "test/submodule.test.js", mode: "160000", type: "commit" },
+      { path: "src/ordinary.js", mode: "100644", type: "blob" },
+      { path: "test/nested", mode: "040000", type: "tree" }
+    ]
+  });
+
+  assert.deepEqual(result, {
+    status: "ok",
+    testFiles: ["test/a.test.js", "tests/legacy.spec.js"]
+  });
+});
+
+test("recursive Git tree inventory excludes embedded product snapshots when requested", () => {
+  const result = summarizeGitTreeTestFiles({
+    truncated: false,
+    tree: [
+      { path: "tests/suite.test.js", mode: "100644", type: "blob" },
+      { path: "apps/pages/test/pages.test.js", mode: "100644", type: "blob" },
+      { path: "packages/ui/__tests__/storage.test.js", mode: "100644", type: "blob" },
+      { path: "Brightdesk-Pages/tests/copied.test.js", mode: "100644", type: "blob" },
+      { path: "Brightdesk-Database/tests/copied.test.js", mode: "100644", type: "blob" }
+    ]
+  }, {
+    excludeTopLevelDirectories: ["Brightdesk-Pages", "Brightdesk-Database"]
+  });
+
+  assert.deepEqual(result, {
+    status: "ok",
+    testFiles: [
+      "apps/pages/test/pages.test.js",
+      "packages/ui/__tests__/storage.test.js",
+      "tests/suite.test.js"
+    ]
+  });
+});
+
+
+test("recursive Git tree truncation remains partial rather than claiming complete test inventory", () => {
+  const result = summarizeGitTreeTestFiles({
+    truncated: true,
+    tree: [{ path: "test/visible.test.js", mode: "100644", type: "blob" }]
+  });
+
+  assert.equal(result.status, "partial");
+  assert.deepEqual(result.testFiles, []);
+  assert.match(result.reason, /truncated/i);
+});
+
+test("recursive Git tree inventory rejects unsafe paths and malformed entries", () => {
+  assert.throws(() => summarizeGitTreeTestFiles({
+    truncated: false,
+    tree: [{ path: "../escape.test.js", mode: "100644", type: "blob" }]
+  }), /safe repository-relative path/i);
+
+  assert.throws(() => summarizeGitTreeTestFiles({
+    truncated: false,
+    tree: [{ path: "test/example.test.js", mode: "100644" }]
+  }), /invalid Git tree entry/i);
+});
+
+
+
+
+test("the full ecosystem audit fails for missing, inaccessible, partial, or erroneous repositories", () => {
+  const complete = REPOSITORIES.map(repository => ({
+    name: repository.name,
+    status: "ok"
+  }));
+
+  assert.equal(hasAuditFailures(complete), false);
+  assert.equal(hasAuditFailures(complete.map(item =>
+    item.name === "Brightdesk-AI" ? { ...item, status: "inaccessible" } : item
+  )), true);
+  assert.equal(hasAuditFailures(complete.map(item =>
+    item.name === "Brightdesk-suite" ? { ...item, status: "partial" } : item
+  )), true);
+  assert.equal(hasAuditFailures(complete.map(item =>
+    item.name === "Brightdesk-suite" ? { ...item, status: "error" } : item
+  )), true);
+  assert.equal(hasAuditFailures(complete.slice(1)), true);
+});
+
+test("incomplete manifest or test-tree evidence fails but known manual review remains a warning", () => {
+  const complete = REPOSITORIES.map(repository => ({ name: repository.name, status: "ok" }));
+
+  assert.equal(hasAuditFailures(complete.map(item =>
+    item.name === "Brightdesk-Pages" ? { ...item, testInventoryStatus: "partial" } : item
+  )), true);
+
+  assert.equal(hasAuditFailures(complete.map(item =>
+    item.name === "Brightdesk-Engine"
+      ? { ...item, manifestStatus: "not-applicable", testInventoryStatus: "manual-review-required" }
+      : item
+  )), false);
+
+  assert.equal(hasAuditFailures(complete.map(item =>
+    item.name === "Brightdesk-suite"
+      ? {
+          ...item,
+          testInventoryStatus: "ok",
+          testSummary: {
+            discovery: "unknown",
+            discoveredTestFiles: [],
+            selectedTestFiles: [],
+            unselectedTestFiles: []
+          }
+        }
+      : item
+  )), true);
+});
+
+test("reviewed Suite composite command maps Node globs and Vitest include/exclude patterns", () => {
+  const command = "node --test tests/*.test.js test/*.test.mjs && vitest run";
+  const config = `
+import { defineConfig } from 'vitest/config';
+export default defineConfig({
+  test: {
+    include: [
+      'packages/**/*.{test,spec}.js',
+      'apps/**/*.{test,spec}.js'
+    ],
+    exclude: [
+      '**/node_modules/**',
+      '**/dist/**',
+      'Brightdesk-Workspace/**',
+      'Brightdesk-Forms/**'
+    ]
+  }
+});
+`;
+  const summary = summarizeCompositeTestCoverage(command, [
+    "tests/root.test.js",
+    "tests/nested/nested.test.js",
+    "test/root.test.mjs",
+    "packages/core/math.test.js",
+    "apps/pages/page.spec.js",
+    "packages/dist/ignored.test.js",
+    "apps/database/node_modules/ignored.test.js",
+    "apps/pages/ordinary.js"
+  ], config, "a503c856fc59e7be4c6da6a2f316024f68e56b06");
+
+  assert.equal(summary.discovery, "profiled");
+  assert.deepEqual(summary.selectedTestFiles, [
+    "apps/pages/page.spec.js",
+    "packages/core/math.test.js",
+    "test/root.test.mjs",
+    "tests/root.test.js"
+  ]);
+  assert.deepEqual(summary.unselectedTestFiles, [
+    "apps/database/node_modules/ignored.test.js",
+    "packages/dist/ignored.test.js",
+    "tests/nested/nested.test.js"
+  ]);
+});
+
+test("Suite composite coverage stays unknown for unreviewed commands or dynamic Vitest patterns", () => {
+  const config = "export default defineConfig({ test: { include: process.env.TEST_GLOB } });";
+  assert.equal(
+    summarizeCompositeTestCoverage("node --test && vitest run", ["tests/a.test.js"], config, "a503c856fc59e7be4c6da6a2f316024f68e56b06").discovery,
+    "unknown"
+  );
+  assert.equal(
+    summarizeCompositeTestCoverage(
+      "node --test tests/*.test.js test/*.test.mjs && vitest run",
+      ["tests/a.test.js"],
+      config,
+      "a503c856fc59e7be4c6da6a2f316024f68e56b06"
+    ).discovery,
+    "unknown"
+  );
+});
+
+test("audit snapshot resolves one immutable commit and tree from the selected default branch", () => {
+  const snapshot = resolveAuditSnapshot("main", {
+    sha: "a".repeat(40),
+    commit: { tree: { sha: "b".repeat(40) } }
+  });
+
+  assert.deepEqual(snapshot, {
+    defaultBranch: "main",
+    commitSha: "a".repeat(40),
+    treeSha: "b".repeat(40)
+  });
+});
+
+test("audit snapshot rejects missing, malformed, or unsafe commit and tree identifiers", () => {
+  for (const [branch, payload] of [
+    ["", { sha: "a".repeat(40), commit: { tree: { sha: "b".repeat(40) } } }],
+    ["main", null],
+    ["main", { sha: "not-a-sha", commit: { tree: { sha: "b".repeat(40) } } }],
+    ["main", { sha: "a".repeat(40), commit: { tree: { sha: "not-a-sha" } } }],
+    ["main", { sha: "a".repeat(40), commit: {} }]
+  ]) {
+    assert.throws(() => resolveAuditSnapshot(branch, payload), /immutable commit snapshot/i);
+  }
+});
+
+test("Suite composite coverage rejects a changed Vitest config blob even when the extracted patterns look familiar", () => {
+  const config = `
+export default defineConfig({
+  test: {
+    include: ['packages/**/*.{test,spec}.js', 'apps/**/*.{test,spec}.js'],
+    exclude: ['**/node_modules/**', '**/dist/**', 'Brightdesk-Workspace/**', 'Brightdesk-Forms/**']
+  }
+});
+`;
+  const summary = summarizeCompositeTestCoverage(
+    "node --test tests/*.test.js test/*.test.mjs && vitest run",
+    ["tests/a.test.js", "packages/core/example.test.js"],
+    config,
+    "c".repeat(40)
+  );
+
+  assert.equal(summary.discovery, "unknown");
+  assert.deepEqual(summary.selectedTestFiles, []);
+});
+

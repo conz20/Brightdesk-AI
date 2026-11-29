@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://brightdesk.example/schemas/autonomy-task.schema.json",
+  "title": "Brightdesk-AI autonomous development task",
+  "description": "A bounded proposal-only task for one of the exact 28 repositories in the reviewed Brightdesk portfolio under conz20. Private source is retrieved with a read-only credential and sent only to the explicitly enabled local Qwen provider.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "repository",
+    "title",
+    "objective",
+    "acceptanceCriteria",
+    "allowedPaths"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$",
+      "description": "Optional stable task identifier."
+    },
+    "repository": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$",
+      "enum": [
+        "Brightdesk-suite",
+        "Brightdesk-AI",
+        "Brightdesk-Pages",
+        "Brightdesk-Sheets",
+        "Brightdesk-Decks",
+        "Brightdesk-Notes",
+        "Brightdesk-Database",
+        "Brightdesk-Forms",
+        "Brightdesk-Lists",
+        "Brightdesk-Planner",
+        "Brightdesk-To-Do",
+        "Brightdesk-Workspace",
+        "Brightdesk-Design-System",
+        "Brightdesk-Fonts",
+        "Brightdesk-Localization",
+        "Brightdesk-Engine",
+        "Brightdesk-Common-Libs",
+        "Brightdesk-Common-Actions",
+        "Brightdesk-Developer-Tools",
+        "Brightdesk-Extensions",
+        "Brightdesk-Wiki",
+        "Brightdesk-Release-Tools",
+        "Brightdesk-Services",
+        "Brightdesk-Type-Preview",
+        "Brightdesk-Assets",
+        "Brightdesk-Printing",
+        "Brightdesk-Voice",
+        "Brightdesk-Archives"
+      ],
+      "description": "Exact repository name from the reviewed 28-repository Brightdesk portfolio under conz20. New owner repositories are not eligible until reviewed and added to the schema and runtime inventory."
+    },
+    "ref": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]*$",
+      "description": "Optional branch, tag, or commit ref. The worker resolves it to one immutable commit SHA before reading files."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "objective": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "context": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "acceptanceCriteria": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 15,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+      }
+    },
+    "allowedPaths": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 240,
+        "description": "Exact repository-relative path. Runtime validation rejects traversal, control characters, workflows, credentials, secrets, private keys, dependencies and generated output."
+      }
+    }
+  }
+}

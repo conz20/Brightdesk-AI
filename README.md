@@ -190,3 +190,15 @@ See [SECURITY.md](SECURITY.md) for the full security policy and review boundarie
 ## Completion standard
 
 A capability is complete only when its implementation is merged, the exact current commit passes the relevant automated checks, and any required real workflow has been exercised. Static source inspection, a configured workflow, an older passing commit, a queued job, or a skipped job is not a substitute for current execution evidence.
+
+
+## Latest exact-head verification — 29 November 2026, `e030000dfa409d6eef897e8bd9c77e2d21a383d5`
+
+The current draft PR #39 head is `e030000dfa409d6eef897e8bd9c77e2d21a383d5` (89 commits ahead of `main`, zero behind at the time of this check). Its four latest pull-request workflow groups completed as failures before any step executed:
+
+- [Documentation/security freshness — run 46221777045](https://github.com/conz20/Brightdesk-AI/actions/runs/46221777045): the required-documentation job failed before steps/logs.
+- [Ecosystem audit — run 46221777015](https://github.com/conz20/Brightdesk-AI/actions/runs/46221777015): the unit-test job failed before steps/logs; the dependent read-only inventory job was skipped.
+- [Rust Node-API — run 46221777029](https://github.com/conz20/Brightdesk-AI/actions/runs/46221777029): the native job failed before steps/logs.
+- [Portfolio Rust matrix — run 46221777041](https://github.com/conz20/Brightdesk-AI/actions/runs/46221777041): all 11 repository/Suite jobs failed before steps/logs.
+
+No checkout, test, audit, Rust build, or source-validation command ran in these jobs. These are unverified runner-dispatch outcomes, not passing checks and not demonstrated source-code test failures. Do not merge PR #39 or describe the implementation as finished until fresh exact-head checks actually execute and pass. Do not repeat an unchanged retry or weaken runner, credential, permission, or spending boundaries. The next diagnostic step is owner review of GitHub Actions repository settings and included usage/budget, followed by GitHub Support if those settings do not explain the pre-runner rejection.

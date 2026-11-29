@@ -12,7 +12,7 @@ The live GitHub account inventory contains **28 repositories**:
 - **Exactly 10 customer applications:** Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace.
 - **1 separate engineering control plane:** Brightdesk-AI.
 - **13 shared engineering repositories:** Design-System, Fonts, Localization, Engine, Common-Libs, Common-Actions, Developer-Tools, Extensions, Wiki, Release-Tools, Services, Printing, and Voice.
-- **3 supporting repositories:** Type-Preview, Assets, and Archives.
+- **3 supporting repositories:** Type-Preview, Assets, and Brightdesk-Archives.
 
 The Suite is not an eleventh application. Brightdesk-AI is not a customer product. Brightdesk-Wiki is a separate help/documentation repository. Brightdesk-Services remains experimental, optional, and owner-operated; it must not become a customer login or mandatory runtime dependency. Type-Preview is local/offline. Printing and Voice are supporting engineering repositories.
 

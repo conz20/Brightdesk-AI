@@ -143,7 +143,7 @@ const definitions = [
     repository: "Brightdesk-Developer-Tools",
     profileId: "node-test-discovery",
     testScript: "node --test",
-    manifestBlobSha: "13eb184720040d3e44455381fe8286db13402a2e"
+    manifestBlobSha: "594a22cb75ff7b8a5c559e69f9a6ccd65edc7081"
   },
   {
     repository: "Brightdesk-Type-Preview",

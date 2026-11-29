@@ -4,6 +4,10 @@ Brightdesk-AI is Brightdesk's private engineering assistant and development cont
 
 It is internal engineering infrastructure, not a customer application. It is not included in customer installers, application packages, update feeds, or customer runtime dependencies.
 
+<p align="center"><img src="docs/brightdesk-portfolio-architecture.svg" alt="Brightdesk Office Suite with exactly ten customer applications and a separate private Brightdesk-AI engineering control plane" width="100%"></p>
+
+Repository access is owner-only. Adding a collaborator, bot, deploy key, or external integration requires explicit owner approval for the exact access requested.
+
 ## Brightdesk portfolio
 
 The live GitHub account inventory contains **28 repositories**:

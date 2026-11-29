@@ -68,10 +68,10 @@ test("portfolio Rust matrix pins all eleven immutable revisions and each reposit
     "Brightdesk-Database": { ref: "0b107f0e890d3f80f20bc6ac118a77351082e295", node: "24.22.2", rust: "1.99.1" },
     "Brightdesk-Forms": { ref: "9b4ad89f3fdeac272d2b99b2972779be8fb8e937", node: "24.22.2", rust: "1.99.1" },
     "Brightdesk-Lists": { ref: "e51ee9135c870ab0b4707fe8aa0fbe353517fff4", node: "24.22.2", rust: "1.99.1" },
-    "Brightdesk-Planner": { ref: "4abd039b0a3535e09f7a9a3d1538537b459b46b3", node: "24.22.2", rust: "1.99.1" },
-    "Brightdesk-To-Do": { ref: "8da2f34b0d4636e65a473dd61e4942a55929ac78", node: "24.22.2", rust: "1.99.1" },
-    "Brightdesk-Workspace": { ref: "3197191bb3f0dbaea84b9caefe660fcdc46de920", node: "24.22.3", rust: "1.100.1" },
-    "Brightdesk-suite": { ref: "776c5e931b7c8c24c5f7b9b6c5168f60521f9921", node: "24.22.3", rust: "1.100.1" }
+    "Brightdesk-Planner": { ref: "4aafa752a3cb63ccb626af26888a1309daf73ceb", node: "24.22.3", rust: "1.100.1" },
+    "Brightdesk-To-Do": { ref: "49126bf333a8102e465dd886c083d8831248499f", node: "24.22.3", rust: "1.100.1" },
+    "Brightdesk-Workspace": { ref: "6c149bbd8d6f6e6e9b22d493153a5faaa570ffbf", node: "24.22.3", rust: "1.100.1" },
+    "Brightdesk-suite": { ref: "fb442ffafb66cb49ac97d09e73f4c07a4b9cb280", node: "24.22.3", rust: "1.100.1" }
   };
   assert.equal(Object.keys(expected).length, 11);
   assert.ok(workflow.includes('node-version: "${{ matrix.node_version }}"'));

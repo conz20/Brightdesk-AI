@@ -90,8 +90,15 @@ Internal builds must be traceable to an exact source commit and reviewed depende
 
 Routine Brightdesk-AI native-engine and portfolio validation must use GitHub-hosted Ubuntu only. Do not use macOS runners, self-hosted runners, personal computers, paid runners or paid overage for routine CI. macOS packaging and installation require separate release evidence and must not be inferred from Linux CI.
 
-## Current exact-head verification boundary — 29 November 2026
+## Current CI verification boundary — 29 November 2026
 
-PR #39 currently points to `e030000dfa409d6eef897e8bd9c77e2d21a383d5`. Its latest documentation/security freshness run [46221777045](https://github.com/conz20/Brightdesk-AI/actions/runs/46221777045), ecosystem audit [46221777015](https://github.com/conz20/Brightdesk-AI/actions/runs/46221777015), native Rust Node-API run [46221777029](https://github.com/conz20/Brightdesk-AI/actions/runs/46221777029), and 11-project portfolio run [46221777041](https://github.com/conz20/Brightdesk-AI/actions/runs/46221777041) all failed before executing their first step. The audit inventory was skipped because its unit-test prerequisite did not run successfully. No tests or audit commands executed, so these results are neither passes nor evidence of source-code test failures. Treat all current-head automated verification as blocked/unverified.
+The latest returned PR #39 workflow results before the portfolio matrix refresh are for head `e578dcc89d22e7f86f8895069c77cb4a1a8ef447`:
 
-Do not merge or mark this work complete until required exact-head jobs execute and pass. Do not repeat unchanged retries, use a personal/self-hosted runner or MacBook, pay for runner overage, broaden credentials, or change permissions to bypass the blocker. The repository owner must first inspect GitHub Actions enablement/policy and included usage/budget; if those settings do not explain the pre-runner rejection, escalate the exact run IDs to GitHub Support. The architecture SVG remains a portfolio-scope illustration; it is not build or verification evidence.
+- Documentation/security freshness [run 46249750156](https://github.com/conz20/Brightdesk-AI/actions/runs/46249750156), job `141305049150`: failed before steps; `runner_id: 0`.
+- Native Rust Node-API [run 46249750220](https://github.com/conz20/Brightdesk-AI/actions/runs/46249750220), job `141305049582`: failed before steps; `runner_id: 0`.
+- Ecosystem audit [run 46249750155](https://github.com/conz20/Brightdesk-AI/actions/runs/46249750155): unit-test job `141305049244` failed before steps; dependent inventory job `141305057821` was skipped.
+- Portfolio Rust [run 46249750150](https://github.com/conz20/Brightdesk-AI/actions/runs/46249750150): all 11 matrix jobs failed before steps with `runner_id: 0`.
+
+No job was assigned a hosted runner and no validation command executed in these results. The failure cause is not established. Treat them as blocked/unverified, not a pass and not a demonstrated source-code failure. The matrix refresh in the current PR revision has not been validated by these older runs; fresh exact-head checks must execute and pass before merge.
+
+The repository owner must inspect GitHub Actions enablement/policy and included usage/budget first. If those settings do not explain the pre-runner failure, escalate the run/job IDs above to GitHub Support. Do not bypass this gate by using a personal or self-hosted runner, a MacBook, paid overage, broader credentials, changed permissions, or a visibility change.

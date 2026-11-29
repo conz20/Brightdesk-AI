@@ -56,19 +56,19 @@ jobs:
             node_version: "24.22.2"
             rust_version: "1.99.1"
           - project: Brightdesk-Planner
-            ref: 4abd039b0a3535e09f7a9a3d1538537b459b46b3
-            node_version: "24.22.2"
-            rust_version: "1.99.1"
+            ref: 4aafa752a3cb63ccb626af26888a1309daf73ceb
+            node_version: "24.22.3"
+            rust_version: "1.100.1"
           - project: Brightdesk-To-Do
-            ref: 8da2f34b0d4636e65a473dd61e4942a55929ac78
-            node_version: "24.22.2"
-            rust_version: "1.99.1"
+            ref: 49126bf333a8102e465dd886c083d8831248499f
+            node_version: "24.22.3"
+            rust_version: "1.100.1"
           - project: Brightdesk-Workspace
-            ref: 3197191bb3f0dbaea84b9caefe660fcdc46de920
+            ref: 6c149bbd8d6f6e6e9b22d493153a5faaa570ffbf
             node_version: "24.22.3"
             rust_version: "1.100.1"
           - project: Brightdesk-suite
-            ref: 776c5e931b7c8c24c5f7b9b6c5168f60521f9921
+            ref: fb442ffafb66cb49ac97d09e73f4c07a4b9cb280
             node_version: "24.22.3"
             rust_version: "1.100.1"
     steps:

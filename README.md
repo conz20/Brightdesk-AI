@@ -18,7 +18,7 @@ The suite repository and the ten product repositories have different responsibil
 
 ### Shared desktop suite
 
-[**Brightdesk-suite**](https://github.com/connormolloy12/Brightdesk-suite) is the shared Electron desktop shell and integrated Brightdesk Office Suite. It brings the ten approved product experiences together under one customer-facing desktop identity, shared design standard, local-first workflow and common release process.
+[**Brightdesk-suite**](https://github.com/conz20/Brightdesk-suite) is the shared Electron desktop shell and integrated Brightdesk Office Suite. It brings the ten approved product experiences together under one customer-facing desktop identity, shared design standard, local-first workflow and common release process.
 
 The Suite owns the customer-facing version. Its package manifest currently declares version **0.1.0** and Node.js **24.22.2**. Brightdesk-AI has no customer release version and must never assign or override the Suite version.
 
@@ -26,16 +26,16 @@ The Suite owns the customer-facing version. Its package manifest currently decla
 
 | Product | Source repository |
 |---|---|
-| Pages | [Brightdesk-Pages](https://github.com/connormolloy12/Brightdesk-Pages) |
-| Sheets | [Brightdesk-Sheets](https://github.com/connormolloy12/Brightdesk-Sheets) |
-| Decks | [Brightdesk-Decks](https://github.com/connormolloy12/Brightdesk-Decks) |
-| Notes | [Brightdesk-Notes](https://github.com/connormolloy12/Brightdesk-Notes) |
-| Database | [Brightdesk-Database](https://github.com/connormolloy12/Brightdesk-Database) |
-| Forms | [Brightdesk-Forms](https://github.com/connormolloy12/Brightdesk-Forms) |
-| Lists | [Brightdesk-Lists](https://github.com/connormolloy12/Brightdesk-Lists) |
-| Planner | [Brightdesk-Planner](https://github.com/connormolloy12/Brightdesk-Planner) |
-| To Do | [Brightdesk-To-Do](https://github.com/connormolloy12/Brightdesk-To-Do) |
-| Workspace | [Brightdesk-Workspace](https://github.com/connormolloy12/Brightdesk-Workspace) |
+| Pages | [Brightdesk-Pages](https://github.com/conz20/Brightdesk-Pages) |
+| Sheets | [Brightdesk-Sheets](https://github.com/conz20/Brightdesk-Sheets) |
+| Decks | [Brightdesk-Decks](https://github.com/conz20/Brightdesk-Decks) |
+| Notes | [Brightdesk-Notes](https://github.com/conz20/Brightdesk-Notes) |
+| Database | [Brightdesk-Database](https://github.com/conz20/Brightdesk-Database) |
+| Forms | [Brightdesk-Forms](https://github.com/conz20/Brightdesk-Forms) |
+| Lists | [Brightdesk-Lists](https://github.com/conz20/Brightdesk-Lists) |
+| Planner | [Brightdesk-Planner](https://github.com/conz20/Brightdesk-Planner) |
+| To Do | [Brightdesk-To-Do](https://github.com/conz20/Brightdesk-To-Do) |
+| Workspace | [Brightdesk-Workspace](https://github.com/conz20/Brightdesk-Workspace) |
 
 This is the fixed product scope. Do not add a product, remove one, invent a repository, or treat the Suite and Brightdesk-AI as additional customer products.
 
@@ -80,8 +80,8 @@ The Rust library is exposed to Node.js through Node-API. Its current bounded nat
 
 The canonical customer-facing design rules belong to Brightdesk Office Suite:
 
-- [Brightdesk visual and interaction standard](https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md) — current canonical design guidance on Suite main.
-- [Proposed machine-readable design contract](https://github.com/connormolloy12/Brightdesk-suite/pull/60) — pending Suite review; do not treat the JSON contract as merged or authoritative on main until that pull request is merged.
+- [Brightdesk visual and interaction standard](https://github.com/conz20/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md) — current canonical design guidance on Suite main.
+- [Proposed machine-readable design contract](https://github.com/conz20/Brightdesk-suite/pull/60) — pending Suite review; do not treat the JSON contract as merged or authoritative on main until that pull request is merged.
 
 Brightdesk-AI must use the current visual standard when reviewing product identity, original product icons, colour tokens, typography, shared navigation, accessibility and cross-platform consistency. When Suite PR #60 is merged, refresh and validate the AI-side contract mirror against the merged file before treating it as canonical. The ten products must retain their own approved icon and accent while sharing the Brightdesk design language. Do not substitute emoji, generic placeholders or operating-system-specific visual identities.
 

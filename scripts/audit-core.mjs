@@ -215,9 +215,8 @@ export function summarizeArchiveRefCoverage(repositoryName, sourceRefs, archiveR
   let matchedRefCount = 0;
 
   for (const [sourceRef, sourceSha] of sourceByRef) {
-    const separator = sourceRef.indexOf("/");
-    const kind = sourceRef.slice("refs/".length, separator);
-    const name = sourceRef.slice(separator + 1);
+    const kind = sourceRef.startsWith("refs/heads/") ? "heads" : "tags";
+    const name = sourceRef.slice(("refs/" + kind + "/").length);
     const archiveRef = archivePrefix + kind + "/" + name;
     expectedArchiveRefs.add(archiveRef);
     const archiveSha = stableByRef.get(archiveRef);

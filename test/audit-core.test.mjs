@@ -1045,7 +1045,9 @@ test("the audit inventory covers all 28 live repositories and keeps the ten-prod
     "Brightdesk-Assets", "Brightdesk-Printing", "Brightdesk-Voice", "Brightdesk-Archives"
   ]) assert.ok(names.includes(name), name + " must be present in the repository inventory");
   assert.equal(REPOSITORIES.filter(item => item.purpose === "shared-infrastructure").length, 13);
-  assert.equal(REPOSITORIES.filter(item => item.purpose === "supporting").length, 3);
+  assert.equal(REPOSITORIES.filter(item => item.purpose === "supporting").length, 2);
+  assert.equal(REPOSITORIES.filter(item => item.purpose === "archive").length, 1);
+  assert.equal(REPOSITORIES.find(item => item.name === "Brightdesk-Archives")?.purpose, "archive");
 });
 
 test("the auditor defaults to conz20 and never falls back to a generic token for other repositories", async () => {

@@ -1283,6 +1283,13 @@ test("only Brightdesk-AI uses its workflow-scoped token; other repositories requ
   }), "");
 });
 
+test("Brightdesk-AI never falls back to the cross-repository credential", () => {
+  assert.equal(selectAuditCredential("Brightdesk-AI", {
+    currentRepositoryToken: "",
+    ecosystemToken: "ecosystem-read-token"
+  }), "");
+});
+
 test("non-Node repositories remain inventoried and require manual test review without guessed commands", () => {
   const result = summarizeNonNodeRepository(["Cargo.toml", "Cargo.lock", "README.md", "src"]);
   assert.equal(result.manifestStatus, "not-applicable");

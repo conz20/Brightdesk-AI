@@ -6,7 +6,7 @@
 
 > **Private internal tooling.** Brightdesk-AI is not a customer product. It must never be included in customer installers, product packages, update channels or customer telemetry. The ten Brightdesk applications must work without a Brightdesk-AI account, model provider, service or credential.
 
-## Portfolio structure — 7 November 2026
+## Portfolio structure — 29 November 2026
 
 The connected Brightdesk portfolio contains **12 private repositories**:
 
@@ -74,7 +74,7 @@ The auditor inventories declarations and test-file selection; it does **not** ex
 
 <p align="center"><img src="docs/brightdesk-language-coverage.svg" alt="Tracked source-language presence across the twelve Brightdesk repositories, checked 7 November 2026" width="100%"></p>
 
-The chart covers all 12 private repositories: the Suite, ten products and Brightdesk-AI. It counts repositories containing tracked source files, not code volume, runtime use, build success or test success.
+The chart is a **historical 7 November 2026 snapshot of 12 repositories**: the Suite, ten products and Brightdesk-AI. It does not represent the full 28-repository portfolio checked on 29 November. It counts repositories containing tracked source files, not code volume, runtime use, build success or test success. Do not treat these historical counts as current portfolio-wide language coverage.
 
 | Language | Repositories detected | Engineering use |
 |---|---:|---|

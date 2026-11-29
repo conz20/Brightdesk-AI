@@ -12,7 +12,8 @@ The live GitHub account inventory contains **28 repositories**:
 - **Exactly 10 customer applications:** Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace.
 - **1 separate engineering control plane:** Brightdesk-AI.
 - **13 shared engineering repositories:** Design-System, Fonts, Localization, Engine, Common-Libs, Common-Actions, Developer-Tools, Extensions, Wiki, Release-Tools, Services, Printing, and Voice.
-- **3 supporting repositories:** Type-Preview, Assets, and Brightdesk-Archives.
+- **2 supporting repositories:** Type-Preview and Assets.
+- **1 dedicated archive repository:** Brightdesk-Archives, repository 28; it is backup/recovery infrastructure, not a product or ordinary supporting library.
 
 The Suite is not an eleventh application. Brightdesk-AI is not a customer product. Brightdesk-Wiki is a separate help/documentation repository. Brightdesk-Services remains experimental, optional, and owner-operated; it must not become a customer login or mandatory runtime dependency. Type-Preview is local/offline. Printing and Voice are supporting engineering repositories.
 
@@ -69,6 +70,20 @@ The repository contains functioning foundations, but the complete autonomous eng
 - Approved maintenance automation with rollback and owner-controlled review.
 
 There is no verified always-on worker, autonomous source-writing agent, automatic merger, or release publisher in the current approved implementation. Open or draft pull requests are proposals, not merged functionality.
+
+## Brightdesk-Archives support
+
+Brightdesk-Archives is repository **28** and the dedicated private backup/recovery centre for the 27 working repositories. It is not a customer product and must never be treated as an ordinary source repository or mirrored into itself.
+
+Brightdesk-AI assists the Archive by:
+- Auditing the exact 28-repository inventory and checking that the Archive manifest lists all 27 working repositories plus Brightdesk-Archives.
+- Reading `ARCHIVE-MANIFEST.json` and `BACKUP-STATUS.md` from the Archive's pinned commit and reporting whether the manifest is complete, whether mirror automation is configured, and whether backup/restore evidence exists.
+- Distinguishing a merged workflow from an activated backup, a completed backup from a verified restore, and an initial commit pointer from a real copy of Git objects.
+- Flagging missing repositories, stale status records, incomplete backup entries, and absent Archive self-recovery evidence for owner action.
+
+The primary backup controller lives in **Brightdesk-Pages**, not Brightdesk-AI. Brightdesk-Pages PR #80 is merged, but the Archive setup record says its secret-bearing mirror and self-recovery jobs are **not configured or activated**. The initial 28 commit references are pointers only, not backups. No live 27-repository mirror or Archive self-recovery restore is claimed.
+
+Brightdesk-AI's Archive assistance is read-only. It must not handle, print, request, or store backup tokens; change Archive settings or refs; overwrite or prune recovery history; trigger a destructive restore; or claim a backup/restore succeeded without exact ref/object SHA and restore evidence. Any actual restore must follow the Archive's [RECOVERY.md](https://github.com/conz20/Brightdesk-Archives/blob/main/RECOVERY.md), preserve the displaced state, and remain owner-approved. See the [Archive backup setup](https://github.com/conz20/Brightdesk-Archives/blob/main/BACKUP-SETUP.md) and [backup status](https://github.com/conz20/Brightdesk-Archives/blob/main/BACKUP-STATUS.md).
 
 ## Current verification evidence
 

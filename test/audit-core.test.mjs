@@ -17,7 +17,8 @@ import {
   selectAuditCredential,
   summarizeNonNodeRepository,
   hasAuditFailures,
-  summarizeArchiveState
+  summarizeArchiveState,
+  summarizeArchiveRefCoverage
 } from "../scripts/audit-core.mjs";
 
 test("the approved portfolio contains exactly the ten fixed applications", () => {
@@ -1245,4 +1246,71 @@ test("the complete audit gate fails closed when any repository is not verified",
   assert.equal(hasAuditFailures(complete.map(item =>
     item.name === "Brightdesk-Archives" ? { ...item, status: "inaccessible" } : item
   )), true);
+});
+
+
+test("live Archive ref coverage requires exact stable ref names and object SHAs for every current branch and tag", () => {
+  const repository = "Brightdesk-Pages";
+  const sourceRefs = [
+    { ref: "refs/heads/main", object: { sha: "a".repeat(40) } },
+    { ref: "refs/heads/release/0.1.0", object: { sha: "b".repeat(40) } },
+    { ref: "refs/tags/v0.1.0", object: { sha: "c".repeat(40) } }
+  ];
+  const archiveRefs = [
+    { ref: "refs/archive/Brightdesk-Pages/heads/main", object: { sha: "a".repeat(40) } },
+    { ref: "refs/archive/Brightdesk-Pages/heads/release/0.1.0", object: { sha: "b".repeat(40) } },
+    { ref: "refs/archive/Brightdesk-Pages/tags/v0.1.0", object: { sha: "c".repeat(40) } },
+    { ref: "refs/archive/Brightdesk-Pages/snapshots/run-1/heads/main", object: { sha: "d".repeat(40) } },
+    { ref: "refs/archive/Brightdesk-Pages/heads/removed-old-branch", object: { sha: "e".repeat(40) } }
+  ];
+
+  const summary = summarizeArchiveRefCoverage(repository, sourceRefs, archiveRefs);
+  assert.equal(summary.status, "all_current_refs_match");
+  assert.equal(summary.sourceRefCount, 3);
+  assert.equal(summary.matchedRefCount, 3);
+  assert.deepEqual(summary.missingRefs, []);
+  assert.deepEqual(summary.mismatchedRefs, []);
+  assert.equal(summary.staleArchiveRefCount, 1);
+  assert.equal(summary.snapshotRefCount, 1);
+  assert.equal(summary.independentBackupVerification, "not_performed");
+  assert.equal(summary.restoreVerification, "not_performed");
+});
+
+test("live Archive ref coverage reports a missing branch and a mismatched tag separately", () => {
+  const repository = "Brightdesk-Sheets";
+  const sourceRefs = [
+    { ref: "refs/heads/main", object: { sha: "a".repeat(40) } },
+    { ref: "refs/heads/feature/new-grid", object: { sha: "b".repeat(40) } },
+    { ref: "refs/tags/v0.1.0", object: { sha: "c".repeat(40) } }
+  ];
+  const archiveRefs = [
+    { ref: "refs/archive/Brightdesk-Sheets/heads/main", object: { sha: "a".repeat(40) } },
+    { ref: "refs/archive/Brightdesk-Sheets/tags/v0.1.0", object: { sha: "d".repeat(40) } }
+  ];
+
+  const summary = summarizeArchiveRefCoverage(repository, sourceRefs, archiveRefs);
+  assert.equal(summary.status, "incomplete");
+  assert.equal(summary.matchedRefCount, 1);
+  assert.deepEqual(summary.missingRefs, ["refs/heads/feature/new-grid"]);
+  assert.deepEqual(summary.mismatchedRefs, [{
+    sourceRef: "refs/tags/v0.1.0",
+    archiveRef: "refs/archive/Brightdesk-Sheets/tags/v0.1.0",
+    expectedSha: "c".repeat(40),
+    actualSha: "d".repeat(40)
+  }]);
+});
+
+test("live Archive ref coverage never reports success when source refs are empty or malformed", () => {
+  assert.equal(
+    summarizeArchiveRefCoverage("Brightdesk-Lists", [], []).status,
+    "incomplete"
+  );
+  assert.throws(
+    () => summarizeArchiveRefCoverage("Brightdesk-Lists", [{ ref: "refs/heads/main" }], []),
+    /valid object SHA/
+  );
+  assert.throws(
+    () => summarizeArchiveRefCoverage("../Brightdesk-Lists", [], []),
+    /repository name/
+  );
 });

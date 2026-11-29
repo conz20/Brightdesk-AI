@@ -24,15 +24,17 @@ test("only repositories without an application package are deferred", () => {
   );
 });
 
-test("AI native Rust Node-API workflow uses GitHub-hosted macOS and pinned toolchains", () => {
-  assert.match(nativeWorkflow, /runs-on: macos-latest/);
+test("AI native Rust Node-API workflow uses GitHub-hosted Ubuntu and pinned toolchains", () => {
+  assert.match(nativeWorkflow, /runs-on: ubuntu-latest/);
+  assert.doesNotMatch(nativeWorkflow, /macos-latest|self-hosted/);
   assert.doesNotMatch(nativeWorkflow, /self-hosted/);
   assert.match(nativeWorkflow, /node-version: "24\\.22\\.2"/);
   assert.match(nativeWorkflow, /toolchain: 1\\.99\\.1/);
 });
 
-test("portfolio Rust workflow uses GitHub-hosted macOS and current repository-owner identity", () => {
-  assert.match(workflow, /runs-on: macos-latest/);
+test("portfolio Rust workflow uses GitHub-hosted Ubuntu and current repository-owner identity", () => {
+  assert.match(workflow, /runs-on: ubuntu-latest/);
+  assert.doesNotMatch(workflow, /macos-latest|self-hosted/);
   assert.doesNotMatch(workflow, /self-hosted/);
   assert.match(workflow, /github\\.actor == github\\.repository_owner/);
   assert.match(workflow, /SOURCE_REPOSITORY: conz20\\/\\$\\{\\{ matrix\\.project \\}\\}/);

@@ -401,6 +401,32 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
         "; independent Archive restore verification=" + archive.independentArchiveRecoveryVerification
       );
       lines.push("  - " + archive.reason);
+      if (archive.liveRefCoverage) {
+        const coverage = archive.liveRefCoverage;
+        lines.push(
+          "  - live current branch/tag ref parity=" + coverage.status +
+          "; source repositories checked=" + coverage.checkedRepositoryCount + "/" + coverage.repositoryCount +
+          "; repositories with exact ref/SHA matches=" + coverage.verifiedRepositoryCount +
+          "; independent Git-object/checksum/restore verification=" + "not_performed"
+        );
+        for (const repository of coverage.repositories ?? []) {
+          if (repository.status !== "all_current_refs_match") {
+            lines.push(
+              "  - live ref parity " + repository.name + "=" + repository.status +
+              (Number.isInteger(repository.sourceRefCount) ? "; source refs=" + repository.sourceRefCount : "") +
+              (Number.isInteger(repository.matchedRefCount) ? "; matching refs=" + repository.matchedRefCount : "") +
+              (Array.isArray(repository.missingRefs) && repository.missingRefs.length
+                ? "; missing refs=" + repository.missingRefs.join(", ")
+                : "") +
+              (Array.isArray(repository.mismatchedRefs) && repository.mismatchedRefs.length
+                ? "; SHA mismatches=" + repository.mismatchedRefs.length
+                : "") +
+              (repository.reason ? "; " + repository.reason : "")
+            );
+          }
+        }
+        lines.push("  - " + coverage.reason);
+      }
     }
 
     if (item.manifestStatus === "ok" && item.manifestSummary) {

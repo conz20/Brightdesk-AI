@@ -2,6 +2,10 @@
 
 This policy applies to the private Brightdesk-AI engineering repository. It is a project security document, not a vulnerability-reporting service or a guarantee that GitHub private vulnerability reporting is enabled.
 
+## Access model
+
+Brightdesk-AI repository access is owner-only. Do not add collaborators, bots, deploy keys, external applications, or grant additional integration permissions without explicit owner approval for the exact access and scope. Existing workflow credentials and integrations must remain least-privilege and limited to their documented purpose.
+
 ## Reporting a vulnerability
 
 - For a private repository, use its existing owner-approved private reporting channel.

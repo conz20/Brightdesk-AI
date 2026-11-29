@@ -35,7 +35,7 @@ The repository contains functioning foundations, but the complete autonomous eng
 - It records repository metadata and visibility, manifests, declared scripts, and test-file coverage.
 - It recursively inspects Git trees and classifies non-Node repositories for manual review rather than guessing or executing a test command.
 - It records inaccessible, incomplete, partial, and rate-limited results distinctly and fails the audit when any required repository is not verified.
-- Brightdesk-AI itself uses its workflow-scoped token. Other repositories require the dedicated `BRIGHTDESK_ECOSYSTEM_READ` credential. There is no generic personal-token fallback.
+- Brightdesk-AI itself uses only its workflow-scoped token; if that token is missing, its request remains unauthenticated and never falls back to `BRIGHTDESK_ECOSYSTEM_READ`. Other repositories use only the dedicated `BRIGHTDESK_ECOSYSTEM_READ` credential. There is no generic personal-token fallback.
 - The audit is read-only. It does not edit repositories, execute application tests, create branches, merge, or publish.
 
 **Model collaboration**

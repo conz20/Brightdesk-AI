@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { analyzeSource } from "./rust-engine.mjs";
-import { APPLICATIONS, buildAuditReport, classifyGitHubResponse, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, resolveAuditSnapshot, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage, selectAuditCredential, summarizeArchiveState } from "./audit-core.mjs";
+import { APPLICATIONS, buildAuditReport, classifyGitHubResponse, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, resolveAuditSnapshot, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage, selectAuditCredential, summarizeArchiveState, summarizeArchiveRefCoverage } from "./audit-core.mjs";
 
 const owner = process.env.GITHUB_OWNER ?? "conz20";
 const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || "";
@@ -32,6 +32,106 @@ async function classifyResponse(response) {
   const classification = await classifyGitHubResponse(response);
   if (classification === "rate-limited") githubRateLimitDetected = true;
   return classification;
+}
+
+async function inspectArchiveRefCoverage() {
+  const sourceRepositories = REPOSITORIES.filter(
+    repository => repository.name !== "Brightdesk-Archives"
+  );
+  if (!tokenConfigured) {
+    return {
+      status: "not_performed",
+      repositoryCount: sourceRepositories.length,
+      checkedRepositoryCount: 0,
+      verifiedRepositoryCount: 0,
+      repositories: [],
+      reason: "The dedicated cross-repository read credential is not configured; live source and Archive refs were not inspected."
+    };
+  }
+
+  const repositories = [];
+  for (const repository of sourceRepositories) {
+    if (githubRateLimitDetected) {
+      repositories.push({
+        name: repository.name,
+        status: "not_checked",
+        reason: "Skipped after GitHub API rate-limit or abuse protection was detected."
+      });
+      continue;
+    }
+
+    const sourcePath = "/repos/" + encodeURIComponent(owner) + "/" +
+      encodeURIComponent(repository.name) + "/git/matching-refs/";
+    const archivePath = "/repos/" + encodeURIComponent(owner) +
+      "/Brightdesk-Archives/git/matching-refs/archive/" +
+      encodeURIComponent(repository.name);
+
+    try {
+      const [headsResponse, tagsResponse, archiveResponse] = await Promise.all([
+        request(sourcePath + "heads", repository.name),
+        request(sourcePath + "tags", repository.name),
+        request(archivePath, "Brightdesk-Archives")
+      ]);
+      const responses = [headsResponse, tagsResponse, archiveResponse];
+      const classifications = await Promise.all(responses.map(classifyResponse));
+      const failedIndex = classifications.findIndex(value => value !== "ok");
+      if (failedIndex !== -1) {
+        const names = ["source branch refs", "source tag refs", "Archive stable/snapshot refs"];
+        repositories.push({
+          name: repository.name,
+          status: classifications[failedIndex],
+          reason: "Could not read " + names[failedIndex] +
+            " (GitHub HTTP " + responses[failedIndex].status + ")."
+        });
+        continue;
+      }
+
+      const [heads, tags, archiveRefs] = await Promise.all(
+        responses.map(response => response.json())
+      );
+      if (!Array.isArray(heads) || !Array.isArray(tags) || !Array.isArray(archiveRefs)) {
+        repositories.push({
+          name: repository.name,
+          status: "error",
+          reason: "GitHub returned an unexpected matching-refs response."
+        });
+        continue;
+      }
+
+      const summary = summarizeArchiveRefCoverage(
+        repository.name,
+        [...heads, ...tags],
+        archiveRefs
+      );
+      repositories.push({ name: repository.name, ...summary });
+    } catch (error) {
+      repositories.push({
+        name: repository.name,
+        status: "error",
+        reason: error instanceof Error ? error.name + ": " + error.message : "Unknown live-ref inspection error"
+      });
+    }
+  }
+
+  const checkedRepositoryCount = repositories.filter(repository =>
+    repository.status === "all_current_refs_match" || repository.status === "incomplete"
+  ).length;
+  const verifiedRepositoryCount = repositories.filter(repository =>
+    repository.status === "all_current_refs_match"
+  ).length;
+  const complete = checkedRepositoryCount === sourceRepositories.length &&
+    verifiedRepositoryCount === sourceRepositories.length;
+
+  return {
+    status: complete ? "complete" : "incomplete",
+    repositoryCount: sourceRepositories.length,
+    checkedRepositoryCount,
+    verifiedRepositoryCount,
+    repositories,
+    reason: complete
+      ? "All current branch and tag refs for the 27 working repositories have matching stable Archive ref names and object SHAs. This is live ref-parity evidence only, not independent Git-object, checksum, bundle, asset-readback or restore verification."
+      : "One or more source or Archive ref lists could not be read, or one or more current branch/tag refs are missing or point to a different object SHA."
+  };
 }
 
 async function inspectRepository(repo) {
@@ -183,11 +283,15 @@ async function inspectRepository(repo) {
         Buffer.from(manifestPayload.content, "base64").toString("utf8"),
         Buffer.from(statusPayload.content, "base64").toString("utf8")
       );
+      const liveRefCoverage = await inspectArchiveRefCoverage();
       return {
         ...baseResult,
         status: archiveSummary.status === "ok" ? "ok" : "partial",
         ...summarizeNonNodeRepository(rootEntries),
-        archiveSummary
+        archiveSummary: {
+          ...archiveSummary,
+          liveRefCoverage
+        }
       };
     }
 

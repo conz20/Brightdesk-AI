@@ -21,6 +21,10 @@ The live GitHub account inventory contains **28 repositories**:
 
 The Suite is not an eleventh application. Brightdesk-AI is not a customer product. Brightdesk-Wiki is a separate help/documentation repository. Brightdesk-Services remains experimental, optional, and owner-operated; it must not become a customer login or mandatory runtime dependency. Type-Preview is local/offline. Printing and Voice are supporting engineering repositories.
 
+## Product design governance
+
+For any product UI analysis, development proposal, design guidance, or asset review, use the Suite's [Brightdesk visual and interaction standard](https://github.com/conz20/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md) as the shared design contract for all ten approved applications. Preserve original Brightdesk branding, product-specific icons, layouts and interaction rules. Familiar productivity-software conventions are acceptable; copying proprietary Microsoft, Adobe or other third-party code, logos, screenshots, or distinctive trade dress is not.
+
 The live GitHub metadata currently reports **13 repositories as public and 15 as private**. This is the recorded portfolio visibility split, not a blanket rule that every repository must be private. The auditor compares each repository's actual visibility with its own expected setting and reports only genuine mismatches. It does not change visibility or permissions.
 
 ## Current status — 29 November 2026

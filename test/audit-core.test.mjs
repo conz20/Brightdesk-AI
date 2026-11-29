@@ -39,9 +39,9 @@ test("all ten approved products map to their existing private repositories", () 
   assert.deepEqual(inventory.applications.filter((item) => item.status === "repository-not-created"), []);
 });
 
-test("portfolio inventory includes the Suite, AI, ten products, thirteen shared and two supporting repositories", () => {
+test("portfolio inventory includes the Suite, AI, ten products, thirteen shared, two supporting and Archives repositories", () => {
   const names = REPOSITORIES.map((item) => item.name);
-  assert.equal(REPOSITORIES.length, 27);
+  assert.equal(REPOSITORIES.length, 28);
   assert.ok(names.includes("Brightdesk-suite"));
   assert.ok(names.includes("Brightdesk-AI"));
   assert.ok(names.includes("Brightdesk-Engine"));
@@ -54,8 +54,10 @@ test("portfolio inventory includes the Suite, AI, ten products, thirteen shared 
   assert.ok(names.includes("Brightdesk-Assets"));
   assert.ok(names.includes("Brightdesk-Printing"));
   assert.ok(names.includes("Brightdesk-Voice"));
+  assert.ok(names.includes("Brightdesk-Archives"));
   assert.equal(REPOSITORIES.filter((item) => item.purpose === "shared-infrastructure").length, 13);
   assert.equal(REPOSITORIES.filter((item) => item.purpose === "supporting").length, 2);
+  assert.equal(REPOSITORIES.filter((item) => item.purpose === "archive").length, 1);
   assert.deepEqual(PLANNED_REPOSITORIES, []);
 });
 
@@ -1101,39 +1103,42 @@ test("ordinary GitHub permission failures remain inaccessible", async () => {
   assert.equal(await classifyGitHubResponse(response), "inaccessible");
 });
 
-test("portfolio inventory retains the required private-visibility policy", () => {
+test("portfolio inventory records the current 13-public and 15-private visibility split", () => {
   assert.deepEqual(
     REPOSITORIES.map((repository) => [repository.name, repository.private]),
     [
-      ["Brightdesk-suite", true],
+      ["Brightdesk-suite", false],
       ["Brightdesk-AI", true],
-      ["Brightdesk-Pages", true],
-      ["Brightdesk-Sheets", true],
-      ["Brightdesk-Decks", true],
+      ["Brightdesk-Pages", false],
+      ["Brightdesk-Sheets", false],
+      ["Brightdesk-Decks", false],
       ["Brightdesk-Notes", true],
-      ["Brightdesk-Database", true],
-      ["Brightdesk-Forms", true],
+      ["Brightdesk-Database", false],
+      ["Brightdesk-Forms", false],
       ["Brightdesk-Lists", true],
-      ["Brightdesk-Planner", true],
-      ["Brightdesk-To-Do", true],
-      ["Brightdesk-Workspace", true],
-      ["Brightdesk-Design-System", true],
+      ["Brightdesk-Planner", false],
+      ["Brightdesk-To-Do", false],
+      ["Brightdesk-Workspace", false],
+      ["Brightdesk-Design-System", false],
       ["Brightdesk-Fonts", true],
       ["Brightdesk-Localization", true],
       ["Brightdesk-Engine", true],
       ["Brightdesk-Common-Libs", true],
       ["Brightdesk-Common-Actions", true],
       ["Brightdesk-Developer-Tools", true],
-      ["Brightdesk-Extensions", true],
-      ["Brightdesk-Wiki", true],
+      ["Brightdesk-Extensions", false],
+      ["Brightdesk-Wiki", false],
       ["Brightdesk-Release-Tools", true],
       ["Brightdesk-Services", true],
       ["Brightdesk-Type-Preview", true],
-      ["Brightdesk-Assets", true],
+      ["Brightdesk-Assets", false],
       ["Brightdesk-Printing", true],
-      ["Brightdesk-Voice", true]
+      ["Brightdesk-Voice", true],
+      ["Brightdesk-Archives", true]
     ]
   );
+  assert.equal(REPOSITORIES.filter(repository => !repository.private).length, 13);
+  assert.equal(REPOSITORIES.filter(repository => repository.private).length, 15);
 });
 
 test("portfolio Rust matrix gates on a configured read-only credential and checks out pinned target refs", async () => {

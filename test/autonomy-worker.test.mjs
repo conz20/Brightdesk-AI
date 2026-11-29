@@ -3,6 +3,7 @@ import { Buffer } from "node:buffer";
 import assert from "node:assert/strict";
 import { readRemoteSourceFiles, runAutonomousTask } from "../scripts/autonomy-worker.mjs";
 import { listTestProfiles } from "../scripts/autonomy-test-profiles.mjs";
+import { REPOSITORIES } from "../scripts/audit-core.mjs";
 
 function response(payload, status = 200) {
   return {
@@ -119,22 +120,21 @@ test("reads only approved files from an approved Brightdesk repository", async (
   assert.equal(requests[2].options.method, "GET");
 });
 
-test("supports every current owner repository and future repository names beneath conz20", async () => {
-  const repositories = [
-    "Brightdesk-suite", "Brightdesk-Pages", "Brightdesk-Sheets",
-    "Brightdesk-Decks", "Brightdesk-Notes", "Brightdesk-Database",
-    "Brightdesk-Forms", "Brightdesk-AI", "Brightdesk-Lists",
-    "Brightdesk-Planner", "Brightdesk-To-Do", "Brightdesk-Workspace",
-    "Brightdesk-Fonts", "Brightdesk-Localization", "Brightdesk-Engine",
-    "Brightdesk-Design-System", "Brightdesk-Common-Libs",
-    "Brightdesk-Common-Actions", "Brightdesk-Developer-Tools",
-    "Brightdesk-Extensions", "Brightdesk-Wiki", "Brightdesk-Release-Tools",
-    "Brightdesk-Services", "Brightdesk-Type-Preview", "Brightdesk-Assets",
-    "Brightdesk-Printing", "Brightdesk-Voice", "Brightdesk-Future-Repository", "Conz20-Utility-Repo",
-    "Private-Research-Repo"
+test("supports exactly the approved 28 Brightdesk repositories beneath conz20", async () => {
+  const expectedRepositories = [
+    "Brightdesk-suite", "Brightdesk-AI", "Brightdesk-Pages", "Brightdesk-Sheets",
+    "Brightdesk-Decks", "Brightdesk-Notes", "Brightdesk-Database", "Brightdesk-Forms",
+    "Brightdesk-Lists", "Brightdesk-Planner", "Brightdesk-To-Do", "Brightdesk-Workspace",
+    "Brightdesk-Design-System", "Brightdesk-Fonts", "Brightdesk-Localization",
+    "Brightdesk-Engine", "Brightdesk-Common-Libs", "Brightdesk-Common-Actions",
+    "Brightdesk-Developer-Tools", "Brightdesk-Extensions", "Brightdesk-Wiki",
+    "Brightdesk-Release-Tools", "Brightdesk-Services", "Brightdesk-Type-Preview",
+    "Brightdesk-Assets", "Brightdesk-Printing", "Brightdesk-Voice", "Brightdesk-Archives"
   ];
+  assert.equal(REPOSITORIES.length, 28);
+  assert.deepEqual(REPOSITORIES.map(repository => repository.name), expectedRepositories);
 
-  for (const repository of repositories) {
+  for (const repository of expectedRepositories) {
     const result = await readRemoteSourceFiles({
       repository,
       allowedPaths: ["src/example.js"],
@@ -156,6 +156,9 @@ test("rejects repository slugs that could escape the fixed conz20 owner before n
     "another-owner/private-repo",
     "../Brightdesk-Voice",
     "Brightdesk-AI?ref=main",
+    "Brightdesk-Future-Repository",
+    "Conz20-Utility-Repo",
+    "Private-Research-Repo",
     "repository name with spaces",
     ""
   ]) {
@@ -954,36 +957,30 @@ test("does not request a model proposal when the pinned package manifest is unav
   assert.equal(modelCalls, 0);
 });
 
-test("can read an owner repository outside the Brightdesk naming pattern without enabling test execution", async () => {
+test("blocks private owner repositories outside the approved Brightdesk portfolio before source access", async () => {
+  let requests = 0;
   let modelCalls = 0;
-  const rustTask = {
+  const outOfScopeTask = {
     ...task,
-    id: "owner-repo-manual-review",
+    id: "out-of-scope-owner-repo",
     repository: "Private-Research-Repo",
     allowedPaths: ["Cargo.toml"]
   };
-  const result = await runAutonomousTask(rustTask, {
-    env: { BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token" },
-    fetchImpl: async url => {
-      const address = String(url);
-      if (address.includes("/commits/")) return commitResponse();
-      if (address.includes("/git/trees/")) return treeResponse(["Cargo.toml", "README.md"]);
-      return response(encodedFile("[workspace]"));
-    },
-    createCollaborator: () => ({
-      async develop() {
-        modelCalls += 1;
-        return { status: "builder-unavailable", applied: false };
-      }
-    })
-  });
-
-  assert.equal(modelCalls, 1);
-  assert.equal(result.repository, "Private-Research-Repo");
-  assert.equal(result.testProfile.verificationStatus, "manual-review-required");
-  assert.deepEqual(result.testProfile.command, []);
-  assert.equal(result.testProfile.executionEnabled, false);
-  assert.equal(result.applied, false);
+  await assert.rejects(
+    runAutonomousTask(outOfScopeTask, {
+      env: { BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token" },
+      fetchImpl: async () => { requests += 1; return response({}); },
+      createCollaborator: () => ({
+        async develop() {
+          modelCalls += 1;
+          return { status: "builder-unavailable", applied: false };
+        }
+      })
+    }),
+    error => error.code === "REPOSITORY_NOT_ALLOWED"
+  );
+  assert.equal(requests, 0);
+  assert.equal(modelCalls, 0);
 });
 
 test("does not report owner approval when the collaborator provides no patch", async () => {

@@ -24,9 +24,9 @@ test("implementation changes require both README and SECURITY updates", () => {
 });
 
 test("security policy requires AI self-documentation but forbids self-approval and self-merge", () => {
-  assert.match(security, /both\*\* root documents in the same pull request/i);
-  assert.match(security, /never approve its own changes/i);
-  assert.match(security, /merge\\/publish its own work/i);
+  assert.ok(security.includes("both** root documents in the same pull request"));
+  assert.ok(security.includes("never approve its own changes"));
+  assert.ok(security.includes("merge/publish its own work"));
 });
 
 test("repository owner review routing is present", () => {

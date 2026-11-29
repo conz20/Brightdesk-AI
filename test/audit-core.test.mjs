@@ -958,27 +958,27 @@ test("audit workflows run on hosted runners and keep cross-repository access own
     new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url),
     "utf8"
   );
-  const auditJobStart = workflow.indexOf("\\n  audit:\\n");
+  const auditJobStart = workflow.indexOf("\n  audit:\n");
   assert.notEqual(auditJobStart, -1);
-  const testJob = workflow.slice(workflow.indexOf("  test:\\n"), auditJobStart);
+  const testJob = workflow.slice(workflow.indexOf("  test:\n"), auditJobStart);
   const auditJob = workflow.slice(auditJobStart);
 
-  assert.match(workflow, /runs-on: ubuntu-latest/);
-  assert.doesNotMatch(workflow, /self-hosted/);
-  assert.match(testJob, /github\\.event_name == 'pull_request'/);
-  assert.match(testJob, /github\\.event\\.pull_request\\.user\\.login == github\\.repository_owner/);
-  assert.match(testJob, /github\\.event_name == 'workflow_dispatch'/);
-  assert.match(testJob, /github\\.actor == github\\.repository_owner/);
+  assert.ok(workflow.includes("runs-on: ubuntu-latest"));
+  assert.ok(!workflow.includes("self-hosted"));
+  assert.ok(testJob.includes("github.event_name == 'pull_request'"));
+  assert.ok(testJob.includes("github.event.pull_request.user.login == github.repository_owner"));
+  assert.ok(testJob.includes("github.event_name == 'workflow_dispatch'"));
+  assert.ok(testJob.includes("github.actor == github.repository_owner"));
 
-  assert.match(auditJob, /github\\.event_name == 'pull_request'/);
-  assert.match(auditJob, /github\\.event_name == 'schedule'/);
-  assert.match(auditJob, /github\\.event_name == 'workflow_dispatch'/);
-  assert.match(auditJob, /github\\.actor == github\\.repository_owner/);
-  assert.match(auditJob, /BRIGHTDESK_ECOSYSTEM_READ:/);
-  assert.match(auditJob, /GITHUB_TOKEN: \\$\\{\\{ github\\.token \\}\\}/);
-  assert.match(auditJob, /persist-credentials: false/);
-  assert.match(auditJob, /GITHUB_STEP_SUMMARY/);
-  assert.doesNotMatch(auditJob, /actions\\/upload-artifact@/);
+  assert.ok(auditJob.includes("github.event_name == 'pull_request'"));
+  assert.ok(auditJob.includes("github.event_name == 'schedule'"));
+  assert.ok(auditJob.includes("github.event_name == 'workflow_dispatch'"));
+  assert.ok(auditJob.includes("github.actor == github.repository_owner"));
+  assert.ok(auditJob.includes("BRIGHTDESK_ECOSYSTEM_READ:"));
+  assert.ok(auditJob.includes("GITHUB_TOKEN: ${{ github.token }}"));
+  assert.ok(auditJob.includes("persist-credentials: false"));
+  assert.ok(auditJob.includes("GITHUB_STEP_SUMMARY"));
+  assert.ok(!auditJob.includes("actions/upload-artifact@"));
 });
 
 

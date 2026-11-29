@@ -1145,6 +1145,7 @@ test("manifest verification fields remain claims and never become independent ba
   assert.equal(summary.status, "ok");
   assert.equal(summary.manifestRecordsAllBackupsVerified, true);
   assert.equal(summary.manifestRecordsArchiveSelfRecoveryVerified, true);
+  assert.equal(summary.selfRecovery, "manifest_records_verified");
   assert.equal(summary.independentBackupVerification, "not_performed");
   assert.equal(summary.independentArchiveRecoveryVerification, "not_performed");
   assert.match(summary.reason, /owner-recorded claims/);

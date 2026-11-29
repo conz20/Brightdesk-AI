@@ -77,8 +77,8 @@ Brightdesk-Archives is repository **28** and the dedicated private backup/recove
 
 Brightdesk-AI assists the Archive by:
 - Auditing the exact 28-repository inventory and checking that the Archive manifest lists all 27 working repositories plus Brightdesk-Archives.
-- Reading `ARCHIVE-MANIFEST.json` and `BACKUP-STATUS.md` from the Archive's pinned commit and reporting whether the manifest is complete, whether mirror automation is configured, and whether backup/restore evidence exists.
-- Distinguishing a merged workflow from an activated backup, a completed backup from a verified restore, and an initial commit pointer from a real copy of Git objects.
+- Reading `ARCHIVE-MANIFEST.json` and `BACKUP-STATUS.md` from the Archive's pinned commit. Manifest automation, backup, and recovery fields are reported only as owner-recorded claims, not independent verification. The auditor checks repository names, full GitHub paths, and each repository's expected visibility.
+- Distinguishing a merged workflow from an activated backup, a completed backup from a verified restore, and an initial commit pointer from a real copy of Git objects. Even a manifest entry marked `verified` remains an owner-recorded claim until remote refs, copied Git objects, checksums, private recovery assets, and a fresh restore are independently checked. The current auditor explicitly reports independent backup and restore verification as not performed.
 - Flagging missing repositories, stale status records, incomplete backup entries, and absent Archive self-recovery evidence for owner action.
 
 The primary backup controller lives in **Brightdesk-Pages**, not Brightdesk-AI. Brightdesk-Pages PR #80 is merged, but the Archive setup record says its secret-bearing mirror and self-recovery jobs are **not configured or activated**. The initial 28 commit references are pointers only, not backups. No live 27-repository mirror or Archive self-recovery restore is claimed.

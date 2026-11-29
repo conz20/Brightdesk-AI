@@ -1175,6 +1175,11 @@ test("the auditor reads Archive readiness documents from the pinned Archive comm
   assert.match(source, /BACKUP-STATUS\.md/);
   assert.match(source, /auditSnapshot\.commitSha/);
   assert.match(source, /summarizeArchiveState/);
+  assert.match(source, /summarizeArchiveRefCoverage/);
+  assert.match(source, /git\/matching-refs\/archive/);
+  assert.match(source, /git\/matching-refs\/heads/);
+  assert.match(source, /git\/matching-refs\/tags/);
+  assert.match(source, /independentBackupVerification/);
 });
 
 test("Archive report labels manifest status as claims and states independent verification was not performed", () => {
@@ -1207,6 +1212,50 @@ test("Archive report labels manifest status as claims and states independent ver
   assert.match(report, /manifest-recorded Archive self-recovery claim=yes/);
   assert.match(report, /independent Archive restore verification=not_performed/);
   assert.match(report, /owner-recorded claims/);
+});
+
+test("Archive audit report distinguishes live ref parity from independent backup and restore verification", () => {
+  const archiveSummary = {
+    status: "ok",
+    repositoryCount: 28,
+    workingRepositoryCount: 27,
+    mirrorAutomation: "manifest_records_merged_not_configured_or_activated",
+    selfRecovery: "manifest_records_implemented_not_configured_or_activated",
+    manifestRecordsAllBackupsVerified: false,
+    manifestRecordsArchiveSelfRecoveryVerified: false,
+    independentBackupVerification: "not_performed",
+    independentArchiveRecoveryVerification: "not_performed",
+    liveRefCoverage: {
+      status: "incomplete",
+      repositoryCount: 27,
+      checkedRepositoryCount: 27,
+      verifiedRepositoryCount: 0,
+      repositories: [
+        {
+          name: "Brightdesk-Pages",
+          status: "incomplete",
+          sourceRefCount: 3,
+          matchedRefCount: 0,
+          missingRefs: ["refs/heads/main"],
+          mismatchedRefs: [],
+          reason: "Stable Archive refs are missing."
+        }
+      ],
+      reason: "One or more source or Archive ref lists could not be read, or one or more current branch/tag refs are missing or point to a different object SHA."
+    },
+    reason: "Manifest values are owner-recorded claims only."
+  };
+  const report = buildAuditReport({
+    checkedAt: "2026-11-29T00:00:00.000Z",
+    tokenConfigured: true,
+    results: [{ name: "Brightdesk-Archives", status: "ok", archiveSummary }]
+  });
+  assert.match(report, /live current branch\/tag ref parity=incomplete/);
+  assert.match(report, /source repositories checked=27\/27/);
+  assert.match(report, /repositories with exact ref\/SHA matches=0/);
+  assert.match(report, /live ref parity Brightdesk-Pages=incomplete/);
+  assert.match(report, /missing refs=refs\/heads\/main/);
+  assert.match(report, /independent Git-object\/checksum\/restore verification=not_performed/);
 });
 
 test("the auditor defaults to conz20 and never falls back to a generic token for other repositories", async () => {

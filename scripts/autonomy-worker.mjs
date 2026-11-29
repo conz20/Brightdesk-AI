@@ -2,11 +2,13 @@ import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { Buffer } from "node:buffer";
 import { createBrightdeskCollaborator } from "./collaboration-runtime.mjs";
+import { REPOSITORIES } from "./audit-core.mjs";
 import { validateProposalAgainstSourceFiles } from "./autonomy-patch-validator.mjs";
 import { createManualReviewProfile, resolveTestProfile } from "./autonomy-test-profiles.mjs";
 
 const API_ROOT = "https://api.github.com";
 const OWNER = "conz20";
+const APPROVED_REPOSITORIES = new Set(REPOSITORIES.map(repository => repository.name));
 const MAX_FILES = 5;
 const MAX_FILE_BYTES = 12_000;
 const MAX_TOTAL_SOURCE_BYTES = 16_000;
@@ -26,6 +28,9 @@ function validateRepository(repository) {
       !/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(repository) ||
       repository.length > 100) {
     throw fail("The requested repository must be a single valid repository name under conz20.", "REPOSITORY_NOT_ALLOWED");
+  }
+  if (!APPROVED_REPOSITORIES.has(repository)) {
+    throw fail("The requested repository is outside the approved 28-repository Brightdesk portfolio.", "REPOSITORY_NOT_ALLOWED");
   }
   return repository;
 }

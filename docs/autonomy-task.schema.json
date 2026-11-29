@@ -23,7 +23,37 @@
     "repository": {
       "type": "string",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$",
-      "description": "Repository name only. The worker always resolves this slug beneath the fixed GitHub owner conz20 and checks access using the dedicated read-only credential."
+      "enum": [
+        "Brightdesk-suite",
+        "Brightdesk-AI",
+        "Brightdesk-Pages",
+        "Brightdesk-Sheets",
+        "Brightdesk-Decks",
+        "Brightdesk-Notes",
+        "Brightdesk-Database",
+        "Brightdesk-Forms",
+        "Brightdesk-Lists",
+        "Brightdesk-Planner",
+        "Brightdesk-To-Do",
+        "Brightdesk-Workspace",
+        "Brightdesk-Design-System",
+        "Brightdesk-Fonts",
+        "Brightdesk-Localization",
+        "Brightdesk-Engine",
+        "Brightdesk-Common-Libs",
+        "Brightdesk-Common-Actions",
+        "Brightdesk-Developer-Tools",
+        "Brightdesk-Extensions",
+        "Brightdesk-Wiki",
+        "Brightdesk-Release-Tools",
+        "Brightdesk-Services",
+        "Brightdesk-Type-Preview",
+        "Brightdesk-Assets",
+        "Brightdesk-Printing",
+        "Brightdesk-Voice",
+        "Brightdesk-Archives"
+      ],
+      "description": "Exact repository name from the reviewed 28-repository Brightdesk portfolio under conz20. New owner repositories are not eligible until reviewed and added to the schema and runtime inventory."
     },
     "ref": {
       "type": "string",

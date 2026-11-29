@@ -29,7 +29,7 @@ test("the approved portfolio contains exactly the ten fixed applications", () =>
   assert.equal(APPLICATIONS.length, 10);
 });
 
-test("all ten approved products map to their existing private repositories", () => {
+test("all ten approved products map to their existing repositories", () => {
   const inventory = normalizeInventory([]);
   assert.deepEqual(APPLICATIONS.map((item) => item.repository), [
     "Brightdesk-Pages", "Brightdesk-Sheets", "Brightdesk-Decks", "Brightdesk-Notes",

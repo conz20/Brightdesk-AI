@@ -11,29 +11,37 @@ export const APPLICATIONS = Object.freeze([
   { name: "Workspace", repository: "Brightdesk-Workspace" }
 ]);
 
+const PUBLIC_REPOSITORIES = new Set([
+  "Brightdesk-suite", "Brightdesk-Pages", "Brightdesk-Sheets", "Brightdesk-Decks",
+  "Brightdesk-Database", "Brightdesk-Forms", "Brightdesk-Planner", "Brightdesk-To-Do",
+  "Brightdesk-Workspace", "Brightdesk-Design-System", "Brightdesk-Extensions",
+  "Brightdesk-Wiki", "Brightdesk-Assets"
+]);
+
 export const REPOSITORIES = Object.freeze([
-  { name: "Brightdesk-suite", purpose: "shared-suite", private: true },
-  { name: "Brightdesk-AI", purpose: "ai-control-plane", private: true },
+  { name: "Brightdesk-suite", purpose: "shared-suite", private: !PUBLIC_REPOSITORIES.has("Brightdesk-suite") },
+  { name: "Brightdesk-AI", purpose: "ai-control-plane", private: !PUBLIC_REPOSITORIES.has("Brightdesk-AI") },
   ...APPLICATIONS.map((application) => ({
     name: application.repository,
     purpose: "application",
-    private: true
+    private: !PUBLIC_REPOSITORIES.has(application.repository)
   })),
-  { name: "Brightdesk-Design-System", purpose: "shared-infrastructure", private: true },
-  { name: "Brightdesk-Fonts", purpose: "shared-infrastructure", private: true },
-  { name: "Brightdesk-Localization", purpose: "shared-infrastructure", private: true },
-  { name: "Brightdesk-Engine", purpose: "shared-infrastructure", private: true },
-  { name: "Brightdesk-Common-Libs", purpose: "shared-infrastructure", private: true },
-  { name: "Brightdesk-Common-Actions", purpose: "shared-infrastructure", private: true },
-  { name: "Brightdesk-Developer-Tools", purpose: "shared-infrastructure", private: true },
-  { name: "Brightdesk-Extensions", purpose: "shared-infrastructure", private: true },
-  { name: "Brightdesk-Wiki", purpose: "shared-infrastructure", private: true },
-  { name: "Brightdesk-Release-Tools", purpose: "shared-infrastructure", private: true },
-  { name: "Brightdesk-Services", purpose: "shared-infrastructure", private: true },
-  { name: "Brightdesk-Type-Preview", purpose: "supporting", private: true },
-  { name: "Brightdesk-Assets", purpose: "supporting", private: true },
-  { name: "Brightdesk-Printing", purpose: "shared-infrastructure", private: true },
-  { name: "Brightdesk-Voice", purpose: "shared-infrastructure", private: true }
+  { name: "Brightdesk-Design-System", purpose: "shared-infrastructure", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Design-System") },
+  { name: "Brightdesk-Fonts", purpose: "shared-infrastructure", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Fonts") },
+  { name: "Brightdesk-Localization", purpose: "shared-infrastructure", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Localization") },
+  { name: "Brightdesk-Engine", purpose: "shared-infrastructure", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Engine") },
+  { name: "Brightdesk-Common-Libs", purpose: "shared-infrastructure", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Common-Libs") },
+  { name: "Brightdesk-Common-Actions", purpose: "shared-infrastructure", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Common-Actions") },
+  { name: "Brightdesk-Developer-Tools", purpose: "shared-infrastructure", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Developer-Tools") },
+  { name: "Brightdesk-Extensions", purpose: "shared-infrastructure", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Extensions") },
+  { name: "Brightdesk-Wiki", purpose: "shared-infrastructure", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Wiki") },
+  { name: "Brightdesk-Release-Tools", purpose: "shared-infrastructure", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Release-Tools") },
+  { name: "Brightdesk-Services", purpose: "shared-infrastructure", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Services") },
+  { name: "Brightdesk-Type-Preview", purpose: "supporting", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Type-Preview") },
+  { name: "Brightdesk-Assets", purpose: "supporting", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Assets") },
+  { name: "Brightdesk-Printing", purpose: "shared-infrastructure", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Printing") },
+  { name: "Brightdesk-Voice", purpose: "shared-infrastructure", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Voice") },
+  { name: "Brightdesk-Archives", purpose: "archive", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Archives") }
 ]);
 
 export const PLANNED_REPOSITORIES = Object.freeze([]);

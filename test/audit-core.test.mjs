@@ -19,7 +19,8 @@ import {
   hasAuditFailures,
   summarizeArchiveState,
   summarizeArchiveRefCoverage,
-  classifyArchiveAuditStatus
+  classifyArchiveAuditStatus,
+  nextGitHubApiPage
 } from "../scripts/audit-core.mjs";
 
 test("the approved portfolio contains exactly the ten fixed applications", () => {
@@ -1407,5 +1408,20 @@ test("Archive audit cannot report OK from a complete manifest without complete l
       verifiedRepositoryCount: 27
     }),
     "partial"
+  );
+});
+
+
+test("GitHub ref pagination follows only the API next link and stays on the official API host", () => {
+  const next = nextGitHubApiPage(
+    '<https://api.github.com/repos/conz20/Brightdesk-Pages/git/matching-refs/heads?page=2>; rel="next", ' +
+    '<https://api.github.com/repos/conz20/Brightdesk-Pages/git/matching-refs/heads?page=4>; rel="last"'
+  );
+  assert.equal(next, "/repos/conz20/Brightdesk-Pages/git/matching-refs/heads?page=2");
+  assert.equal(nextGitHubApiPage(null), null);
+  assert.equal(nextGitHubApiPage('<https://api.github.com/repos/conz20/Brightdesk-Pages/git/matching-refs/heads?page=2>; rel="prev"'), null);
+  assert.throws(
+    () => nextGitHubApiPage('<https://attacker.example/repos/conz20/Brightdesk-Pages?page=2>; rel="next"'),
+    /official GitHub REST API/
   );
 });

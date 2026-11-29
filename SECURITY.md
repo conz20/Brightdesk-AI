@@ -6,6 +6,12 @@ This policy applies to the private Brightdesk-AI engineering repository. It is a
 
 Brightdesk-AI repository access is owner-only. Do not add collaborators, bots, deploy keys, external applications, or grant additional integration permissions without explicit owner approval for the exact access and scope. Existing workflow credentials and integrations must remain least-privilege and limited to their documented purpose.
 
+## Supported versions and security scope
+
+Assess security fixes against the default `main` branch and the exact affected commit. Any separately deployed internal component must record its supported version and patch status in its own release record. This repository does not offer a bug bounty or a fixed response-time commitment.
+
+This policy covers source code, model and tool integrations, prompts, datasets, dependencies, build and release workflows, secrets, repository configuration, and internal services. Do not copy private source, prompts, models, datasets, build output, or sensitive diagnostic material to an unapproved external service.
+
 ## Reporting a vulnerability
 
 - For a private repository, use its existing owner-approved private reporting channel.
@@ -65,6 +71,10 @@ Brightdesk-Archives is the private repository 28 and the dedicated backup/recove
 - Never report the Archive as operationally backed up until the required 27 source-repository mirrors and the separate Archive self-recovery copy have passed their documented object-integrity, read-back and restore tests. The auditor must keep manifest claims, live ref parity, independent backup verification and restore evidence as separate results.
 
 The primary backup controller is maintained in Brightdesk-Pages. Brightdesk-AI supports it by checking inventory and evidence; it does not replace the controller or independently activate backup jobs.
+
+## Release and provenance
+
+Internal builds must be traceable to an exact source commit and reviewed dependency set. Keep signing keys, access credentials, and recovery codes outside Git. A checksum is not a digital signature; do not claim authenticity verification unless the signed artifact and its verification process have been tested.
 
 ## Incident handling
 

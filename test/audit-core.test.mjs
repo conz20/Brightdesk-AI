@@ -18,7 +18,8 @@ import {
   summarizeNonNodeRepository,
   hasAuditFailures,
   summarizeArchiveState,
-  summarizeArchiveRefCoverage
+  summarizeArchiveRefCoverage,
+  classifyArchiveAuditStatus
 } from "../scripts/audit-core.mjs";
 
 test("the approved portfolio contains exactly the ten fixed applications", () => {
@@ -1361,5 +1362,50 @@ test("live Archive ref coverage never reports success when source refs are empty
   assert.throws(
     () => summarizeArchiveRefCoverage("../Brightdesk-Lists", [], []),
     /repository name/
+  );
+});
+
+
+test("Archive audit cannot report OK from a complete manifest without complete live ref parity", () => {
+  const completeManifest = { status: "ok" };
+  assert.equal(
+    classifyArchiveAuditStatus(completeManifest, { status: "not_performed" }),
+    "partial"
+  );
+  assert.equal(
+    classifyArchiveAuditStatus(completeManifest, {
+      status: "incomplete",
+      repositoryCount: 27,
+      checkedRepositoryCount: 27,
+      verifiedRepositoryCount: 26
+    }),
+    "partial"
+  );
+  assert.equal(
+    classifyArchiveAuditStatus(completeManifest, {
+      status: "complete",
+      repositoryCount: 27,
+      checkedRepositoryCount: 27,
+      verifiedRepositoryCount: 26
+    }),
+    "partial"
+  );
+  assert.equal(
+    classifyArchiveAuditStatus(completeManifest, {
+      status: "complete",
+      repositoryCount: 27,
+      checkedRepositoryCount: 27,
+      verifiedRepositoryCount: 27
+    }),
+    "ok"
+  );
+  assert.equal(
+    classifyArchiveAuditStatus({ status: "incomplete" }, {
+      status: "complete",
+      repositoryCount: 27,
+      checkedRepositoryCount: 27,
+      verifiedRepositoryCount: 27
+    }),
+    "partial"
   );
 });

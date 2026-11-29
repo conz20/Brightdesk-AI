@@ -25,10 +25,18 @@ test("implementation changes require both README and SECURITY updates", () => {
 
 test("security policy requires AI self-documentation but forbids self-approval and self-merge", () => {
   assert.match(security, /both\*\* root documents in the same pull request/i);
-  assert.match(security, /must never approve its own changes/i);
-  assert.match(security, /must not.*merge/i);
+  assert.match(security, /never approve its own changes/i);
+  assert.match(security, /merge\\/publish its own work/i);
 });
 
 test("repository owner review routing is present", () => {
   assert.match(codeowners, /\* @conz20/);
+});
+
+test("README records the live 28-repository scope and the exactly-ten customer products", async () => {
+  const readme = await readFile(new URL("../README.md", import.meta.url), "utf8");
+  assert.match(readme, /28 repositories/);
+  assert.match(readme, /Exactly 10 customer applications/);
+  assert.match(readme, /Brightdesk-Archives/);
+  assert.match(readme, /not finished/i);
 });

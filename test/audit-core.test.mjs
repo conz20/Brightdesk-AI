@@ -953,45 +953,45 @@ test("Node automatic discovery excludes hidden files and hidden directories", ()
 });
 
 
-test("self-hosted workflows only execute pull requests from the owner and audit trusted main-branch events", async () => {
+test("audit workflows run on hosted runners and keep cross-repository access owner-gated", async () => {
   const workflow = await readFile(
     new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url),
     "utf8"
   );
-  const auditJobStart = workflow.indexOf("\n  audit:\n");
+  const auditJobStart = workflow.indexOf("\\n  audit:\\n");
   assert.notEqual(auditJobStart, -1);
-  const testJob = workflow.slice(workflow.indexOf("  test:\n"), auditJobStart);
+  const testJob = workflow.slice(workflow.indexOf("  test:\\n"), auditJobStart);
   const auditJob = workflow.slice(auditJobStart);
 
-  assert.match(testJob, /github\.event_name == 'pull_request'/);
-  assert.match(testJob, /github\.event\.pull_request\.user\.login == 'connormolloy12'/);
-  assert.match(testJob, /github\.event_name == 'workflow_dispatch'/);
-  assert.match(testJob, /github\.actor == 'connormolloy12'/);
-  assert.match(testJob, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(workflow, /runs-on: ubuntu-latest/);
+  assert.doesNotMatch(workflow, /self-hosted/);
+  assert.match(testJob, /github\\.event_name == 'pull_request'/);
+  assert.match(testJob, /github\\.event\\.pull_request\\.user\\.login == github\\.repository_owner/);
+  assert.match(testJob, /github\\.event_name == 'workflow_dispatch'/);
+  assert.match(testJob, /github\\.actor == github\\.repository_owner/);
 
-  assert.match(auditJob, /github\.event_name == 'schedule'/);
-  assert.match(auditJob, /github\.event_name == 'workflow_dispatch'/);
-  assert.match(auditJob, /github\.actor == 'connormolloy12'/);
-  assert.match(auditJob, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(auditJob, /github\\.event_name == 'pull_request'/);
+  assert.match(auditJob, /github\\.event_name == 'schedule'/);
+  assert.match(auditJob, /github\\.event_name == 'workflow_dispatch'/);
+  assert.match(auditJob, /github\\.actor == github\\.repository_owner/);
   assert.match(auditJob, /BRIGHTDESK_ECOSYSTEM_READ:/);
+  assert.match(auditJob, /GITHUB_TOKEN: \\$\\{\\{ github\\.token \\}\\}/);
   assert.match(auditJob, /persist-credentials: false/);
-  assert.match(
-    auditJob,
-    /actions\/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9/
-  );
+  assert.match(auditJob, /GITHUB_STEP_SUMMARY/);
+  assert.doesNotMatch(auditJob, /actions\\/upload-artifact@/);
 });
 
 
-test("GitHub primary rate limits are reported as errors, not access restrictions", async () => {
+test("GitHub primary rate limits are reported distinctly from access restrictions", async () => {
   const response = new Response(
     JSON.stringify({ message: "API rate limit exceeded for this token" }),
     { status: 403, headers: { "x-ratelimit-remaining": "0" } }
   );
 
-  assert.equal(await classifyGitHubResponse(response), "error");
+  assert.equal(await classifyGitHubResponse(response), "rate-limited");
 });
 
-test("GitHub secondary rate limits are reported as errors, not access restrictions", async () => {
+test("GitHub secondary rate limits are reported distinctly from access restrictions", async () => {
   const response = new Response(
     JSON.stringify({ message: "You have exceeded a secondary rate limit" }),
     { status: 403, headers: { "retry-after": "60" } }
@@ -1009,19 +1009,10 @@ test("ordinary GitHub permission failures remain inaccessible", async () => {
   assert.equal(await classifyGitHubResponse(response), "inaccessible");
 });
 
-test("existing Brightdesk repositories are inventoried with their current private visibility", () => {
-  assert.deepEqual(
-    REPOSITORIES.map((repository) => [repository.name, repository.private]),
-    [
-      ["Brightdesk-suite", true],
-      ["Brightdesk-Pages", true],
-      ["Brightdesk-Sheets", true],
-      ["Brightdesk-Decks", true],
-      ["Brightdesk-Notes", true],
-      ["Brightdesk-Database", true],
-      ["Brightdesk-Forms", true]
-    ]
-  );
+test("all 28 repositories retain the expected private-visibility policy", () => {
+  assert.equal(REPOSITORIES.length, 28);
+  assert.ok(REPOSITORIES.every(repository => repository.private === true));
+  assert.ok(REPOSITORIES.some(repository => repository.name === "Brightdesk-Archives"));
 });
 
 

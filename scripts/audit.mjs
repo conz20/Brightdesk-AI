@@ -2,7 +2,7 @@ import { writeFile } from "node:fs/promises";
 import { analyzeSource } from "./rust-engine.mjs";
 import { buildAuditReport, classifyGitHubResponse, classifyHttpResult, discoverTestFiles, REPOSITORIES, summarizeLanguageInventory, summarizeManifest, summarizeTestCoverage } from "./audit-core.mjs";
 
-const owner = process.env.GITHUB_OWNER ?? "connormolloy12";
+const owner = process.env.GITHUB_OWNER ?? "conz20";
 const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || process.env.GITHUB_TOKEN || "";
 const tokenConfigured = Boolean(process.env.BRIGHTDESK_ECOSYSTEM_READ);
 const headers = {

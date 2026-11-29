@@ -231,5 +231,5 @@
 <rect x="1040" y="770" width="238" height="48" rx="24" fill="#FFFFFF" fill-opacity=".12" stroke="#FFFFFF" stroke-opacity=".35"/>
 <text x="1159" y="800" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">PRIVATE · NOT SHIPPED</text>
 <text x="1159" y="850" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#E0E6F8">Not a customer product</text>
-<text x="720" y="930" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#78879C">12 repositories total: 1 shared Suite + 10 product repositories + 1 private AI repository</text>
+<text x="720" y="930" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#78879C">Product architecture shown: 1 Suite + 10 products + separate Brightdesk-AI. The wider portfolio contains 28 repositories, including shared support and Brightdesk-Archives, which are not additional customer products.</text>
 </svg>

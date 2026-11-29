@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://brightdesk.example/schemas/autonomy-task.schema.json",
   "title": "Brightdesk-AI autonomous development task",
-  "description": "A bounded proposal-only task for any existing or future Brightdesk repository owned by conz20. Private source is retrieved with a read-only credential and sent only to the explicitly enabled local Qwen provider.",
+  "description": "A bounded proposal-only task for one of the exact 28 repositories in the reviewed Brightdesk portfolio under conz20. Private source is retrieved with a read-only credential and sent only to the explicitly enabled local Qwen provider.",
   "type": "object",
   "additionalProperties": false,
   "required": [

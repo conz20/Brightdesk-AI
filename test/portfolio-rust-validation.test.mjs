@@ -40,23 +40,23 @@ test("AI native Rust Node-API workflow uses GitHub-hosted Ubuntu and pinned tool
   assert.match(nativeWorkflow, /runs-on: ubuntu-latest/);
   assert.doesNotMatch(nativeWorkflow, /macos-latest|self-hosted/);
   assert.doesNotMatch(nativeWorkflow, /self-hosted/);
-  assert.match(nativeWorkflow, /node-version: "24\\.22\\.3"/);
-  assert.match(nativeWorkflow, /toolchain: 1\\.100\\.1/);
-  assert.match(auditWorkflow, /node-version: "24\\.22\\.3"/);
+  assert.match(nativeWorkflow, /node-version: "24\.22\.3"/);
+  assert.match(nativeWorkflow, /toolchain: 1\.100\.1/);
+  assert.match(auditWorkflow, /node-version: "24\.22\.3"/);
 });
 
 test("portfolio Rust workflow uses GitHub-hosted Ubuntu and current repository-owner identity", () => {
   assert.match(workflow, /runs-on: ubuntu-latest/);
   assert.doesNotMatch(workflow, /macos-latest|self-hosted/);
   assert.doesNotMatch(workflow, /self-hosted/);
-  assert.match(workflow, /github\\.actor == github\\.repository_owner/);
-  assert.match(workflow, /SOURCE_REPOSITORY: conz20\\/\\$\\{\\{ matrix\\.project \\}\\}/);
-  assert.match(workflow, /repository: conz20\\/\\$\\{\\{ matrix\\.project \\}\\}/);
+  assert.match(workflow, /github\.actor == github\.repository_owner/);
+  assert.match(workflow, /SOURCE_REPOSITORY: conz20\\/\\$\\{\\{ matrix\.project \\}\\}/);
+  assert.match(workflow, /repository: conz20\\/\\$\\{\\{ matrix\.project \\}\\}/);
 });
 
 test("Brightdesk-AI uses the current approved Node.js and Rust toolchains", () => {
   assert.equal(packageManifest.engines.node, "24.22.3");
-  assert.match(rustToolchain, /channel\\s*=\\s*"?1\\.100\\.1"?/);
+  assert.match(rustToolchain, /channel\\s*=\\s*"?1\.100\.1"?/);
 });
 
 test("portfolio Rust matrix pins all eleven immutable revisions and each repository's declared toolchains", () => {

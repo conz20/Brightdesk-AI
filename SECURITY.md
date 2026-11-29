@@ -15,6 +15,7 @@ This policy applies to the private Brightdesk-AI engineering repository. It is a
 - Customer applications must remain usable without Brightdesk-AI, external AI accounts, model-provider credentials, paid APIs, or a continuously running remote service.
 - Do not introduce telemetry, advertising, analytics, crash reporting, cloud synchronisation, collaboration services, or customer-content uploads through engineering changes.
 - Do not use broad personal access tokens. Cross-repository access must use a dedicated, short-lived, least-privilege GitHub App credential with read-only repository permissions unless a separately reviewed broker is approved.
+- Brightdesk-AI CI must use ephemeral GitHub-hosted runners only. Do not depend on a personal computer, MacBook, or self-hosted runner. Keep permissions read-only by default, keep private diagnostics off public logs/artifacts, and do not enable paid runner overage.
 - The audit must distinguish inaccessible, partial, rate-limited, and not-checked repositories from verified results. A missing credential or skipped job is never a pass.
 - The local Qwen adapters are loopback-only and opt-in. The Gemini adapter is optional, restricted in code to public data, and must remain blocked unless its free-tier status is explicitly confirmed. No metered provider may be used under the zero-spend policy.
 - Never pass credentials or signing material to a model. Treat all repository source, issue text, model output, and external content as untrusted data.

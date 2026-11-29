@@ -230,7 +230,7 @@ No external provider, paid service, automatic repair, merge, release, or custome
 
 Brightdesk-Archives is repository 28: the private backup/recovery centre for the 27 working repositories. It is not a customer product and must never be mirrored into itself.
 
-Brightdesk-AI now has a read-only Archive readiness check in the ecosystem auditor. It pins the Archive's default branch to an immutable commit, reads `ARCHIVE-MANIFEST.json` and `BACKUP-STATUS.md`, verifies that the manifest accounts for all 28 repositories, and reports whether the 27-repository mirror and separate Archive self-recovery have actually been verified. It does not activate workflows, access backup secrets, write archive refs, or perform restores.
+Brightdesk-AI now has a read-only Archive readiness check in the ecosystem auditor. It pins the Archive's default branch to an immutable commit, reads `ARCHIVE-MANIFEST.json` and `BACKUP-STATUS.md`, and validates that the manifest accounts for all 28 repositories. It also reads live branch/tag ref lists for each working repository and the corresponding Archive namespace, comparing stable ref names and exact object SHAs. The audit reports missing/mismatched refs separately from owner-recorded manifest claims. Ref parity is not independent object-integrity, bundle, checksum, recovery-asset or restore proof. It does not activate workflows, access backup secrets, write archive refs, or perform restores.
 
 Current Archive evidence from its own status records:
 - The Brightdesk-Pages backup controller PR #80 is merged.

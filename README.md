@@ -46,6 +46,10 @@ The repository contains functioning foundations, but the complete autonomous eng
 - Brightdesk-AI itself uses only its workflow-scoped token; if that token is missing, its request remains unauthenticated and never falls back to `BRIGHTDESK_ECOSYSTEM_READ`. Other repositories use only the dedicated `BRIGHTDESK_ECOSYSTEM_READ` credential. There is no generic personal-token fallback.
 - The audit is read-only. It does not edit repositories, execute application tests, create branches, merge, or publish.
 
+**Validation run isolation**
+
+The ecosystem audit, 11-project portfolio Rust matrix, and native Rust Node-API workflow use unique `github.run_id` concurrency groups with `cancel-in-progress: false`. A later update therefore cannot replace an earlier queued run in the same workflow. This preserves queued validation evidence; it does not guarantee runner allocation, and a run without executed steps is not a pass.
+
 **Model collaboration**
 
 - `scripts/collaboration-runtime.mjs` coordinates the configured providers.

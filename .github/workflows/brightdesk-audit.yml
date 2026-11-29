@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: brightdesk-ecosystem-audit
+  group: brightdesk-ecosystem-audit-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:

@@ -92,3 +92,28 @@ test("portfolio Rust workflow selects test paths present in each product generat
   assert.ok(workflow.includes("run: node --test tests/rust-engine.test.mjs tests/embedding-bridge.test.js"));
   assert.ok(workflow.includes("name: Run the complete Brightdesk Suite tests with native engine required"));
 });
+
+test("required validation workflows keep each run queued independently", () => {
+  const workflows = [
+    {
+      name: "ecosystem audit",
+      source: auditWorkflow,
+      group: /group:\s*brightdesk-ecosystem-audit-\$\{\{\s*github\.run_id\s*\}\}/
+    },
+    {
+      name: "portfolio Rust matrix",
+      source: workflow,
+      group: /group:\s*brightdesk-portfolio-rust-validation-\$\{\{\s*github\.run_id\s*\}\}/
+    },
+    {
+      name: "native Rust Node-API",
+      source: nativeWorkflow,
+      group: /group:\s*brightdesk-ai-rust-native-\$\{\{\s*github\.run_id\s*\}\}/
+    }
+  ];
+
+  for (const item of workflows) {
+    assert.match(item.source, item.group, item.name + " must use a unique workflow-run concurrency key");
+    assert.match(item.source, /cancel-in-progress:\s*false/, item.name + " must not cancel prior queued or running evidence");
+  }
+});

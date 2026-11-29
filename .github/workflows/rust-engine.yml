@@ -9,8 +9,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: brightdesk-ai-rust-native-${{ github.ref }}
-  cancel-in-progress: true
+  group: brightdesk-ai-rust-native-${{ github.run_id }}
+  cancel-in-progress: false
 jobs:
   native:
     runs-on: ubuntu-latest

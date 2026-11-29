@@ -4,10 +4,10 @@ import { readFile } from "node:fs/promises";
 
 const read = (name) => readFile(new URL("../.github/workflows/" + name, import.meta.url), "utf8");
 
-for (const name of ["brightdesk-ai-validation.yml", "brightdesk-ai-test-coverage-validation.yml"]) {
+for (const name of ["brightdesk-ai-validation.yml", "brightdesk-ai-unit-test-validation.yml"]) {
   test(name + " validates the private AI repository without external credentials", async () => {
     const workflow = await read(name);
-    assert.match(workflow, /repository: connormolloy12\/Brightdesk-AI/);
+    assert.match(workflow, /repository: conz20\/Brightdesk-AI/);
     assert.match(workflow, /ref: main/);
     assert.match(workflow, /token: \$\{\{ github\.token \}\}/);
     assert.match(workflow, /node:24\.22\.2-bookworm-slim node --test/);

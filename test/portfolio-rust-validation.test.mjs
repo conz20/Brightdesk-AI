@@ -56,7 +56,7 @@ test("portfolio Rust workflow uses GitHub-hosted Ubuntu and current repository-o
 
 test("Brightdesk-AI uses the current approved Node.js and Rust toolchains", () => {
   assert.equal(packageManifest.engines.node, "24.22.3");
-  assert.match(rustToolchain, /channel\\s*=\\s*"?1\.100\.1"?/);
+  assert.match(rustToolchain, /channel\s*=\s*"?1\.100\.1"?/);
 });
 
 test("portfolio Rust matrix pins all eleven immutable revisions and each repository's declared toolchains", () => {

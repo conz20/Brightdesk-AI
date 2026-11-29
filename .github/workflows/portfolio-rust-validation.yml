@@ -39,9 +39,12 @@ jobs:
             ref: 0b107f0e890d3f80f20bc6ac118a77351082e295
           - project: Brightdesk-Forms
             ref: 9b4ad89f3fdeac272d2b99b2972779be8fb8e937
-          e51ee9135c870ab0b4707fe8aa0fbe353517fff4
-          4abd039b0a3535e09f7a9a3d1538537b459b46b3
-          8da2f34b0d4636e65a473dd61e4942a55929ac78
+          - project: Brightdesk-Lists
+            ref: e51ee9135c870ab0b4707fe8aa0fbe353517fff4
+          - project: Brightdesk-Planner
+            ref: 4abd039b0a3535e09f7a9a3d1538537b459b46b3
+          - project: Brightdesk-To-Do
+            ref: 8da2f34b0d4636e65a473dd61e4942a55929ac78
           - project: Brightdesk-Workspace
             ref: 1960f9cf21fc7cdee7fa8dd3f3f973ced420cee3
           - project: Brightdesk-suite

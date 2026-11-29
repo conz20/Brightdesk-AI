@@ -41,7 +41,9 @@ The repository contains functioning foundations, but the complete autonomous eng
 - The inventory keeps the customer application list fixed at exactly ten products and treats Brightdesk-AI, the Suite, shared infrastructure, and supporting repositories as separate categories.
 - It pins each repository's default branch to an immutable commit/tree before inspecting contents.
 - It records repository metadata and visibility, manifests, declared scripts, and test-file coverage.
-- It recursively inspects Git trees and classifies non-Node repositories for manual review rather than guessing or executing a test command.
+- It inventories source-language and support-format files from each immutable Git tree, excluding generated dependency/build directories.
+- It performs bounded, read-only Adobe evidence triage on dependency manifests/locks, installer/build files, selected runtime entry points, and design references. Documentation mentions are informational; dependency, installer, runtime-launch, and ambiguous source findings require owner review. This is not a compliance certification, and incomplete tree/blob scans remain partial.
+- It classifies non-Node repositories for manual review rather than guessing or executing a test command.
 - It records inaccessible, incomplete, partial, and rate-limited results distinctly and fails the audit when any required repository is not verified.
 - Brightdesk-AI itself uses only its workflow-scoped token; if that token is missing, its request remains unauthenticated and never falls back to `BRIGHTDESK_ECOSYSTEM_READ`. Other repositories use only the dedicated `BRIGHTDESK_ECOSYSTEM_READ` credential. There is no generic personal-token fallback.
 - The audit is read-only. It does not edit repositories, execute application tests, create branches, merge, or publish.

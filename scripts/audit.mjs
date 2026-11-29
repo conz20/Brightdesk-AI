@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { analyzeSource } from "./rust-engine.mjs";
-import { APPLICATIONS, buildAuditReport, classifyGitHubResponse, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, resolveAuditSnapshot, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage, selectAuditCredential, summarizeArchiveState, summarizeArchiveRefCoverage, classifyArchiveAuditStatus, nextGitHubApiPage } from "./audit-core.mjs";
+import { APPLICATIONS, buildAuditReport, classifyAdobeBoundaryEvidence, classifyGitHubResponse, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, resolveAuditSnapshot, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage, selectAuditCredential, summarizeArchiveState, summarizeArchiveRefCoverage, classifyArchiveAuditStatus, nextGitHubApiPage, summarizeLanguageInventory, summarizeRepositoryScaffold } from "./audit-core.mjs";
 
 const owner = process.env.GITHUB_OWNER ?? "conz20";
 const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || "";
@@ -33,6 +33,171 @@ async function classifyResponse(response) {
   if (classification === "rate-limited") githubRateLimitDetected = true;
   return classification;
 }
+
+const ADOBE_AUDIT_FILE_LIMIT = 400;
+const MAX_ADOBE_EVIDENCE_BLOB_BYTES = 1_000_000;
+const ADOBE_DEPENDENCY_MANIFEST_NAMES = new Set([
+  "package.json", "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml",
+  "yarn.lock", "cargo.toml", "cargo.lock", "gemfile", "gemfile.lock",
+  "requirements.txt", "pyproject.toml", "poetry.lock", "go.mod", "go.sum",
+  "composer.json", "composer.lock", "pom.xml", "build.gradle", "build.gradle.kts",
+  "gradle.lockfile", "bun.lock"
+]);
+
+function adobeAuditPriority(filePath) {
+  const name = filePath.split("/").at(-1).toLowerCase();
+  if (ADOBE_DEPENDENCY_MANIFEST_NAMES.has(name)) return 0;
+  if (/(?:^|\/)(?:installer|installers|packaging|build)(?:\/|$)/i.test(filePath) ||
+      /(?:electron-builder.*\.(?:js|cjs|mjs|json|ya?ml)|\.(?:nsi|wxs|iss|appxmanifest|plist))$/i.test(filePath)) return 1;
+  if ((/^(?:readme(?:\.md)?|docs?\/)/i.test(filePath) &&
+       /(?:readme|visual|brand|design|architecture|policy|standard|integration|reference)/i.test(filePath)) ||
+      /^apps\/wiki\/.*\.(?:html|md|mdx)$/i.test(filePath)) return 3;
+  const isSourceCode = /\.(?:[cm]?js|jsx|tsx?|rs|py|go|java|kt|swift|m|mm|c|h|cc|cpp|cxx|cs|rb|php|dart|sh|bash|zsh|ps1)$/i.test(filePath);
+  const isRuntimePath =
+    /(?:^|\/)(?:scripts|installer|installers|build|native|rust|src\/(?:main|platform|services|integration))(?:\/|$)/i.test(filePath) ||
+    /(?:^|\/)(?:main|preload|native-engine|protocol|launcher|bootstrap)\.(?:[cm]?js|jsx|tsx?|rs)$/i.test(filePath) ||
+    /(?:launch|external|process|shell|protocol|integration|bootstrap|open|handler|update)/i.test(filePath);
+  if (isSourceCode && isRuntimePath) return 2;
+  return null;
+}
+
+/**
+ * Inspect a single immutable commit tree and read only the bounded evidence
+ * blobs selected from that tree. This is static evidence triage, not execution
+ * or a compliance certification.
+ */
+async function inspectPinnedPortfolioTree(apiPath, repositoryName, auditSnapshot) {
+  const notScanned = (status, reason) => ({
+    treePayload: null,
+    summary: {
+      repositoryContentSummary: summarizeRepositoryScaffold([], { complete: false }),
+      languageInventoryStatus: status,
+      languageInventoryReason: reason,
+      adobeBoundaryStatus: status,
+      adobeBoundary: {
+        filesScanned: 0,
+        findings: [],
+        overall: "not-scanned",
+        compliance: "not-certified",
+        scope: "not scanned",
+        candidateFiles: 0,
+        omittedFiles: 0,
+        reason
+      }
+    }
+  });
+
+  try {
+    const treeResponse = await request(
+      apiPath + "/git/trees/" + encodeURIComponent(auditSnapshot.treeSha) + "?recursive=1",
+      repositoryName
+    );
+    const treeStatus = await classifyResponse(treeResponse);
+    if (treeStatus !== "ok") {
+      return notScanned(
+        treeStatus,
+        "Pinned recursive Git tree lookup returned HTTP " + treeResponse.status
+      );
+    }
+
+    const tree = await treeResponse.json();
+    if (!tree || !Array.isArray(tree.tree) || typeof tree.truncated !== "boolean") {
+      throw new Error("GitHub returned an incomplete recursive Git tree response");
+    }
+
+    const trackedEntries = tree.tree.filter(entry =>
+      (entry?.type === "blob" || entry?.type === "commit") &&
+      typeof entry.path === "string"
+    );
+    const blobs = trackedEntries.filter(entry => entry.type === "blob");
+    const filePaths = blobs.map(entry => entry.path);
+    const repositoryContentSummary = summarizeRepositoryScaffold(
+      trackedEntries.map(entry => entry.path),
+      { complete: !tree.truncated }
+    );
+    const languageSummary = summarizeLanguageInventory(filePaths);
+    const candidates = blobs
+      .map(entry => ({ ...entry, auditPriority: adobeAuditPriority(entry.path) }))
+      .filter(entry => entry.auditPriority !== null)
+      .sort((left, right) =>
+        left.auditPriority - right.auditPriority || left.path.localeCompare(right.path)
+      );
+    const selected = candidates.slice(0, ADOBE_AUDIT_FILE_LIMIT);
+    const evidenceFiles = [];
+    let incomplete = Boolean(tree.truncated) || candidates.length > selected.length;
+    let failureReason = tree.truncated
+      ? "GitHub truncated the recursive tree response"
+      : candidates.length > selected.length
+        ? "The bounded Adobe evidence-file limit was reached"
+        : null;
+
+    for (const entry of selected) {
+      if (githubRateLimitDetected) {
+        incomplete = true;
+        failureReason ??= "Stopped reading evidence blobs after GitHub rate-limit or abuse protection was detected";
+        break;
+      }
+      if (!Number.isInteger(entry.size) ||
+          entry.size < 0 ||
+          entry.size > MAX_ADOBE_EVIDENCE_BLOB_BYTES ||
+          typeof entry.sha !== "string") {
+        incomplete = true;
+        failureReason ??= "One or more candidate files were too large or lacked a Git blob SHA";
+        continue;
+      }
+
+      const blobResponse = await request(
+        apiPath + "/git/blobs/" + encodeURIComponent(entry.sha),
+        repositoryName
+      );
+      const blobStatus = await classifyResponse(blobResponse);
+      if (blobStatus !== "ok") {
+        incomplete = true;
+        failureReason ??= "A candidate evidence blob returned HTTP " + blobResponse.status;
+        continue;
+      }
+
+      const blob = await blobResponse.json();
+      if (!blob || blob.encoding !== "base64" || typeof blob.content !== "string") {
+        incomplete = true;
+        failureReason ??= "GitHub returned an unexpected candidate evidence blob";
+        continue;
+      }
+
+      evidenceFiles.push({
+        path: entry.path,
+        content: Buffer.from(blob.content, "base64").toString("utf8")
+      });
+    }
+
+    const adobeBoundary = classifyAdobeBoundaryEvidence(evidenceFiles);
+    adobeBoundary.scope =
+      "targeted dependency manifests/locks, installer/build configuration, selected launcher/runtime source paths and selected design references";
+    adobeBoundary.candidateFiles = candidates.length;
+    adobeBoundary.omittedFiles = Math.max(0, candidates.length - evidenceFiles.length);
+    adobeBoundary.reason = failureReason;
+
+    return {
+      treePayload: tree,
+      summary: {
+        repositoryContentSummary,
+        languageInventoryStatus: tree.truncated ? "partial" : "ok",
+        languageSummary,
+        languageInventoryReason: tree.truncated
+          ? "GitHub truncated the recursive tree response; language counts cover only returned paths"
+          : null,
+        adobeBoundaryStatus: incomplete ? "partial" : "targeted",
+        adobeBoundary
+      }
+    };
+  } catch (error) {
+    const reason = error instanceof Error
+      ? error.name + ": " + error.message
+      : "Unknown pinned portfolio tree inspection error";
+    return notScanned("error", reason);
+  }
+}
+
 
 async function readAllMatchingRefs(apiPath, repositoryName) {
   const refs = [];
@@ -245,6 +410,7 @@ async function inspectRepository(repo) {
     }
 
     const rootEntries = contents.map((entry) => entry.name);
+    const portfolioScan = await inspectPinnedPortfolioTree(apiPath, repo.name, auditSnapshot);
     const baseResult = {
       name: repo.name,
       visibility: metadata.private ? "private" : "public",
@@ -253,7 +419,8 @@ async function inspectRepository(repo) {
       commitSha: auditSnapshot.commitSha,
       archived: Boolean(metadata.archived),
       updatedAt: metadata.updated_at ?? null,
-      rootEntries
+      rootEntries,
+      ...portfolioScan.summary
     };
 
     if (contents.length >= 1000) {
@@ -358,27 +525,22 @@ async function inspectRepository(repo) {
     const manifestSummary = summarizeManifest(manifest, rootEntries);
     baseResult.manifestSourceStats = analyzeSource(manifestText);
 
-    const treeResponse = await request(
-      apiPath + "/git/trees/" + encodeURIComponent(auditSnapshot.treeSha) + "?recursive=1",
-      repo.name
-    );
-
-    if (!treeResponse.ok) {
-      const classification = await classifyResponse(treeResponse);
+    if (!portfolioScan.treePayload) {
       return {
         ...baseResult,
         status: "partial",
         manifestStatus: "ok",
         manifestSummary,
-        testInventoryStatus: classification,
-        reason: "Repository metadata, root listing and package manifest were readable, but recursive Git tree returned HTTP " +
-          treeResponse.status
+        testInventoryStatus: "error",
+        reason: portfolioScan.summary.languageInventoryReason ||
+          portfolioScan.summary.adobeBoundary?.reason ||
+          "Pinned recursive Git tree could not be inspected"
       };
     }
 
     let treeInventory;
     try {
-      treeInventory = summarizeGitTreeTestFiles(await treeResponse.json(), {
+      treeInventory = summarizeGitTreeTestFiles(portfolioScan.treePayload, {
         excludeTopLevelDirectories: repo.name === "Brightdesk-suite"
           ? APPLICATIONS.map((application) => application.repository)
           : []

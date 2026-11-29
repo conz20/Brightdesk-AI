@@ -1414,6 +1414,28 @@ test("the complete audit gate fails closed when any repository is not verified",
 });
 
 
+test("the audit gate fails closed for incomplete source scans and review-required Adobe findings", () => {
+  const complete = REPOSITORIES.map(repository => ({
+    name: repository.name,
+    status: "ok",
+    languageInventoryStatus: "ok",
+    adobeBoundaryStatus: "targeted",
+    adobeBoundary: { overall: "no-matches-in-scanned-files" }
+  }));
+  assert.equal(hasAuditFailures(complete), false);
+  assert.equal(hasAuditFailures(complete.map(item =>
+    item.name === "Brightdesk-Pages" ? { ...item, languageInventoryStatus: "partial" } : item
+  )), true);
+  assert.equal(hasAuditFailures(complete.map(item =>
+    item.name === "Brightdesk-Sheets" ? { ...item, adobeBoundaryStatus: "partial" } : item
+  )), true);
+  assert.equal(hasAuditFailures(complete.map(item =>
+    item.name === "Brightdesk-Decks"
+      ? { ...item, adobeBoundary: { overall: "review-required" } }
+      : item
+  )), true);
+});
+
 test("live Archive ref coverage requires exact stable ref names and object SHAs for every current branch and tag", () => {
   const repository = "Brightdesk-Pages";
   const sourceRefs = [

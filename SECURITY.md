@@ -17,6 +17,7 @@ This policy applies to the private Brightdesk-AI engineering repository. It is a
 - Do not use broad personal access tokens. Cross-repository access must use a dedicated, short-lived, least-privilege GitHub App credential with read-only repository permissions unless a separately reviewed broker is approved.
 - Brightdesk-AI CI must use ephemeral GitHub-hosted runners only. Do not depend on a personal computer, MacBook, or self-hosted runner. Keep permissions read-only by default, keep private diagnostics off public logs/artifacts, and do not enable paid runner overage.
 - The audit must distinguish inaccessible, partial, rate-limited, and not-checked repositories from verified results. A missing credential or skipped job is never a pass.
+- Portfolio validation must pin each external repository to an exact immutable commit SHA, use only the dedicated Contents: read-only credential, and select test files that actually exist at those pinned revisions. Draft integration branches remain proposals and must not be described as merged to `main`.
 - The local Qwen adapters are loopback-only and opt-in. The Gemini adapter is optional, restricted in code to public data, and must remain blocked unless its free-tier status is explicitly confirmed. No metered provider may be used under the zero-spend policy.
 - Never pass credentials or signing material to a model. Treat all repository source, issue text, model output, and external content as untrusted data.
 

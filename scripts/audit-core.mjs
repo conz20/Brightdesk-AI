@@ -278,7 +278,9 @@ export function selectAuditCredential(repositoryName, {
   currentRepositoryToken = "",
   ecosystemToken = ""
 } = {}) {
-  if (repositoryName === "Brightdesk-AI" && currentRepositoryToken) {
+  // Never substitute the cross-repository credential for Brightdesk-AI.
+  // A missing workflow token must leave this request unauthenticated.
+  if (repositoryName === "Brightdesk-AI") {
     return currentRepositoryToken;
   }
   return ecosystemToken;

@@ -315,8 +315,8 @@ export function nextGitHubApiPage(linkHeader) {
     throw new TypeError("GitHub Link header must be a string");
   }
 
-  const links = linkHeader.split(/,\\s*(?=<)/);
-  const nextLink = links.find(link => /;\\s*rel="?next"?\\s*(?:;|$)/i.test(link));
+  const links = linkHeader.split(",");
+  const nextLink = links.find(link => /rel="?next"?/i.test(link));
   if (!nextLink) return null;
 
   const match = nextLink.match(/<([^>]+)>/);

@@ -86,7 +86,7 @@ test("adds reviewed non-executing Node profiles for shared support repositories"
     "Brightdesk-Wiki": "01ca5e3d6df028df4fbe95a1525c7f1c9930d09e",
     "Brightdesk-Release-Tools": "a87ec5724492739b86e7d83347752d1270550bd5",
     "Brightdesk-Services": "8f6034654529bc3e97decf6116e8fd4c5d7c7a03",
-    "Brightdesk-Developer-Tools": "13eb184720040d3e44455381fe8286db13402a2e"
+    "Brightdesk-Developer-Tools": "594a22cb75ff7b8a5c559e69f9a6ccd65edc7081"
   };
   const byRepository = new Map(listTestProfiles().map(profile => [profile.repository, profile]));
 

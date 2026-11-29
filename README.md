@@ -93,16 +93,17 @@ Brightdesk-AI's Archive assistance is read-only. It must not handle, print, requ
 
 The last recorded successful main-line Node.js test result is **67 passed, 0 failed, 0 skipped** in [run 41757065412](https://github.com/conz20/Brightdesk-AI/actions/runs/41757065412), using Node.js 24.22.2 and npm 11.19.1 on 4 November 2026. This is historical evidence for the tested tree, not a fresh result for the current commit.
 
-The 28 November runner-migration attempt on the earlier PR #38 head failed before its first steps because GitHub did not assign runners; see [README freshness run 46152957852](https://github.com/conz20/Brightdesk-AI/actions/runs/46152957852), [Rust Node-API run 46152957510](https://github.com/conz20/Brightdesk-AI/actions/runs/46152957510), and [portfolio Rust run 46152957490](https://github.com/conz20/Brightdesk-AI/actions/runs/46152957490). PR #39 now moves the documentation, native Rust and portfolio validation to GitHub-hosted Ubuntu with Node.js 24.22.2 and Rust 1.99.1 pinned. Routine CI does not request macOS runners or depend on a personal computer. macOS packaging and installation remain separate release gates and are not claimed as verified by the Linux CI workflow. Exact-head CI must execute and pass after each workflow and regression-test update; older runs do not validate the current head.
+The 28 November runner-migration attempt on the earlier PR #38 head failed before its first steps because GitHub did not assign runners; see [README freshness run 46152957852](https://github.com/conz20/Brightdesk-AI/actions/runs/46152957852), [Rust Node-API run 46152957510](https://github.com/conz20/Brightdesk-AI/actions/runs/46152957510), and [portfolio Rust run 46152957490](https://github.com/conz20/Brightdesk-AI/actions/runs/46152957490). PR #39 moves documentation, native Rust and portfolio validation to GitHub-hosted Ubuntu. Brightdesk-AI itself uses Node.js 24.22.3 and Rust 1.100.1. The 11-project portfolio matrix pins each source revision and selects the toolchain declared at that revision: Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner and To Do use Node.js 24.22.2/Rust 1.99.1; Workspace and Brightdesk Suite use Node.js 24.22.3/Rust 1.100.1. Routine CI does not request macOS runners or depend on a personal computer. macOS packaging and installation remain separate release gates and are not claimed as verified by the Linux CI workflow. Exact-head CI must execute and pass after each workflow and regression-test update; older runs do not validate the current head.
 
 The connected GitHub inventory confirms 28 repository records, but connector visibility does not prove the separate Actions secret has equivalent access. A full audit only passes when every expected repository is successfully inspected; inaccessible or not-checked entries remain failures to resolve.
 
 ## Development setup
 
-Use **Node.js 24.22.2**.
+Use **Node.js 24.22.3**.
+
+Brightdesk-AI currently declares no npm dependencies or package lockfile, so run the tests directly. If an npm dependency is introduced, add and commit the lockfile before switching to `npm ci`.
 
 ```sh
-npm ci
 npm test
 ```
 
@@ -129,8 +130,8 @@ Both CLIs read one JSON request from standard input. The development CLI require
 
 ## Toolchain and operating boundaries
 
-- Node.js: **24.22.2**.
-- Rust: **1.99.1**.
+- Node.js: **24.22.3**.
+- Rust: **1.100.1**.
 - Brightdesk-AI remains private internal tooling.
 - The ten customer applications remain independent of Brightdesk-AI.
 - Do not introduce paid AI usage, paid runner overages, broad credentials, remote customer-content processing, or automatic publishing as a workaround for blocked checks.

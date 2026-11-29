@@ -132,7 +132,9 @@ export function summarizeArchiveState(manifestText, statusText, expectedReposito
     ? "manifest_records_implemented_not_configured_or_activated"
     : selfRecoveryStatus === "active"
       ? "manifest_records_active"
-      : "unknown";
+      : selfRecoveryStatus === "verified"
+        ? "manifest_records_verified"
+        : "unknown";
 
   return {
     status: manifestComplete ? "ok" : "incomplete",

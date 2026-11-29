@@ -4,10 +4,12 @@ import { readFile } from "node:fs/promises";
 import {
   APPLICATIONS,
   REPOSITORIES,
+  NOT_CREATED,
   classifyHttpResult,
   classifyGitHubResponse,
   buildAuditReport,
   normalizeInventory,
+  summarizeLanguageInventory,
   summarizeManifest,
   summarizeTestCoverage,
   discoverTestFiles,
@@ -22,10 +24,27 @@ test("the approved portfolio contains exactly the ten fixed applications", () =>
   assert.equal(APPLICATIONS.length, 10);
 });
 
-test("uncreated application repositories are reported without inventing repositories", () => {
+test("the audit inventory includes the Suite and all ten existing product repositories", () => {
+  assert.deepEqual(REPOSITORIES.map((item) => item.name), [
+    "Brightdesk-suite",
+    "Brightdesk-Pages",
+    "Brightdesk-Sheets",
+    "Brightdesk-Decks",
+    "Brightdesk-Notes",
+    "Brightdesk-Database",
+    "Brightdesk-Forms",
+    "Brightdesk-Lists",
+    "Brightdesk-Planner",
+    "Brightdesk-To-Do",
+    "Brightdesk-Workspace"
+  ]);
+  assert.equal(REPOSITORIES.length, 11);
+  assert.deepEqual(NOT_CREATED, []);
+
   const inventory = normalizeInventory([]);
-  const missing = inventory.applications.filter((item) => item.status === "repository-not-created");
-  assert.deepEqual(missing.map((item) => item.name), ["Lists", "Planner", "To Do", "Workspace"]);
+  assert.equal(inventory.applications.length, 10);
+  assert.ok(inventory.applications.every((item) => item.status === "not-checked"));
+  assert.ok(inventory.applications.every((item) => item.repository));
 });
 
 test("unknown or duplicate repository results are rejected", () => {
@@ -951,14 +970,14 @@ test("self-hosted workflows only execute pull requests from the owner and audit 
   const auditJob = workflow.slice(auditJobStart);
 
   assert.match(testJob, /github\.event_name == 'pull_request'/);
-  assert.match(testJob, /github\.event\.pull_request\.user\.login == 'connormolloy12'/);
+  assert.match(testJob, /github\.event\.pull_request\.user\.login == 'conz20'/);
   assert.match(testJob, /github\.event_name == 'workflow_dispatch'/);
-  assert.match(testJob, /github\.actor == 'connormolloy12'/);
+  assert.match(testJob, /github\.actor == 'conz20'/);
   assert.match(testJob, /github\.ref == 'refs\/heads\/main'/);
 
   assert.match(auditJob, /github\.event_name == 'schedule'/);
   assert.match(auditJob, /github\.event_name == 'workflow_dispatch'/);
-  assert.match(auditJob, /github\.actor == 'connormolloy12'/);
+  assert.match(auditJob, /github\.actor == 'conz20'/);
   assert.match(auditJob, /github\.ref == 'refs\/heads\/main'/);
   assert.match(auditJob, /BRIGHTDESK_ECOSYSTEM_READ:/);
   assert.match(auditJob, /persist-credentials: false/);
@@ -1006,7 +1025,106 @@ test("existing Brightdesk repositories are inventoried with their current privat
       ["Brightdesk-Decks", true],
       ["Brightdesk-Notes", true],
       ["Brightdesk-Database", true],
-      ["Brightdesk-Forms", true]
+      ["Brightdesk-Forms", true],
+      ["Brightdesk-Lists", true],
+      ["Brightdesk-Planner", true],
+      ["Brightdesk-To-Do", true],
+      ["Brightdesk-Workspace", true]
     ]
   );
+});
+
+test("language inventory detects source languages and separates support formats", () => {
+  const summary = summarizeLanguageInventory([
+    "src/app.js",
+    "scripts/run.mjs",
+    "src/types.d.ts",
+    "src/page.tsx",
+    "rust/src/lib.rs",
+    "scripts/setup.sh",
+    "scripts/install.ps1",
+    "src/index.html",
+    "styles/app.scss",
+    "services/api.py",
+    "services/main.go",
+    "backend/Main.java",
+    "backend/Main.kt",
+    "macos/App.swift",
+    "native/addon.c",
+    "native/fast.cpp",
+    "scripts/tool.rb",
+    "api/index.php",
+    "ui/main.dart",
+    "src/worker.lua",
+    "analysis/model.r",
+    "db/schema.sql",
+    "package.json",
+    ".github/workflows/quality.yml",
+    "config/settings.toml",
+    "docs/design.md",
+    "assets/logo.svg",
+    "README.md",
+    "node_modules/example/index.js",
+    "target/debug/generated.rs"
+  ]);
+
+  assert.deepEqual(summary.languages.map(({ name, files }) => [name, files]), [
+    ["JavaScript", 2],
+    ["TypeScript", 2],
+    ["Rust", 1],
+    ["Python", 1],
+    ["Go", 1],
+    ["Java", 1],
+    ["Kotlin", 1],
+    ["Swift", 1],
+    ["C", 1],
+    ["C++", 1],
+    ["Ruby", 1],
+    ["PHP", 1],
+    ["Dart", 1],
+    ["Lua", 1],
+    ["R", 1],
+    ["SQL", 1],
+    ["HTML", 1],
+    ["CSS", 1],
+    ["Shell", 1],
+    ["PowerShell", 1]
+  ]);
+  assert.deepEqual(summary.formats.map(({ name, files }) => [name, files]), [
+    ["JSON", 1],
+    ["YAML", 1],
+    ["TOML", 1],
+    ["Markdown", 2],
+    ["SVG", 1]
+  ]);
+  assert.equal(summary.filesScanned, 28);
+  assert.equal(summary.otherFiles, 0);
+});
+
+test("language inventory rejects invalid input instead of silently reporting empty languages", () => {
+  assert.throws(() => summarizeLanguageInventory(null), /file paths must be an array/);
+  assert.throws(() => summarizeLanguageInventory(["src/app.js", ""]), /non-empty string/);
+});
+
+test("audit report shows detected languages and marks incomplete inventories", () => {
+  const summary = summarizeLanguageInventory(["src/app.js", "rust/src/lib.rs", "package.json"]);
+  const report = buildAuditReport({
+    checkedAt: "2026-11-07T00:00:00.000Z",
+    tokenConfigured: true,
+    results: [{
+      name: "Brightdesk-suite",
+      status: "ok",
+      languageInventoryStatus: "partial",
+      languageSummary: summary,
+      languageInventoryReason: "GitHub truncated the recursive tree response"
+    }]
+  });
+
+  assert.ok(report.includes("| Brightdesk-suite | partial | 3 | JavaScript (1), Rust (1) | JSON (1) |"));
+  assert.ok(report.includes("GitHub truncated the recursive tree response"));
+});
+
+test("language inventory normalizes repository paths before recording source examples", () => {
+  const summary = summarizeLanguageInventory(["./src/app.js"]);
+  assert.equal(summary.languages[0].samplePaths[0], "src/app.js");
 });

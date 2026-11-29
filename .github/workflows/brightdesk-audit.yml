@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: brightdesk-ecosystem-audit
+  group: brightdesk-ecosystem-audit-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
@@ -18,9 +18,9 @@ jobs:
     # Do not execute pull-request code on the private Mac runner unless the PR
     # was opened by the repository owner.
     if: >-
-      (github.event_name == 'pull_request' && github.event.pull_request.user.login == 'connormolloy12') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.user.login == 'conz20') ||
       (github.event_name == 'schedule' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'workflow_dispatch' && github.actor == 'connormolloy12' && github.ref == 'refs/heads/main')
+      (github.event_name == 'workflow_dispatch' && github.actor == 'conz20' && github.ref == 'refs/heads/main')
     name: Unit tests
     runs-on: self-hosted
     timeout-minutes: 5
@@ -43,7 +43,7 @@ jobs:
     name: Read-only repository inventory
     if: >-
       (github.event_name == 'schedule' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'workflow_dispatch' && github.actor == 'connormolloy12' && github.ref == 'refs/heads/main')
+      (github.event_name == 'workflow_dispatch' && github.actor == 'conz20' && github.ref == 'refs/heads/main')
     needs: test
     runs-on: self-hosted
     timeout-minutes: 10
@@ -61,7 +61,7 @@ jobs:
           package-manager-cache: false
       - name: Inspect approved Brightdesk repositories
         env:
-          GITHUB_OWNER: connormolloy12
+          GITHUB_OWNER: conz20
           GITHUB_TOKEN: ${{ github.token }}
           BRIGHTDESK_ECOSYSTEM_READ: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
         run: npm run audit

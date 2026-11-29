@@ -158,6 +158,17 @@ export function summarizeArchiveState(manifestText, statusText, expectedReposito
  * A matching ref name and SHA proves only live ref coverage; it is not a Git
  * object, checksum, asset-readback or restore verification.
  */
+export function classifyArchiveAuditStatus(archiveSummary, liveRefCoverage) {
+  if (!archiveSummary || archiveSummary.status !== "ok") return "partial";
+  if (!liveRefCoverage || liveRefCoverage.status !== "complete") return "partial";
+  if (liveRefCoverage.repositoryCount !== 27 ||
+      liveRefCoverage.checkedRepositoryCount !== 27 ||
+      liveRefCoverage.verifiedRepositoryCount !== 27) {
+    return "partial";
+  }
+  return "ok";
+}
+
 export function summarizeArchiveRefCoverage(repositoryName, sourceRefs, archiveRefs) {
   if (typeof repositoryName !== "string" ||
       !/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(repositoryName) ||

@@ -67,3 +67,6 @@ The primary backup controller is maintained in Brightdesk-Pages. Brightdesk-AI s
 - Revoke or rotate credentials that may have been exposed.
 - Do not copy private source, raw test logs, or customer data to public workflow logs, artifacts, or external services.
 - Record the affected component, corrective action, and verification without retaining unnecessary sensitive material.
+
+
+Routine Brightdesk-AI native-engine and portfolio validation must use GitHub-hosted Ubuntu only. Do not use macOS runners, self-hosted runners, personal computers, paid runners or paid overage for routine CI. macOS packaging and installation require separate release evidence and must not be inferred from Linux CI.

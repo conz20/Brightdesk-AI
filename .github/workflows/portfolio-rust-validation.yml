@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   validate:
-    if: github.actor == 'connormolloy12'
+    if: github.actor == 'conz20'
     name: Verify ${{ matrix.project }} on macOS
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 60
@@ -70,7 +70,7 @@ jobs:
         shell: bash
         env:
           PORTFOLIO_TOKEN: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
-          SOURCE_REPOSITORY: connormolloy12/${{ matrix.project }}
+          SOURCE_REPOSITORY: conz20/${{ matrix.project }}
           SOURCE_REF: ${{ matrix.ref }}
         run: |
           set -euo pipefail
@@ -133,7 +133,7 @@ jobs:
         if: steps.portfolio_access.outputs.ready == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: connormolloy12/${{ matrix.project }}
+          repository: conz20/${{ matrix.project }}
           ref: ${{ matrix.ref }}
           token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
           path: source
@@ -235,7 +235,7 @@ jobs:
         if: steps.portfolio_access.outputs.ready == 'true' && matrix.project != 'Brightdesk-suite'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: connormolloy12/${{ matrix.project }}
+          repository: conz20/${{ matrix.project }}
           ref: ${{ matrix.design_ref }}
           token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
           path: product-tests
@@ -255,7 +255,7 @@ jobs:
         if: steps.portfolio_access.outputs.ready == 'true' && matrix.project == 'Brightdesk-Database'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: connormolloy12/Brightdesk-Database
+          repository: conz20/Brightdesk-Database
           ref: ${{ matrix.source_alignment_ref }}
           token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
           path: product-source-parity-tests
@@ -275,7 +275,7 @@ jobs:
         if: steps.portfolio_access.outputs.ready == 'true' && matrix.project == 'Brightdesk-Forms'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: connormolloy12/Brightdesk-Forms
+          repository: conz20/Brightdesk-Forms
           ref: ${{ matrix.source_alignment_ref }}
           token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
           path: forms-source-parity-tests
@@ -295,7 +295,7 @@ jobs:
         if: steps.portfolio_access.outputs.ready == 'true' && matrix.project == 'Brightdesk-Decks'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: connormolloy12/Brightdesk-Decks
+          repository: conz20/Brightdesk-Decks
           ref: ${{ matrix.source_alignment_ref }}
           token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
           path: decks-source-parity-tests
@@ -315,7 +315,7 @@ jobs:
         if: steps.portfolio_access.outputs.ready == 'true' && matrix.project == 'Brightdesk-Notes'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: connormolloy12/Brightdesk-Notes
+          repository: conz20/Brightdesk-Notes
           ref: ${{ matrix.source_alignment_ref }}
           token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
           path: notes-source-parity-tests

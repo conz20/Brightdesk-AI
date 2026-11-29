@@ -48,6 +48,88 @@ export const PLANNED_REPOSITORIES = Object.freeze([]);
 
 export const NOT_CREATED = Object.freeze([]);
 
+export function summarizeArchiveState(manifestText, statusText, expectedRepositories = REPOSITORIES) {
+  if (typeof manifestText !== "string" || typeof statusText !== "string" ||
+      !Array.isArray(expectedRepositories)) {
+    throw new TypeError("Archive manifest and status inputs must be text and a repository list");
+  }
+
+  let manifest;
+  try {
+    manifest = JSON.parse(manifestText);
+  } catch {
+    return { status: "error", reason: "Archive manifest is not valid JSON" };
+  }
+
+  if (!manifest || typeof manifest !== "object" || Array.isArray(manifest) ||
+      !Array.isArray(manifest.repositories)) {
+    return { status: "error", reason: "Archive manifest has an invalid structure" };
+  }
+
+  const expectedNames = expectedRepositories.map(repository => repository.name);
+  const actualNames = manifest.repositories.map(repository => repository?.name);
+  const uniqueNames = new Set(actualNames);
+  const manifestComplete =
+    manifest.schema_version === 1 &&
+    manifest.portfolio === "Brightdesk" &&
+    manifest.owner === "conz20" &&
+    manifest.archive_repository === "conz20/Brightdesk-Archives" &&
+    manifest.repository_count === expectedNames.length &&
+    manifest.repositories.length === expectedNames.length &&
+    uniqueNames.size === expectedNames.length &&
+    expectedNames.every(name => uniqueNames.has(name)) &&
+    statusText.includes("28 repositories") &&
+    statusText.includes("27 working repositories") &&
+    statusText.includes("Brightdesk-Archives");
+
+  const sourceRepositories = manifest.repositories.filter(
+    repository => repository.name !== "Brightdesk-Archives"
+  );
+  const liveBackupVerified = sourceRepositories.length === 27 &&
+    sourceRepositories.every(repository =>
+      repository.backup_status === "verified" &&
+      typeof repository.last_verified_backup === "string" &&
+      repository.last_verified_backup.length > 0
+    );
+
+  const archiveRecovery = manifest.archive_self_recovery;
+  const archiveSelfRecoveryVerified =
+    archiveRecovery?.status === "verified" &&
+    typeof archiveRecovery.last_verified_recovery === "string" &&
+    archiveRecovery.last_verified_recovery.length > 0;
+
+  const mirrorStatus = manifest.backup_automation_proposal?.status;
+  const mirrorAutomation = mirrorStatus === "merged_to_main_not_configured_not_activated"
+    ? "merged_not_configured_or_activated"
+    : mirrorStatus === "active"
+      ? "active"
+      : "unknown";
+
+  const selfRecoveryStatus = archiveRecovery?.status;
+  const selfRecovery = selfRecoveryStatus === "implemented_not_configured_not_activated"
+    ? "implemented_not_configured_or_activated"
+    : selfRecoveryStatus === "active"
+      ? "active"
+      : "unknown";
+
+  return {
+    status: manifestComplete ? "ok" : "incomplete",
+    repositoryCount: manifest.repositories.length,
+    workingRepositoryCount: sourceRepositories.length,
+    manifestComplete,
+    mirrorAutomation,
+    selfRecovery,
+    liveBackupVerified,
+    archiveSelfRecoveryVerified,
+    reason: manifestComplete
+      ? (liveBackupVerified
+          ? "All 27 working repository backups have manifest verification records"
+          : "The 28-repository manifest is present, but a verified 27-repository backup baseline is not recorded")
+      : "Archive manifest does not match the complete 28-repository portfolio and status record"
+  };
+}
+
+
 /**
  * Keep the auditor's own repository on the workflow-scoped read token.
  * All other private repositories use the separately managed ecosystem token.
@@ -176,6 +258,19 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
   lines.push("", "## Portfolio repositories (27 working repositories plus Brightdesk-Archives)", "");
   for (const item of inventory.known) {
     lines.push("- **" + item.name + "** — " + item.status + ": " + repositoryDetail(item));
+    if (item.name === "Brightdesk-Archives" && item.archiveSummary) {
+      const archive = item.archiveSummary;
+      lines.push(
+        "  - archive manifest=" + archive.status +
+        "; repositories=" + archive.repositoryCount +
+        "; working repositories=" + archive.workingRepositoryCount +
+        "; mirror automation=" + archive.mirrorAutomation +
+        "; Archive self-recovery=" + archive.selfRecovery +
+        "; live 27-repository backup verified=" + (archive.liveBackupVerified ? "yes" : "no") +
+        "; Archive self-recovery verified=" + (archive.archiveSelfRecoveryVerified ? "yes" : "no")
+      );
+      lines.push("  - " + archive.reason);
+    }
 
     if (item.manifestStatus === "ok" && item.manifestSummary) {
       const summary = item.manifestSummary;

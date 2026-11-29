@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { analyzeSource } from "./rust-engine.mjs";
-import { APPLICATIONS, buildAuditReport, classifyGitHubResponse, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, resolveAuditSnapshot, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage, selectAuditCredential } from "./audit-core.mjs";
+import { APPLICATIONS, buildAuditReport, classifyGitHubResponse, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, resolveAuditSnapshot, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage, selectAuditCredential, summarizeArchiveState } from "./audit-core.mjs";
 
 const owner = process.env.GITHUB_OWNER ?? "conz20";
 const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || "";
@@ -137,6 +137,57 @@ async function inspectRepository(repo) {
         status: "partial",
         manifestStatus: "incomplete",
         reason: "Root directory listing reached GitHub's 1,000-entry Contents API limit; completeness cannot be confirmed"
+      };
+    }
+
+    if (repo.name === "Brightdesk-Archives") {
+      const manifestResponse = await request(
+        apiPath + "/contents/ARCHIVE-MANIFEST.json?ref=" + encodeURIComponent(auditSnapshot.commitSha),
+        repo.name
+      );
+      const statusResponse = await request(
+        apiPath + "/contents/BACKUP-STATUS.md?ref=" + encodeURIComponent(auditSnapshot.commitSha),
+        repo.name
+      );
+
+      if (!manifestResponse.ok || !statusResponse.ok) {
+        const failedResponse = !manifestResponse.ok ? manifestResponse : statusResponse;
+        return {
+          ...baseResult,
+          status: "partial",
+          manifestStatus: "incomplete",
+          testInventoryStatus: "manual-review-required",
+          reason: "Archive metadata is readable, but its manifest or backup status document could not be read (HTTP " +
+            failedResponse.status + ")"
+        };
+      }
+
+      const [manifestPayload, statusPayload] = await Promise.all([
+        manifestResponse.json(),
+        statusResponse.json()
+      ]);
+      if (manifestPayload?.encoding !== "base64" ||
+          typeof manifestPayload.content !== "string" ||
+          statusPayload?.encoding !== "base64" ||
+          typeof statusPayload.content !== "string") {
+        return {
+          ...baseResult,
+          status: "partial",
+          manifestStatus: "error",
+          testInventoryStatus: "manual-review-required",
+          reason: "Archive manifest or backup status returned an unexpected GitHub contents response"
+        };
+      }
+
+      const archiveSummary = summarizeArchiveState(
+        Buffer.from(manifestPayload.content, "base64").toString("utf8"),
+        Buffer.from(statusPayload.content, "base64").toString("utf8")
+      );
+      return {
+        ...baseResult,
+        status: archiveSummary.status === "ok" ? "ok" : "partial",
+        ...summarizeNonNodeRepository(rootEntries),
+        archiveSummary
       };
     }
 

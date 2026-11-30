@@ -92,13 +92,13 @@ Routine Brightdesk-AI native-engine and portfolio validation must use GitHub-hos
 
 ## Current CI verification boundary — 30 November 2026
 
-The last returned PR #39 workflow results before the 29-repository inventory update are for head `a9b5fa31ee2e3659100992e43fecd4dea3cca2d3`:
+The latest completed PR #39 checks before this matrix-pin refresh are for head `ae82ad05420b09a84d8ca9f91f21abf04ca7c460`:
 
-- Documentation/security freshness [run 46256222102](https://github.com/conz20/Brightdesk-AI/actions/runs/46256222102), job `141325320179`: failed before steps; `runner_id: 0`.
-- Native Rust Node-API [run 46256222059](https://github.com/conz20/Brightdesk-AI/actions/runs/46256222059), job `141325320429`: failed before steps; `runner_id: 0`.
-- Ecosystem audit [run 46256222092](https://github.com/conz20/Brightdesk-AI/actions/runs/46256222092): unit-test job `141325320291` failed before steps; dependent inventory job `141325328579` was skipped.
-- Portfolio Rust [run 46256222198](https://github.com/conz20/Brightdesk-AI/actions/runs/46256222198): all 11 matrix jobs failed before steps with `runner_id: 0`.
+- Documentation/security freshness [run 46415367211](https://github.com/conz20/Brightdesk-AI/actions/runs/46415367211), job `141836568648`: failed before steps; `runner_id: 0`.
+- Native Rust Node-API [run 46415367247](https://github.com/conz20/Brightdesk-AI/actions/runs/46415367247), job `141836568136`: failed before steps; `runner_id: 0`.
+- Ecosystem audit [run 46415367223](https://github.com/conz20/Brightdesk-AI/actions/runs/46415367223`: unit-test job `141836568196` failed before steps; dependent inventory job `141836587349` was skipped.
+- Portfolio Rust [run 46415367229](https://github.com/conz20/Brightdesk-AI/actions/runs/46415367229): all 11 matrix jobs failed before steps with `runner_id: 0`.
 
-These jobs recorded empty step lists and zero billable milliseconds. No validation command executed, and the failure cause is not established. Treat them as blocked/unverified, not a pass and not a demonstrated source-code failure. The new 29-repository auditor update has not been validated by those older runs; fresh exact-head checks must execute and pass before merge.
+The failed jobs recorded empty step lists and zero billable milliseconds. No validation command executed, and the failure cause is not established. Treat them as blocked/unverified, not a pass and not a demonstrated source-code failure. The current workflow/test pin refresh has not been validated by these older runs; fresh exact-head checks must execute and pass before merge.
 
 The repository owner must inspect GitHub Actions enablement/policy and included usage/budget first. If those settings do not explain the pre-runner failure, escalate the run/job IDs above to GitHub Support. Do not bypass this gate by using a personal or self-hosted runner, a MacBook, paid overage, broader credentials, changed permissions, or a visibility change.

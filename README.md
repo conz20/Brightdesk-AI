@@ -194,13 +194,13 @@ A capability is complete only when its implementation is merged, the exact curre
 
 ## Latest exact-head verification — 30 November 2026
 
-The last returned PR #39 workflow results before the 29-repository inventory update are for head `a9b5fa31ee2e3659100992e43fecd4dea3cca2d3`:
+The latest completed PR #39 checks before this matrix-pin refresh are for head `ae82ad05420b09a84d8ca9f91f21abf04ca7c460`:
 
-- Documentation/security freshness [run 46256222102](https://github.com/conz20/Brightdesk-AI/actions/runs/46256222102), job `141325320179`: failed before steps, `runner_id: 0`.
-- Native Rust Node-API [run 46256222059](https://github.com/conz20/Brightdesk-AI/actions/runs/46256222059), job `141325320429`: failed before steps, `runner_id: 0`.
-- Ecosystem audit [run 46256222092](https://github.com/conz20/Brightdesk-AI/actions/runs/46256222092): unit-test job `141325320291` failed before steps; inventory job `141325328579` was skipped.
-- Portfolio Rust [run 46256222198](https://github.com/conz20/Brightdesk-AI/actions/runs/46256222198): all 11 matrix jobs failed before steps with `runner_id: 0`.
+- Documentation/security freshness [run 46415367211](https://github.com/conz20/Brightdesk-AI/actions/runs/46415367211), job `141836568648`: failed before steps, `runner_id: 0`.
+- Native Rust Node-API [run 46415367247](https://github.com/conz20/Brightdesk-AI/actions/runs/46415367247), job `141836568136`: failed before steps, `runner_id: 0`.
+- Ecosystem audit [run 46415367223](https://github.com/conz20/Brightdesk-AI/actions/runs/46415367223`: unit-test job `141836568196` failed before steps; dependent inventory job `141836587349` was skipped.
+- Portfolio Rust [run 46415367229](https://github.com/conz20/Brightdesk-AI/actions/runs/46415367229): all 11 matrix jobs failed before steps, with `runner_id: 0`.
 
-The jobs recorded empty step lists and zero billable milliseconds. No checkout, audit, Rust build, or test command ran. These are pre-runner dispatch failures; the available records do not identify the cause. They are not passing checks and do not demonstrate a source-code test failure. The new 29-repository inventory requires its own exact-head checks after this update; older results do not validate it.
+The failed jobs recorded empty step lists and zero billable milliseconds. No checkout, tests, audit or Rust build ran. These are pre-runner dispatch failures; the available records do not identify the cause. They are not passing checks and do not demonstrate a source-code failure. The matrix now refreshes the Planner, To Do and Workspace pins against their newer live `main` refs; all three still declare Node.js 24.22.3 and Rust 1.100.1. This pin-refresh commit requires its own exact-head checks.
 
-The repository owner still needs to inspect GitHub Actions enablement and runner policy, plus included Actions usage and budget. If those settings do not explain why no hosted runner was assigned, submit the exact run and job IDs above to GitHub Support. Do not use a personal/self-hosted runner, MacBook, paid overage, broader credentials, or weaker permissions as a workaround.
+The repository owner must inspect GitHub Actions enablement/policy and included usage/budget first. If those settings do not explain the pre-runner failure, escalate the exact run/job IDs above to GitHub Support. Do not use a personal/self-hosted runner, MacBook, paid overage, broader credentials, or weaker permissions as a workaround.

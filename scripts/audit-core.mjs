@@ -36,6 +36,7 @@ export const REPOSITORIES = Object.freeze([
   { name: "Brightdesk-Extensions", purpose: "shared-infrastructure", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Extensions") },
   { name: "Brightdesk-Wiki", purpose: "shared-infrastructure", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Wiki") },
   { name: "Brightdesk-Release-Tools", purpose: "shared-infrastructure", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Release-Tools") },
+  { name: "Brightdesk-Resource-Delivery", purpose: "shared-infrastructure", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Resource-Delivery") },
   { name: "Brightdesk-Services", purpose: "shared-infrastructure", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Services") },
   { name: "Brightdesk-Type-Preview", purpose: "supporting", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Type-Preview") },
   { name: "Brightdesk-Assets", purpose: "supporting", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Assets") },
@@ -377,14 +378,14 @@ export function summarizeArchiveState(manifestText, statusText, expectedReposito
     expectedNames.every(name => uniqueNames.has(name)) &&
     repositoryEntriesMatch &&
     archiveVisibilityMatches &&
-    statusText.includes("28 repositories") &&
-    statusText.includes("27 working repositories") &&
+    statusText.includes("29 repositories") &&
+    statusText.includes("28 working repositories") &&
     statusText.includes("Brightdesk-Archives");
 
   const sourceRepositories = manifest.repositories.filter(
     repository => repository?.name !== "Brightdesk-Archives"
   );
-  const manifestRecordsAllBackupsVerified = sourceRepositories.length === 27 &&
+  const manifestRecordsAllBackupsVerified = sourceRepositories.length === 28 &&
     sourceRepositories.every(repository =>
       repository?.backup_status === "verified" &&
       typeof repository.last_verified_backup === "string" &&
@@ -425,8 +426,8 @@ export function summarizeArchiveState(manifestText, statusText, expectedReposito
     independentBackupVerification: "not_performed",
     independentArchiveRecoveryVerification: "not_performed",
     reason: manifestComplete
-      ? "The manifest lists all 28 expected repositories with matching full names and expected visibility. Backup and recovery fields are owner-recorded claims; this auditor has not independently checked copied Git objects, refs, private recovery assets, checksums, or a fresh restore."
-      : "Archive manifest does not match the complete 28-repository inventory, repository paths, and expected visibility."
+      ? "The manifest lists all 29 expected repositories with matching full names and expected visibility. Backup and recovery fields are owner-recorded claims; this auditor has not independently checked copied Git objects, refs, private recovery assets, checksums, or a fresh restore."
+      : "Archive manifest does not match the complete 29-repository inventory, repository paths, and expected visibility.
   };
 }
 
@@ -438,9 +439,9 @@ export function summarizeArchiveState(manifestText, statusText, expectedReposito
 export function classifyArchiveAuditStatus(archiveSummary, liveRefCoverage) {
   if (!archiveSummary || archiveSummary.status !== "ok") return "partial";
   if (!liveRefCoverage || liveRefCoverage.status !== "complete") return "partial";
-  if (liveRefCoverage.repositoryCount !== 27 ||
-      liveRefCoverage.checkedRepositoryCount !== 27 ||
-      liveRefCoverage.verifiedRepositoryCount !== 27) {
+  if (liveRefCoverage.repositoryCount !== 28 ||
+      liveRefCoverage.checkedRepositoryCount !== 28 ||
+      liveRefCoverage.verifiedRepositoryCount !== 28) {
     return "partial";
   }
   return "ok";
@@ -697,7 +698,7 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
     lines.push("| " + app.name + " | " + (app.repository ?? "not created") + " | " + app.status + " |");
   }
 
-  lines.push("", "## Portfolio repositories (27 working repositories plus Brightdesk-Archives)", "");
+  lines.push("", "## Portfolio repositories (28 working repositories plus Brightdesk-Archives)", "");
   for (const item of inventory.known) {
     lines.push("- **" + item.name + "** — " + item.status + ": " + repositoryDetail(item));
     if (item.name === "Brightdesk-Archives" && item.archiveSummary) {
@@ -708,7 +709,7 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
         "; working repositories=" + archive.workingRepositoryCount +
         "; manifest mirror-automation claim=" + archive.mirrorAutomation +
         "; manifest self-recovery claim=" + archive.selfRecovery +
-        "; manifest-recorded 27-repository backup claim=" + (archive.manifestRecordsAllBackupsVerified ? "yes" : "no") +
+        "; manifest-recorded 28-repository backup claim=" + (archive.manifestRecordsAllBackupsVerified ? "yes" : "no") +
         "; independent backup verification=" + archive.independentBackupVerification +
         "; manifest-recorded Archive self-recovery claim=" + (archive.manifestRecordsArchiveSelfRecoveryVerified ? "yes" : "no") +
         "; independent Archive restore verification=" + archive.independentArchiveRecoveryVerification
@@ -795,7 +796,7 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
     "- A partial result means repository metadata, root contents, package manifest, or test-file listing was not fully verified.",
     "- This inventory does not prove application features, tests, builds, installers, uninstallers, upgrades, or releases work.",
     "- Brightdesk-AI is a private maintenance project and is not a customer application or runtime dependency.",
-    "- Brightdesk-Archives is the dedicated private backup/recovery repository (repository 28), not a customer product; it is intentionally not mirrored into itself.",
+    "- Brightdesk-Archives is the dedicated private backup/recovery repository, not a customer product; it is intentionally not mirrored into itself.",
     "",
     "## Safety",
     "",

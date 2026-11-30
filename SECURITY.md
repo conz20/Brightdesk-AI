@@ -61,7 +61,7 @@ Access to one Brightdesk repository does not grant access to another. Repository
 
 ## Brightdesk-Archives assistance boundary
 
-Brightdesk-Archives is the private repository 28 and the dedicated backup/recovery centre for the 27 working repositories. Brightdesk-AI may assist with read-only inventory, manifest validation, backup-status interpretation, exact commit/ref comparisons, checksum review, and preparation of a recovery plan.
+Brightdesk-Archives is the dedicated private backup/recovery centre for the 28 non-Archive repositories in the 29-repository portfolio. Brightdesk-AI may assist with read-only inventory, manifest validation, backup-status interpretation, exact commit/ref comparisons, checksum review, and preparation of a recovery plan.
 
 - The Archive is never included in its own 27-repository mirror source list. Its separate self-recovery copy must be validated independently.
 - Treat `ARCHIVE-MANIFEST.json`, `BACKUP-STATUS.md`, workflow summaries, commit pointers, and checksums as evidence to inspect, not proof by themselves that a backup can be restored. Manifest values such as `backup_status: verified` and recovery timestamps are owner-recorded claims only. The auditor must label them as claims and state that independent verification was not performed.
@@ -70,10 +70,10 @@ Brightdesk-Archives is the private repository 28 and the dedicated backup/recove
 - Brightdesk-AI must never request, read, echo, persist, or send Archive backup tokens or release credentials to a model. Credentials remain in the owner-controlled GitHub Actions secret store and are used only by the designated backup workflow.
 - Brightdesk-AI's Archive integration is read-only. It must not write archive refs, force-push, prune snapshots, delete recovery points, change repository permissions, activate secret-bearing workflows, or perform a production restore.
 - A restore plan may identify the source repository, verified recovery SHA, destination, required checks, and rollback point. Actual restore execution requires explicit owner approval, a preserved pre-restore state, isolated validation, and a separate reviewed write-capable workflow.
-- The read-only auditor may compare the live branch/tag refs in all 27 working repositories with the corresponding stable Archive refs by exact name and object SHA. This is **ref-parity evidence only**; it does not independently prove copied object reachability, Git-bundle integrity, private release-asset read-back, checksum integrity, or a fresh restore. The Archive audit remains partial until all 27 source repositories have complete live ref parity; a complete manifest alone cannot produce an OK operational status.
+- The read-only auditor may compare the live branch/tag refs in all 28 non-Archive repositories with the corresponding stable Archive refs by exact name and object SHA. This is **ref-parity evidence only**; it does not independently prove copied object reachability, Git-bundle integrity, private release-asset read-back, checksum integrity, or a fresh restore. The Archive audit remains partial until all 28 source repositories have complete live ref parity; a complete manifest alone cannot produce an OK operational status.
 - Never report the Archive as operationally backed up until the required 27 source-repository mirrors and the separate Archive self-recovery copy have passed their documented object-integrity, read-back and restore tests. The auditor must keep manifest claims, live ref parity, independent backup verification and restore evidence as separate results.
 
-The primary backup controller is maintained in Brightdesk-Pages. Brightdesk-AI supports it by checking inventory and evidence; it does not replace the controller or independently activate backup jobs.
+The primary backup controller is maintained in Brightdesk-Pages. Brightdesk-AI supports it by checking inventory and evidence; it does not replace the controller or independently activate backup jobs. The current Archive manifest and status still describe 28 repositories (27 non-Archive repositories plus Archives) and omit the newly created private Brightdesk-Resource-Delivery repository. The auditor must report the mismatch and remain incomplete until the owner updates the Archive manifest, status and backup-controller inventory. Brightdesk-AI must not make those Archive changes.
 
 ## Release and provenance
 
@@ -90,15 +90,15 @@ Internal builds must be traceable to an exact source commit and reviewed depende
 
 Routine Brightdesk-AI native-engine and portfolio validation must use GitHub-hosted Ubuntu only. Do not use macOS runners, self-hosted runners, personal computers, paid runners or paid overage for routine CI. macOS packaging and installation require separate release evidence and must not be inferred from Linux CI.
 
-## Current CI verification boundary — 29 November 2026
+## Current CI verification boundary — 30 November 2026
 
-The latest returned PR #39 workflow results before the portfolio matrix refresh are for head `e578dcc89d22e7f86f8895069c77cb4a1a8ef447`:
+The last returned PR #39 workflow results before the 29-repository inventory update are for head `a9b5fa31ee2e3659100992e43fecd4dea3cca2d3`:
 
-- Documentation/security freshness [run 46249750156](https://github.com/conz20/Brightdesk-AI/actions/runs/46249750156), job `141305049150`: failed before steps; `runner_id: 0`.
-- Native Rust Node-API [run 46249750220](https://github.com/conz20/Brightdesk-AI/actions/runs/46249750220), job `141305049582`: failed before steps; `runner_id: 0`.
-- Ecosystem audit [run 46249750155](https://github.com/conz20/Brightdesk-AI/actions/runs/46249750155): unit-test job `141305049244` failed before steps; dependent inventory job `141305057821` was skipped.
-- Portfolio Rust [run 46249750150](https://github.com/conz20/Brightdesk-AI/actions/runs/46249750150): all 11 matrix jobs failed before steps with `runner_id: 0`.
+- Documentation/security freshness [run 46256222102](https://github.com/conz20/Brightdesk-AI/actions/runs/46256222102), job `141325320179`: failed before steps; `runner_id: 0`.
+- Native Rust Node-API [run 46256222059](https://github.com/conz20/Brightdesk-AI/actions/runs/46256222059), job `141325320429`: failed before steps; `runner_id: 0`.
+- Ecosystem audit [run 46256222092](https://github.com/conz20/Brightdesk-AI/actions/runs/46256222092): unit-test job `141325320291` failed before steps; dependent inventory job `141325328579` was skipped.
+- Portfolio Rust [run 46256222198](https://github.com/conz20/Brightdesk-AI/actions/runs/46256222198): all 11 matrix jobs failed before steps with `runner_id: 0`.
 
-No job was assigned a hosted runner and no validation command executed in these results. The failure cause is not established. Treat them as blocked/unverified, not a pass and not a demonstrated source-code failure. The matrix refresh in the current PR revision has not been validated by these older runs; fresh exact-head checks must execute and pass before merge.
+These jobs recorded empty step lists and zero billable milliseconds. No validation command executed, and the failure cause is not established. Treat them as blocked/unverified, not a pass and not a demonstrated source-code failure. The new 29-repository auditor update has not been validated by those older runs; fresh exact-head checks must execute and pass before merge.
 
 The repository owner must inspect GitHub Actions enablement/policy and included usage/budget first. If those settings do not explain the pre-runner failure, escalate the run/job IDs above to GitHub Support. Do not bypass this gate by using a personal or self-hosted runner, a MacBook, paid overage, broader credentials, changed permissions, or a visibility change.

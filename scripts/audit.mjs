@@ -319,7 +319,7 @@ async function inspectArchiveRefCoverage() {
     verifiedRepositoryCount,
     repositories,
     reason: complete
-      ? "All current branch and tag refs for the 27 working repositories have matching stable Archive ref names and object SHAs. This is live ref-parity evidence only, not independent Git-object, checksum, bundle, asset-readback or restore verification."
+      ? "All current branch and tag refs for the 28 working repositories have matching stable Archive ref names and object SHAs. This is live ref-parity evidence only, not independent Git-object, checksum, bundle, asset-readback or restore verification."
       : "One or more source or Archive ref lists could not be read, or one or more current branch/tag refs are missing or point to a different object SHA."
   };
 }

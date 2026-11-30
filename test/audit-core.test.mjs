@@ -1117,8 +1117,8 @@ test("ordinary GitHub permission failures remain inaccessible", async () => {
   assert.equal(await classifyGitHubResponse(response), "inaccessible");
 });
 
-test("all 28 repositories use their verified visibility and distinct archive role", () => {
-  assert.equal(REPOSITORIES.length, 28);
+test("all 29 repositories use their verified visibility and distinct archive role", () => {
+  assert.equal(REPOSITORIES.length, 29);
   const expectedPublic = new Set([
     "Brightdesk-suite", "Brightdesk-Pages", "Brightdesk-Sheets", "Brightdesk-Decks",
     "Brightdesk-Database", "Brightdesk-Forms", "Brightdesk-Planner", "Brightdesk-To-Do",
@@ -1131,13 +1131,16 @@ test("all 28 repositories use their verified visibility and distinct archive rol
   const archive = REPOSITORIES.find(repository => repository.name === "Brightdesk-Archives");
   assert.equal(archive?.purpose, "archive");
   assert.equal(archive?.private, true);
+  const resourceDelivery = REPOSITORIES.find(repository => repository.name === "Brightdesk-Resource-Delivery");
+  assert.equal(resourceDelivery?.purpose, "shared-infrastructure");
+  assert.equal(resourceDelivery?.private, true);
   assert.equal(REPOSITORIES.filter(repository => repository.purpose === "application").length, 10);
 });
 
 
-test("the audit inventory covers all 28 live repositories and keeps the ten-product boundary", () => {
+test("the audit inventory covers all 29 repositories and keeps the ten-product boundary", () => {
   const names = REPOSITORIES.map(repository => repository.name);
-  assert.equal(REPOSITORIES.length, 28);
+  assert.equal(REPOSITORIES.length, 29);
   assert.equal(APPLICATIONS.length, 10);
   assert.deepEqual(NOT_CREATED, []);
   assert.deepEqual(PLANNED_REPOSITORIES, []);
@@ -1149,20 +1152,20 @@ test("the audit inventory covers all 28 live repositories and keeps the ten-prod
     "Brightdesk-Design-System", "Brightdesk-Fonts", "Brightdesk-Localization",
     "Brightdesk-Engine", "Brightdesk-Common-Libs", "Brightdesk-Common-Actions",
     "Brightdesk-Developer-Tools", "Brightdesk-Extensions", "Brightdesk-Wiki",
-    "Brightdesk-Release-Tools", "Brightdesk-Services", "Brightdesk-Type-Preview",
+    "Brightdesk-Release-Tools", "Brightdesk-Resource-Delivery", "Brightdesk-Services", "Brightdesk-Type-Preview",
     "Brightdesk-Assets", "Brightdesk-Printing", "Brightdesk-Voice", "Brightdesk-Archives"
   ]) assert.ok(names.includes(name), name + " must be present in the repository inventory");
-  assert.equal(REPOSITORIES.filter(item => item.purpose === "shared-infrastructure").length, 13);
+  assert.equal(REPOSITORIES.filter(item => item.purpose === "shared-infrastructure").length, 14);
   assert.equal(REPOSITORIES.filter(item => item.purpose === "supporting").length, 2);
   assert.equal(REPOSITORIES.filter(item => item.purpose === "archive").length, 1);
   assert.equal(REPOSITORIES.find(item => item.name === "Brightdesk-Archives")?.purpose, "archive");
 });
 
-test("Archive readiness summary verifies the 28-entry manifest and reports disabled backups honestly", () => {
+test("Archive readiness summary verifies the 29-entry manifest and reports disabled backups honestly", () => {
   const manifest = {
     schema_version: 1,
     portfolio: "Brightdesk",
-    repository_count: 28,
+    repository_count: 29,
     archive_repository: "conz20/Brightdesk-Archives",
     archive_visibility: "private",
     owner: "conz20",
@@ -1184,14 +1187,14 @@ test("Archive readiness summary verifies the 28-entry manifest and reports disab
   };
   const status = [
     "# Brightdesk Backup and Protection Status",
-    "**Portfolio:** 28 repositories total — 27 working repositories plus Brightdesk-Archives",
+    "**Portfolio:** 29 repositories total — 28 working repositories plus Brightdesk-Archives",
     "No full mirror, private recovery release, remote asset read-back or restore is currently verified."
   ].join("\\n");
 
   const summary = summarizeArchiveState(JSON.stringify(manifest), status);
   assert.equal(summary.status, "ok");
-  assert.equal(summary.repositoryCount, 28);
-  assert.equal(summary.workingRepositoryCount, 27);
+  assert.equal(summary.repositoryCount, 29);
+  assert.equal(summary.workingRepositoryCount, 28);
   assert.equal(summary.manifestComplete, true);
   assert.equal(summary.mirrorAutomation, "manifest_records_merged_not_configured_or_activated");
   assert.equal(summary.selfRecovery, "manifest_records_implemented_not_configured_or_activated");
@@ -1205,7 +1208,7 @@ test("Archive manifest rejects incorrect full names and expected visibility valu
   const manifest = {
     schema_version: 1,
     portfolio: "Brightdesk",
-    repository_count: 28,
+    repository_count: 29,
     archive_repository: "conz20/Brightdesk-Archives",
     archive_visibility: "private",
     owner: "conz20",
@@ -1217,7 +1220,7 @@ test("Archive manifest rejects incorrect full names and expected visibility valu
     }))
   };
   const status = [
-    "**Portfolio:** 28 repositories total — 27 working repositories plus Brightdesk-Archives"
+    "**Portfolio:** 29 repositories total — 28 working repositories plus Brightdesk-Archives"
   ].join("\\n");
   const wrongFullName = structuredClone(manifest);
   wrongFullName.repositories[0].full_name = "another-owner/Brightdesk-suite";
@@ -1233,7 +1236,7 @@ test("manifest verification fields remain claims and never become independent ba
   const manifest = {
     schema_version: 1,
     portfolio: "Brightdesk",
-    repository_count: 28,
+    repository_count: 29,
     archive_repository: "conz20/Brightdesk-Archives",
     archive_visibility: "private",
     owner: "conz20",
@@ -1250,7 +1253,7 @@ test("manifest verification fields remain claims and never become independent ba
       last_verified_recovery: "2026-11-29T00:00:00Z"
     }
   };
-  const status = "**Portfolio:** 28 repositories total — 27 working repositories plus Brightdesk-Archives";
+  const status = "**Portfolio:** 29 repositories total — 28 working repositories plus Brightdesk-Archives";
   const summary = summarizeArchiveState(JSON.stringify(manifest), status);
   assert.equal(summary.status, "ok");
   assert.equal(summary.manifestRecordsAllBackupsVerified, true);
@@ -1266,13 +1269,13 @@ test("Archive readiness fails closed for wrong repository counts, missing reposi
   const manifest = {
     schema_version: 1,
     portfolio: "Brightdesk",
-    repository_count: 28,
+    repository_count: 29,
     archive_repository: "conz20/Brightdesk-Archives",
     owner: "conz20",
     repositories: REPOSITORIES.map(repository => ({ name: repository.name }))
   };
   const status = "No full mirror, private recovery release, remote asset read-back or restore is currently verified.";
-  assert.equal(summarizeArchiveState(JSON.stringify({ ...manifest, repository_count: 27 }), status).status, "incomplete");
+  assert.equal(summarizeArchiveState(JSON.stringify({ ...manifest, repository_count: 28 }), status).status, "incomplete");
   assert.equal(summarizeArchiveState(JSON.stringify({ ...manifest, repositories: manifest.repositories.slice(1) }), status).manifestComplete, false);
   assert.equal(summarizeArchiveState("{", status).status, "error");
 });
@@ -1294,8 +1297,8 @@ test("the auditor reads Archive readiness documents from the pinned Archive comm
 test("Archive report labels manifest status as claims and states independent verification was not performed", () => {
   const archiveSummary = {
     status: "ok",
-    repositoryCount: 28,
-    workingRepositoryCount: 27,
+    repositoryCount: 29,
+    workingRepositoryCount: 28,
     mirrorAutomation: "manifest_records_active",
     selfRecovery: "manifest_records_active",
     manifestRecordsAllBackupsVerified: true,
@@ -1314,9 +1317,9 @@ test("Archive report labels manifest status as claims and states independent ver
     }]
   });
   assert.match(report, /Brightdesk-Archives.*ok/);
-  assert.match(report, /repositories=28/);
-  assert.match(report, /working repositories=27/);
-  assert.match(report, /manifest-recorded 27-repository backup claim=yes/);
+  assert.match(report, /repositories=29/);
+  assert.match(report, /working repositories=28/);
+  assert.match(report, /manifest-recorded 28-repository backup claim=yes/);
   assert.match(report, /independent backup verification=not_performed/);
   assert.match(report, /manifest-recorded Archive self-recovery claim=yes/);
   assert.match(report, /independent Archive restore verification=not_performed/);
@@ -1326,8 +1329,8 @@ test("Archive report labels manifest status as claims and states independent ver
 test("Archive audit report distinguishes live ref parity from independent backup and restore verification", () => {
   const archiveSummary = {
     status: "ok",
-    repositoryCount: 28,
-    workingRepositoryCount: 27,
+    repositoryCount: 29,
+    workingRepositoryCount: 28,
     mirrorAutomation: "manifest_records_merged_not_configured_or_activated",
     selfRecovery: "manifest_records_implemented_not_configured_or_activated",
     manifestRecordsAllBackupsVerified: false,
@@ -1336,8 +1339,8 @@ test("Archive audit report distinguishes live ref parity from independent backup
     independentArchiveRecoveryVerification: "not_performed",
     liveRefCoverage: {
       status: "incomplete",
-      repositoryCount: 27,
-      checkedRepositoryCount: 27,
+      repositoryCount: 28,
+      checkedRepositoryCount: 28,
       verifiedRepositoryCount: 0,
       repositories: [
         {
@@ -1360,7 +1363,7 @@ test("Archive audit report distinguishes live ref parity from independent backup
     results: [{ name: "Brightdesk-Archives", status: "ok", archiveSummary }]
   });
   assert.match(report, /live current branch\/tag ref parity=incomplete/);
-  assert.match(report, /source repositories checked=27\/27/);
+  assert.match(report, /source repositories checked=28\/27/);
   assert.match(report, /repositories with exact ref\/SHA matches=0/);
   assert.match(report, /live ref parity Brightdesk-Pages=incomplete/);
   assert.match(report, /missing refs=refs\/heads\/main/);
@@ -1512,36 +1515,36 @@ test("Archive audit cannot report OK from a complete manifest without complete l
   assert.equal(
     classifyArchiveAuditStatus(completeManifest, {
       status: "incomplete",
-      repositoryCount: 27,
-      checkedRepositoryCount: 27,
-      verifiedRepositoryCount: 26
-    }),
-    "partial"
-  );
-  assert.equal(
-    classifyArchiveAuditStatus(completeManifest, {
-      status: "complete",
-      repositoryCount: 27,
-      checkedRepositoryCount: 27,
-      verifiedRepositoryCount: 26
-    }),
-    "partial"
-  );
-  assert.equal(
-    classifyArchiveAuditStatus(completeManifest, {
-      status: "complete",
-      repositoryCount: 27,
-      checkedRepositoryCount: 27,
+      repositoryCount: 28,
+      checkedRepositoryCount: 28,
       verifiedRepositoryCount: 27
+    }),
+    "partial"
+  );
+  assert.equal(
+    classifyArchiveAuditStatus(completeManifest, {
+      status: "complete",
+      repositoryCount: 28,
+      checkedRepositoryCount: 28,
+      verifiedRepositoryCount: 27
+    }),
+    "partial"
+  );
+  assert.equal(
+    classifyArchiveAuditStatus(completeManifest, {
+      status: "complete",
+      repositoryCount: 28,
+      checkedRepositoryCount: 28,
+      verifiedRepositoryCount: 28
     }),
     "ok"
   );
   assert.equal(
     classifyArchiveAuditStatus({ status: "incomplete" }, {
       status: "complete",
-      repositoryCount: 27,
-      checkedRepositoryCount: 27,
-      verifiedRepositoryCount: 27
+      repositoryCount: 28,
+      checkedRepositoryCount: 28,
+      verifiedRepositoryCount: 28
     }),
     "partial"
   );

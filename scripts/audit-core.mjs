@@ -612,6 +612,30 @@ export function nextGitHubApiPage(linkHeader) {
   return url.pathname + url.search;
 }
 
+export function getGitHubRetryDelayMs(headers, now = Date.now(), fallbackMs = 5_000) {
+  const maximumDelayMs = 360_000;
+  const bounded = value => Math.min(maximumDelayMs, Math.max(0, value));
+  const retryAfter = headers?.get?.("retry-after");
+
+  if (retryAfter !== null && retryAfter !== undefined && retryAfter !== "") {
+    const seconds = Number(retryAfter);
+    if (Number.isFinite(seconds) && seconds >= 0) {
+      return bounded(Math.ceil(seconds * 1_000));
+    }
+    const date = Date.parse(retryAfter);
+    if (Number.isFinite(date)) return bounded(date - now);
+  }
+
+  if (headers?.get?.("x-ratelimit-remaining") === "0") {
+    const resetSeconds = Number(headers.get("x-ratelimit-reset"));
+    if (Number.isFinite(resetSeconds) && resetSeconds > 0) {
+      return bounded(Math.ceil(resetSeconds * 1_000 - now));
+    }
+  }
+
+  return bounded(Number.isFinite(fallbackMs) ? fallbackMs : 5_000);
+}
+
 export async function classifyGitHubResponse(response) {
   if (!response || !Number.isInteger(response.status)) {
     throw new TypeError("response must be a Fetch API Response");

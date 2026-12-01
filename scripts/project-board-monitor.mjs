@@ -42,6 +42,13 @@ export function unexpectedBrightdeskRepositories(repositories) {
   return [...new Set(repositories.filter((name) => typeof name === "string" && name.startsWith("Brightdesk-") && !expected.has(name)))].sort();
 }
 
+export function selectBrightdeskRepositories(repositories) {
+  if (!Array.isArray(repositories)) throw new TypeError("repositories must be an array");
+  return repositories.filter((repository) =>
+    repository && typeof repository.name === "string" && repository.name.startsWith("Brightdesk-")
+  );
+}
+
 export function mapProjectStatus({ type, state, isDraft = false, merged = false, currentStatus = null }) {
   const closed = state === "CLOSED" || merged === true;
   if (closed) return currentStatus === "Done" ? null : "Done";
@@ -190,9 +197,7 @@ function buildStatusIndex(items) {
 
 async function reconcileBoard(owner, token) {
   const installedRepositories = await listInstallationRepositories(owner, token);
-  const repos = installedRepositories.filter((repository) =>
-    typeof repository.name === "string" && repository.name.startsWith("Brightdesk-")
-  );
+  const repos = selectBrightdeskRepositories(installedRepositories);
   const repositoryNames = repos.map((repository) => repository.name);
   const missingRepos = missingRequiredRepositories(repositoryNames);
   const unexpectedRepos = unexpectedBrightdeskRepositories(repositoryNames);

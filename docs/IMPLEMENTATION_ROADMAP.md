@@ -312,3 +312,14 @@ The immediately preceding PR #39 head was `81e9358bfe80cb43f7323259851bed4ab5778
 All jobs used GitHub-hosted Ubuntu. The credential's cause is not established by HTTP 401. The owner must update/verify the existing read-only secret in GitHub's authorised secret settings; never share its value in chat or logs.
 
 This documentation update creates a newer PR head. The above run results apply only to `81e9358`; fresh exact-head checks must be reviewed for the new head. PR #39 remains draft and unmerged. The unresolved Node.js 24.22.3 / Rust 1.100.1 matrix values still differ from the approved baseline pins Node.js 24.22.2 / Rust 1.99.1 and require separate resolution.
+
+
+## CI authentication remediation — 1 December 2026
+
+The 1 December exact-head checks confirmed that the cross-repository credential was present but GitHub rejected it with HTTP 401 for the other repositories. The available evidence does not distinguish an expired, revoked, malformed, or otherwise invalid credential. The old workflow design depended on a fixed `BRIGHTDESK_ECOSYSTEM_READ` Actions secret, which is unsuitable if its value is a time-limited GitHub App installation token.
+
+**Workflow remediation committed to PR #39:** both `.github/workflows/brightdesk-audit.yml` and `.github/workflows/portfolio-rust-validation.yml` now use the official, commit-pinned `actions/create-github-app-token` action to mint a fresh installation token at runtime. The requested token permission is **Contents: read** only. The portfolio workflow creates a token within each matrix job; the audit creates one within its inventory job. The token action revokes each token when its job completes. The workflows retain GitHub-hosted runners and the existing owner-only execution guards. The workflow-scoped `GITHUB_TOKEN` remains dedicated to Brightdesk-AI itself.
+
+**One-time owner setup remains required:** configure Actions secrets `BRIGHTDESK_GITHUB_APP_ID` and `BRIGHTDESK_GITHUB_APP_PRIVATE_KEY` in Brightdesk-AI, then confirm the existing App installation covers all 28 repositories other than Brightdesk-AI (27 other working repositories plus Brightdesk-Archives) with Contents read permission only. Do not paste the private key or generated token into chat. The old `BRIGHTDESK_ECOSYSTEM_READ` secret is no longer consumed by these two workflows and should only be retired after the new setup has passed.
+
+This is a credential-lifecycle repair, not an access-control bypass. The App installation still determines which repositories can be read. A missing installation or excluded repository must continue to fail visibly; no workflow may silently treat an inaccessible repository as verified. The next verification must be run after the owner adds the two secrets and confirms the App installation scope. The current PR head checks cannot prove that owner-only setup is complete.

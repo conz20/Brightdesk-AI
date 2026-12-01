@@ -248,7 +248,7 @@ The root README and SECURITY.md remain mandatory maintained documents. The docum
 
 This section supersedes earlier status notes in this document where they describe the PR #39 head, CI results, repository count, or Archive access.
 
-- Current portfolio: **29 repositories total (13 public, 16 private)**. This is **28 working/linked repositories plus Brightdesk-Archives**. The 28 working repositories are 13 public and 15 private.
+- Current portfolio: **29 repositories total (13 public, 16 private)**. This is **28 working repositories, including Brightdesk-AI, plus the separate Brightdesk-Archives recovery repository**. The 28 working repositories are 13 public and 15 private. From Brightdesk-AI, the cross-repository audit checks the other 28 repositories: 27 other working repositories plus Archives.
 - Customer scope remains exactly ten products: Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace. Brightdesk-AI is private internal engineering only; Brightdesk-Resource-Delivery is shared infrastructure, not a product.
 - PR #39 remains open, draft and unmerged at `85439c3761996d3ae3617fd56b7af9a5d1f10ee3`, based on `main` at `328a0c410eb72e847b0aaa68a548dae824c0a469`.
 - Exact-head documentation freshness [run 46645135501](https://github.com/conz20/Brightdesk-AI/actions/runs/46645135501): **passed**.

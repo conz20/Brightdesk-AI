@@ -72,12 +72,38 @@ jobs:
         with:
           node-version: '24.22.2'
           package-manager-cache: false
+      - name: Check for the dedicated Brightdesk GitHub App credentials
+        id: app-credentials
+        shell: bash
+        env:
+          APP_ID: ${{ vars.BRIGHTDESK_APP_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
+        run: |
+          if [[ -n "$APP_ID" && -n "$APP_PRIVATE_KEY" ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "The dedicated GitHub App credentials are not configured in Brightdesk-AI; the monitor will use the available read-only fallback and report any gaps." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Mint a short-lived repository and Project #4 token
+        id: app-token
+        if: steps.app-credentials.outputs.available == 'true'
+        continue-on-error: true
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1
+        with:
+          app-id: ${{ vars.BRIGHTDESK_APP_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
+          owner: conz20
+          permission-contents: read
+          permission-issues: read
+          permission-pull-requests: read
+          permission-projects: write
       - name: Inventory all Brightdesk repositories and reconcile Project #4
         env:
           GITHUB_OWNER: conz20
           GITHUB_TOKEN: ${{ github.token }}
-          BRIGHTDESK_ECOSYSTEM_READ: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
-          BRIGHTDESK_PROJECT_TOKEN: ${{ secrets.BRIGHTDESK_PROJECT_TOKEN }}
+          BRIGHTDESK_ECOSYSTEM_READ: ${{ steps.app-token.outputs.token || secrets.BRIGHTDESK_ECOSYSTEM_READ }}
+          BRIGHTDESK_PROJECT_TOKEN: ${{ steps.app-token.outputs.token || secrets.BRIGHTDESK_PROJECT_TOKEN }}
         run: npm run monitor:portfolio
       - name: Save the private monitoring report
         if: always()

@@ -59,11 +59,19 @@ jobs:
         with:
           node-version: "24.22.3"
           package-manager-cache: false
+      - name: Create short-lived read-only GitHub App token
+        id: ecosystem-token
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349
+        with:
+          app-id: ${{ secrets.BRIGHTDESK_GITHUB_APP_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_GITHUB_APP_PRIVATE_KEY }}
+          owner: conz20
+          permission-contents: read
       - name: Inspect approved Brightdesk repositories
         env:
           GITHUB_OWNER: conz20
           GITHUB_TOKEN: ${{ github.token }}
-          BRIGHTDESK_ECOSYSTEM_READ: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
+          BRIGHTDESK_ECOSYSTEM_READ: ${{ steps.ecosystem-token.outputs.token }}
         run: npm run audit
       - name: Add private audit report to workflow summary
         if: always()

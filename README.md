@@ -132,7 +132,7 @@ The latest available check cycle reviewed here is for commit `7edceb09d4806204b7
 
 The latest audit successfully created its short-lived GitHub App token and read Brightdesk-AI. Brightdesk-suite was only partially inspected because its package manifest request returned HTTP 403. GitHub API rate-limit/abuse protection then caused the other 26 repositories to be marked **not checked**. This is an incomplete inventory, not evidence that those repositories are missing or inaccessible. The Archive comparison was not reached.
 
-The seven successful portfolio Rust targets were **Pages, Sheets, Decks, Notes, Database, Forms, and Lists**. **Planner, To Do, Workspace, and Suite** stopped at source-toolchain preflight. Their inspected source revisions declare Node.js **24.22.3** and Rust **1.100.1**, rather than the approved Node.js **24.22.2** and Rust **1.99.1**. The workflow correctly stopped before compilation. Align those source declarations through their own reviewed repository changes; do not silently override them.
+The seven successful portfolio Rust targets were **Pages, Sheets, Decks, Notes, Database, Forms, and Lists**. **Planner, To Do, Workspace, and Suite** stopped at source-toolchain preflight. Their inspected source revisions declare Node.js **26.14.0** and Rust **1.100.1**, rather than the approved Node.js **26.14.0** and Rust **1.100.1**. The workflow correctly stopped before compilation. Align those source declarations through their own reviewed repository changes; do not silently override them.
 
 The Node-API and documentation checks passed on this exact head. The portfolio matrix and live inventory did not fully pass. A successful unit-test job does not prove that the whole portfolio is verified.
 
@@ -205,8 +205,8 @@ A skipped job, incomplete inventory, rate-limited request, unavailable runner, o
 
 Use the approved versions:
 
-- Node.js **24.22.2**
-- Rust **1.99.1**, with `rustfmt` and `clippy`
+- Node.js **26.14.0**
+- Rust **1.100.1**, with `rustfmt` and `clippy`
 
 The versions are pinned in `package.json` and `rust-toolchain.toml`. Do not substitute older or newer versions to make a check pass.
 

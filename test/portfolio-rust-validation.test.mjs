@@ -84,8 +84,8 @@ test("portfolio Rust matrix pins all eleven immutable revisions to the approved 
     "Brightdesk-Database": { ref: "1c7abfbc389dffb29903482132a9db7a1bfa906d", node: "26.14.0", rust: "1.100.1" },
     "Brightdesk-Forms": { ref: "7893d25602c1f15dd3ed262a885f34d34c97661f", node: "26.14.0", rust: "1.100.1" },
     "Brightdesk-Lists": { ref: "1b2462178396ca75edd94075ddeb683d2f016642", node: "26.14.0", rust: "1.100.1" },
-    "Brightdesk-Planner": { ref: "c353e1e6ccf1dc843f13ff97561b7aa5b19f34f8", node: "26.14.0", rust: "1.100.1" },
-    "Brightdesk-To-Do": { ref: "1ba072936a8a22e8c732b0003e9bf4398da1d2d0", node: "26.14.0", rust: "1.100.1" },
+    "Brightdesk-Planner": { ref: "21940f7ecfc6af3a2d38d95011f716708de96883", node: "26.14.0", rust: "1.100.1" },
+    "Brightdesk-To-Do": { ref: "0db6d397269566e8d625322ac369315133f1db1a", node: "26.14.0", rust: "1.100.1" },
     "Brightdesk-Workspace": { ref: "9c4961f11cb1dd99b8c7ad15e4f12d64f4ac18a4", node: "26.14.0", rust: "1.100.1" },
     "Brightdesk-suite": { ref: "2d8a369ba02b636bd33ed63bb5e214a3f8fb99e8", node: "26.14.0", rust: "1.100.1" }
   };

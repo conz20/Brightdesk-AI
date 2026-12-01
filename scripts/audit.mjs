@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { analyzeSource } from "./rust-engine.mjs";
-import { APPLICATIONS, buildAuditReport, classifyAdobeBoundaryEvidence, classifyGitHubResponse, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, resolveAuditSnapshot, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage, selectAuditCredential, summarizeArchiveState, summarizeArchiveRefCoverage, classifyArchiveAuditStatus, nextGitHubApiPage, summarizeLanguageInventory, summarizeRepositoryScaffold } from "./audit-core.mjs";
+import { APPLICATIONS, buildAuditReport, classifyAdobeBoundaryEvidence, classifyGitHubResponse, getGitHubRetryDelayMs, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, resolveAuditSnapshot, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage, selectAuditCredential, summarizeArchiveState, summarizeArchiveRefCoverage, classifyArchiveAuditStatus, nextGitHubApiPage, summarizeLanguageInventory, summarizeRepositoryScaffold } from "./audit-core.mjs";
 
 const owner = process.env.GITHUB_OWNER ?? "conz20";
 const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || "";
@@ -12,6 +12,24 @@ const headers = {
   "user-agent": "Brightdesk-AI-read-only-auditor"
 };
 
+let githubRequestQueue = Promise.resolve();
+let lastGitHubRequestAt = 0;
+
+function scheduleGitHubRequest(url, requestHeaders) {
+  const pending = githubRequestQueue.then(async () => {
+    const minimumIntervalMs = 250;
+    const waitMs = Math.max(0, minimumIntervalMs - (Date.now() - lastGitHubRequestAt));
+    if (waitMs > 0) await new Promise(resolve => setTimeout(resolve, waitMs));
+    lastGitHubRequestAt = Date.now();
+    return fetch(url, {
+      headers: requestHeaders,
+      signal: AbortSignal.timeout(20_000)
+    });
+  });
+  githubRequestQueue = pending.then(() => undefined, () => undefined);
+  return pending;
+}
+
 async function request(path, repositoryName) {
   const credential = selectAuditCredential(repositoryName, {
     currentRepositoryToken,
@@ -19,11 +37,19 @@ async function request(path, repositoryName) {
   });
   const requestHeaders = { ...headers };
   if (credential) requestHeaders.authorization = "Bearer " + credential;
+  const url = "https://api.github.com" + path;
 
-  return fetch("https://api.github.com" + path, {
-    headers: requestHeaders,
-    signal: AbortSignal.timeout(20_000)
-  });
+  const response = await scheduleGitHubRequest(url, requestHeaders);
+  const classification = await classifyGitHubResponse(response.clone());
+  if (classification !== "rate-limited") return response;
+
+  const retryDelayMs = getGitHubRetryDelayMs(response.headers);
+  if (retryDelayMs > 0) {
+    await new Promise(resolve => setTimeout(resolve, retryDelayMs));
+  }
+  // Retry a rate-limited request once after honouring GitHub's retry headers.
+  // A second rate limit remains visible to the audit and stops further calls.
+  return scheduleGitHubRequest(url, requestHeaders);
 }
 
 let githubRateLimitDetected = false;
@@ -34,7 +60,7 @@ async function classifyResponse(response) {
   return classification;
 }
 
-const ADOBE_AUDIT_FILE_LIMIT = 400;
+const ADOBE_AUDIT_FILE_LIMIT = 16;
 const MAX_ADOBE_EVIDENCE_BLOB_BYTES = 1_000_000;
 const ADOBE_DEPENDENCY_MANIFEST_NAMES = new Set([
   "package.json", "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml",

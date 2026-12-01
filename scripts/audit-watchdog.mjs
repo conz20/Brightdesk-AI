@@ -1,3 +1,6 @@
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
 const OWNER = "conz20";
 const REPOSITORY = "Brightdesk-AI";
 const WORKFLOW = "brightdesk-audit.yml";
@@ -8,12 +11,14 @@ const STALE_RUN_AFTER_MS = 90 * 60 * 1000;
 function sydneyDateKey(value) {
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) throw new TypeError("A valid date is required");
-  return new Intl.DateTimeFormat("en-CA", {
+  const parts = new Intl.DateTimeFormat("en-AU", {
     timeZone: TIME_ZONE,
     year: "numeric",
     month: "2-digit",
     day: "2-digit"
-  }).format(date);
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return values.year + "-" + values.month + "-" + values.day;
 }
 
 /**
@@ -26,7 +31,9 @@ export function decideAuditRecovery({ runs, now = new Date(), trigger = "watchdo
     throw new TypeError("trigger must be watchdog_schedule or workflow_run");
   }
 
-  const today = sydneyDateKey(now);
+  const nowDate = now instanceof Date ? now : new Date(now);
+  if (Number.isNaN(nowDate.getTime())) throw new TypeError("A valid current date is required");
+  const today = sydneyDateKey(nowDate);
   const todaysRuns = runs.filter((run) => {
     if (!run || run.head_branch !== "main") return false;
     if (!["schedule", "workflow_dispatch"].includes(run.event)) return false;
@@ -40,7 +47,7 @@ export function decideAuditRecovery({ runs, now = new Date(), trigger = "watchdo
   const staleActiveRuns = todaysRuns.filter((run) =>
     ["queued", "in_progress"].includes(run.status) &&
     typeof run.created_at === "string" &&
-    now.getTime() - new Date(run.created_at).getTime() >= STALE_RUN_AFTER_MS
+    nowDate.getTime() - new Date(run.created_at).getTime() >= STALE_RUN_AFTER_MS
   );
   const recentActiveRuns = todaysRuns.filter((run) =>
     ["queued", "in_progress"].includes(run.status) && !staleActiveRuns.includes(run)
@@ -48,7 +55,11 @@ export function decideAuditRecovery({ runs, now = new Date(), trigger = "watchdo
   if (recentActiveRuns.length) {
     return { action: "wait", reason: "Today's main-branch audit is still queued or running and is not yet stale." };
   }
-  if (todaysRuns.some((run) => run.status === "completed" && run.conclusion === "success")) {
+  if (todaysRuns.some((run) =>
+    run.status === "completed" &&
+    run.conclusion === "success" &&
+    run.audit_job_conclusion === "success"
+  )) {
     return { action: "complete", reason: "A successful main-branch audit already exists for today." };
   }
 
@@ -65,25 +76,6 @@ export function decideAuditRecovery({ runs, now = new Date(), trigger = "watchdo
         ? "Today's main-branch audit remained queued or running for more than 90 minutes."
         : "Today's main-branch audit did not complete successfully."
   };
-}
-
-async function githubRequest(url, token, options = {}) {
-  const response = await fetch(url, {
-    ...options,
-    headers: {
-      accept: "application/vnd.github+json",
-      authorization: "Bearer " + token,
-      "x-github-api-version": "2022-11-28",
-      "user-agent": "Brightdesk-AI-daily-audit-watchdog",
-      ...(options.headers || {})
-    },
-    signal: AbortSignal.timeout(30000)
-  });
-  if (!response.ok) {
-    const detail = await response.text().catch(() => "");
-    throw new Error("GitHub API returned HTTP " + response.status + (detail ? ": " + detail.slice(0, 500) : ""));
-  }
-  return response;
 }
 
 export async function runAuditWatchdog({ env = process.env, fetchImpl = fetch, now = new Date() } = {}) {
@@ -104,7 +96,35 @@ export async function runAuditWatchdog({ env = process.env, fetchImpl = fetch, n
   const payload = await response.json();
   if (!Array.isArray(payload.workflow_runs)) throw new Error("GitHub returned an invalid workflow-run list.");
 
-  const decision = decideAuditRecovery({ runs: payload.workflow_runs, now, trigger });
+  const today = sydneyDateKey(now);
+  const relevantRuns = payload.workflow_runs.filter((run) =>
+    run &&
+    run.head_branch === "main" &&
+    ["schedule", "workflow_dispatch"].includes(run.event) &&
+    typeof run.created_at === "string" &&
+    sydneyDateKey(run.created_at) === today
+  );
+  for (const run of relevantRuns) {
+    if (run.status !== "completed" || run.conclusion !== "success") continue;
+    const jobsResponse = await fetchImpl(api + "/actions/runs/" + run.id + "/jobs?per_page=100", {
+      headers: {
+        accept: "application/vnd.github+json",
+        authorization: "Bearer " + token,
+        "x-github-api-version": "2022-11-28",
+        "user-agent": "Brightdesk-AI-daily-audit-watchdog"
+      },
+      signal: AbortSignal.timeout(30000)
+    });
+    if (!jobsResponse.ok) {
+      throw new Error("Could not verify audit job evidence for workflow run " + run.id + " (HTTP " + jobsResponse.status + ").");
+    }
+    const jobsPayload = await jobsResponse.json();
+    if (!Array.isArray(jobsPayload.jobs)) throw new Error("GitHub returned an invalid job list for workflow run " + run.id + ".");
+    const auditJob = jobsPayload.jobs.find((job) => job.name === "Read-only repository inventory");
+    run.audit_job_conclusion = auditJob?.conclusion || "missing";
+  }
+
+  const decision = decideAuditRecovery({ runs: relevantRuns, now, trigger });
   if (decision.action !== "dispatch") {
     return { ...decision, dispatched: false };
   }
@@ -127,9 +147,6 @@ export async function runAuditWatchdog({ env = process.env, fetchImpl = fetch, n
   }
   return { ...decision, dispatched: true };
 }
-
-import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   runAuditWatchdog().then((result) => {

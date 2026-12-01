@@ -256,3 +256,6 @@ This design avoids storing an expiring installation token as a permanent secret.
 
 
 The token scope is explicit: the ecosystem audit requests only the 28 named non-AI portfolio repositories; each portfolio matrix job requests only its own 11-project validation target set. No organisation-wide or unrelated repository access is requested.
+
+
+The token generator is pinned to a reviewed commit of the official action and runs on Node.js 24. Configure the GitHub App **Client ID** (not the installation ID) as `BRIGHTDESK_GITHUB_APP_CLIENT_ID` and its PEM private key as `BRIGHTDESK_GITHUB_APP_PRIVATE_KEY`.

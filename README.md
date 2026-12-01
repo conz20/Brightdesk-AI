@@ -109,7 +109,7 @@ The last recorded successful main-line Node.js test result is **67 passed, 0 fai
 
 The 28 November runner-migration attempt on the earlier PR #38 head failed before its first steps because GitHub did not assign runners; see [README freshness run 46152957852](https://github.com/conz20/Brightdesk-AI/actions/runs/46152957852), [Rust Node-API run 46152957510](https://github.com/conz20/Brightdesk-AI/actions/runs/46152957510), and [portfolio Rust run 46152957490](https://github.com/conz20/Brightdesk-AI/actions/runs/46152957490).
 
-The latest recorded attempt on PR #39 revision `b2779e65031bd34fd6735146c4d4b60ed9917177` (29 November 2026) is also unverified: [documentation freshness run 46218904782](https://github.com/conz20/Brightdesk-AI/actions/runs/46218904782) and [Rust Node-API run 46218904799](https://github.com/conz20/Brightdesk-AI/actions/runs/46218904799) failed with no recorded job steps; [portfolio Rust run 46218904762](https://github.com/conz20/Brightdesk-AI/actions/runs/46218904762) had all 11 jobs fail before any recorded steps; [ecosystem audit run 46218904811](https://github.com/conz20/Brightdesk-AI/actions/runs/46218904811) remained pending without assigned jobs. No validation commands ran in these jobs, so this is not a test pass and not a diagnosed source-code failure. The current branch still requires fresh exact-head checks. PR #39 moves documentation, native Rust and portfolio validation to GitHub-hosted Ubuntu. Brightdesk-AI itself uses Node.js 24.22.3 and Rust 1.100.1. The 11-project portfolio matrix pins each source revision and selects the toolchain declared at that revision: Pages, Sheets, Decks, Notes, Database, Forms and Lists use Node.js 24.22.2/Rust 1.99.1; Planner, To Do, Workspace and Brightdesk Suite use Node.js 24.22.3/Rust 1.100.1. Routine CI does not request macOS runners or depend on a personal computer. macOS packaging and installation remain separate release gates and are not claimed as verified by the Linux CI workflow. Exact-head CI must execute and pass after each workflow and regression-test update; older runs do not validate the current head.
+The latest recorded attempt on PR #39 revision `b2779e65031bd34fd6735146c4d4b60ed9917177` (29 November 2026) is also unverified: [documentation freshness run 46218904782](https://github.com/conz20/Brightdesk-AI/actions/runs/46218904782) and [Rust Node-API run 46218904799](https://github.com/conz20/Brightdesk-AI/actions/runs/46218904799) failed with no recorded job steps; [portfolio Rust run 46218904762](https://github.com/conz20/Brightdesk-AI/actions/runs/46218904762) had all 11 jobs fail before any recorded steps; [ecosystem audit run 46218904811](https://github.com/conz20/Brightdesk-AI/actions/runs/46218904811) remained pending without assigned jobs. No validation commands ran in these jobs, so this is not a test pass and not a diagnosed source-code failure. The current branch still requires fresh exact-head checks. PR #39 moves documentation, native Rust and portfolio validation to GitHub-hosted Ubuntu. Brightdesk-AI and all eleven portfolio validation targets use the approved Brightdesk baseline of Node.js 24.22.2 and Rust 1.99.1. A source revision that declares a conflicting toolchain must be treated as a blocker for owner review; CI must not silently use a different version. Routine CI does not request macOS runners or depend on a personal computer. macOS packaging and installation remain separate release gates and are not claimed as verified by the Linux CI workflow. Exact-head CI must execute and pass after each workflow and regression-test update; older runs do not validate the current head.
 
 **Follow-up exact-head attempt — 29 November 2026, revision `7dbf5c981244a021bc297bf8f15b431702f92658`:** fresh runs were returned for the documentation/security freshness check [run 46219109126](https://github.com/conz20/Brightdesk-AI/actions/runs/46219109126), native Rust Node-API [run 46219109194](https://github.com/conz20/Brightdesk-AI/actions/runs/46219109194), and the 11-project portfolio Rust matrix [run 46219109096](https://github.com/conz20/Brightdesk-AI/actions/runs/46219109096). The documentation and native jobs each recorded zero steps; all 11 portfolio jobs also recorded zero steps. No validation commands or tests ran. The ecosystem audit [run 46219109159](https://github.com/conz20/Brightdesk-AI/actions/runs/46219109159) remained pending with no jobs assigned. These are blocked/unverified outcomes, not source-code test failures or passes. Do not infer a cause from the empty job records. A subsequent documentation-only commit requires its own exact-head checks; no result for that later commit is implied here.
 
@@ -123,7 +123,7 @@ The connected GitHub inventory confirms 29 repository records, but connector vis
 
 ## Development setup
 
-Use **Node.js 24.22.3**.
+Use **Node.js 24.22.2**.
 
 Brightdesk-AI currently declares no npm dependencies or package lockfile, so run the tests directly. If an npm dependency is introduced, add and commit the lockfile before switching to `npm ci`.
 
@@ -154,8 +154,8 @@ Both CLIs read one JSON request from standard input. The development CLI require
 
 ## Toolchain and operating boundaries
 
-- Node.js: **24.22.3**.
-- Rust: **1.100.1**.
+- Node.js: **24.22.2**.
+- Rust: **1.99.1**.
 - Brightdesk-AI remains private internal tooling.
 - The ten customer applications remain independent of Brightdesk-AI.
 - Do not introduce paid AI usage, paid runner overages, broad credentials, remote customer-content processing, or automatic publishing as a workaround for blocked checks.
@@ -275,3 +275,8 @@ The downloaded job logs show the exact error: **the `client-id` input must be se
 `BRIGHTDESK_ECOSYSTEM_READ` is populated from the token action's output for the audit process; it is **not** a stored Actions secret that needs rotation. The required owner-managed Actions secrets are `BRIGHTDESK_GITHUB_APP_CLIENT_ID` and `BRIGHTDESK_GITHUB_APP_PRIVATE_KEY`. The existing App installation must also cover the explicit repository allowlists with Contents: read permission only.
 
 The connected GitHub actions do not expose secret values or secret `updated_at` metadata, so the secret values and private-key freshness cannot be inspected from this connection. The workflow log proves only that the Client ID input was empty/unavailable during these runs. No credential was read, changed, or disclosed here. After the owner confirms both exact secret names and the App installation scope in GitHub Settings, rerun the ecosystem audit and portfolio matrix; only successful exact-head runs can close this blocker. Keep PR #39 draft and unmerged.
+
+
+## Approved toolchain alignment — 2 December 2026
+
+The previously identified toolchain mismatch is corrected in PR #39. The portfolio matrix now specifies Node.js **24.22.2** and Rust **1.99.1** for all eleven targets. Brightdesk-AI's package engine, Rust toolchain file, audit workflow and native-engine workflow now use the same approved pins. The workflow and configuration changes are committed on the current PR branch; exact-head GitHub Actions validation is required before treating the changes as verified. Older run results and earlier references to Node.js 24.22.3 / Rust 1.100.1 are historical and do not authorise those versions for current builds.

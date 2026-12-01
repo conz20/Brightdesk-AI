@@ -1291,7 +1291,8 @@ test("the auditor reads Archive readiness documents from the pinned Archive comm
   assert.ok(source.includes('/Brightdesk-Archives/git/matching-refs/archive/'));
   assert.ok(source.includes('readAllMatchingRefs(sourcePath + "heads"'));
   assert.ok(source.includes('readAllMatchingRefs(sourcePath + "tags"'));
-  assert.match(source, /independentBackupVerification/);
+  assert.match(source, /archiveSummary:\s*\{/);
+  assert.match(source, /liveRefCoverage/);
 });
 
 test("Archive report labels manifest status as claims and states independent verification was not performed", () => {

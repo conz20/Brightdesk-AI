@@ -40,9 +40,12 @@ test("repository owner review routing is present", () => {
   assert.match(codeowners, /\* @conz20/);
 });
 
-test("README records the live 28-repository scope and the exactly-ten customer products", async () => {
+test("README records the live 29-repository scope, visibility split, and exactly-ten customer products", async () => {
   const readme = await readFile(new URL("../README.md", import.meta.url), "utf8");
-  assert.match(readme, /28 repositories/);
+  assert.match(readme, /29 repositories/);
+  assert.match(readme, /13 public and 16 private/);
+  assert.match(readme, /28 working repositories excluding Brightdesk-Archives/);
+  assert.match(readme, /Brightdesk-Resource-Delivery/);
   assert.match(readme, /Exactly 10 customer applications/);
   assert.match(readme, /Brightdesk-Archives/);
   assert.match(readme, /not finished/i);

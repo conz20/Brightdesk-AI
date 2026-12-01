@@ -209,3 +209,18 @@ This section supersedes earlier status notes in this document where they describ
 - Archive scope is corrected in merged work: Archives PR #36 and Pages PRs #133, #135 and #137 are merged. The manifest contains all 29 repositories; the Version Register contains 28 working repositories. Backup is **not verified**: all manifest entries remain `not_started`, histories are empty, and no complete mirror, recovery bundle or fresh restore is proven. The latest Pages diagnostic [run 46619490693](https://github.com/conz20/Brightdesk-Pages/actions/runs/46619490693) could read 14/15 private sources; Resource Delivery, Archives and Release-Tools App access blockers remain.
 - Review flag: the PR #39 workflow diff uses Node.js **24.22.3** and Rust **1.100.1** for some portfolio matrix entries. These differ from the currently approved Brightdesk baseline pins of Node.js **24.22.2** and Rust **1.99.1**. Do not silently treat the differing values as an approved portfolio-wide pin change; resolve this discrepancy before promoting the PR.
 - Keep this PR draft and unmerged. Do not widen permissions, substitute a broad token, use personal/self-hosted runners, run Archive backup/restore operations, merge other PRs, or publish releases as part of this documentation refresh.
+
+
+## Follow-up exact-head checks — 1 December 2026
+
+These results supersede the immediately preceding PR #39 run snapshot above. They apply to PR #39 head `a9f6f196823ef61d485c17da05dac09afe8ed48b`, based on `main` at `328a0c410eb72e847b0aaa68a548dae824c0a469`.
+
+- Documentation and security freshness [run 46647623011](https://github.com/conz20/Brightdesk-AI/actions/runs/46647623011): **passed**.
+- Rust Node-API [run 46647622906](https://github.com/conz20/Brightdesk-AI/actions/runs/46647622906): **passed**.
+- Ecosystem audit [run 46647622870](https://github.com/conz20/Brightdesk-AI/actions/runs/46647622870): unit-test job **passed**; the live read-only inventory **failed with HTTP 401** for the 28 repositories outside Brightdesk-AI.
+- Portfolio Rust validation [run 46647623034](https://github.com/conz20/Brightdesk-AI/actions/runs/46647623034): **all 11 of 11 matrix jobs failed** at the first repository-access check with HTTP 401. No product or Suite checkout, Rust validation, native build or product/Suite test suite ran.
+- All workflow jobs were assigned GitHub-hosted Ubuntu runners. This is an access failure, not a runner-allocation failure. The HTTP 401 response does not establish the credential's underlying cause.
+
+The documentation changes in this follow-up create a newer PR head. The run results above apply to the stated head only; they do not validate the new documentation commit. Fresh exact-head checks are required for that newer head.
+
+The workflow diff still contains Node.js 24.22.3 and Rust 1.100.1 for some portfolio matrix entries. These differ from the approved Brightdesk baseline pins Node.js 24.22.2 and Rust 1.99.1. Keep this as an unresolved review item; this documentation update does not approve a toolchain-policy change.

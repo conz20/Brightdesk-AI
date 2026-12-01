@@ -18,7 +18,13 @@ export const REQUIRED_BRIGHTDESK_REPOSITORIES = Object.freeze([
 
 export const REQUIRED_STATUSES = Object.freeze(["Backlog", "Ready", "In Progress", "In Review", "Done"]);
 
-export function missingRequiredStatuses(statuses) {\n  if (!Array.isArray(statuses)) throw new TypeError("statuses must be an array");\n  const available = new Set(statuses.filter((item) => typeof item === "string"));\n  return REQUIRED_STATUSES.filter((status) => !available.has(status));\n}\n\nexport function missingRequiredRepositories(repositories) {
+export function missingRequiredStatuses(statuses) {
+  if (!Array.isArray(statuses)) throw new TypeError("statuses must be an array");
+  const available = new Set(statuses.filter((item) => typeof item === "string"));
+  return REQUIRED_STATUSES.filter((status) => !available.has(status));
+}
+
+export function missingRequiredRepositories(repositories) {
   if (!Array.isArray(repositories)) throw new TypeError("repositories must be an array");
   const names = new Set(repositories.filter((item) => typeof item === "string"));
   return REQUIRED_BRIGHTDESK_REPOSITORIES.filter((name) => !names.has(name));

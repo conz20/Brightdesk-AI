@@ -41,90 +41,9 @@ For product UI and design work, follow the [Brightdesk visual and interaction st
 
 ## Brightdesk-AI development history
 
-This is the dated record of how Brightdesk-AI was built and changed. It is arranged from the earliest recoverable README record to the latest update. Each entry describes what was known or verified at that date; older repository counts, test results, and limitations are historical snapshots and must not be mistaken for today's status.
+This is the dated record of how Brightdesk-AI was built and changed. It is arranged from the latest update at the top to the earliest recoverable record at the bottom. Each entry describes what was known or verified at that date; older repository counts, test results, and limitations are historical snapshots and must not be mistaken for today's status.
 
 **History date basis:** Australia/Sydney dates. The earliest README version currently recoverable from the repository's Git history is present in the **3 November 2026** commit [`64b98c2`](https://github.com/conz20/Brightdesk-AI/commit/64b98c2056c5d982e13c998224f43d3235bdf906). This is the earliest surviving README snapshot found, not a claim that no earlier private draft ever existed.
-
-### 3 November 2026 — original README and read-only auditor baseline
-
-The first recoverable README described Brightdesk-AI as a private engineering and maintenance control plane, separate from customer applications. It established the fixed ten-application scope and the rule that Brightdesk-AI must never be included in customer installers, app packages, update feeds, or telemetry.
-
-The original auditor baseline was read-only. It checked repository metadata, visibility, default branches, root entries, approved product scope, package manifests, declared versions and Node.js requirements, lockfiles, test and preflight scripts, licence and lock-verification scripts, platform build targets, and whether release scripts could publish. It compared discovered test files with declared test commands and kept inaccessible or partial results distinct from successful checks.
-
-At this point the inspection covered **seven existing Suite/application repositories**. Four further product-repository lookups returned HTTP 404 at that time; the auditor was not allowed to create repositories automatically. The first recorded unit-test evidence for the then-current AI revision was **17 passing tests** in the Brightdesk-Pages private validation runs [41607999896](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41607999896) and [41608000023](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41608000023).
-
-The first trusted maintenance run [41608485072](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41608485072) verified short-lived, read-only private checkout. Linux checks passed for Sheets, Decks, Notes, Database, and Forms, while the Suite test command failed and was tracked in Suite issue #27. No installer, installation, first launch, upgrade, or uninstall was proven by that run.
-
-The first static GitHub Actions security inventory covered **16 workflow files across seven repositories**. It found no `pull_request_target` triggers, confirmed explicit permissions declarations, and found **26 mutable action references across seven Brightdesk-suite workflow files**. It also identified two generated-file workflows whose write permission could be narrowed to their committing jobs. The report was recorded in [`WORKFLOW_SECURITY_INVENTORY_2026-11-03.md`](docs/WORKFLOW_SECURITY_INVENTORY_2026-11-03.md). This was a static review, not a security certification.
-
-### 4 November 2026 — auditor expansion, test recovery, Rust engine and model adapters
-
-The expanded auditor work from [PR #20](https://github.com/conz20/Brightdesk-AI/pull/20) was merged in commit [`04b8949`](https://github.com/conz20/Brightdesk-AI/commit/04b89493d380588df7f3f17d80dc60fbb3fe9e8c). It added recursive test-candidate discovery, conservative Node.js 24 test-selection analysis, exact repository-relative paths, clearer reporting of selected and omitted tests, and better handling of ambiguous commands, partial listings, and GitHub primary or secondary API rate limits. The exact tested source tree passed **67 tests, 0 failed, 0 skipped** on the owner-managed Mac runner using Node.js 24.22.2 and npm 11.19.1 in [run 41757065412](https://github.com/connormolloy12/Brightdesk-AI/actions/runs/41757065412).
-
-The Suite test blocker was resolved through the follow-up Suite changes recorded in the earlier verification notes. The complete Suite test command then passed in trusted maintenance run [41631207648](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41631207648). That result completed the recorded Stage 3.3 Suite test gate; it did not prove all installer platforms or release acceptance.
-
-The Rust native engine was integrated through Node-API 8 in [PR #17](https://github.com/conz20/Brightdesk-AI/pull/17). Rust performs bounded source chunking and processes vectors supplied by a separate embedding provider; it does not itself generate semantic embeddings or call chat models. Node.js remains responsible for repository discovery, provider selection, policy, orchestration, and provenance.
-
-Local Qwen chat and semantic embeddings were developed as separate capabilities. The Brightdesk-AI chat adapter was disabled by default and limited to a fixed loopback llama.cpp endpoint, with no remote fallback. Embeddings used a separate provider contract. The matching Suite-side Qwen adapter was proposed in Suite PR #41; its local inference smoke test returned a non-empty response using checksum-verified llama.cpp and Qwen model assets in [run 41762607034](https://github.com/connormolloy12/Brightdesk-suite/actions/runs/41762607034). The two repositories' adapters were contract-compatible but remained separate workflows, not a live cross-repository AI session.
-
-The Gemini collaboration adapter was merged through [PR #21](https://github.com/conz20/Brightdesk-AI/pull/21). Provider code and unit tests did not mean that a provider was enabled or operational: Gemini remained optional and disabled by default, while local Qwen was the implemented local provider under the free-only setup. No paid AI API or customer-facing AI dependency was introduced.
-
-Portfolio Rust validation was also developed to check the shared Suite and ten application repositories. The matrix was a validation mechanism, not proof that all eleven targets had passed.
-
-### 5 November 2026 — portfolio and visual consistency, plus README freshness checks
-
-The portfolio snapshot recorded at that time showed **12 private Brightdesk repositories**: the shared Suite, ten standalone applications, and Brightdesk-AI. That count is a historical snapshot and is superseded by the 29-repository inventory recorded on 1 December below.
-
-The README recorded a consistency audit across the ten product repositories: shared portfolio-level UI styling, common focus-visible and reduced-motion treatments, original product-specific icons and accents, and links to the central Brightdesk visual standard. It also recorded Terms and Conditions acceptance gates at product entry points and the configured desktop package targets: Windows x64 NSIS EXE, universal macOS DMG/PKG/ZIP, and Linux x64 AppImage/DEB. These were configuration and consistency findings, not proof that every installer had been built, installed, or accepted.
-
-A README freshness guard was introduced so implementation and configuration changes also update the root README. It was configured for pull requests and direct pushes to `main`, using the existing owner-managed macOS ARM64 runner. The checkout action was pinned to a reviewed immutable commit. The documentation check passed after the pin was applied on 5 November. Relevant history includes [the README freshness requirement](https://github.com/conz20/Brightdesk-AI/commit/a1ef4126d71b4d90985f459af61a435789f778c6), [the direct-push check documentation](https://github.com/conz20/Brightdesk-AI/commit/0485db57c9752ea8800bf08922391347a5a71fda), and [the pinned checkout update](https://github.com/conz20/Brightdesk-AI/commit/9a38307eb262e4816352739bbf02ff08e106eaa7).
-
-### 7 November 2026 — validation moved into Brightdesk-AI and portfolio scope expanded
-
-The private AI validation workflows were being moved into Brightdesk-AI so the engineering control plane could validate its own main branch without relying on the public Brightdesk-Pages controller for its own tests. The intended boundary remained a network-isolated, read-only test container with Node.js 24.22.2 and no external application credentials.
-
-The portfolio inventory had grown to **21 private repositories** in the 7 November snapshot: the Suite, ten product repositories, Brightdesk-AI, and nine shared infrastructure repositories. This count was later superseded. Brightdesk-Release-Tools was still recorded as planned rather than created in that snapshot. The audit was also being expanded to cover every approved product repository and preserve Rust and the other source languages rather than treating Brightdesk as Node.js-only.
-
-A private mirror of the Suite-owned design contract was added to guide AI builder and reviewer work. It mapped the fixed ten-product lineup and product-specific accent/icon identities. This was design guidance and audit coverage, not a replacement for the Suite's canonical design standard or proof of finished product implementations.
-
-The related work also recorded that nine shared-repository READMEs had been merged but still contained placeholder content. The Pages and Sheets Wordcraft/Gridcraft roadmaps were documentation plans, not completed application implementations. Missing Suite workspace entry points, placeholder Save/Export behavior, duplicated product modules, and full product verification remained open.
-
-### 10 November 2026 — integrity checks for cross-repository proposals
-
-The cross-repository proposal work added checks around the Git tree and Contents API blob SHA so a source file could not be silently substituted between inventory and review. Missing, malformed, or mismatched blob hashes were to fail validation; only a matching blob was accepted. The development proposal worker remained bounded and read-only: it returned proposed changes for review and did not apply them to customer repositories.
-
-### 13 November 2026 — one shared engineering assistant across Brightdesk
-
-The intended scope was clarified: Brightdesk-AI is the shared private engineering assistant for every Brightdesk repository, not a separate AI instance for each product. The ten customer applications, shared Suite, and supporting repositories remain separate from the AI control plane. The fixed ten-product boundary and preservation of Rust and other project languages remained in force.
-
-### 14–27 November 2026 — continued implementation, with evidence kept revision-specific
-
-Work continued on the portfolio auditor, Rust validation, collaboration safeguards, and bounded cross-repository development. The available dated README snapshots do not provide a reliable daily narrative for every change in this interval, so individual implementation commits and pull requests remain the source of detail. Unverified, queued, cancelled, or failed workflow groups were not to be described as successful.
-
-
-### 28 November 2026 — security policy and owner-review routing
-
-The repository added a dedicated [security policy](SECURITY.md) explaining private vulnerability reporting, safe evidence handling, the local-first privacy boundary, and the rule that repository access is not granted by filing an issue or pull request. A [CODEOWNERS](CODEOWNERS) file was also added to request owner review. CODEOWNERS requests review; it does not itself enforce approval without an applicable branch-protection rule.
-
-The security-policy and owner-routing changes are recorded in commits [`eee7b7a`](https://github.com/conz20/Brightdesk-AI/commit/eee7b7af505dd5560e159c90454e7e0e7717129b) and [`328a0c4`](https://github.com/conz20/Brightdesk-AI/commit/328a0c410eb72e847b0aaa68a548dae824c0a469).
-
-### 29 November 2026 — portfolio-wide proposal worker and expanded audit review
-
-The recorded portfolio snapshot was **28 repositories**: 27 working repositories plus Brightdesk-Archives, with **13 public and 15 private**. This was the snapshot immediately before the 29-repository inventory recorded on 1 December.
-
-The cross-repository development proposal worker was expanded from the earlier eleven-repository product scope to the reviewed **28-repository** portfolio. It was designed to inspect repositories even when they did not contain a Node.js package manifest, while preserving bounded source selection and returning proposals for review rather than writing to source repositories.
-
-The portfolio review also restored and checked language and Adobe-related policy coverage, security and backup evidence, and repository-specific review boundaries. One recorded review checked **25 developer-tool profiles**: 14 matched the expected profile and 11 were left for manual review. The Developer-Tools fingerprint was refreshed. These profile results were review evidence, not automatic approval of every tool.
-
-PR #39 remained a draft. Its verification was incomplete: four workflow groups failed before their steps could run, so those groups supplied no passing evidence. The README and security policy were updated on the branch, but the work was not treated as merged or operational. Related work also included a Rust integration foundation that documented the intended shared architecture and qualification gates without claiming that every application had adopted or passed the native engine.
-
-### 1 December 2026 — 29-repository inventory and Project #4 board snapshot
-
-The owner inventory recorded **29 repositories: 13 public and 16 private**, comprising 28 working repositories plus Brightdesk-Archives. It also recorded **373 open pull requests** across the portfolio at approximately 14:20 Australia/Sydney time. These are dated inventory figures, not live counts.
-
-The supplied Brightdesk Portfolio Project #4 export contained **388 items**: 365 Backlog, 3 In progress, 1 In review, 19 Done, and 0 Ready. Four status changes were verified in that board update: Assets PR #27, Lists PR #31, and Notes PR #47 moved to In progress; Suite PR #162 moved to In review.
-
-The Project #4 monitor work was being developed on Brightdesk-AI PR #39. Its proposed role was to inspect the approved repository set and refuse reconciliation when source inventory was incomplete. The dated board export is not proof that the monitor itself performed those four changes. PR #39 remained draft and unmerged, and the overlapping PR #40 required consolidation and owner review. No automated Project #4 writes or scheduled reconciliation were approved.
 
 ### 2 December 2026 — current position and latest recorded checks
 
@@ -140,6 +59,87 @@ The latest PR #39 check cycle reviewed here was tied to branch commit [`746b600`
 The seven completed portfolio targets were Pages, Sheets, Decks, Notes, Database, Forms, and Lists. Planner, To Do, Workspace, and Suite were still queued at the last check. Earlier source preflight evidence had also identified Node.js/Rust pin mismatches in those four source revisions; those declarations require reviewed changes in their own repositories, not silent overrides.
 
 The latest README and SVG refresh on `main` was committed as README commit [`6489cf8`](https://github.com/conz20/Brightdesk-AI/commit/6489cf8df801ba8efdb7528bede603ed9513e8ef) and architecture SVG commit [`f48e700`](https://github.com/conz20/Brightdesk-AI/commit/f48e700ffc631ff6a80657df72ce67b2093ff908). This history restoration updates the README only; it does not change the SVG.
+
+### 1 December 2026 — 29-repository inventory and Project #4 board snapshot
+
+The owner inventory recorded **29 repositories: 13 public and 16 private**, comprising 28 working repositories plus Brightdesk-Archives. It also recorded **373 open pull requests** across the portfolio at approximately 14:20 Australia/Sydney time. These are dated inventory figures, not live counts.
+
+The supplied Brightdesk Portfolio Project #4 export contained **388 items**: 365 Backlog, 3 In progress, 1 In review, 19 Done, and 0 Ready. Four status changes were verified in that board update: Assets PR #27, Lists PR #31, and Notes PR #47 moved to In progress; Suite PR #162 moved to In review.
+
+The Project #4 monitor work was being developed on Brightdesk-AI PR #39. Its proposed role was to inspect the approved repository set and refuse reconciliation when source inventory was incomplete. The dated board export is not proof that the monitor itself performed those four changes. PR #39 remained draft and unmerged, and the overlapping PR #40 required consolidation and owner review. No automated Project #4 writes or scheduled reconciliation were approved.
+
+### 29 November 2026 — portfolio-wide proposal worker and expanded audit review
+
+The recorded portfolio snapshot was **28 repositories**: 27 working repositories plus Brightdesk-Archives, with **13 public and 15 private**. This was the snapshot immediately before the 29-repository inventory recorded on 1 December.
+
+The cross-repository development proposal worker was expanded from the earlier eleven-repository product scope to the reviewed **28-repository** portfolio. It was designed to inspect repositories even when they did not contain a Node.js package manifest, while preserving bounded source selection and returning proposals for review rather than writing to source repositories.
+
+The portfolio review also restored and checked language and Adobe-related policy coverage, security and backup evidence, and repository-specific review boundaries. One recorded review checked **25 developer-tool profiles**: 14 matched the expected profile and 11 were left for manual review. The Developer-Tools fingerprint was refreshed. These profile results were review evidence, not automatic approval of every tool.
+
+PR #39 remained a draft. Its verification was incomplete: four workflow groups failed before their steps could run, so those groups supplied no passing evidence. The README and security policy were updated on the branch, but the work was not treated as merged or operational. Related work also included a Rust integration foundation that documented the intended shared architecture and qualification gates without claiming that every application had adopted or passed the native engine.
+
+### 28 November 2026 — security policy and owner-review routing
+
+The repository added a dedicated [security policy](SECURITY.md) explaining private vulnerability reporting, safe evidence handling, the local-first privacy boundary, and the rule that repository access is not granted by filing an issue or pull request. A [CODEOWNERS](CODEOWNERS) file was also added to request owner review. CODEOWNERS requests review; it does not itself enforce approval without an applicable branch-protection rule.
+
+The security-policy and owner-routing changes are recorded in commits [`eee7b7a`](https://github.com/conz20/Brightdesk-AI/commit/eee7b7af505dd5560e159c90454e7e0e7717129b) and [`328a0c4`](https://github.com/conz20/Brightdesk-AI/commit/328a0c410eb72e847b0aaa68a548dae824c0a469).
+
+### 14–27 November 2026 — continued implementation, with evidence kept revision-specific
+
+Work continued on the portfolio auditor, Rust validation, collaboration safeguards, and bounded cross-repository development. The available dated README snapshots do not provide a reliable daily narrative for every change in this interval, so individual implementation commits and pull requests remain the source of detail. Unverified, queued, cancelled, or failed workflow groups were not to be described as successful.
+
+### 13 November 2026 — one shared engineering assistant across Brightdesk
+
+The intended scope was clarified: Brightdesk-AI is the shared private engineering assistant for every Brightdesk repository, not a separate AI instance for each product. The ten customer applications, shared Suite, and supporting repositories remain separate from the AI control plane. The fixed ten-product boundary and preservation of Rust and other project languages remained in force.
+
+### 10 November 2026 — integrity checks for cross-repository proposals
+
+The cross-repository proposal work added checks around the Git tree and Contents API blob SHA so a source file could not be silently substituted between inventory and review. Missing, malformed, or mismatched blob hashes were to fail validation; only a matching blob was accepted. The development proposal worker remained bounded and read-only: it returned proposed changes for review and did not apply them to customer repositories.
+
+### 7 November 2026 — validation moved into Brightdesk-AI and portfolio scope expanded
+
+The private AI validation workflows were being moved into Brightdesk-AI so the engineering control plane could validate its own main branch without relying on the public Brightdesk-Pages controller for its own tests. The intended boundary remained a network-isolated, read-only test container with Node.js 24.22.2 and no external application credentials.
+
+The portfolio inventory had grown to **21 private repositories** in the 7 November snapshot: the Suite, ten product repositories, Brightdesk-AI, and nine shared infrastructure repositories. This count was later superseded. Brightdesk-Release-Tools was still recorded as planned rather than created in that snapshot. The audit was also being expanded to cover every approved product repository and preserve Rust and the other source languages rather than treating Brightdesk as Node.js-only.
+
+A private mirror of the Suite-owned design contract was added to guide AI builder and reviewer work. It mapped the fixed ten-product lineup and product-specific accent/icon identities. This was design guidance and audit coverage, not a replacement for the Suite's canonical design standard or proof of finished product implementations.
+
+The related work also recorded that nine shared-repository READMEs had been merged but still contained placeholder content. The Pages and Sheets Wordcraft/Gridcraft roadmaps were documentation plans, not completed application implementations. Missing Suite workspace entry points, placeholder Save/Export behavior, duplicated product modules, and full product verification remained open.
+
+### 5 November 2026 — portfolio and visual consistency, plus README freshness checks
+
+The portfolio snapshot recorded at that time showed **12 private Brightdesk repositories**: the shared Suite, ten standalone applications, and Brightdesk-AI. That count is a historical snapshot and is superseded by the 29-repository inventory recorded on 1 December below.
+
+The README recorded a consistency audit across the ten product repositories: shared portfolio-level UI styling, common focus-visible and reduced-motion treatments, original product-specific icons and accents, and links to the central Brightdesk visual standard. It also recorded Terms and Conditions acceptance gates at product entry points and the configured desktop package targets: Windows x64 NSIS EXE, universal macOS DMG/PKG/ZIP, and Linux x64 AppImage/DEB. These were configuration and consistency findings, not proof that every installer had been built, installed, or accepted.
+
+A README freshness guard was introduced so implementation and configuration changes also update the root README. It was configured for pull requests and direct pushes to `main`, using the existing owner-managed macOS ARM64 runner. The checkout action was pinned to a reviewed immutable commit. The documentation check passed after the pin was applied on 5 November. Relevant history includes [the README freshness requirement](https://github.com/conz20/Brightdesk-AI/commit/a1ef4126d71b4d90985f459af61a435789f778c6), [the direct-push check documentation](https://github.com/conz20/Brightdesk-AI/commit/0485db57c9752ea8800bf08922391347a5a71fda), and [the pinned checkout update](https://github.com/conz20/Brightdesk-AI/commit/9a38307eb262e4816352739bbf02ff08e106eaa7).
+
+### 4 November 2026 — auditor expansion, test recovery, Rust engine and model adapters
+
+The expanded auditor work from [PR #20](https://github.com/conz20/Brightdesk-AI/pull/20) was merged in commit [`04b8949`](https://github.com/conz20/Brightdesk-AI/commit/04b89493d380588df7f3f17d80dc60fbb3fe9e8c). It added recursive test-candidate discovery, conservative Node.js 24 test-selection analysis, exact repository-relative paths, clearer reporting of selected and omitted tests, and better handling of ambiguous commands, partial listings, and GitHub primary or secondary API rate limits. The exact tested source tree passed **67 tests, 0 failed, 0 skipped** on the owner-managed Mac runner using Node.js 24.22.2 and npm 11.19.1 in [run 41757065412](https://github.com/connormolloy12/Brightdesk-AI/actions/runs/41757065412).
+
+The Suite test blocker was resolved through the follow-up Suite changes recorded in the earlier verification notes. The complete Suite test command then passed in trusted maintenance run [41631207648](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41631207648). That result completed the recorded Stage 3.3 Suite test gate; it did not prove all installer platforms or release acceptance.
+
+The Rust native engine was integrated through Node-API 8 in [PR #17](https://github.com/conz20/Brightdesk-AI/pull/17). Rust performs bounded source chunking and processes vectors supplied by a separate embedding provider; it does not itself generate semantic embeddings or call chat models. Node.js remains responsible for repository discovery, provider selection, policy, orchestration, and provenance.
+
+Local Qwen chat and semantic embeddings were developed as separate capabilities. The Brightdesk-AI chat adapter was disabled by default and limited to a fixed loopback llama.cpp endpoint, with no remote fallback. Embeddings used a separate provider contract. The matching Suite-side Qwen adapter was proposed in Suite PR #41; its local inference smoke test returned a non-empty response using checksum-verified llama.cpp and Qwen model assets in [run 41762607034](https://github.com/connormolloy12/Brightdesk-suite/actions/runs/41762607034). The two repositories' adapters were contract-compatible but remained separate workflows, not a live cross-repository AI session.
+
+The Gemini collaboration adapter was merged through [PR #21](https://github.com/conz20/Brightdesk-AI/pull/21). Provider code and unit tests did not mean that a provider was enabled or operational: Gemini remained optional and disabled by default, while local Qwen was the implemented local provider under the free-only setup. No paid AI API or customer-facing AI dependency was introduced.
+
+Portfolio Rust validation was also developed to check the shared Suite and ten application repositories. The matrix was a validation mechanism, not proof that all eleven targets had passed.
+
+### 3 November 2026 — original README and read-only auditor baseline
+
+The first recoverable README described Brightdesk-AI as a private engineering and maintenance control plane, separate from customer applications. It established the fixed ten-application scope and the rule that Brightdesk-AI must never be included in customer installers, app packages, update feeds, or telemetry.
+
+The original auditor baseline was read-only. It checked repository metadata, visibility, default branches, root entries, approved product scope, package manifests, declared versions and Node.js requirements, lockfiles, test and preflight scripts, licence and lock-verification scripts, platform build targets, and whether release scripts could publish. It compared discovered test files with declared test commands and kept inaccessible or partial results distinct from successful checks.
+
+At this point the inspection covered **seven existing Suite/application repositories**. Four further product-repository lookups returned HTTP 404 at that time; the auditor was not allowed to create repositories automatically. The first recorded unit-test evidence for the then-current AI revision was **17 passing tests** in the Brightdesk-Pages private validation runs [41607999896](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41607999896) and [41608000023](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41608000023).
+
+The first trusted maintenance run [41608485072](https://github.com/connormolloy12/Brightdesk-Pages/actions/runs/41608485072) verified short-lived, read-only private checkout. Linux checks passed for Sheets, Decks, Notes, Database, and Forms, while the Suite test command failed and was tracked in Suite issue #27. No installer, installation, first launch, upgrade, or uninstall was proven by that run.
+
+The first static GitHub Actions security inventory covered **16 workflow files across seven repositories**. It found no `pull_request_target` triggers, confirmed explicit permissions declarations, and found **26 mutable action references across seven Brightdesk-suite workflow files**. It also identified two generated-file workflows whose write permission could be narrowed to their committing jobs. The report was recorded in [`WORKFLOW_SECURITY_INVENTORY_2026-11-03.md`](docs/WORKFLOW_SECURITY_INVENTORY_2026-11-03.md). This was a static review, not a security certification.
+
 
 ---
 

@@ -16,7 +16,7 @@ test("does not dispatch while today's main audit is still queued or running", ()
 });
 
 test("does not dispatch after a successful audit today", () => {
-  const runs = [at("2026-12-02T00:00:00Z", "schedule", "completed", "success")];
+  const runs = [{ ...at("2026-12-02T00:00:00Z", "schedule", "completed", "success"), audit_job_conclusion: "success" }];
   assert.equal(decideAuditRecovery({ runs, now: new Date("2026-12-02T01:00:00Z"), trigger: "workflow_run" }).action, "complete");
 });
 
@@ -55,4 +55,9 @@ test("recovers a main-branch run that stays queued beyond the stale threshold", 
     now: new Date("2026-12-02T02:00:00Z"),
     trigger: "watchdog_schedule"
   }).action, "dispatch");
+});
+
+test("does not accept a successful workflow when the actual audit job was skipped", () => {
+  const runs = [{ ...at("2026-12-02T00:00:00Z", "schedule", "completed", "success"), audit_job_conclusion: "skipped" }];
+  assert.equal(decideAuditRecovery({ runs, now: new Date("2026-12-02T01:00:00Z"), trigger: "workflow_run" }).action, "dispatch");
 });

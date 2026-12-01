@@ -30,6 +30,12 @@ export function missingRequiredRepositories(repositories) {
   return REQUIRED_BRIGHTDESK_REPOSITORIES.filter((name) => !names.has(name));
 }
 
+export function unexpectedBrightdeskRepositories(repositories) {
+  if (!Array.isArray(repositories)) throw new TypeError("repositories must be an array");
+  const expected = new Set(REQUIRED_BRIGHTDESK_REPOSITORIES);
+  return [...new Set(repositories.filter((name) => typeof name === "string" && name.startsWith("Brightdesk-") && !expected.has(name)))].sort();
+}
+
 export function mapProjectStatus({ type, state, isDraft = false, merged = false, currentStatus = null }) {
   const closed = state === "CLOSED" || merged === true;
   if (closed) return currentStatus === "Done" ? null : "Done";
@@ -172,8 +178,14 @@ function buildStatusIndex(items) {
 
 async function reconcileBoard(owner, token) {
   const repos = await listInstallationRepositories(owner, token);
-  const missingRepos = missingRequiredRepositories(repos.map((repo) => repo.name));
-  if (missingRepos.length) throw new Error("GitHub App installation is missing required Brightdesk repositories: " + missingRepos.join(", "));
+  const repositoryNames = repos.map((repo) => repo.name);
+  const missingRepos = missingRequiredRepositories(repositoryNames);
+  const unexpectedRepos = unexpectedBrightdeskRepositories(repositoryNames);
+  if (repos.length !== REQUIRED_BRIGHTDESK_REPOSITORIES.length || missingRepos.length || unexpectedRepos.length) {
+    throw new Error("GitHub App repository inventory is not the exact approved 29-repository set. Missing: " +
+      (missingRepos.join(", ") || "none") + ". Unexpected: " + (unexpectedRepos.join(", ") || "none") +
+      ". No Project #4 changes were made.");
+  }
   const { project, items: boardItems } = await readProjectBoard(owner, token);
   const statusField = (project.fields?.nodes || []).find((field) => field.name === "Status" && Array.isArray(field.options));
   if (!statusField) throw new Error("Project #4 does not expose the expected single-select Status field; no board changes were made");

@@ -3,6 +3,7 @@ const REPOSITORY = "Brightdesk-AI";
 const WORKFLOW = "brightdesk-audit.yml";
 const TIME_ZONE = "Australia/Sydney";
 const MAX_RECOVERY_DISPATCHES_PER_DAY = 2;
+const STALE_RUN_AFTER_MS = 90 * 60 * 1000;
 
 function sydneyDateKey(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -36,8 +37,16 @@ export function decideAuditRecovery({ runs, now = new Date(), trigger = "watchdo
   if (trigger === "workflow_run" && todaysRuns.length === 0) {
     return { action: "skip", reason: "The completed workflow was not today's main-branch audit cycle." };
   }
-  if (todaysRuns.some((run) => ["queued", "in_progress"].includes(run.status))) {
-    return { action: "wait", reason: "Today's main-branch audit is still queued or running." };
+  const staleActiveRuns = todaysRuns.filter((run) =>
+    ["queued", "in_progress"].includes(run.status) &&
+    typeof run.created_at === "string" &&
+    now.getTime() - new Date(run.created_at).getTime() >= STALE_RUN_AFTER_MS
+  );
+  const recentActiveRuns = todaysRuns.filter((run) =>
+    ["queued", "in_progress"].includes(run.status) && !staleActiveRuns.includes(run)
+  );
+  if (recentActiveRuns.length) {
+    return { action: "wait", reason: "Today's main-branch audit is still queued or running and is not yet stale." };
   }
   if (todaysRuns.some((run) => run.status === "completed" && run.conclusion === "success")) {
     return { action: "complete", reason: "A successful main-branch audit already exists for today." };
@@ -52,7 +61,9 @@ export function decideAuditRecovery({ runs, now = new Date(), trigger = "watchdo
     action: "dispatch",
     reason: todaysRuns.length === 0
       ? "No main-branch audit run exists for today."
-      : "Today's main-branch audit did not complete successfully."
+      : staleActiveRuns.length
+        ? "Today's main-branch audit remained queued or running for more than 90 minutes."
+        : "Today's main-branch audit did not complete successfully."
   };
 }
 
@@ -117,7 +128,10 @@ export async function runAuditWatchdog({ env = process.env, fetchImpl = fetch, n
   return { ...decision, dispatched: true };
 }
 
-if (process.argv[1] && import.meta.url === new URL("file://" + process.argv[1]).href) {
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   runAuditWatchdog().then((result) => {
     console.log("Daily audit watchdog: " + result.action + ". " + result.reason);
   }).catch((error) => {

@@ -56,7 +56,7 @@ test("portfolio matrix rejects source-declared toolchain mismatches before compi
   assert.match(toolchainPreflight, /APPROVED_NODE_VERSION/);
   assert.match(toolchainPreflight, /declared_rust/);
   assert.match(toolchainPreflight, /APPROVED_RUST_VERSION/);
-  assert.match(toolchainPreflight, /rust-toolchain\\.toml/);
+  assert.match(toolchainPreflight, /rust-toolchain\.toml/);
   assert.match(toolchainPreflight, /Update the source revision or request owner review/);
   assert.doesNotMatch(workflow, /BRIGHTDESK_ECOSYSTEM_READ is not configured in Brightdesk-AI secrets/);
 });

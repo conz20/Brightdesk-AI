@@ -1,4 +1,6 @@
 import { writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
 const API = "https://api.github.com";
 const GRAPHQL = "https://api.github.com/graphql";
@@ -141,7 +143,7 @@ async function inspectRepository(repo, token) {
         buildTargets: ["win", "mac", "linux"].filter((platform) => typeof scripts["dist:" + platform] === "string" || typeof scripts["dist:desktop:" + platform] === "string")
       };
       if (!result.packageLockPresent) result.findings.push("package-lock.json is missing");
-      if (result.manifest.node !== "24.22.2" && result.name !== "Brightdesk-Pages") {
+      if (result.manifest.node !== "24.22.2") {
         result.findings.push("Node.js declaration differs from the Brightdesk 24.22.2 target");
       }
       if (!result.manifest.test) result.findings.push("test script is not declared");
@@ -162,6 +164,7 @@ async function inspectRepository(repo, token) {
         totals.unpinnedActions.push(...summary.unpinnedActions.map((item) => file.name + ": " + item));
       }
       result.workflows = totals;
+      if (totals.files === 0) result.findings.push("no GitHub Actions workflow files found");
       if (totals.unpinnedActions.length) result.findings.push(totals.unpinnedActions.length + " mutable external action reference(s)");
       if (totals.selfHosted) result.findings.push(totals.selfHosted + " workflow file(s) use self-hosted runners");
       if (totals.missingPermissions.length) result.findings.push("workflow permissions missing in " + totals.missingPermissions.length + " file(s)");
@@ -309,14 +312,14 @@ async function reconcileProject(owner, repos, token) {
   };
 }
 
-function buildReport({ checkedAt, discovery, repositories, project, tokenConfigured }) {
+function buildReport({ checkedAt, discovery, repositories, project, tokenConfigured, failures }) {
   const lines = [
     "# Brightdesk GitHub portfolio monitor", "",
     "Checked: " + checkedAt,
     "Repository credential: " + (tokenConfigured ? "configured" : "missing"),
     "Discovery method: " + (discovery?.source || "not available"),
     "Repositories discovered: " + repositories.length,
-    "Required core repositories missing: " + REQUIRED_REPOSITORIES.filter((name) => !repositories.some((repo) => repo.name === name)).join(", "),
+    "Required core repositories missing: " + (REQUIRED_REPOSITORIES.filter((name) => !repositories.some((repo) => repo.name === name)).join(", ") || "none"),
     "", "## Repository checks", "",
     "| Repository | Visibility | Default branch | Manifest | Workflows | Findings |",
     "|---|---|---|---|---:|---|"
@@ -326,6 +329,7 @@ function buildReport({ checkedAt, discovery, repositories, project, tokenConfigu
     const workflows = repo.workflows ? String(repo.workflows.files) : "not checked";
     lines.push("| " + repo.name + " | " + repo.visibility + " | " + repo.defaultBranch + " | " + manifest + " | " + workflows + " | " + (repo.findings.join("; ") || "none observed") + " |");
   }
+  if (failures?.length) lines.push("", "## Monitor errors", "", ...failures.map((item) => "- " + item));
   lines.push("", "## Project #4", "");
   if (!project) {
     lines.push("**BLOCKED:** Project #4 was not checked. Configure `BRIGHTDESK_PROJECT_TOKEN` with GitHub Projects read/write permission and repository issue/PR read access.");
@@ -351,11 +355,10 @@ function buildReport({ checkedAt, discovery, repositories, project, tokenConfigu
   return lines.join("\n") + "\n";
 }
 
-export async function runPortfolioMonitor({ env = process.env, fetchImpl = globalThis.fetch } = {}) {
+export async function runPortfolioMonitor({ env = process.env } = {}) {
   const owner = env.GITHUB_OWNER || "conz20";
   const repositoryToken = env.BRIGHTDESK_ECOSYSTEM_READ || env.GITHUB_TOKEN || "";
   const projectToken = env.BRIGHTDESK_PROJECT_TOKEN || "";
-  if (fetchImpl !== globalThis.fetch) globalThis.fetch = fetchImpl;
   let discovery = null;
   let repositories = [];
   let project = null;
@@ -374,7 +377,7 @@ export async function runPortfolioMonitor({ env = process.env, fetchImpl = globa
       failures.push(error instanceof Error ? error.message : "unknown Project #4 error");
     }
   }
-  const report = buildReport({ checkedAt: new Date().toISOString(), discovery, repositories, project, tokenConfigured: Boolean(repositoryToken) });
+  const report = buildReport({ checkedAt: new Date().toISOString(), discovery, repositories, project, tokenConfigured: Boolean(repositoryToken), failures });
   await writeFile("brightdesk-portfolio-monitor.md", report, "utf8");
   const missingCore = REQUIRED_REPOSITORIES.filter((name) => !repositories.some((repo) => repo.name === name));
   const partial = repositories.some((repo) => repo.status !== "ok");
@@ -384,7 +387,7 @@ export async function runPortfolioMonitor({ env = process.env, fetchImpl = globa
   return { repositoryCount: repositories.length, projectChecked: Boolean(project), failureCount: failures.length, missingCore };
 }
 
-if (import.meta.url === new URL(process.argv[1] || "", "file://").href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   runPortfolioMonitor().then((result) => {
     console.log("Brightdesk portfolio monitor report saved. Repositories checked: " + result.repositoryCount + "; Project #4 checked: " + result.projectChecked);
   }).catch((error) => {

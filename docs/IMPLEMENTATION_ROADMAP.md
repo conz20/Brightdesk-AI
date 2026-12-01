@@ -329,3 +329,17 @@ The runtime token request also carries an explicit repository allowlist: 28 name
 
 
 The token generator is pinned to the reviewed Node.js 24 release of the official action. Its configuration uses the GitHub App Client ID, not the installation ID, plus the matching PEM private key. Actions secrets are named `BRIGHTDESK_GITHUB_APP_CLIENT_ID` and `BRIGHTDESK_GITHUB_APP_PRIVATE_KEY`.
+
+
+## Latest authentication verification — 1 December 2026
+
+This update supersedes earlier remediation notes that still described the old static-token HTTP 401 diagnosis or named `BRIGHTDESK_GITHUB_APP_ID`. The current PR #39 head at the time of this check was `8d99b8d5223ed31d34b026b83049839f426a481d`.
+
+- Documentation/security freshness [run 46651098885](https://github.com/conz20/Brightdesk-AI/actions/runs/46651098885): passed.
+- Rust Node-API [run 46651098891](https://github.com/conz20/Brightdesk-AI/actions/runs/46651098891): passed.
+- Ecosystem audit [run 46651098982](https://github.com/conz20/Brightdesk-AI/actions/runs/46651098982): unit tests passed, but GitHub App token creation failed before repository inspection.
+- Portfolio Rust matrix [run 46651098889](https://github.com/conz20/Brightdesk-AI/actions/runs/46651098889): all 11 jobs failed at GitHub App token creation; all repository checks and downstream product/Suite tests were skipped.
+
+The downloaded logs for both failed workflows show: `The 'client-id' (or deprecated 'app-id') input must be set to a non-empty string.` The workflows consume `secrets.BRIGHTDESK_GITHUB_APP_CLIENT_ID` and `secrets.BRIGHTDESK_GITHUB_APP_PRIVATE_KEY`. The Client ID was empty or unavailable in the workflow context, so the action stopped before validating the private key or minting an installation token. Do not classify this as a repository HTTP 401 or an expired `BRIGHTDESK_ECOSYSTEM_READ` token.
+
+`BRIGHTDESK_ECOSYSTEM_READ` is the runtime environment variable populated from the generated token output; it is not the stored Actions secret to rotate. The required owner-managed secret names are `BRIGHTDESK_GITHUB_APP_CLIENT_ID` and `BRIGHTDESK_GITHUB_APP_PRIVATE_KEY`. The linked GitHub connection cannot inspect secret values or updated-at metadata. The Client ID failure is verified from logs; the private-key value/freshness and installation scope remain unverified. The owner must confirm both secrets and the existing App installation's explicit repository allowlist with Contents: read only, then rerun the audit and portfolio checks. No credential was read or changed during this review.

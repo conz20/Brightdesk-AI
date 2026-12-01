@@ -253,3 +253,6 @@ One-time owner setup is required in **Brightdesk-AI → Settings → Secrets and
 The workflows use the GitHub-hosted runner's own `GITHUB_TOKEN` only for Brightdesk-AI itself. The App token is used for the other repositories. The old `BRIGHTDESK_ECOSYSTEM_READ` secret is no longer read by these two workflows and can be retired by the owner after the new setup is verified.
 
 This design avoids storing an expiring installation token as a permanent secret. It does not bypass GitHub installation scope: if a repository is not included in the App installation, it remains inaccessible and the audit must report that honestly. After the owner setup, run the ecosystem audit and portfolio Rust validation from the Actions tab and inspect their exact-head results.
+
+
+The token scope is explicit: the ecosystem audit requests only the 28 named non-AI portfolio repositories; each portfolio matrix job requests only its own 11-project validation target set. No organisation-wide or unrelated repository access is requested.

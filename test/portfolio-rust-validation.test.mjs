@@ -77,17 +77,17 @@ test("Brightdesk-AI uses the current approved Node.js and Rust toolchains", () =
 
 test("portfolio Rust matrix pins all eleven immutable revisions to the approved toolchains", () => {
   const expected = {
-    "Brightdesk-Pages": { ref: "35c404f7c821920c3af2bbbbf5430e07290f3440", node: "26.14.0", rust: "1.100.1" },
-    "Brightdesk-Sheets": { ref: "05a2ba57ec3270cc28c2d80793311bd6a0427cf2", node: "26.14.0", rust: "1.100.1" },
-    "Brightdesk-Decks": { ref: "5f4e4299f0cbf88c675afffbead61ff5683ce462", node: "26.14.0", rust: "1.100.1" },
-    "Brightdesk-Notes": { ref: "ed7f09674a7ec3a61382be740b11ac46e050fe9e", node: "26.14.0", rust: "1.100.1" },
-    "Brightdesk-Database": { ref: "0b107f0e890d3f80f20bc6ac118a77351082e295", node: "26.14.0", rust: "1.100.1" },
-    "Brightdesk-Forms": { ref: "9b4ad89f3fdeac272d2b99b2972779be8fb8e937", node: "26.14.0", rust: "1.100.1" },
-    "Brightdesk-Lists": { ref: "e51ee9135c870ab0b4707fe8aa0fbe353517fff4", node: "26.14.0", rust: "1.100.1" },
-    "Brightdesk-Planner": { ref: "df18c9b264506883239db37f659e00346eb49013", node: "26.14.0", rust: "1.100.1" },
-    "Brightdesk-To-Do": { ref: "d1b12b532b40d4ebc758ba1d65da02e358941ca4", node: "26.14.0", rust: "1.100.1" },
-    "Brightdesk-Workspace": { ref: "269e5e1b7acd20f35b1d78982f4efaa4275f369b", node: "26.14.0", rust: "1.100.1" },
-    "Brightdesk-suite": { ref: "fb442ffafb66cb49ac97d09e73f4c07a4b9cb280", node: "26.14.0", rust: "1.100.1" }
+    "Brightdesk-Pages": { ref: "fb9a824fe8d096f9cc3f6ff854ce7cf1a135bf48", node: "26.14.0", rust: "1.100.1" },
+    "Brightdesk-Sheets": { ref: "72f308bdedfc1132b5859bd8bcdca33648f6db5f", node: "26.14.0", rust: "1.100.1" },
+    "Brightdesk-Decks": { ref: "a387d8156d8c4b116564cc44f79cc11e0c3b3f28", node: "26.14.0", rust: "1.100.1" },
+    "Brightdesk-Notes": { ref: "b6cba59ff3a2a64147de6f1e4e685a33c2dd2586", node: "26.14.0", rust: "1.100.1" },
+    "Brightdesk-Database": { ref: "1c7abfbc389dffb29903482132a9db7a1bfa906d", node: "26.14.0", rust: "1.100.1" },
+    "Brightdesk-Forms": { ref: "7893d25602c1f15dd3ed262a885f34d34c97661f", node: "26.14.0", rust: "1.100.1" },
+    "Brightdesk-Lists": { ref: "1b2462178396ca75edd94075ddeb683d2f016642", node: "26.14.0", rust: "1.100.1" },
+    "Brightdesk-Planner": { ref: "4fe6d99337a114fa49c8a9ae95ce631fd59a8e1c", node: "26.14.0", rust: "1.100.1" },
+    "Brightdesk-To-Do": { ref: "e756960a572516626b8762ea67a6b319b113e88f", node: "26.14.0", rust: "1.100.1" },
+    "Brightdesk-Workspace": { ref: "0b3be17aba5cc52a6215accdd3da5f5d7c6ce7e0", node: "26.14.0", rust: "1.100.1" },
+    "Brightdesk-suite": { ref: "2d8a369ba02b636bd33ed63bb5e214a3f8fb99e8", node: "26.14.0", rust: "1.100.1" }
   };
   assert.equal(Object.keys(expected).length, 11);
   assert.ok(workflow.includes('node-version: "${{ matrix.node_version }}"'));

@@ -79,6 +79,18 @@ jobs:
           app-id: ${{ secrets.BRIGHTDESK_GITHUB_APP_ID }}
           private-key: ${{ secrets.BRIGHTDESK_GITHUB_APP_PRIVATE_KEY }}
           owner: conz20
+          repositories: |
+            Brightdesk-Pages
+            Brightdesk-Sheets
+            Brightdesk-Decks
+            Brightdesk-Notes
+            Brightdesk-Database
+            Brightdesk-Forms
+            Brightdesk-Lists
+            Brightdesk-Planner
+            Brightdesk-To-Do
+            Brightdesk-Workspace
+            Brightdesk-suite
           permission-contents: read
 
       - id: portfolio_access

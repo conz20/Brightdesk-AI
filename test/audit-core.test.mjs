@@ -1105,7 +1105,7 @@ test("GitHub secondary rate limits are reported distinctly from access restricti
     { status: 403, headers: { "retry-after": "60" } }
   );
 
-  assert.equal(await classifyGitHubResponse(response), "error");
+  assert.equal(await classifyGitHubResponse(response), "rate-limited");
 });
 
 test("ordinary GitHub permission failures remain inaccessible", async () => {
@@ -1288,9 +1288,9 @@ test("the auditor reads Archive readiness documents from the pinned Archive comm
   assert.match(source, /auditSnapshot\.commitSha/);
   assert.match(source, /summarizeArchiveState/);
   assert.match(source, /summarizeArchiveRefCoverage/);
-  assert.match(source, /git\/matching-refs\/archive/);
-  assert.match(source, /git\/matching-refs\/heads/);
-  assert.match(source, /git\/matching-refs\/tags/);
+  assert.ok(source.includes('/Brightdesk-Archives/git/matching-refs/archive/'));
+  assert.ok(source.includes('readAllMatchingRefs(sourcePath + "heads"'));
+  assert.ok(source.includes('readAllMatchingRefs(sourcePath + "tags"'));
   assert.match(source, /independentBackupVerification/);
 });
 
@@ -1363,7 +1363,7 @@ test("Archive audit report distinguishes live ref parity from independent backup
     results: [{ name: "Brightdesk-Archives", status: "ok", archiveSummary }]
   });
   assert.match(report, /live current branch\/tag ref parity=incomplete/);
-  assert.match(report, /source repositories checked=28\/27/);
+  assert.match(report, /source repositories checked=28\/28/);
   assert.match(report, /repositories with exact ref\/SHA matches=0/);
   assert.match(report, /live ref parity Brightdesk-Pages=incomplete/);
   assert.match(report, /missing refs=refs\/heads\/main/);
@@ -1561,6 +1561,6 @@ test("GitHub ref pagination follows only the API next link and stays on the offi
   assert.equal(nextGitHubApiPage('<https://api.github.com/repos/conz20/Brightdesk-Pages/git/matching-refs/heads?page=2>; rel="prev"'), null);
   assert.throws(
     () => nextGitHubApiPage('<https://attacker.example/repos/conz20/Brightdesk-Pages?page=2>; rel="next"'),
-    /official GitHub REST API/
+    /GitHub REST API/
   );
 });

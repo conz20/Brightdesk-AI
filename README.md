@@ -4,13 +4,13 @@
 
 Brightdesk-AI is the private development and maintenance control plane for the Brightdesk ecosystem. It is not a customer application and must never be included in customer installers, app packages, update feeds, or telemetry.
 
-## Current repository portfolio — 5 November 2026
+## Current repository portfolio — 2 December 2026
 
-The latest connected GitHub inventory confirms **12 private Brightdesk repositories**: the shared Brightdesk-suite repository, all ten standalone application repositories, and this separate Brightdesk-AI engineering repository. The ten standalone apps are Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace.
+The latest connected GitHub inventory confirms **29 Brightdesk repositories** under `conz20`. This includes Brightdesk-suite, all ten standalone customer applications, Brightdesk-AI, and supporting engineering, design, assets, fonts, localisation, documentation, release, printing, voice, archive, and resource-delivery repositories.
 
-This current inventory supersedes older 4 November audit notes below that reported Lists, Planner, To Do and Workspace as not yet created separately. Those notes remain historical snapshots of the portfolio at the time they were recorded; they are not the current repository count.
+The 29-repository count is not the customer product count. Brightdesk remains limited to exactly ten customer applications: Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace. Brightdesk-AI remains private engineering tooling, not product 11. Brightdesk-Archives and Brightdesk-Resource-Delivery are supporting repositories, not customer products.
 
-This check confirms repository existence and visibility only. It does not prove that every standalone repository has passed its latest test suite, installer build, installation, accessibility review or release gate. Brightdesk-AI remains private and is not shipped to customers.
+This inventory confirms repository visibility and existence only. It does not prove every repository has passed its latest test suite, dependency and licence checks, installer build, installation, accessibility review, or release gate.
 
 
 ## Fixed product scope
@@ -18,6 +18,18 @@ This check confirms repository existence and visibility only. It does not prove 
 Brightdesk is limited to ten applications: Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace.
 
 Brightdesk-suite is the shared-suite repository, not an additional application. The ten application repositories are now established. Do not create duplicate product repositories or add products outside this approved set.
+
+## GitHub-hosted portfolio and Project #4 monitoring
+
+A proposed extension is being reviewed in [Brightdesk-AI PR #40](https://github.com/conz20/Brightdesk-AI/pull/40). It moves the AI audit and README-freshness checks to GitHub-hosted Ubuntu runners, removes their dependence on a locally managed Mac runner, and schedules the portfolio monitor every six hours.
+
+The monitor discovers the Brightdesk repositories dynamically and checks their metadata, default branches, package manifests, declared test commands, lockfiles, and GitHub Actions workflows. It reviews runner types, explicit workflow permissions, `pull_request_target`, and mutable external action references. It does not claim static inspection is a full security audit or that declared tests/builds have passed.
+
+When the dedicated GitHub App has the required permissions, the monitor also reconciles issue and pull-request cards in [Brightdesk Portfolio Project #4](https://github.com/users/conz20/projects/4): missing cards are added; new issues and pull requests receive an appropriate starting status; closed or merged work moves to Done; and work reopened after Done returns to an active status. Other manually selected active statuses are preserved. It does not merge pull requests or publish releases.
+
+Required App permissions are Contents: Read, Issues: Read, Pull requests: Read, and Projects: Read and write across all Brightdesk repositories. Configure `BRIGHTDESK_APP_ID` as a repository Actions variable and `BRIGHTDESK_APP_PRIVATE_KEY` as a repository Actions secret in Brightdesk-AI. The App installation must include all Brightdesk repositories. Until those credentials and permissions are available, the monitor reports the access gap rather than claiming that repository or project reconciliation passed.
+
+The six-hour schedule is a best-effort GitHub Actions schedule, not a continuously running service. GitHub may delay or drop scheduled starts during periods of high load.
 
 ## Brightdesk visual and platform contract
 
@@ -71,7 +83,7 @@ Brightdesk-AI is private. Its source, prompts, private reports, credentials, and
 
 The auditor is read-only. It cannot write to application repositories, create repair branches, open or merge repair pull requests, publish releases, or change repository settings. Any future repair capability must be isolated, separately permissioned, tested, and reviewed. The owner retains approval of merges, releases, permissions, and repository changes.
 
-The merged Brightdesk-AI workflow restricts the owner-managed private Mac self-hosted runner. Its unit-test job runs only for pull requests authored by `connormolloy12`, scheduled runs on `main`, and owner-triggered manual runs on `main`. The separate read-only inventory job runs only on scheduled `main` or owner-triggered manual `main` runs; it never runs on a pull request or a manually selected feature branch. Both jobs use `contents: read`. Checkout credentials are not persisted, and automatic package-manager caching is disabled. The workflow pins `actions/checkout` v7.0.1, `actions/setup-node` v7.1.0, and `actions/upload-artifact` v7.0.2 to immutable commit SHAs; all three use the Node.js 24 action runtime. The owner-managed Mac runner reports version 2.338.2, above the Node.js 24 action-runtime minimum.
+The historical Brightdesk-AI validation runs used an owner-managed private Mac runner. Draft PR #40 replaces the self-hosted runner in the ecosystem audit with `ubuntu-latest` and moves the README-freshness check to `ubuntu-latest` as well. It runs the Brightdesk-AI tests on GitHub-hosted Linux and runs portfolio/project reconciliation on a six-hour schedule, after relevant pushes, and on owner manual dispatch. These changes are not active until PR #40 is reviewed and merged. The workflow keeps repository permissions read-only; the cross-repository and Project #4 token is minted separately from the dedicated GitHub App with only the required read/write permissions. Checkout credentials are not persisted and action references remain pinned to immutable commit SHAs.
 
 **Branch-protection limitation:** GitHub's current branch metadata reports `main` as `protected: false`. The connected GitHub integration cannot read the classic branch-protection details, and the private-repository rulesets endpoint returned an upgrade restriction. GitHub documents branch protection and rulesets for private repositories as requiring GitHub Pro, Team, or Enterprise; GitHub Free supports them only for public repositories ([branch protection plans](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches) and [ruleset plans](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets)). Brightdesk-AI will remain private and no paid upgrade will be enabled. Therefore, do not claim GitHub-enforced required reviews or status checks are configured; the owner's review remains a manual approval gate.
 
@@ -83,7 +95,7 @@ Customer-facing applications must work independently of Brightdesk-AI. No custom
 
 Scheduled workflows are best-effort, not an always-on service. GitHub may delay, limit, or fail jobs. A continuously running worker requires separately approved hosting and operating costs.
 
-The public maintenance controller runs on GitHub-hosted runners and avoids relying on the failing private-repository runner path. Its GitHub App credentials and private-repository read access have been verified by completed workflow runs. No paid AI API, paid AI key, paid runner, or paid overage is part of the current design.
+The public Brightdesk-Pages maintenance controller already uses GitHub-hosted runners for its approved checks. Draft PR #40 extends GitHub-hosted execution to the Brightdesk-AI monitor itself. Standard GitHub-hosted runners are used; no local Mac runner, paid AI API, or paid AI key is part of the proposed monitor. Private-repository Actions usage still counts against the account's included GitHub Actions allowance, so runs should remain within the included allowance.
 
 ## Next development stage
 
@@ -176,10 +188,10 @@ The Rust Node-API engine remains part of the private Brightdesk-AI developer too
 
 ## Documentation freshness
 
-The README freshness workflow uses the repository's existing private macOS ARM64 self-hosted runner and pins `actions/checkout` to the reviewed full commit `11bd71901bbe5b1630ceea73d27597364c9af683` rather than a moving version tag. Its live check passed on 5 November 2026 after this pin was applied. This verifies the documentation guard only; it does not imply that the separate native-engine test suite passed on the same revision.
+The README freshness workflow pins `actions/checkout` to the reviewed full commit `11bd71901bbe5b1630ceea73d27597364c9af683` and uses a GitHub-hosted `ubuntu-latest` runner in draft PR #40. The change removes the self-hosted Mac dependency from this documentation check. It still requires a root README update whenever a pull request or direct push to `main` changes a non-Markdown file.
 
 
-The root README is maintained alongside the product, not as an end-of-project task. Every pull request that changes application code, tests, UI, design assets, screenshots, icons, configuration, dependencies, packaging, or build/release workflows must also update this README in the same pull request. Keep feature status, screenshots and visual references, application icons, setup/build instructions, platform compatibility, and repository links aligned with the latest verified implementation. Describe planned or untested functionality as planned, never as completed. The **README freshness** GitHub Actions check runs on the existing self-hosted macOS ARM64 runner, requires a root `README.md` update whenever a pull request or direct push to `main` changes a non-Markdown file, and uses shell logic compatible with macOS system Bash. A passing check confirms inclusion, while reviewers remain responsible for checking factual accuracy and current visuals.
+The root README is maintained alongside the product, not as an end-of-project task. Every pull request that changes application code, tests, UI, design assets, screenshots, icons, configuration, dependencies, packaging, or build/release workflows must also update this README in the same pull request. Keep feature status, screenshots and visual references, application icons, setup/build instructions, platform compatibility, and repository links aligned with the latest verified implementation. Describe planned or untested functionality as planned, never as completed. The **README freshness** GitHub Actions check requires a root `README.md` update whenever a pull request or direct push to `main` changes a non-Markdown file. A passing check confirms inclusion, while reviewers remain responsible for checking factual accuracy and current visuals.
 
 ## Rust validation triggers
 

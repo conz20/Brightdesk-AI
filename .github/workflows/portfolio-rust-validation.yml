@@ -58,11 +58,11 @@ jobs:
             node_version: "26.14.0"
             rust_version: "1.100.1"
           - project: Brightdesk-Planner
-            ref: c353e1e6ccf1dc843f13ff97561b7aa5b19f34f8
+            ref: 21940f7ecfc6af3a2d38d95011f716708de96883
             node_version: "26.14.0"
             rust_version: "1.100.1"
           - project: Brightdesk-To-Do
-            ref: 1ba072936a8a22e8c732b0003e9bf4398da1d2d0
+            ref: 0db6d397269566e8d625322ac369315133f1db1a
             node_version: "26.14.0"
             rust_version: "1.100.1"
           - project: Brightdesk-Workspace

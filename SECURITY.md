@@ -150,3 +150,6 @@ Required Brightdesk-AI Actions secrets:
 The App installation must be limited to the 28 repositories other than Brightdesk-AI (27 other working repositories plus Brightdesk-Archives) and have repository Contents read permission only. The workflow-scoped `GITHUB_TOKEN` remains restricted to Brightdesk-AI. Never use a personal access token, broad fallback credential, static installation token, or a write-capable App token for these read-only checks. Never print credentials or include them in artifacts.
 
 The previous `BRIGHTDESK_ECOSYSTEM_READ` secret is no longer consumed by the two workflows after this change. The owner may remove it only after successful verification of the replacement setup. A missing or incorrectly configured App secret, an unavailable installation, or an excluded repository must remain a visible authentication/access failure; do not mark skipped or inaccessible repositories as verified.
+
+
+Token scope is explicit in workflow configuration: the ecosystem audit requests only the 28 named non-AI portfolio repositories, while each portfolio matrix job requests only the 11 named validation targets. Do not remove these repository allowlists or broaden them to all repositories.

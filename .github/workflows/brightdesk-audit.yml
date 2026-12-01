@@ -66,6 +66,35 @@ jobs:
           app-id: ${{ secrets.BRIGHTDESK_GITHUB_APP_ID }}
           private-key: ${{ secrets.BRIGHTDESK_GITHUB_APP_PRIVATE_KEY }}
           owner: conz20
+          repositories: |
+            Brightdesk-suite
+            Brightdesk-Pages
+            Brightdesk-Sheets
+            Brightdesk-Decks
+            Brightdesk-Notes
+            Brightdesk-Database
+            Brightdesk-Forms
+            Brightdesk-Lists
+            Brightdesk-Planner
+            Brightdesk-To-Do
+            Brightdesk-Workspace
+            Brightdesk-Design-System
+            Brightdesk-Fonts
+            Brightdesk-Localization
+            Brightdesk-Engine
+            Brightdesk-Common-Libs
+            Brightdesk-Common-Actions
+            Brightdesk-Developer-Tools
+            Brightdesk-Extensions
+            Brightdesk-Wiki
+            Brightdesk-Release-Tools
+            Brightdesk-Resource-Delivery
+            Brightdesk-Services
+            Brightdesk-Type-Preview
+            Brightdesk-Assets
+            Brightdesk-Printing
+            Brightdesk-Voice
+            Brightdesk-Archives
           permission-contents: read
       - name: Inspect approved Brightdesk repositories
         env:

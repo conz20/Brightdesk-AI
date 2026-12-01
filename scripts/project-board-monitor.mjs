@@ -189,12 +189,15 @@ function buildStatusIndex(items) {
 }
 
 async function reconcileBoard(owner, token) {
-  const repos = await listInstallationRepositories(owner, token);
-  const repositoryNames = repos.map((repo) => repo.name);
+  const installedRepositories = await listInstallationRepositories(owner, token);
+  const repos = installedRepositories.filter((repository) =>
+    typeof repository.name === "string" && repository.name.startsWith("Brightdesk-")
+  );
+  const repositoryNames = repos.map((repository) => repository.name);
   const missingRepos = missingRequiredRepositories(repositoryNames);
   const unexpectedRepos = unexpectedBrightdeskRepositories(repositoryNames);
   if (repos.length !== REQUIRED_BRIGHTDESK_REPOSITORIES.length || missingRepos.length || unexpectedRepos.length) {
-    throw new Error("GitHub App repository inventory is not the exact approved 29-repository set. Missing: " +
+    throw new Error("GitHub App Brightdesk inventory is not the exact approved 29-repository set. Missing: " +
       (missingRepos.join(", ") || "none") + ". Unexpected: " + (unexpectedRepos.join(", ") || "none") +
       ". No Project #4 changes were made.");
   }

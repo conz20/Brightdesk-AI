@@ -1,6 +1,6 @@
-# Brightdesk-AI
+# Brightdesk AI
 
-Brightdesk-AI is Brightdesk's private engineering assistant and development control plane. It supports read-only repository inspection, code analysis, opt-in model collaboration, and bounded development proposals across the Brightdesk ecosystem.
+Brightdesk AI is Brightdesk's private engineering assistant and development control plane. It supports read-only repository inspection, code analysis, opt-in model collaboration, and bounded development proposals across the Brightdesk ecosystem.
 
 It is internal engineering infrastructure, not a customer application. It is not included in customer installers, application packages, update feeds, or customer runtime dependencies.
 
@@ -259,3 +259,19 @@ The token scope is explicit: the ecosystem audit requests only the 28 named non-
 
 
 The token generator is pinned to a reviewed commit of the official action and runs on Node.js 24. Configure the GitHub App **Client ID** (not the installation ID) as `BRIGHTDESK_GITHUB_APP_CLIENT_ID` and its PEM private key as `BRIGHTDESK_GITHUB_APP_PRIVATE_KEY`.
+
+
+## Latest authentication verification — 1 December 2026
+
+This check supersedes earlier statements that described the cross-repository failure as an HTTP 401 from an existing `BRIGHTDESK_ECOSYSTEM_READ` token. It applies to PR #39 head `8d99b8d5223ed31d34b026b83049839f426a481d`, based on `main` at `328a0c410eb72e847b0aaa68a548dae824c0a469`.
+
+- Documentation/security freshness [run 46651098885](https://github.com/conz20/Brightdesk-AI/actions/runs/46651098885): **passed**.
+- Rust Node-API [run 46651098891](https://github.com/conz20/Brightdesk-AI/actions/runs/46651098891): **passed**.
+- Ecosystem audit [run 46651098982](https://github.com/conz20/Brightdesk-AI/actions/runs/46651098982): unit tests **passed**; token creation **failed before repository inspection**.
+- Portfolio Rust matrix [run 46651098889](https://github.com/conz20/Brightdesk-AI/actions/runs/46651098889): all 11 jobs **failed at token creation**; repository access checks and all product/Suite validation were skipped.
+
+The downloaded job logs show the exact error: **the `client-id` input must be set to a non-empty string**. The workflows read `secrets.BRIGHTDESK_GITHUB_APP_CLIENT_ID` and `secrets.BRIGHTDESK_GITHUB_APP_PRIVATE_KEY`; the Client ID was empty or unavailable in this workflow context. The action stopped at the Client ID check, so the private key was not validated and no installation token was created. This is not evidence of an expired `BRIGHTDESK_ECOSYSTEM_READ` token or an HTTP 401 from repository access.
+
+`BRIGHTDESK_ECOSYSTEM_READ` is populated from the token action's output for the audit process; it is **not** a stored Actions secret that needs rotation. The required owner-managed Actions secrets are `BRIGHTDESK_GITHUB_APP_CLIENT_ID` and `BRIGHTDESK_GITHUB_APP_PRIVATE_KEY`. The existing App installation must also cover the explicit repository allowlists with Contents: read permission only.
+
+The connected GitHub actions do not expose secret values or secret `updated_at` metadata, so the secret values and private-key freshness cannot be inspected from this connection. The workflow log proves only that the Client ID input was empty/unavailable during these runs. No credential was read, changed, or disclosed here. After the owner confirms both exact secret names and the App installation scope in GitHub Settings, rerun the ecosystem audit and portfolio matrix; only successful exact-head runs can close this blocker. Keep PR #39 draft and unmerged.

@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: brightdesk-daily-audit-watchdog-${{ github.run_id }}
+  group: brightdesk-daily-audit-watchdog
   cancel-in-progress: false
 
 jobs:

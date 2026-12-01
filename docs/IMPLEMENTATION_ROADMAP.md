@@ -283,3 +283,18 @@ GitHub currently reports **13 open pull requests**, all still drafts. This is a 
 | #15 | Shared Rust integration documentation | Conflicts | Keep draft; reconcile docs with current main and exact toolchain policy |
 
 No current exact-head CI pass is claimed for PRs #15, #16, #24–#28, #31, #33, #35–#37 by this review. Their own branch-specific checks and dependencies must be inspected before any future promotion. Do not close, merge, retarget or rewrite their branches merely to make the register look tidy.
+
+
+## Follow-up exact-head checks — 1 December 2026
+
+These results supersede the immediately preceding PR #39 run snapshot above. They apply to PR #39 head `a9f6f196823ef61d485c17da05dac09afe8ed48b`, based on `main` at `328a0c410eb72e847b0aaa68a548dae824c0a469`.
+
+- Documentation and security freshness [run 46647623011](https://github.com/conz20/Brightdesk-AI/actions/runs/46647623011): **passed**.
+- Rust Node-API [run 46647622906](https://github.com/conz20/Brightdesk-AI/actions/runs/46647622906): **passed**.
+- Ecosystem audit [run 46647622870](https://github.com/conz20/Brightdesk-AI/actions/runs/46647622870): unit-test job **passed**; the live read-only inventory **failed with HTTP 401** for the 28 repositories outside Brightdesk-AI.
+- Portfolio Rust validation [run 46647623034](https://github.com/conz20/Brightdesk-AI/actions/runs/46647623034): **all 11 of 11 matrix jobs failed** at the first repository-access check with HTTP 401. No product or Suite checkout, Rust validation, native build or product/Suite test suite ran.
+- All workflow jobs were assigned GitHub-hosted Ubuntu runners. This is an access failure, not a runner-allocation failure. The HTTP 401 response does not establish the credential's underlying cause.
+
+The documentation changes in this follow-up create a newer PR head. The run results above apply to the stated head only; they do not validate the new documentation commit. Fresh exact-head checks are required for that newer head.
+
+The workflow diff still contains Node.js 24.22.3 and Rust 1.100.1 for some portfolio matrix entries. These differ from the approved Brightdesk baseline pins Node.js 24.22.2 and Rust 1.99.1. Keep this as an unresolved review item; this documentation update does not approve a toolchain-policy change.

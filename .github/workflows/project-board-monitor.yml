@@ -1,0 +1,119 @@
+name: Brightdesk Portfolio Project 4 monitor
+
+on:
+  pull_request:
+    paths:
+      - "scripts/project-board-monitor.mjs"
+      - "test/project-board-monitor.test.mjs"
+      - ".github/workflows/project-board-monitor.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "0 2,8,14,20 * * *"
+      timezone: "Australia/Sydney"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brightdesk-project-4-monitor
+  cancel-in-progress: false
+
+jobs:
+  test:
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: "24.22.2"
+          package-manager-cache: false
+      - name: Run Brightdesk-AI tests
+        run: npm test
+
+  sync:
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: "24.22.2"
+          package-manager-cache: false
+      - name: Run tests before any Project 4 write
+        run: npm test
+      - name: Create short-lived least-privilege Project 4 token
+        id: project-token
+        continue-on-error: true
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        with:
+          client-id: ${{ secrets.BRIGHTDESK_GITHUB_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_GITHUB_APP_PRIVATE_KEY }}
+          owner: conz20
+          repositories: |
+            Brightdesk-suite
+            Brightdesk-AI
+            Brightdesk-Pages
+            Brightdesk-Sheets
+            Brightdesk-Decks
+            Brightdesk-Notes
+            Brightdesk-Database
+            Brightdesk-Forms
+            Brightdesk-Lists
+            Brightdesk-Planner
+            Brightdesk-To-Do
+            Brightdesk-Workspace
+            Brightdesk-Fonts
+            Brightdesk-Localization
+            Brightdesk-Engine
+            Brightdesk-Design-System
+            Brightdesk-Common-Libs
+            Brightdesk-Common-Actions
+            Brightdesk-Developer-Tools
+            Brightdesk-Extensions
+            Brightdesk-Wiki
+            Brightdesk-Release-Tools
+            Brightdesk-Services
+            Brightdesk-Type-Preview
+            Brightdesk-Assets
+            Brightdesk-Printing
+            Brightdesk-Voice
+            Brightdesk-Archives
+            Brightdesk-Resource-Delivery
+          permission-contents: read
+          permission-issues: read
+          permission-pull-requests: read
+          permission-projects: write
+      - name: Stop clearly when the installed App lacks Project write access
+        if: steps.project-token.outcome != 'success' || steps.project-token.outputs.token == ''
+        shell: bash
+        run: |
+          {
+            echo "## Project 4 monitor blocked"
+            echo
+            echo "The installed Brightdesk GitHub App did not issue a token with the requested Projects: write, Issues: read, Pull requests: read and Contents: read permissions."
+            echo "No Project 4 changes were attempted. Update the existing App permission and approve the installation change in GitHub, then the next scheduled cycle can run."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::Project 4 synchronization is blocked by missing GitHub App permission; no board changes were attempted."
+          exit 1
+      - name: Reconcile Project 4 issue and pull-request cards
+        env:
+          GITHUB_OWNER: conz20
+          BRIGHTDESK_PROJECT_TOKEN: ${{ steps.project-token.outputs.token }}
+        run: node scripts/project-board-monitor.mjs
+      - name: Add private Project 4 sync report to the workflow summary
+        if: always()
+        shell: bash
+        run: |
+          if [[ -s brightdesk-project-4-sync-report.md ]]; then
+            cat brightdesk-project-4-sync-report.md >> "$GITHUB_STEP_SUMMARY"
+          fi

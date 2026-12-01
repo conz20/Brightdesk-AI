@@ -90,15 +90,17 @@ Internal builds must be traceable to an exact source commit and reviewed depende
 
 Routine Brightdesk-AI native-engine and portfolio validation must use GitHub-hosted Ubuntu only. Do not use macOS runners, self-hosted runners, personal computers, paid runners or paid overage for routine CI. macOS packaging and installation require separate release evidence and must not be inferred from Linux CI.
 
-## Current CI verification boundary — 30 November 2026
+## Current CI verification boundary — 1 December 2026
 
-The latest completed PR #39 checks before this matrix-pin refresh are for head `ae82ad05420b09a84d8ca9f91f21abf04ca7c460`:
+On the current PR #39 head `eab5897d05778a27ebc4dc4036fad6fda1dd53bc`, GitHub-hosted Ubuntu jobs were assigned and executed. This supersedes the earlier 30 November pre-runner dispatch diagnosis.
 
-- Documentation/security freshness [run 46415367211](https://github.com/conz20/Brightdesk-AI/actions/runs/46415367211), job `141836568648`: failed before steps; `runner_id: 0`.
-- Native Rust Node-API [run 46415367247](https://github.com/conz20/Brightdesk-AI/actions/runs/46415367247), job `141836568136`: failed before steps; `runner_id: 0`.
-- Ecosystem audit [run 46415367223](https://github.com/conz20/Brightdesk-AI/actions/runs/46415367223`: unit-test job `141836568196` failed before steps; dependent inventory job `141836587349` was skipped.
-- Portfolio Rust [run 46415367229](https://github.com/conz20/Brightdesk-AI/actions/runs/46415367229): all 11 matrix jobs failed before steps with `runner_id: 0`.
+- [Documentation freshness, run 46615221975](https://github.com/conz20/Brightdesk-AI/actions/runs/46615221975): passed.
+- [Native Rust Node-API, run 46615222042](https://github.com/conz20/Brightdesk-AI/actions/runs/46615222042): passed formatting, module syntax, Clippy, Rust tests, Linux native addon build, and native-required Node tests.
+- [Ecosystem audit, run 46615221988](https://github.com/conz20/Brightdesk-AI/actions/runs/46615221988): unit tests passed; the read-only inventory received HTTP 401 responses for the linked repositories when using `BRIGHTDESK_ECOSYSTEM_READ`. Brightdesk-AI itself was read using its workflow-scoped token.
+- [Portfolio Rust matrix, run 46615222033](https://github.com/conz20/Brightdesk-AI/actions/runs/46615222033): all eleven jobs failed at the first repository-access check with HTTP 401. No product or Suite checkout, build, or test step ran.
 
-The failed jobs recorded empty step lists and zero billable milliseconds. No validation command executed, and the failure cause is not established. Treat them as blocked/unverified, not a pass and not a demonstrated source-code failure. The current workflow/test pin refresh has not been validated by these older runs; fresh exact-head checks must execute and pass before merge.
+The secret was present in the workflow environment, but the HTTP 401 response does not identify the cause. It may not be described as expired, revoked, malformed, or missing a particular permission without independent evidence. An owner with authorised secret-administration access must verify the credential through the approved secret-management route and confirm only the required read-only access to the exact approved repositories. Never request, paste, log, expose, or commit the secret value.
 
-The repository owner must inspect GitHub Actions enablement/policy and included usage/budget first. If those settings do not explain the pre-runner failure, escalate the run/job IDs above to GitHub Support. Do not bypass this gate by using a personal or self-hosted runner, a MacBook, paid overage, broader credentials, changed permissions, or a visibility change.
+Do not use `GITHUB_TOKEN` as a fallback for other repositories, substitute a broad personal access token, change repository visibility, widen permissions, use a personal/self-hosted runner, or enable paid overage. Keep PR #39 draft and unmerged until fresh exact-head audit and portfolio checks execute and pass.
+
+The 29-repository scope remains 28 linked repositories plus Brightdesk-AI itself, with exactly ten customer applications. Brightdesk-Resource-Delivery remains shared infrastructure, not an eleventh product. The Archives manifest/status mismatch and independent backup/restore verification remain separate owner-controlled acceptance gates.

@@ -241,3 +241,23 @@ The primary backup controller remains in Brightdesk-Pages. The Archive's six-hou
 The root README and SECURITY.md remain mandatory maintained documents. The documentation-freshness workflow requires both to change with implementation/configuration changes. A passing inclusion check is not proof of factual accuracy; owner review remains required. Brightdesk-AI may draft both documents but must not approve or merge its own changes.
 
 **Acceptance gates:** unit tests must verify exact 29-repository membership, actual visibility, the ten-application boundary, Resource-Delivery classification, Archive separation, 29-entry manifest handling, 28-repository live ref parity, malformed/stale manifest handling and fail-closed behavior. The exact PR head must pass the Node.js suite, audit tests and documentation-freshness workflow. The Archive integration is complete only when the manifest, live ref parity and independent object-integrity/read-back/restore checks have all been verified.
+
+
+## Latest exact-head update — 1 December 2026
+
+Brightdesk-AI PR #39 remains open, draft, and unmerged at head `eab5897d05778a27ebc4dc4036fad6fda1dd53bc`, based on `main` at `328a0c410eb72e847b0aaa68a548dae824c0a469`.
+
+The exact-head verification now has fresh results:
+
+- Documentation and SECURITY freshness passed in [run 46615221975](https://github.com/conz20/Brightdesk-AI/actions/runs/46615221975).
+- The Rust Node-API workflow passed formatting, module syntax, Clippy, Rust tests, Linux addon build, and the native-required Brightdesk-AI Node test suite in [run 46615222042](https://github.com/conz20/Brightdesk-AI/actions/runs/46615222042).
+- The ecosystem audit unit tests passed in [run 46615221988](https://github.com/conz20/Brightdesk-AI/actions/runs/46615221988), but the read-only inventory could not authenticate to the linked repositories: the configured `BRIGHTDESK_ECOSYSTEM_READ` credential received HTTP 401 responses. Brightdesk-AI itself remained readable through its workflow-scoped token.
+- All eleven GitHub-hosted jobs in the portfolio Rust matrix started but failed at the initial access check with HTTP 401 in [run 46615222033](https://github.com/conz20/Brightdesk-AI/actions/runs/46615222033). The product and Suite checkouts, builds, and test suites did not run. This is an access blocker, not a product test result.
+
+These 1 December results supersede the earlier 30 November notes about runner assignment failures. The runner was assigned and steps executed; the current cause is limited to cross-repository authentication, and the exact reason for the 401 is not established. The owner must verify the existing read-only credential and exact repository access through the authorised secret-management route. The credential value must never be put in chat, source, comments, logs, or workflow output. Do not use broader credentials, change permissions or visibility, use a personal/self-hosted runner, or enable paid overage.
+
+The 29-repository portfolio scope remains 28 linked repositories plus Brightdesk-AI. The exact ten-product boundary is unchanged. Brightdesk-Resource-Delivery is shared infrastructure and is not included in the 11-project Rust matrix.
+
+**Archive gate remains open:** the live Archives manifest and status still omit Brightdesk-Resource-Delivery and record the older 28-entry scope. The owner-managed Archive manifest/status and Brightdesk-Pages backup-controller inventory need their separate reviewed correction. Manifest completeness and ref parity do not prove object integrity, recovery-asset read-back, or a successful restore. Brightdesk-AI must not edit Archive files or refs, access backup secrets, activate backup jobs, or perform a restore.
+
+**Current decision:** do not merge PR #39 yet. Re-run the audit and portfolio matrix only after the owner-controlled credential issue has been resolved, then confirm successful exact-head execution. The existing passing AI-native and documentation checks do not clear the blocked cross-repository gates. Stages 4–6 remain incomplete: no autonomous source-writing repair worker, automatic merger, or release publisher is operational.

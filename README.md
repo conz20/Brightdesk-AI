@@ -192,15 +192,19 @@ See [SECURITY.md](SECURITY.md) for the full security policy and review boundarie
 A capability is complete only when its implementation is merged, the exact current commit passes the relevant automated checks, and any required real workflow has been exercised. Static source inspection, a configured workflow, an older passing commit, a queued job, or a skipped job is not a substitute for current execution evidence.
 
 
-## Latest exact-head verification — 30 November 2026
+## Latest exact-head verification — 1 December 2026
 
-The latest completed PR #39 checks before this matrix-pin refresh are for head `ae82ad05420b09a84d8ca9f91f21abf04ca7c460`:
+The current open draft PR #39 is at head `eab5897d05778a27ebc4dc4036fad6fda1dd53bc`, based on `main` at `328a0c410eb72e847b0aaa68a548dae824c0a469`.
 
-- Documentation/security freshness [run 46415367211](https://github.com/conz20/Brightdesk-AI/actions/runs/46415367211), job `141836568648`: failed before steps, `runner_id: 0`.
-- Native Rust Node-API [run 46415367247](https://github.com/conz20/Brightdesk-AI/actions/runs/46415367247), job `141836568136`: failed before steps, `runner_id: 0`.
-- Ecosystem audit [run 46415367223](https://github.com/conz20/Brightdesk-AI/actions/runs/46415367223`: unit-test job `141836568196` failed before steps; dependent inventory job `141836587349` was skipped.
-- Portfolio Rust [run 46415367229](https://github.com/conz20/Brightdesk-AI/actions/runs/46415367229): all 11 matrix jobs failed before steps, with `runner_id: 0`.
+Exact-head GitHub Actions results:
 
-The failed jobs recorded empty step lists and zero billable milliseconds. No checkout, tests, audit or Rust build ran. These are pre-runner dispatch failures; the available records do not identify the cause. They are not passing checks and do not demonstrate a source-code failure. The matrix now refreshes the Planner, To Do and Workspace pins against their newer live `main` refs; all three still declare Node.js 24.22.3 and Rust 1.100.1. This pin-refresh commit requires its own exact-head checks.
+- [README and SECURITY freshness — run 46615221975](https://github.com/conz20/Brightdesk-AI/actions/runs/46615221975): **passed**.
+- [Rust Node-API engine — run 46615222042](https://github.com/conz20/Brightdesk-AI/actions/runs/46615222042): **passed**. Rust formatting, module syntax, Clippy, Rust tests, the Linux Node-API addon build, and the native-required Brightdesk-AI Node test suite completed.
+- [Ecosystem audit — run 46615221988](https://github.com/conz20/Brightdesk-AI/actions/runs/46615221988): the Brightdesk-AI unit-test job **passed**. The read-only inventory ran, but the dedicated `BRIGHTDESK_ECOSYSTEM_READ` credential received GitHub HTTP 401 responses for the other repositories. Brightdesk-AI itself was readable using its workflow-scoped token; the linked-repository inventory was not completed.
+- [11-project Portfolio Rust validation — run 46615222033](https://github.com/conz20/Brightdesk-AI/actions/runs/46615222033): all 11 jobs started on GitHub-hosted Ubuntu and failed at the initial repository-access check with HTTP 401. Checkout, toolchain setup, Rust checks, native builds, and product/Suite test steps were skipped. **No product or Suite test suites ran.**
 
-The repository owner must inspect GitHub Actions enablement/policy and included usage/budget first. If those settings do not explain the pre-runner failure, escalate the exact run/job IDs above to GitHub Support. Do not use a personal/self-hosted runner, MacBook, paid overage, broader credentials, or weaker permissions as a workaround.
+These results supersede the 30 November pre-runner failures recorded in earlier notes. GitHub-hosted runners were assigned and executed steps on 1 December; the current blocker is cross-repository authentication. The 401 response does not establish whether the configured credential is invalid, expired, revoked, incorrectly stored, or missing access. Do not guess.
+
+An owner with authorised secret-administration access must verify the existing `BRIGHTDESK_ECOSYSTEM_READ` credential and its read-only access to the exact approved repositories through the authorised secret-management route. Never paste or expose its value in chat, source, comments, workflow output, or logs. Do not fall back to the Brightdesk-AI workflow token for other repositories, introduce a broad credential, widen permissions, use a self-hosted runner, or enable paid overage.
+
+Keep PR #39 open, draft, and unmerged until the credential issue is resolved through the approved route and fresh exact-head audit and portfolio checks actually pass. Brightdesk-Archives remains a separate incomplete gate: its owner-maintained manifest/status and Pages backup-controller inventory still need the Resource-Delivery scope correction, and independent object-integrity/read-back/restore evidence is not established.

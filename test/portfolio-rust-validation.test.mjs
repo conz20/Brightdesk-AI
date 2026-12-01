@@ -50,8 +50,8 @@ test("portfolio Rust workflow uses GitHub-hosted Ubuntu and current repository-o
   assert.doesNotMatch(workflow, /macos-latest|self-hosted/);
   assert.doesNotMatch(workflow, /self-hosted/);
   assert.match(workflow, /github\.actor == github\.repository_owner/);
-  assert.match(workflow, /SOURCE_REPOSITORY: conz20\\/\\$\\{\\{ matrix\.project \\}\\}/);
-  assert.match(workflow, /repository: conz20\\/\\$\\{\\{ matrix\.project \\}\\}/);
+  assert.ok(workflow.includes("SOURCE_REPOSITORY: conz20/${{ matrix.project }}"));
+  assert.ok(workflow.includes("repository: conz20/${{ matrix.project }}"));
 });
 
 test("Brightdesk-AI uses the current approved Node.js and Rust toolchains", () => {

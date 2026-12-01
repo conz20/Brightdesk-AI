@@ -1,5 +1,7 @@
 # Brightdesk AI
 
+> **Last reviewed: Wednesday, 2 December 2026.** This README reflects the latest recorded Brightdesk-AI work and verification evidence available on that date.
+
 Brightdesk AI is Brightdesk's **private engineering and development control plane**. It provides read-only portfolio inspection, bounded code analysis, optional model collaboration, Rust-based code intelligence, and structured development proposals.
 
 It is an internal engineering tool. It is **not a customer product**, is not bundled with Brightdesk applications, and is never required for a customer application to install, launch, update, or operate.
@@ -13,7 +15,7 @@ It is an internal engineering tool. It is **not a customer product**, is not bun
 
 ## Brightdesk portfolio
 
-The approved GitHub portfolio contains **29 repositories**: 28 working repositories excluding Brightdesk-Archives, plus the dedicated recovery repository. The current visibility split is **13 public and 16 private**. The portfolio contains **Exactly 10 customer applications**: Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace.
+The approved GitHub portfolio contains **29 repositories**: 28 working repositories excluding Brightdesk-Archives, plus the dedicated recovery repository. The current visibility split is **13 public and 16 private**. The portfolio contains **exactly 10 customer applications**: Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace.
 
 | Area | Repositories | Purpose |
 | --- | ---: | --- |
@@ -105,28 +107,49 @@ See [SECURITY.md](SECURITY.md) and [Integration and Trust Boundaries](docs/INTEG
 
 ## Current implementation and verification status
 
-**Overall status: in development and not finished.** The complete autonomous engineering system is not operational, and Brightdesk is not release-ready on the strength of this repository's checks alone.
+**Last reviewed: Wednesday, 2 December 2026.**  
+**Overall status: in development and not finished.** Brightdesk-AI is an internal engineering project. It is not a customer product and is not release-ready.
 
-The following is the latest completed verification snapshot available for PR #39, at commit `2d033480c2c67f79e439bad85ab0e04ba6eb4f6f` on 2 December 2026. Results apply only to that exact revision; a new documentation commit requires fresh checks.
+### Latest verified implementation
 
-| Check | Result | What the result means |
+The latest completed full verification snapshot recorded for PR #39 is commit `2d033480c2c67f79e439bad85ab0e04ba6eb4f6f` (2 December 2026). These results belong to that exact commit, not automatically to later documentation commits.
+
+| Area | Latest evidence | Result |
 | --- | --- | --- |
-| README and SECURITY freshness — [run 46664783297](https://github.com/conz20/Brightdesk-AI/actions/runs/46664783297) | **Passed** | Both maintained documents were present and the freshness rule passed. This check does not independently certify every statement. |
-| Rust Node-API engine — [run 46664783288](https://github.com/conz20/Brightdesk-AI/actions/runs/46664783288) | **Passed** | Formatting, Clippy, Rust tests, Linux native-addon build, and native-required AI tests passed. |
-| Brightdesk-AI unit tests — [run 46664783322](https://github.com/conz20/Brightdesk-AI/actions/runs/46664783322) | **205 passed** | The unit-test job passed. This is separate from the live portfolio audit. |
-| Read-only ecosystem inventory — [run 46664783322](https://github.com/conz20/Brightdesk-AI/actions/runs/46664783322) | **Incomplete; failed closed** | Nine repositories were fully inspected and Brightdesk-Planner was partial. The remaining 19 were not checked after GitHub API rate-limit/abuse protection. Unchecked repositories were not reported as missing or passed. |
-| Portfolio Rust verification — [run 46664783401](https://github.com/conz20/Brightdesk-AI/actions/runs/46664783401) | **7 of 11 passed** | Pages, Sheets, Decks, Notes, Database, Forms, and Lists passed their applicable checks. Planner, To Do, Workspace, and Suite stopped at the source-toolchain preflight; their Rust and product/Suite test steps did not run. |
+| README and SECURITY freshness | [Run 46664783297](https://github.com/conz20/Brightdesk-AI/actions/runs/46664783297) | **Passed**. Both root documents were included and the freshness rule passed. |
+| Rust Node-API engine | [Run 46664783288](https://github.com/conz20/Brightdesk-AI/actions/runs/46664783288) | **Passed**. Formatting, Clippy, Rust tests, Linux native-addon build, and native-required Brightdesk-AI tests passed. |
+| Brightdesk-AI unit tests | [Run 46664783322](https://github.com/conz20/Brightdesk-AI/actions/runs/46664783322) | **205 passed, 0 failed**. |
+| Read-only portfolio inventory | [Run 46664783322](https://github.com/conz20/Brightdesk-AI/actions/runs/46664783322) | **Incomplete; failed closed.** Nine repositories were fully inspected; Brightdesk-Planner was partial; the remaining 19 were not checked after GitHub API rate-limit/abuse protection. Unchecked repositories were not marked as missing or passed. |
+| Portfolio Rust validation | [Run 46664783401](https://github.com/conz20/Brightdesk-AI/actions/runs/46664783401) | **7 of 11 passed at the last recorded check.** Pages, Sheets, Decks, Notes, Database, Forms and Lists passed. Planner, To Do, Workspace and Suite had not completed validation at that point. |
 
-### Outstanding work
+### Work completed or confirmed on 2 December 2026
 
-1. **Audit completeness:** improve rate-limit handling without repeatedly retrying, widening permissions, or misclassifying unchecked repositories. Rerun the full inventory and review every repository result.
-2. **Four portfolio toolchain mismatches:** the pinned source revisions for Brightdesk-Planner, Brightdesk-To-Do, Brightdesk-Workspace, and Brightdesk-suite still declare Node.js 24.22.3 and Rust 1.100.1. The approved Brightdesk pins are Node.js **24.22.2** and Rust **1.99.1**. Align those source declarations through their own reviewed changes before rerunning their validation. Do not silently override or downgrade a source requirement.
-3. **Archive recovery proof:** the Archives manifest covers all 29 repositories and the Version Register covers the 28 working repositories, but this is not proof of a completed backup. A verified mirror, object and LFS integrity checks, recovery-asset availability, and a successful restore remain unproven.
-4. **Product and Suite acceptance:** the portfolio Rust matrix is not a substitute for complete application test suites, platform builds, installation, first launch, persistence, upgrade, uninstall, keyboard, screen-reader, and accessibility acceptance.
-5. **Controlled repair automation:** no source-writing repair worker, autonomous repair-PR creator, automatic merger, or release publisher is enabled.
-6. **Release readiness:** no complete, owner-approved cross-platform release has been verified or published.
+- **GitHub App authentication:** owner setup is complete. The existing Brightdesk Private Agent Reader installation selects all 29 approved repositories. The two owner-managed Actions secrets are configured. Short-lived installation tokens have been created successfully by the audit and portfolio workflows.
+- **Least-privilege permissions:** the owner changed the GitHub App's Issues permission to **Read-only**. The workflows request **Contents: read** only and retain explicit repository allowlists. No additional App permissions were requested.
+- **Portfolio inventory:** the full audit run inspected metadata and root contents for all 29 repositories, including all 28 working repositories. The run then failed its Archive comparison: **0 of 28** working repositories had exact source branch/tag ref and object-SHA matches in the Archive namespace. This is an Archive mirror/recovery gap, not a repository-access failure.
+- **Archive evidence:** the manifest lists all 29 repositories and the Version Register lists the 28 working repositories, but backup status remains unverified/not started. No full mirror, verified backup, recovery bundle, or restore has been completed.
+- **Portfolio toolchains:** seven of the eleven Suite/application targets passed the recorded Rust validation. Planner, To Do, Workspace and Suite were stopped by source-toolchain preflight because their inspected source revisions declared Node.js 24.22.3 and Rust 1.100.1 rather than the approved Node.js **24.22.2** and Rust **1.99.1**. Those source declarations must be aligned through their own reviewed repository changes; this project must not silently override them.
+- **Project #4 board monitor:** `scripts/project-board-monitor.mjs` and its regression tests are present on this PR branch. The code checks the approved 29-repository inventory and the required Project #4 Status values (Backlog, In progress, In review and Done). Its status mapping handles new and reopened work while preserving existing active manual selections. No board write or scheduled monitor has been run or approved.
+- **Overlapping monitor proposal:** PR #40 contains a separate portfolio/Project #4 monitor that overlaps with this PR's implementation. Its workflow expects different App credential names and requests Pull requests: read and Projects: write, which are not in the current least-privilege setup. Keep PR #40 unmerged as written; review and consolidate useful read-only inventory work without enabling Project #4 writes or adding permissions without owner approval.
+- **Other open drafts:** the 2 December review identified overlapping work across several Brightdesk-AI draft PRs, including PRs #36, #35, #33, #31, #28, #27, #26, #25 and #24. Some drafts are reported dirty/non-mergeable or have stale, cancelled, queued or missing check evidence. No other PR was merged, closed, retargeted or modified during that review.
 
-A skipped job, incomplete inventory, rate-limited request, unavailable runner, or untested platform is a gap—not a pass. Always attach results to the exact commit that was tested.
+### Remaining work
+
+1. **Restore full audit completion:** improve API rate-limit handling so the full 29-repository inventory can complete without repeated retries, broader permissions, or treating unchecked repositories as passes.
+2. **Align four source toolchains:** update the relevant source declarations in Brightdesk-Planner, Brightdesk-To-Do, Brightdesk-Workspace and Brightdesk-suite through their own reviewed changes, then rerun the portfolio validation.
+3. **Complete Archive recovery:** establish exact ref parity, copied Git-object and LFS integrity, checksum/read-back evidence, recovery-asset availability and a successful fresh restore. Manifest entries alone are not backup proof.
+4. **Complete application acceptance:** run the actual product and Suite test suites, platform builds, installation, first launch, persistence, upgrade, uninstall, keyboard, screen-reader and accessibility checks. Rust matrix success alone does not prove application readiness.
+5. **Keep Project #4 monitoring safe:** retain the strict repository and project identity checks; do not enable board writes or scheduled changes until the owner reviews and approves the exact behaviour and permissions.
+6. **Keep repair and release controls disabled:** no source-writing autonomous repair worker, self-approval, self-merge, or release publisher is enabled. No complete customer release has been verified or published.
+
+### Current pull request and documentation freshness
+
+- Main project PR: [Brightdesk-AI PR #39](https://github.com/conz20/Brightdesk-AI/pull/39).
+- PR #39 remains **open, draft and unmerged**.
+- The README was refreshed on the PR branch after the completed verification snapshot above. The current documentation commit is `7edceb09d4806204b720e2e40a9471eab4eb237e`.
+- Fresh GitHub Actions results for this latest documentation commit have **not yet been returned**. The earlier passing checks must not be presented as checks of this newer commit.
+
+A skipped job, incomplete inventory, rate-limited request, unavailable runner, or untested platform is a gap—not a pass. Always attach verification results to the exact commit tested.
 
 ## Development setup
 

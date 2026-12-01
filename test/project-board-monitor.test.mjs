@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mapProjectStatus, missingRequiredRepositories, missingRequiredStatuses, unexpectedBrightdeskRepositories } from "../scripts/project-board-monitor.mjs";
+import { mapProjectStatus, missingRequiredRepositories, missingRequiredStatuses, unexpectedBrightdeskRepositories, unexpectedProjectStatuses } from "../scripts/project-board-monitor.mjs";
 
 test("new open issues and pull requests receive the matching initial Status", () => {
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN" }), "Backlog");
@@ -44,4 +44,9 @@ test("the Ready status is preserved as an active manual selection", () => {
 test("Project #4 inventory rejects unapproved extra Brightdesk repositories", () => {
   assert.deepEqual(unexpectedBrightdeskRepositories(["Brightdesk-AI", "Brightdesk-New-Experimental"]), ["Brightdesk-New-Experimental"]);
   assert.deepEqual(unexpectedBrightdeskRepositories(["Brightdesk-AI", "Brightdesk-Pages"]), []);
+});
+
+test("Project #4 Status validation rejects unapproved extra options", () => {
+  assert.deepEqual(unexpectedProjectStatuses(["Backlog", "Ready", "In Progress", "In Review", "Done"]), []);
+  assert.deepEqual(unexpectedProjectStatuses(["Backlog", "Ready", "In Progress", "In Review", "Done", "On Hold"]), ["On Hold"]);
 });

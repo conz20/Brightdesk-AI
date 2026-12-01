@@ -348,3 +348,14 @@ The downloaded logs for both failed workflows show: `The 'client-id' (or depreca
 ## Approved toolchain alignment — 2 December 2026
 
 PR #39 now aligns the portfolio matrix, Brightdesk-AI `package.json`, `rust-toolchain.toml`, ecosystem-audit workflow and Rust Node-API workflow with the approved baseline: Node.js **24.22.2** and Rust **1.99.1**. The earlier mixed-version matrix (Node.js 24.22.3 / Rust 1.100.1 for Planner, To Do, Workspace and Suite) is superseded. Fresh exact-head checks on the final corrected commit must pass before the new pins are treated as validated. A repository revision requiring a different version is a blocker for owner review, not permission to upgrade the CI pin.
+
+## Independent GitHub monitoring hardening — 2 December 2026
+
+The target operating model is an independent GitHub-hosted service, not a ChatGPT task or a process on the owner's devices.
+
+- The full read-only portfolio audit is scheduled daily at 08:00 using the IANA timezone `Australia/Sydney`.
+- A watchdog runs at 09:17, 10:17 and 11:17, and after main-branch audit completion. It checks Sydney-local run history, waits for recent work, treats runs older than 90 minutes as stale, and allows no more than two recovery dispatches per Sydney day.
+- Project #4 card and Status reconciliation is scheduled every six hours at 02:00, 08:00, 14:00 and 20:00 Sydney time. It requires complete 29-repository issue/PR inventory, exact board identity and exact Status-option checks, and preserves active manual selections.
+- The Project #4 workflow requests a short-lived token with Contents: read, Issues: read, Pull requests: read and Projects: write. It stops before any board write if the existing GitHub App installation does not grant those permissions. Owner approval of App permission changes remains separate.
+- Brightdesk-AI Node.js and Rust workflow pins are restored to the approved Node.js 24.22.2 and Rust 1.99.1. External source revisions declaring conflicting versions remain blocked for owner review; validation must not silently upgrade them.
+- All monitoring workflows use GitHub-hosted Ubuntu runners. No personal computer, MacBook or self-hosted runner is required. Schedules become active only after owner-reviewed changes reach the default branch. GitHub can delay or drop scheduled runs; bounded watchdog recovery improves resilience but cannot guarantee uninterrupted platform availability.

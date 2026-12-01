@@ -57,20 +57,20 @@ jobs:
             rust_version: "1.99.1"
           - project: Brightdesk-Planner
             ref: df18c9b264506883239db37f659e00346eb49013
-            node_version: "24.22.3"
-            rust_version: "1.100.1"
+            node_version: "24.22.2"
+            rust_version: "1.99.1"
           - project: Brightdesk-To-Do
             ref: d1b12b532b40d4ebc758ba1d65da02e358941ca4
-            node_version: "24.22.3"
-            rust_version: "1.100.1"
+            node_version: "24.22.2"
+            rust_version: "1.99.1"
           - project: Brightdesk-Workspace
             ref: 269e5e1b7acd20f35b1d78982f4efaa4275f369b
-            node_version: "24.22.3"
-            rust_version: "1.100.1"
+            node_version: "24.22.2"
+            rust_version: "1.99.1"
           - project: Brightdesk-suite
             ref: fb442ffafb66cb49ac97d09e73f4c07a4b9cb280
-            node_version: "24.22.3"
-            rust_version: "1.100.1"
+            node_version: "24.22.2"
+            rust_version: "1.99.1"
     steps:
       - name: Create short-lived read-only GitHub App token
         id: ecosystem-token

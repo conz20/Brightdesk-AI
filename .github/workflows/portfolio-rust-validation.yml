@@ -18,6 +18,8 @@ concurrency:
 jobs:
   validate:
     if: github.actor == github.repository_owner
+    env:
+      RUSTUP_TOOLCHAIN: ${{ matrix.rust_version }}
     name: Verify ${{ matrix.project }} on GitHub-hosted Ubuntu
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -103,7 +105,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "$PORTFOLIO_TOKEN" ]]; then
-            echo "::error::BRIGHTDESK_ECOSYSTEM_READ is not configured in Brightdesk-AI secrets."
+            echo "::error::The short-lived GitHub App token output is empty; inspect the preceding token-creation step."
             exit 1
           fi
 
@@ -174,6 +176,33 @@ jobs:
           node-version: "${{ matrix.node_version }}"
           package-manager-cache: false
 
+      - name: Verify source toolchain declarations match approved pins
+        if: steps.portfolio_access.outputs.ready == 'true'
+        shell: bash
+        working-directory: source
+        env:
+          APPROVED_NODE_VERSION: "${{ matrix.node_version }}"
+          APPROVED_RUST_VERSION: "${{ matrix.rust_version }}"
+          SOURCE_REPOSITORY: "conz20/${{ matrix.project }}"
+        run: |
+          set -euo pipefail
+          declared_node="$(node -e 'const manifest = JSON.parse(require("node:fs").readFileSync("package.json", "utf8")); process.stdout.write(manifest.engines?.node ?? "");')"
+          if [[ "$declared_node" != "$APPROVED_NODE_VERSION" ]]; then
+            echo "::error::$SOURCE_REPOSITORY declares Node.js '$declared_node'; the approved pin is '$APPROVED_NODE_VERSION'. Update the source revision or request owner review."
+            exit 1
+          fi
+
+          if [[ ! -f rust-toolchain.toml ]]; then
+            echo "::error::$SOURCE_REPOSITORY has no rust-toolchain.toml; the approved Rust toolchain cannot be verified."
+            exit 1
+          fi
+          declared_rust="$(sed -nE 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"?([^"]+)"?.*/\1/p' rust-toolchain.toml | head -n1)"
+          if [[ "$declared_rust" != "$APPROVED_RUST_VERSION" ]]; then
+            echo "::error::$SOURCE_REPOSITORY declares Rust '$declared_rust'; the approved pin is '$APPROVED_RUST_VERSION'. Update the source revision or request owner review."
+            exit 1
+          fi
+
+          echo "Source declarations match the approved Node.js and Rust pins."
       - name: Install pinned Rust toolchain
         if: steps.portfolio_access.outputs.ready == 'true'
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8

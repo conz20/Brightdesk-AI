@@ -19,3 +19,9 @@ test("only repositories without an application package are deferred", () => {
     /"\$package_status" == "404" \|\| "\$rust_status" == "404"/
   );
 });
+test("portfolio Rust validation runs on GitHub-hosted Linux", () => {
+  assert.match(workflow, /runs-on: ubuntu-latest/);
+  assert.doesNotMatch(workflow, /self-hosted/);
+  assert.match(workflow, /node-version: \"26\\.14\\.0\"/);
+  assert.match(workflow, /toolchain: 1\\.100\\.1/);
+});

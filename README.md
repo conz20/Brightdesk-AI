@@ -236,14 +236,16 @@ The repository currently defines these GitHub Actions workflows:
 
 | Workflow | Purpose |
 | --- | --- |
-| `brightdesk-audit.yml` | Unit tests and scheduled/on-demand read-only portfolio inventory |
+| `brightdesk-audit.yml` | Daily 8:00 a.m. Sydney unit tests and read-only portfolio audit |
+| `audit-watchdog.yml` | Checks for missed/failed daily audit cycles and performs bounded recovery |
+| `project-board-monitor.yml` | Six-hour Project #4 card/Status reconciliation with fail-closed App permissions |
 | `portfolio-rust-validation.yml` | Pinned Rust and native-engine validation across the eleven Suite/application repositories |
 | `rust-engine.yml` | Rust, Node-API, and native-required Brightdesk-AI tests |
 | `readme-freshness.yml` | Requires README and SECURITY updates alongside implementation/configuration changes |
 | `qwen-live-smoke.yml` | Explicit local Qwen chat smoke test |
 | `qwen-embedding-smoke.yml` | Explicit local Qwen embedding smoke test |
 
-The audit and portfolio workflows are owner-controlled and use GitHub-hosted runners. Their checks are read-only. A passing unit-test or documentation job does not imply that the live audit, every portfolio target, a model session, or a customer release has passed.
+The proposed audit, watchdog, Project #4 and portfolio workflows use GitHub-hosted runners. The audit itself is read-only; the watchdog has only the Actions permission needed for a bounded workflow-dispatch recovery; the Project #4 monitor requests Projects: write only for board cards and the Status field and fails closed if its App permission preflight fails. These schedules are not active until PR #39 is reviewed and merged. A passing unit-test or documentation job does not imply that the live audit, every portfolio target, a model session, or a customer release has passed.
 
 ## Repository layout
 
@@ -254,7 +256,7 @@ The audit and portfolio workflows are owner-controlled and use GitHub-hosted run
 | `examples/` | Example inputs and usage material |
 | `reports/` | Audit and engineering reports |
 | `rust/` | Rust workspace and native code-intelligence engine |
-| `scripts/` | Auditor, model coordination, development proposals, native build, and adapters |
+| `scripts/` | Auditor, recovery watchdog, Project #4 monitor, model coordination, development proposals, native build, and adapters |
 | `test/` | Node.js regression and policy tests |
 | `package.json` | Supported commands and Node.js engine requirement |
 | `rust-toolchain.toml` | Approved Rust toolchain pin |

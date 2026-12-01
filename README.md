@@ -41,6 +41,14 @@ For product UI and design work, follow the [Brightdesk visual and interaction st
 
 ## What Brightdesk AI does
 
+### Independent GitHub monitoring cycle
+
+Brightdesk-AI is designed to operate on GitHub-hosted runners without relying on a personal computer, MacBook, or the owner's online presence. The full read-only ecosystem audit starts daily at **8:00 a.m. Australia/Sydney**. The IANA timezone setting follows Sydney daylight-saving changes. A separate watchdog checks at 9:17, 10:17 and 11:17 a.m., and after main-branch audit completion. When today's cycle is missing, fails, or remains queued/running for more than 90 minutes, the watchdog can make at most two recovery dispatches for that Sydney calendar day. It waits for recent active runs, stops after a success, and reports when the retry limit is reached. GitHub may delay or drop scheduled runs, so this is a recovery design, not a promise of uninterrupted platform availability.
+
+A separate Project #4 monitor is scheduled every six hours at **2:00 a.m., 8:00 a.m., 2:00 p.m. and 8:00 p.m. Sydney time**. It checks the complete 29-repository issue/pull-request inventory and exact board identity/Status options before changing cards or Status values. It preserves active manual Status selections and stops without writing if inventory is incomplete or the installed GitHub App lacks the required permissions. It does not change repository source, merge pull requests, or publish releases.
+
+These schedules become active only after the reviewed workflow changes are merged to the default branch. All scheduled jobs use GitHub-hosted runners; no owner device is required.
+
 ### Read-only ecosystem auditor
 
 The auditor in `scripts/audit.mjs` and `scripts/audit-core.mjs` inspects the approved 29-repository portfolio.
@@ -163,7 +171,7 @@ Selected workstreams in that export:
 - **Notes PR #47 — In progress:** consolidate Notes branding, navigation, and hosted CI.
 - **Suite PR #162 — In review:** validate HTML entry points for all ten products.
 
-These figures are a dated export, not a live board reading. The monitor has not been run against the live board, and no Project #4 write or scheduled reconciliation has been approved.
+These figures are a dated export, not a live board reading. The owner has approved bounded automated Project #4 card and Status-field reconciliation. No live board write is claimed yet: the scheduled workflow must first be merged, and the installed GitHub App must grant Projects: write plus Issues: read, Pull requests: read and Contents: read.
 
 The separate [PR #40](https://github.com/conz20/Brightdesk-AI/pull/40) proposes an overlapping monitor. Do not merge it as written: it uses a separate reconciliation path, different credential names, and additional permissions outside the current least-privilege setup. Its initial-status mapping also has a defect for new open work items. Review and consolidate useful read-only work only after owner review.
 
@@ -186,7 +194,7 @@ Manifest completeness and matching refs are not proof of copied Git-object integ
 - Align the four source toolchains in Planner, To Do, Workspace, and Suite through their own reviewed repository changes, then rerun portfolio validation.
 - Complete Archive ref parity, Git-object and LFS integrity, checksum/read-back evidence, recovery-asset availability, and a fresh restore.
 - Complete actual application and Suite acceptance, including product tests, platform builds, installation, first launch, persistence, upgrade, uninstall, keyboard, screen-reader, and accessibility checks.
-- Keep Project #4 writes and scheduled monitoring disabled until the owner approves the exact behaviour, credentials, and permissions.
+- Keep Project #4 reconciliation fail-closed until the scheduled workflow is on the default branch, the existing GitHub App grants the exact requested permissions, and the live board identity and complete-source preflights pass.
 - Keep autonomous source-writing repair, self-approval, self-merge, and release publishing disabled. No complete customer release has been verified or published.
 
 A skipped job, incomplete inventory, rate-limited request, unavailable runner, or untested platform is a gap—not a pass. Always attach verification results to the exact commit tested.

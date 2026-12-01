@@ -79,15 +79,44 @@ The README recorded a consistency audit across the ten product repositories: sha
 
 A README freshness guard was introduced so implementation and configuration changes also update the root README. It was configured for pull requests and direct pushes to `main`, using the existing owner-managed macOS ARM64 runner. The checkout action was pinned to a reviewed immutable commit. The documentation check passed after the pin was applied on 5 November. Relevant history includes [the README freshness requirement](https://github.com/conz20/Brightdesk-AI/commit/a1ef4126d71b4d90985f459af61a435789f778c6), [the direct-push check documentation](https://github.com/conz20/Brightdesk-AI/commit/0485db57c9752ea8800bf08922391347a5a71fda), and [the pinned checkout update](https://github.com/conz20/Brightdesk-AI/commit/9a38307eb262e4816352739bbf02ff08e106eaa7).
 
-### 6–27 November 2026 — continued engineering between dated README snapshots
+### 7 November 2026 — validation moved into Brightdesk-AI and portfolio scope expanded
 
-The repository continued to receive engineering work during this period, but the recoverable README commit history does not provide a separate dated README milestone for every day. This history therefore does not invent daily status entries or convert undated implementation activity into dated verification claims. The dated milestones above remain available alongside the repository's individual commit and pull-request history.
+The private AI validation workflows were being moved into Brightdesk-AI so the engineering control plane could validate its own main branch without relying on the public Brightdesk-Pages controller for its own tests. The intended boundary remained a network-isolated, read-only test container with Node.js 24.22.2 and no external application credentials.
+
+The portfolio inventory had grown to **21 private repositories** in the 7 November snapshot: the Suite, ten product repositories, Brightdesk-AI, and nine shared infrastructure repositories. This count was later superseded. Brightdesk-Release-Tools was still recorded as planned rather than created in that snapshot. The audit was also being expanded to cover every approved product repository and preserve Rust and the other source languages rather than treating Brightdesk as Node.js-only.
+
+A private mirror of the Suite-owned design contract was added to guide AI builder and reviewer work. It mapped the fixed ten-product lineup and product-specific accent/icon identities. This was design guidance and audit coverage, not a replacement for the Suite's canonical design standard or proof of finished product implementations.
+
+The related work also recorded that nine shared-repository READMEs had been merged but still contained placeholder content. The Pages and Sheets Wordcraft/Gridcraft roadmaps were documentation plans, not completed application implementations. Missing Suite workspace entry points, placeholder Save/Export behavior, duplicated product modules, and full product verification remained open.
+
+### 10 November 2026 — integrity checks for cross-repository proposals
+
+The cross-repository proposal work added checks around the Git tree and Contents API blob SHA so a source file could not be silently substituted between inventory and review. Missing, malformed, or mismatched blob hashes were to fail validation; only a matching blob was accepted. The development proposal worker remained bounded and read-only: it returned proposed changes for review and did not apply them to customer repositories.
+
+### 13 November 2026 — one shared engineering assistant across Brightdesk
+
+The intended scope was clarified: Brightdesk-AI is the shared private engineering assistant for every Brightdesk repository, not a separate AI instance for each product. The ten customer applications, shared Suite, and supporting repositories remain separate from the AI control plane. The fixed ten-product boundary and preservation of Rust and other project languages remained in force.
+
+### 14–27 November 2026 — continued implementation, with evidence kept revision-specific
+
+Work continued on the portfolio auditor, Rust validation, collaboration safeguards, and bounded cross-repository development. The available dated README snapshots do not provide a reliable daily narrative for every change in this interval, so individual implementation commits and pull requests remain the source of detail. Unverified, queued, cancelled, or failed workflow groups were not to be described as successful.
+
 
 ### 28 November 2026 — security policy and owner-review routing
 
 The repository added a dedicated [security policy](SECURITY.md) explaining private vulnerability reporting, safe evidence handling, the local-first privacy boundary, and the rule that repository access is not granted by filing an issue or pull request. A [CODEOWNERS](CODEOWNERS) file was also added to request owner review. CODEOWNERS requests review; it does not itself enforce approval without an applicable branch-protection rule.
 
 The security-policy and owner-routing changes are recorded in commits [`eee7b7a`](https://github.com/conz20/Brightdesk-AI/commit/eee7b7af505dd5560e159c90454e7e0e7717129b) and [`328a0c4`](https://github.com/conz20/Brightdesk-AI/commit/328a0c410eb72e847b0aaa68a548dae824c0a469).
+
+### 29 November 2026 — portfolio-wide proposal worker and expanded audit review
+
+The recorded portfolio snapshot was **28 repositories**: 27 working repositories plus Brightdesk-Archives, with **13 public and 15 private**. This was the snapshot immediately before the 29-repository inventory recorded on 1 December.
+
+The cross-repository development proposal worker was expanded from the earlier eleven-repository product scope to the reviewed **28-repository** portfolio. It was designed to inspect repositories even when they did not contain a Node.js package manifest, while preserving bounded source selection and returning proposals for review rather than writing to source repositories.
+
+The portfolio review also restored and checked language and Adobe-related policy coverage, security and backup evidence, and repository-specific review boundaries. One recorded review checked **25 developer-tool profiles**: 14 matched the expected profile and 11 were left for manual review. The Developer-Tools fingerprint was refreshed. These profile results were review evidence, not automatic approval of every tool.
+
+PR #39 remained a draft. Its verification was incomplete: four workflow groups failed before their steps could run, so those groups supplied no passing evidence. The README and security policy were updated on the branch, but the work was not treated as merged or operational. Related work also included a Rust integration foundation that documented the intended shared architecture and qualification gates without claiming that every application had adopted or passed the native engine.
 
 ### 1 December 2026 — 29-repository inventory and Project #4 board snapshot
 

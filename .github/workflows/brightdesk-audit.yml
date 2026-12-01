@@ -75,6 +75,7 @@ jobs:
       - name: Inventory all Brightdesk repositories and reconcile Project #4
         env:
           GITHUB_OWNER: conz20
+          GITHUB_TOKEN: ${{ github.token }}
           BRIGHTDESK_ECOSYSTEM_READ: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
           BRIGHTDESK_PROJECT_TOKEN: ${{ secrets.BRIGHTDESK_PROJECT_TOKEN }}
         run: npm run monitor:portfolio

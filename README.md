@@ -15,7 +15,7 @@ It is an internal engineering tool. It is **not a customer product**, is not bun
 
 ## Brightdesk portfolio
 
-The approved GitHub portfolio contains **29 repositories**: 28 working repositories excluding Brightdesk-Archives, plus the dedicated recovery repository. The current visibility split is **13 public and 16 private**. The portfolio contains **exactly 10 customer applications**: Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace.
+The approved GitHub portfolio contains **29 repositories**: 28 working repositories excluding Brightdesk-Archives, plus the dedicated recovery repository. The current visibility split is **13 public and 16 private**. **Exactly 10 customer applications** are in scope: Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace.
 
 | Area | Repositories | Purpose |
 | --- | ---: | --- |

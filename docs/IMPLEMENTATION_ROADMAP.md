@@ -234,30 +234,54 @@ Brightdesk-Resource-Delivery is the newly added private shared-infrastructure re
 
 Brightdesk-Archives remains the dedicated private backup/recovery centre. The 29-repository portfolio consists of 28 non-Archive repositories plus Brightdesk-Archives. The auditor checks current branch/tag refs for all 28 non-Archive repositories and never includes Archives in its own mirror. Ref parity remains separate from independent Git-object, bundle, checksum, recovery-asset read-back and restore proof.
 
-**Known Archive inventory gap:** the current `ARCHIVE-MANIFEST.json` and `BACKUP-STATUS.md` still record 28 repositories (27 non-Archive repositories plus Archives) and omit `Brightdesk-Resource-Delivery`. Archive readiness must therefore remain incomplete until the owner updates the manifest, status and Brightdesk-Pages backup-controller inventory for the 29-repository scope. Brightdesk-AI must not edit Archive files, write Archive refs, handle backup secrets, activate backup jobs or perform restores.
+**Archive scope update — 1 December 2026:** the earlier manifest gap is resolved. Archives PR #36 and Pages PRs #133, #135 and #137 have merged. The live `ARCHIVE-MANIFEST.json` now lists all 29 repositories, including Brightdesk-Resource-Delivery; the `VERSION-REGISTER.json` contains exactly the 28 working repositories and excludes Archives. Every manifest backup entry remains `not_started`, all baseline SHAs and verified-backup timestamps are null, and all Version History arrays are empty. The separate live GitHub App access blocker still prevents the first baseline: the latest Pages diagnostic read 14 of 15 private sources, could not issue Resource Delivery's read token or the Archives write token because their installation lookups returned “Not Found”, and could not issue the Release-Tools write token because the installation lacks the requested permission. The owner must resolve the App installation and Contents permissions in GitHub, then pass the full access diagnostic before enabling the mirror. Brightdesk-AI must not edit Archive files or refs, access backup secrets, change App settings, activate backup jobs or perform restores.
 
-The primary backup controller remains in Brightdesk-Pages. The Archive's six-hour/manual mirror, optional changed-only polling and self-recovery were previously recorded as not configured/not activated. No live 28-repository backup baseline or verified Archive self-recovery restore is claimed. Commit references are pointers, not Git-object backups.
+The primary 28-source backup controller remains in Brightdesk-Pages, with Archive Version Register and owner-only Safe/restore-preparation controls merged. The controller is not yet operationally verified: the per-repository App diagnostic still has the 14-of-15 private-source and two destination-write blockers recorded below. The full mirror and Version History activation must remain gated. No live baseline, complete 28-source backup, verified Archive self-recovery bundle or fresh restore is claimed. Commit references are pointers, not Git-object backups.
 
 The root README and SECURITY.md remain mandatory maintained documents. The documentation-freshness workflow requires both to change with implementation/configuration changes. A passing inclusion check is not proof of factual accuracy; owner review remains required. Brightdesk-AI may draft both documents but must not approve or merge its own changes.
 
 **Acceptance gates:** unit tests must verify exact 29-repository membership, actual visibility, the ten-application boundary, Resource-Delivery classification, Archive separation, 29-entry manifest handling, 28-repository live ref parity, malformed/stale manifest handling and fail-closed behavior. The exact PR head must pass the Node.js suite, audit tests and documentation-freshness workflow. The Archive integration is complete only when the manifest, live ref parity and independent object-integrity/read-back/restore checks have all been verified.
 
 
-## Latest exact-head update — 1 December 2026
+## Latest Brightdesk-AI review — 1 December 2026
 
-Brightdesk-AI PR #39 remains open, draft, and unmerged at head `eab5897d05778a27ebc4dc4036fad6fda1dd53bc`, based on `main` at `328a0c410eb72e847b0aaa68a548dae824c0a469`.
+PR #39 remains open, draft and unmerged. The exact branch head reviewed immediately before this documentation refresh was `890fcd449059500f5eb2c76655b4216e05ccc05d`, based on `main` at `328a0c410eb72e847b0aaa68a548dae824c0a469`.
 
-The exact-head verification now has fresh results:
+Exact-head CI evidence on that reviewed revision:
 
-- Documentation and SECURITY freshness passed in [run 46615221975](https://github.com/conz20/Brightdesk-AI/actions/runs/46615221975).
-- The Rust Node-API workflow passed formatting, module syntax, Clippy, Rust tests, Linux addon build, and the native-required Brightdesk-AI Node test suite in [run 46615222042](https://github.com/conz20/Brightdesk-AI/actions/runs/46615222042).
-- The ecosystem audit unit tests passed in [run 46615221988](https://github.com/conz20/Brightdesk-AI/actions/runs/46615221988), but the read-only inventory could not authenticate to the linked repositories: the configured `BRIGHTDESK_ECOSYSTEM_READ` credential received HTTP 401 responses. Brightdesk-AI itself remained readable through its workflow-scoped token.
-- All eleven GitHub-hosted jobs in the portfolio Rust matrix started but failed at the initial access check with HTTP 401 in [run 46615222033](https://github.com/conz20/Brightdesk-AI/actions/runs/46615222033). The product and Suite checkouts, builds, and test suites did not run. This is an access blocker, not a product test result.
+- Documentation/security freshness [run 46620431590](https://github.com/conz20/Brightdesk-AI/actions/runs/46620431590): passed.
+- Native Rust Node-API [run 46620431696](https://github.com/conz20/Brightdesk-AI/actions/runs/46620431696): Rust formatting, module syntax, Clippy, Rust tests, Linux Node-API addon build and native-required Brightdesk-AI Node tests all passed.
+- Ecosystem audit [run 46620431554](https://github.com/conz20/Brightdesk-AI/actions/runs/46620431554): unit tests passed; read-only inventory failed because the dedicated `BRIGHTDESK_ECOSYSTEM_READ` credential received HTTP 401 for all 28 linked repositories. Brightdesk-AI itself was readable through its workflow-scoped token.
+- Portfolio Rust matrix [run 46620431555](https://github.com/conz20/Brightdesk-AI/actions/runs/46620431555): all eleven hosted jobs started but failed at the initial cross-repository access check with HTTP 401. No external checkout, toolchain installation, Rust validation, native build or product/Suite test ran.
 
-These 1 December results supersede the earlier 30 November notes about runner assignment failures. The runner was assigned and steps executed; the current cause is limited to cross-repository authentication, and the exact reason for the 401 is not established. The owner must verify the existing read-only credential and exact repository access through the authorised secret-management route. The credential value must never be put in chat, source, comments, logs, or workflow output. Do not use broader credentials, change permissions or visibility, use a personal/self-hosted runner, or enable paid overage.
+This is no longer a runner-allocation diagnosis. GitHub-hosted jobs were assigned and steps executed. The 401 response does not reveal whether the credential is invalid, expired, revoked, incorrectly stored or missing repository access. The owner must verify the existing secret and exact read-only access through the authorised secret-management route; the value must never be shared in chat, code, comments, workflow output or logs. Do not use broad credentials, a fallback workflow token, wider permissions, personal/self-hosted runners or paid overage.
 
-The 29-repository portfolio scope remains 28 linked repositories plus Brightdesk-AI. The exact ten-product boundary is unchanged. Brightdesk-Resource-Delivery is shared infrastructure and is not included in the 11-project Rust matrix.
+The documentation refresh creates a new PR head. The four run results above belong to the pre-refresh head `890fcd4` and do not validate the new docs commit. Fresh exact-head checks must be reviewed before merge.
 
-**Archive gate remains open:** the live Archives manifest and status still omit Brightdesk-Resource-Delivery and record the older 28-entry scope. The owner-managed Archive manifest/status and Brightdesk-Pages backup-controller inventory need their separate reviewed correction. Manifest completeness and ref parity do not prove object integrity, recovery-asset read-back, or a successful restore. Brightdesk-AI must not edit Archive files or refs, access backup secrets, activate backup jobs, or perform a restore.
+## Archive and backup integration update — 1 December 2026
 
-**Current decision:** do not merge PR #39 yet. Re-run the audit and portfolio matrix only after the owner-controlled credential issue has been resolved, then confirm successful exact-head execution. The existing passing AI-native and documentation checks do not clear the blocked cross-repository gates. Stages 4–6 remain incomplete: no autonomous source-writing repair worker, automatic merger, or release publisher is operational.
+The Archive scope correction has now landed:
+
+- Archives PR #36 merged the 28-working-repository Version Register and owner-only Safe/restore-preparation workflow.
+- Pages PR #133 added Resource Delivery to the 28-source mirror allowlist.
+- Pages PR #135 merged the App-token controller and Version History ingestion.
+- Pages PR #137 aligned the App diagnostic with all 15 private working repositories.
+- Superseded Archives PR #26 and Pages PR #129 are closed unmerged.
+
+The live Archives manifest contains all 29 repositories (28 working repositories plus Archives), including Brightdesk-Resource-Delivery. The Version Register contains exactly the 28 working repositories. All 29 manifest backup entries remain `not_started`, baseline SHAs and verified-backup timestamps are null, and all 28 Version History arrays are empty. The manifest count is no longer the blocker.
+
+The latest per-repository Pages App diagnostic [run 46619490693](https://github.com/conz20/Brightdesk-Pages/actions/runs/46619490693) confirmed:
+- 14 of 15 private working source repositories were readable.
+- Resource Delivery's individual Contents: Read token could not be created because the App installation lookup returned “Not Found”.
+- The separate Brightdesk-Archives Contents: Write token could not be created because Archives is not included in the App installation.
+- The separate Brightdesk-Release-Tools Contents: Write token could not be created because the installation does not grant the requested permission.
+
+No full mirror, Archive write probe, recovery bundle or restore was created by that diagnostic. The owner must add Resource Delivery and Archives to the existing App installation, grant the required Contents read/write App permission and approve the updated installation access if GitHub asks. Keep effective tokens narrowly scoped: Contents: Read for the 15 private sources, Contents: Write for Brightdesk-Archives only and Contents: Write for Brightdesk-Release-Tools only. Then rerun the diagnostic and require every source and destination probe, including cleanup, to pass before starting the first full mirror. Keep all backup and recovery activation switches gated until the baseline, exact-ref/object/LFS checks, retention and fresh restore evidence are complete.
+
+## Current decision
+
+Keep Brightdesk-AI PR #39 draft and unmerged. Do not retry the ecosystem audit or portfolio Rust matrix unchanged while the credential still returns HTTP 401. The native Rust and documentation checks passed on the reviewed pre-refresh head; fresh exact-head checks are required for the updated documentation commit. The user/owner must resolve the secret access blocker through GitHub's authorised secret-management route.
+
+The separate Archive App installation blocker is also owner-controlled and must be resolved in the Pages/App configuration, not by Brightdesk-AI. No backup, Version History activation, Safe designation, recovery bundle or source restore is claimed.
+
+Stages 4–6 remain incomplete: no autonomous source-writing repair worker, automatic merge, or release publisher is operational. Brightdesk-AI remains private internal engineering infrastructure; the exactly ten customer applications remain independent of it. No customer release, permission expansion, repository visibility change, self-hosted runner or paid service is introduced by this work.

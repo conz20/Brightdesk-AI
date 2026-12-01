@@ -3,8 +3,15 @@ name: Brightdesk ecosystem audit
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      recovery:
+        description: "Internal bounded recovery retry"
+        required: false
+        type: boolean
+        default: false
   schedule:
-    - cron: "17 7 * * *"
+    - cron: "0 8 * * *"
+      timezone: "Australia/Sydney"
 
 permissions:
   contents: read
@@ -19,7 +26,7 @@ jobs:
     if: >-
       (github.event_name == 'pull_request' && github.event.pull_request.user.login == github.repository_owner) ||
       (github.event_name == 'schedule' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && github.ref == 'refs/heads/main')
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (github.actor == github.repository_owner || (github.actor == 'github-actions[bot]' && github.event.inputs.recovery == 'true')))
     name: Unit tests
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -33,7 +40,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: "26.14.0"
+          node-version: "24.22.2"
           package-manager-cache: false
       - name: Run unit tests
         run: npm test
@@ -43,7 +50,7 @@ jobs:
     if: >-
       (github.event_name == 'pull_request' && github.event.pull_request.user.login == github.repository_owner) ||
       (github.event_name == 'schedule' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && github.ref == 'refs/heads/main')
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (github.actor == github.repository_owner || (github.actor == 'github-actions[bot]' && github.event.inputs.recovery == 'true')))
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -57,7 +64,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: "26.14.0"
+          node-version: "24.22.2"
           package-manager-cache: false
       - name: Create short-lived read-only GitHub App token
         id: ecosystem-token

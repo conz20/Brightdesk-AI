@@ -1,6 +1,6 @@
-# Brightdesk-AI Security Policy
+# Brightdesk AI Security Policy
 
-This policy applies to the private Brightdesk-AI engineering repository. It is a project security document, not a vulnerability-reporting service or a guarantee that GitHub private vulnerability reporting is enabled.
+This policy applies to the private Brightdesk AI engineering repository. It is a project security document, not a vulnerability-reporting service or a guarantee that GitHub private vulnerability reporting is enabled.
 
 ## Access model
 
@@ -156,3 +156,10 @@ Token scope is explicit in workflow configuration: the ecosystem audit requests 
 
 
 The pinned GitHub App token action must run on its Node.js 24 runtime. Its inputs are the GitHub App Client ID (Actions secret `BRIGHTDESK_GITHUB_APP_CLIENT_ID`) and matching PEM private key (Actions secret `BRIGHTDESK_GITHUB_APP_PRIVATE_KEY`); do not substitute the installation ID.
+
+
+## Latest authentication verification — 1 December 2026
+
+On PR #39 head `8d99b8d5223ed31d34b026b83049839f426a481d`, the ecosystem audit [run 46651098982](https://github.com/conz20/Brightdesk-AI/actions/runs/46651098982) and all 11 portfolio jobs in [run 46651098889](https://github.com/conz20/Brightdesk-AI/actions/runs/46651098889) failed in `actions/create-github-app-token` before a token was issued. The downloaded logs report that the `client-id` input must be a non-empty string. This establishes that `BRIGHTDESK_GITHUB_APP_CLIENT_ID` was empty or unavailable in that workflow context. The private key input was not validated.
+
+`BRIGHTDESK_ECOSYSTEM_READ` is the runtime environment variable receiving the generated token; it is not the stored Actions secret these workflows read. The required owner-managed secrets are `BRIGHTDESK_GITHUB_APP_CLIENT_ID` and `BRIGHTDESK_GITHUB_APP_PRIVATE_KEY`. The connection cannot inspect secret values or updated-at metadata, so it cannot confirm the private-key value or its freshness. Do not rotate or recreate a static `BRIGHTDESK_ECOSYSTEM_READ` token as a substitute. Confirm the two App secrets and the existing read-only repository installation in GitHub Settings, then rerun the exact-head checks. No credential was read or changed here.

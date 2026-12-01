@@ -183,6 +183,8 @@ The Archive manifest lists all 29 repositories and the Version Register lists th
 - Version History arrays are empty and no repository has a verified Safe designation.
 - The latest recorded Archive comparison found **0 of 28** working repositories with exact source branch/tag ref and object-SHA matches in the Archive namespace.
 - No full mirror, verified backup, recovery bundle, or fresh restore has been completed.
+- The Pages Controller has a full-mirror schedule every six hours, but the workflow job remains gated by `BRIGHTDESK_ARCHIVE_BACKUP_ENABLED`; the current manifest records it as merged but not configured or activated. The hourly watchdog and daily self-recovery also have separate activation gates.
+- The latest recorded Pages GitHub App diagnostic could read **14 of 15 private working repositories**. Brightdesk-Resource-Delivery and Brightdesk-Archives were not available through the App installation, and Brightdesk-Release-Tools did not grant the required Contents: write permission. No full backup or restore is verified until those access issues and owner-controlled activation steps are resolved.
 
 Manifest completeness and matching refs are not proof of copied Git-object integrity, LFS recovery, checksum read-back, recovery-asset availability, or a successful restore. Archive assistance remains read-only. Do not start a mirror or restore until the required access, integrity checks, and owner approvals are in place.
 

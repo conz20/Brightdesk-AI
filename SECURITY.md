@@ -136,3 +136,17 @@ The immediately preceding PR #39 head was `81e9358bfe80cb43f7323259851bed4ab5778
 All jobs used GitHub-hosted Ubuntu. The credential's cause is not established by HTTP 401. The owner must update/verify the existing read-only secret in GitHub's authorised secret settings; never share its value in chat or logs.
 
 This documentation update creates a newer PR head. The above run results apply only to `81e9358`; fresh exact-head checks must be reviewed for the new head. PR #39 remains draft and unmerged. The unresolved Node.js 24.22.3 / Rust 1.100.1 matrix values still differ from the approved baseline pins Node.js 24.22.2 / Rust 1.99.1 and require separate resolution.
+
+
+## Cross-repository CI credential lifecycle — 1 December 2026
+
+The ecosystem audit and portfolio Rust validation must not store a generated GitHub App installation token as a long-lived Actions secret. Each owner-authorised workflow run must mint a fresh installation token at runtime using the existing Brightdesk GitHub App ID and private key, request **Contents: read** only, and revoke the token at job completion.
+
+Required Brightdesk-AI Actions secrets:
+
+- `BRIGHTDESK_GITHUB_APP_ID`
+- `BRIGHTDESK_GITHUB_APP_PRIVATE_KEY` (PEM private key)
+
+The App installation must be limited to the 28 repositories other than Brightdesk-AI (27 other working repositories plus Brightdesk-Archives) and have repository Contents read permission only. The workflow-scoped `GITHUB_TOKEN` remains restricted to Brightdesk-AI. Never use a personal access token, broad fallback credential, static installation token, or a write-capable App token for these read-only checks. Never print credentials or include them in artifacts.
+
+The previous `BRIGHTDESK_ECOSYSTEM_READ` secret is no longer consumed by the two workflows after this change. The owner may remove it only after successful verification of the replacement setup. A missing or incorrectly configured App secret, an unavailable installation, or an excluded repository must remain a visible authentication/access failure; do not mark skipped or inaccessible repositories as verified.

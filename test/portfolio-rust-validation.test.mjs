@@ -25,6 +25,9 @@ const rustToolchain = readFileSync(
 const readinessStep = workflow
   .split("id: portfolio_access")[1]
   ?.split("\n      - name: Report repository awaiting its application scaffold")[0] ?? "";
+const toolchainPreflight = workflow
+  .split("name: Verify source toolchain declarations match approved pins")[1]
+  ?.split("\n      - name: Install pinned Rust toolchain")[0] ?? "";
 
 test("only repositories without an application package are deferred", () => {
   assert.match(readinessStep, /if \[\[ "\$package_status" == "404" \]\]; then/);
@@ -45,6 +48,17 @@ test("AI native Rust Node-API workflow uses GitHub-hosted Ubuntu and pinned tool
   assert.match(auditWorkflow, /node-version: "24\.22\.2"/);
   assert.doesNotMatch(nativeWorkflow, /24\.22\.3|1\.100\.1/);
   assert.doesNotMatch(auditWorkflow, /24\.22\.3|1\.100\.1/);
+});
+
+test("portfolio matrix rejects source-declared toolchain mismatches before compilation", () => {
+  assert.ok(workflow.includes("RUSTUP_TOOLCHAIN: ${{ matrix.rust_version }}"));
+  assert.match(toolchainPreflight, /declared_node/);
+  assert.match(toolchainPreflight, /APPROVED_NODE_VERSION/);
+  assert.match(toolchainPreflight, /declared_rust/);
+  assert.match(toolchainPreflight, /APPROVED_RUST_VERSION/);
+  assert.match(toolchainPreflight, /rust-toolchain\\.toml/);
+  assert.match(toolchainPreflight, /Update the source revision or request owner review/);
+  assert.doesNotMatch(workflow, /BRIGHTDESK_ECOSYSTEM_READ is not configured in Brightdesk-AI secrets/);
 });
 
 test("portfolio Rust workflow uses GitHub-hosted Ubuntu and current repository-owner identity", () => {

@@ -153,3 +153,6 @@ The previous `BRIGHTDESK_ECOSYSTEM_READ` secret is no longer consumed by the two
 
 
 Token scope is explicit in workflow configuration: the ecosystem audit requests only the 28 named non-AI portfolio repositories, while each portfolio matrix job requests only the 11 named validation targets. Do not remove these repository allowlists or broaden them to all repositories.
+
+
+The pinned GitHub App token action must run on its Node.js 24 runtime. Its inputs are the GitHub App Client ID (Actions secret `BRIGHTDESK_GITHUB_APP_CLIENT_ID`) and matching PEM private key (Actions secret `BRIGHTDESK_GITHUB_APP_PRIVATE_KEY`); do not substitute the installation ID.

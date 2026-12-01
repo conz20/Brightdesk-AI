@@ -298,3 +298,17 @@ These results supersede the immediately preceding PR #39 run snapshot above. The
 The documentation changes in this follow-up create a newer PR head. The run results above apply to the stated head only; they do not validate the new documentation commit. Fresh exact-head checks are required for that newer head.
 
 The workflow diff still contains Node.js 24.22.3 and Rust 1.100.1 for some portfolio matrix entries. These differ from the approved Brightdesk baseline pins Node.js 24.22.2 and Rust 1.99.1. Keep this as an unresolved review item; this documentation update does not approve a toolchain-policy change.
+
+
+## Latest completed exact-head verification — 1 December 2026
+
+The immediately preceding PR #39 head was `81e9358bfe80cb43f7323259851bed4ab5778695`, based on `main` at `328a0c410eb72e847b0aaa68a548dae824c0a469`.
+
+- Documentation/security freshness [run 46647904466](https://github.com/conz20/Brightdesk-AI/actions/runs/46647904466): **passed**.
+- Rust Node-API [run 46647904349](https://github.com/conz20/Brightdesk-AI/actions/runs/46647904349): **passed**.
+- Ecosystem audit [run 46647904339](https://github.com/conz20/Brightdesk-AI/actions/runs/46647904339): unit tests **passed**; cross-repository inventory **failed with HTTP 401**.
+- Portfolio Rust matrix [run 46647904367](https://github.com/conz20/Brightdesk-AI/actions/runs/46647904367): **11/11 jobs failed** at the initial repository-access check with HTTP 401. No product or Suite checkout, Rust validation, native build or product/Suite test suite ran.
+
+All jobs used GitHub-hosted Ubuntu. The credential's cause is not established by HTTP 401. The owner must update/verify the existing read-only secret in GitHub's authorised secret settings; never share its value in chat or logs.
+
+This documentation update creates a newer PR head. The above run results apply only to `81e9358`; fresh exact-head checks must be reviewed for the new head. PR #39 remains draft and unmerged. The unresolved Node.js 24.22.3 / Rust 1.100.1 matrix values still differ from the approved baseline pins Node.js 24.22.2 / Rust 1.99.1 and require separate resolution.

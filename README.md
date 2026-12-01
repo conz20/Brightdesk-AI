@@ -247,7 +247,7 @@ The repository currently defines these GitHub Actions workflows:
 | `qwen-live-smoke.yml` | Explicit local Qwen chat smoke test |
 | `qwen-embedding-smoke.yml` | Explicit local Qwen embedding smoke test |
 
-The proposed audit, watchdog, Project #4 and portfolio workflows use GitHub-hosted runners. The audit itself is read-only; the watchdog has only the Actions permission needed for a bounded workflow-dispatch recovery; the Project #4 monitor requests Projects: write only for board cards and the Status field and fails closed if its App permission preflight fails. These schedules are not active until PR #39 is reviewed and merged. A passing unit-test or documentation job does not imply that the live audit, every portfolio target, a model session, or a customer release has passed.
+The proposed audit, watchdog, Project #4 and portfolio workflows use GitHub-hosted runners. The audit itself is read-only; the watchdog has only the Actions permission needed for a bounded workflow-dispatch recovery; the Project #4 monitor requests Projects: write only for board cards and the Status field and fails closed if its App permission preflight fails. These schedules are not active until PR #39 is reviewed and merged. A passing unit-test or documentation job does not imply that the live audit, every portfolio target, a model session, or a customer release has passed. Private-repository runner time draws from the GitHub account's included monthly Actions compute allowance; usage beyond that allowance can be billed. Check the current allowance and spending controls before enabling the recurring private Brightdesk-AI schedules. These changes do not inspect or change billing settings and cannot guarantee zero cost.
 
 ## Repository layout
 

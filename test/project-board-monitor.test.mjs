@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mapProjectStatus, missingRequiredRepositories, missingRequiredStatuses, unexpectedBrightdeskRepositories, unexpectedProjectStatuses } from "../scripts/project-board-monitor.mjs";
+import { mapProjectStatus, missingRequiredRepositories, missingRequiredStatuses, unexpectedBrightdeskRepositories, unexpectedProjectStatuses, selectBrightdeskRepositories } from "../scripts/project-board-monitor.mjs";
 
 test("new open issues and pull requests receive the matching initial Status", () => {
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN" }), "Backlog");
@@ -49,4 +49,14 @@ test("Project #4 inventory rejects unapproved extra Brightdesk repositories", ()
 test("Project #4 Status validation rejects unapproved extra options", () => {
   assert.deepEqual(unexpectedProjectStatuses(["Backlog", "Ready", "In Progress", "In Review", "Done"]), []);
   assert.deepEqual(unexpectedProjectStatuses(["Backlog", "Ready", "In Progress", "In Review", "Done", "On Hold"]), ["On Hold"]);
+});
+
+test("Project #4 inventory ignores unrelated repositories outside the Brightdesk portfolio", () => {
+  const installed = [
+    { name: "Brightdesk-AI" },
+    { name: "Brightdesk-Pages" },
+    { name: "Other-Project" },
+    { name: "Personal-Playground" }
+  ];
+  assert.deepEqual(selectBrightdeskRepositories(installed).map((repository) => repository.name), ["Brightdesk-AI", "Brightdesk-Pages"]);
 });

@@ -41,7 +41,7 @@ For product UI and design work, follow the [Brightdesk visual and interaction st
 
 ### Read-only ecosystem auditor
 
-The auditor in \`scripts/audit.mjs\` and \`scripts/audit-core.mjs\` inspects the approved 29-repository portfolio.
+The auditor in `scripts/audit.mjs` and `scripts/audit-core.mjs` inspects the approved 29-repository portfolio.
 
 It can:
 
@@ -66,7 +66,7 @@ The Rust workspace provides bounded source analysis and embedding-vector process
 
 ### Optional model collaboration
 
-The collaboration runtime in \`scripts/collaboration-runtime.mjs\` coordinates explicitly configured providers.
+The collaboration runtime in `scripts/collaboration-runtime.mjs` coordinates explicitly configured providers.
 
 - Local Qwen chat and embedding adapters use fixed loopback endpoints and are disabled unless explicitly enabled.
 - The optional Gemini adapter is disabled by default and restricted in code to public data. It requires its own API key and explicit free-tier confirmation.
@@ -77,7 +77,7 @@ Provider code and passing unit tests do not prove that a model server is running
 
 ### Bounded development proposals
 
-The development interface in \`scripts/develop.mjs\` accepts a structured task and a small, explicit list of repository-relative source paths.
+The development interface in `scripts/develop.mjs` accepts a structured task and a small, explicit list of repository-relative source paths.
 
 - It accepts between one and five approved paths.
 - Individual source files are limited to 12 KB, with a 16 KB total source-context limit.
@@ -93,13 +93,13 @@ Security controls are part of the implementation, not optional setup advice.
 - Brightdesk-AI remains private and owner-controlled.
 - GitHub Actions use read-only repository permissions.
 - Cross-repository workflows create short-lived GitHub App installation tokens with **Contents: read** and explicit repository allowlists. Tokens are revoked when the job finishes.
-- The workflow-scoped \`GITHUB_TOKEN\` is used only for Brightdesk-AI itself.
+- The workflow-scoped `GITHUB_TOKEN` is used only for Brightdesk-AI itself.
 - No broad personal access token or generic credential fallback is used.
 - Private audit output is written to the private workflow summary, not a public artifact.
 - Credentials, private source, customer content, and sensitive logs must not be copied into public issues, pull requests, artifacts, or external services.
 - Brightdesk AI must not grant itself permissions, approve its own changes, merge its own pull requests, or publish a customer release.
 
-The GitHub App credentials are stored as owner-managed Actions secrets named \`BRIGHTDESK_GITHUB_APP_CLIENT_ID\` and \`BRIGHTDESK_GITHUB_APP_PRIVATE_KEY\`. Never put either value, a generated token, or private-key material in source code, documentation, issues, chat, or workflow logs.
+The GitHub App credentials are stored as owner-managed Actions secrets named `BRIGHTDESK_GITHUB_APP_CLIENT_ID` and `BRIGHTDESK_GITHUB_APP_PRIVATE_KEY`. Never put either value, a generated token, or private-key material in source code, documentation, issues, chat, or workflow logs.
 
 See [SECURITY.md](SECURITY.md) and [Integration and Trust Boundaries](docs/INTEGRATION_AND_TRUST_BOUNDARIES.md).
 
@@ -107,7 +107,7 @@ See [SECURITY.md](SECURITY.md) and [Integration and Trust Boundaries](docs/INTEG
 
 **Overall status: in development. The complete autonomous engineering system is not operational, and Brightdesk is not release-ready on the strength of this repository's checks alone.**
 
-The following is the latest completed verification snapshot available for PR #39, at commit \`2d033480c2c67f79e439bad85ab0e04ba6eb4f6f\` on 2 December 2026. Results apply only to that exact revision; a new documentation commit requires fresh checks.
+The following is the latest completed verification snapshot available for PR #39, at commit `2d033480c2c67f79e439bad85ab0e04ba6eb4f6f` on 2 December 2026. Results apply only to that exact revision; a new documentation commit requires fresh checks.
 
 | Check | Result | What the result means |
 | --- | --- | --- |
@@ -135,9 +135,9 @@ A skipped job, incomplete inventory, rate-limited request, unavailable runner, o
 Use the approved versions:
 
 - Node.js **24.22.2**
-- Rust **1.99.1**, with \`rustfmt\` and \`clippy\`
+- Rust **1.99.1**, with `rustfmt` and `clippy`
 
-The versions are pinned in \`package.json\` and \`rust-toolchain.toml\`. Do not substitute older or newer versions to make a check pass.
+The versions are pinned in `package.json` and `rust-toolchain.toml`. Do not substitute older or newer versions to make a check pass.
 
 ### Available commands
 
@@ -145,15 +145,15 @@ Run commands from the repository root after installing the required toolchains a
 
 | Command | Purpose |
 | --- | --- |
-| \`npm test\` | Run the Brightdesk-AI Node.js test suite |
-| \`npm run audit\` | Run the read-only ecosystem auditor; requires the approved scoped GitHub credentials |
-| \`npm run rust:fmt\` | Format the Rust workspace |
-| \`npm run rust:test\` | Run Rust workspace tests |
-| \`npm run rust:build\` | Build the Rust workspace in release mode |
-| \`npm run native:build\` | Build the Node-API native module |
-| \`npm run rust:check\` | Run Rust formatting, Clippy, Rust tests, and the native build |
-| \`npm run collaborate\` | Submit a structured collaboration request to configured providers |
-| \`npm run develop\` | Submit a bounded development task and return a proposal |
+| `npm test` | Run the Brightdesk-AI Node.js test suite |
+| `npm run audit` | Run the read-only ecosystem auditor; requires the approved scoped GitHub credentials |
+| `npm run rust:fmt` | Format the Rust workspace |
+| `npm run rust:test` | Run Rust workspace tests |
+| `npm run rust:build` | Build the Rust workspace in release mode |
+| `npm run native:build` | Build the Node-API native module |
+| `npm run rust:check` | Run Rust formatting, Clippy, Rust tests, and the native build |
+| `npm run collaborate` | Submit a structured collaboration request to configured providers |
+| `npm run develop` | Submit a bounded development task and return a proposal |
 
 The collaboration and development commands read one JSON request from standard input. Provider availability, policy checks, and the limitations described above still apply.
 
@@ -165,12 +165,12 @@ The repository currently defines these GitHub Actions workflows:
 
 | Workflow | Purpose |
 | --- | --- |
-| \`brightdesk-audit.yml\` | Unit tests and scheduled/on-demand read-only portfolio inventory |
-| \`portfolio-rust-validation.yml\` | Pinned Rust and native-engine validation across the eleven Suite/application repositories |
-| \`rust-engine.yml\` | Rust, Node-API, and native-required Brightdesk-AI tests |
-| \`readme-freshness.yml\` | Requires README and SECURITY updates alongside implementation/configuration changes |
-| \`qwen-live-smoke.yml\` | Explicit local Qwen chat smoke test |
-| \`qwen-embedding-smoke.yml\` | Explicit local Qwen embedding smoke test |
+| `brightdesk-audit.yml` | Unit tests and scheduled/on-demand read-only portfolio inventory |
+| `portfolio-rust-validation.yml` | Pinned Rust and native-engine validation across the eleven Suite/application repositories |
+| `rust-engine.yml` | Rust, Node-API, and native-required Brightdesk-AI tests |
+| `readme-freshness.yml` | Requires README and SECURITY updates alongside implementation/configuration changes |
+| `qwen-live-smoke.yml` | Explicit local Qwen chat smoke test |
+| `qwen-embedding-smoke.yml` | Explicit local Qwen embedding smoke test |
 
 The audit and portfolio workflows are owner-controlled and use GitHub-hosted runners. Their checks are read-only. A passing unit-test or documentation job does not imply that the live audit, every portfolio target, a model session, or a customer release has passed.
 
@@ -178,16 +178,16 @@ The audit and portfolio workflows are owner-controlled and use GitHub-hosted run
 
 | Path | Contents |
 | --- | --- |
-| \`.github/workflows/\` | CI, audit, portfolio, documentation, and local-model smoke-test workflows |
-| \`docs/\` | Product vision, architecture, trust boundaries, collaboration, Rust integration, and release requirements |
-| \`examples/\` | Example inputs and usage material |
-| \`reports/\` | Audit and engineering reports |
-| \`rust/\` | Rust workspace and native code-intelligence engine |
-| \`scripts/\` | Auditor, model coordination, development proposals, native build, and adapters |
-| \`test/\` | Node.js regression and policy tests |
-| \`package.json\` | Supported commands and Node.js engine requirement |
-| \`rust-toolchain.toml\` | Approved Rust toolchain pin |
-| \`SECURITY.md\` | Vulnerability reporting and security policy |
+| `.github/workflows/` | CI, audit, portfolio, documentation, and local-model smoke-test workflows |
+| `docs/` | Product vision, architecture, trust boundaries, collaboration, Rust integration, and release requirements |
+| `examples/` | Example inputs and usage material |
+| `reports/` | Audit and engineering reports |
+| `rust/` | Rust workspace and native code-intelligence engine |
+| `scripts/` | Auditor, model coordination, development proposals, native build, and adapters |
+| `test/` | Node.js regression and policy tests |
+| `package.json` | Supported commands and Node.js engine requirement |
+| `rust-toolchain.toml` | Approved Rust toolchain pin |
+| `SECURITY.md` | Vulnerability reporting and security policy |
 
 ## Further documentation
 
@@ -204,7 +204,7 @@ The audit and portfolio workflows are owner-controlled and use GitHub-hosted run
 
 The root README is the concise, current introduction to this repository. Keep it aligned with the implementation and verified evidence.
 
-Every pull request that changes application code, tests, UI, design assets, screenshots, icons, configuration, dependencies, packaging, or build/release workflows must update both \`README.md\` and \`SECURITY.md\` in the same pull request. Describe planned, partial, skipped, or unverified work accurately; never present it as complete.
+Every pull request that changes application code, tests, UI, design assets, screenshots, icons, configuration, dependencies, packaging, or build/release workflows must update both `README.md` and `SECURITY.md` in the same pull request. Describe planned, partial, skipped, or unverified work accurately; never present it as complete.
 
 The documentation freshness workflow checks that both files are included when implementation/configuration files change. Reviewers remain responsible for factual accuracy, security impact, and current visual references.
 

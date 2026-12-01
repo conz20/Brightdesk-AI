@@ -427,7 +427,7 @@ export function summarizeArchiveState(manifestText, statusText, expectedReposito
     independentArchiveRecoveryVerification: "not_performed",
     reason: manifestComplete
       ? "The manifest lists all 29 expected repositories with matching full names and expected visibility. Backup and recovery fields are owner-recorded claims; this auditor has not independently checked copied Git objects, refs, private recovery assets, checksums, or a fresh restore."
-      : "Archive manifest does not match the complete 29-repository inventory, repository paths, and expected visibility.";
+      : "Archive manifest does not match the complete 29-repository inventory, repository paths, and expected visibility."
   };
 }
 

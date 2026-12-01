@@ -24,6 +24,12 @@ export function missingRequiredStatuses(statuses) {
   return REQUIRED_STATUSES.filter((status) => !available.has(status));
 }
 
+export function unexpectedProjectStatuses(statuses) {
+  if (!Array.isArray(statuses)) throw new TypeError("statuses must be an array");
+  const expected = new Set(REQUIRED_STATUSES);
+  return [...new Set(statuses.filter((name) => typeof name === "string" && !expected.has(name)))].sort();
+}
+
 export function missingRequiredRepositories(repositories) {
   if (!Array.isArray(repositories)) throw new TypeError("repositories must be an array");
   const names = new Set(repositories.filter((item) => typeof item === "string"));
@@ -159,7 +165,10 @@ async function addProjectItem(projectId, contentId, token) {
 
 async function updateProjectStatus(projectId, itemId, fieldId, optionId, token) {
   const mutation = "mutation($project:ID!,$item:ID!,$field:ID!,$option:String!){updateProjectV2ItemFieldValue(input:{projectId:$project,itemId:$item,fieldId:$field,value:{singleSelectOptionId:$option}}){projectV2Item{id}}}";
-  await graphql(mutation, { project: projectId, item: itemId, field: fieldId, option: optionId }, token);
+  const data = await graphql(mutation, { project: projectId, item: itemId, field: fieldId, option: optionId }, token);
+  if (!data?.updateProjectV2ItemFieldValue?.projectV2Item?.id) {
+    throw new Error("GitHub did not confirm the Project Status update");
+  }
 }
 
 function buildStatusIndex(items) {
@@ -168,6 +177,9 @@ function buildStatusIndex(items) {
   for (const item of items) {
     const content = item.content;
     if (!content?.id || !["Issue", "PullRequest"].includes(content.__typename)) continue;
+    if (byContent.has(content.id)) {
+      throw new Error("Project #4 contains duplicate cards for " + content.repository?.nameWithOwner + " #" + content.number + "; no board changes were made");
+    }
     const status = (item.fieldValues?.nodes || []).find((value) => value.field?.name === "Status")?.name || null;
     byContent.set(content.id, { itemId: item.id, status });
     const key = status || "No status";
@@ -190,14 +202,23 @@ async function reconcileBoard(owner, token) {
   const statusField = (project.fields?.nodes || []).find((field) => field.name === "Status" && Array.isArray(field.options));
   if (!statusField) throw new Error("Project #4 does not expose the expected single-select Status field; no board changes were made");
   const statusOptions = new Map(statusField.options.map((option) => [option.name, option.id]));
-  const missingStatuses = REQUIRED_STATUSES.filter((status) => !statusOptions.has(status));
-  if (missingStatuses.length) throw new Error("Project #4 is missing required Status options: " + missingStatuses.join(", ") + "; no board changes were made");
+  const availableStatuses = statusField.options.map((option) => option.name);
+  const missingStatuses = missingRequiredStatuses(availableStatuses);
+  const unexpectedStatuses = unexpectedProjectStatuses(availableStatuses);
+  if (missingStatuses.length || unexpectedStatuses.length || availableStatuses.length !== REQUIRED_STATUSES.length) {
+    throw new Error("Project #4 Status options are not the exact approved five. Missing: " +
+      (missingStatuses.join(", ") || "none") + ". Unexpected: " + (unexpectedStatuses.join(", ") || "none") +
+      ". No board changes were made.");
+  }
   const source = await readAllWorkItems(owner, repos, token);
   if (source.failures.length) throw new Error("Issue/PR inventory incomplete; no Project #4 changes were made. " + source.failures.join(" | "));
   const { byContent, counts } = buildStatusIndex(boardItems);
   const missingBefore = source.items.filter((item) => !byContent.has(item.id)).length;
   const changes = [];
   const errors = [];
+  const MAX_BOARD_MUTATIONS_PER_RUN = 50;
+  let mutations = 0;
+  let deferred = 0;
   for (const item of source.items) {
     const current = byContent.get(item.id);
     const desired = mapProjectStatus({
@@ -205,18 +226,38 @@ async function reconcileBoard(owner, token) {
       currentStatus: current?.status ?? null
     });
     if (!current) {
+      if (mutations + 2 > MAX_BOARD_MUTATIONS_PER_RUN) {
+        deferred += 1;
+        continue;
+      }
+      let itemId;
       try {
-        const itemId = await addProjectItem(project.id, item.id, token);
-        const initialStatus = desired || (item.type === "Issue" ? "Backlog" : item.isDraft ? "In Progress" : "In Review");
-        await updateProjectStatus(project.id, itemId, statusField.id, statusOptions.get(initialStatus), token);
-        changes.push({ action: "added", repository: item.repository, number: item.number, type: item.type, status: initialStatus });
-        byContent.set(item.id, { itemId, status: initialStatus });
+        itemId = await addProjectItem(project.id, item.id, token);
+        mutations += 1;
       } catch (error) {
         errors.push("Could not add " + item.repository + " #" + item.number + ": " + (error instanceof Error ? error.message : "unknown error"));
+        continue;
+      }
+      const change = { action: "added", repository: item.repository, number: item.number, type: item.type, status: "Status pending" };
+      changes.push(change);
+      byContent.set(item.id, { itemId, status: null });
+      const initialStatus = desired || (item.type === "Issue" ? "Backlog" : item.isDraft ? "In Progress" : "In Review");
+      try {
+        await updateProjectStatus(project.id, itemId, statusField.id, statusOptions.get(initialStatus), token);
+        mutations += 1;
+        change.status = initialStatus;
+        byContent.set(item.id, { itemId, status: initialStatus });
+      } catch (error) {
+        errors.push("Card added for " + item.repository + " #" + item.number + ", but its Status remains pending: " + (error instanceof Error ? error.message : "unknown Status-update error"));
       }
     } else if (desired && desired !== current.status) {
+      if (mutations + 1 > MAX_BOARD_MUTATIONS_PER_RUN) {
+        deferred += 1;
+        continue;
+      }
       try {
         await updateProjectStatus(project.id, current.itemId, statusField.id, statusOptions.get(desired), token);
+        mutations += 1;
         changes.push({ action: "status updated", repository: item.repository, number: item.number, type: item.type, from: current.status, to: desired });
         current.status = desired;
       } catch (error) {
@@ -227,7 +268,7 @@ async function reconcileBoard(owner, token) {
   return {
     projectTitle: project.title, projectUrl: project.url, repositories: repos.length,
     issueAndPullRequestCount: source.items.length, boardItemCountBefore: boardItems.length,
-    missingBefore, statusCountsBefore: counts, changes, errors
+    missingBefore, statusCountsBefore: counts, changes, errors, mutations, deferred
   };
 }
 
@@ -243,7 +284,9 @@ function buildReport({ checkedAt, result, error }) {
   lines.push("- Existing project items before sync: " + result.boardItemCountBefore);
   lines.push("- Missing issue/PR cards found before sync: " + result.missingBefore);
   lines.push("- Status counts before sync: " + JSON.stringify(result.statusCountsBefore));
-  lines.push("- Successful board changes: " + result.changes.length);
+  lines.push("- Successful board changes recorded: " + result.changes.length);
+  lines.push("- GraphQL mutations completed this run: " + result.mutations);
+  lines.push("- Items deferred to a later six-hour cycle: " + result.deferred);
   lines.push("- Failed board changes: " + result.errors.length);
   if (result.changes.length) {
     lines.push("", "## Changes made", ...result.changes.map((item) => "- " + item.action + ": " + item.repository + " #" + item.number + " (" + item.type + ") — " + (item.to ? item.from + " → " + item.to : item.status)));
@@ -251,7 +294,7 @@ function buildReport({ checkedAt, result, error }) {
   if (result.errors.length) lines.push("", "## Changes needing attention", ...result.errors.map((item) => "- " + item));
   lines.push("", "## Safety", "",
     "- Only Project #4 cards and the Status field were changed.",
-    "- New issues enter Backlog; draft pull requests enter In progress; ready pull requests enter In review; closed or merged work enters Done.",
+    "- New issues enter Backlog; draft pull requests enter In Progress; ready pull requests enter In Review; closed or merged work enters Done.",
     "- Existing active manual statuses are preserved. Work reopened after Done returns to an active status.",
     "- No repository source, settings, labels, branches, pull-request merges, or releases are changed."
   );

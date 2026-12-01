@@ -326,3 +326,6 @@ This is a credential-lifecycle repair, not an access-control bypass. The App ins
 
 
 The runtime token request also carries an explicit repository allowlist: 28 named non-AI repositories for the full audit, and only the 11 exact validation targets for each portfolio matrix job. The App installation must include those named repositories; this is not a request for organisation-wide access.
+
+
+The token generator is pinned to the reviewed Node.js 24 release of the official action. Its configuration uses the GitHub App Client ID, not the installation ID, plus the matching PEM private key. Actions secrets are named `BRIGHTDESK_GITHUB_APP_CLIENT_ID` and `BRIGHTDESK_GITHUB_APP_PRIVATE_KEY`.

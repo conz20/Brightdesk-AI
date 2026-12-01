@@ -47,3 +47,12 @@ test("stops after two workflow-dispatch recovery attempts in one Sydney day", ()
   ];
   assert.equal(decideAuditRecovery({ runs, now: new Date("2026-12-02T01:00:00Z"), trigger: "workflow_run" }).action, "limit");
 });
+
+test("recovers a main-branch run that stays queued beyond the stale threshold", () => {
+  const runs = [at("2026-12-02T00:00:00Z", "schedule", "queued", null)];
+  assert.equal(decideAuditRecovery({
+    runs,
+    now: new Date("2026-12-02T02:00:00Z"),
+    trigger: "watchdog_schedule"
+  }).action, "dispatch");
+});

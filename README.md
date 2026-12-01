@@ -238,3 +238,18 @@ The immediately preceding PR #39 head was `81e9358bfe80cb43f7323259851bed4ab5778
 All jobs used GitHub-hosted Ubuntu. The credential's cause is not established by HTTP 401. The owner must update/verify the existing read-only secret in GitHub's authorised secret settings; never share its value in chat or logs.
 
 This documentation update creates a newer PR head. The above run results apply only to `81e9358`; fresh exact-head checks must be reviewed for the new head. PR #39 remains draft and unmerged. The unresolved Node.js 24.22.3 / Rust 1.100.1 matrix values still differ from the approved baseline pins Node.js 24.22.2 / Rust 1.99.1 and require separate resolution.
+
+
+## Cross-repository CI authentication — 1 December 2026
+
+The ecosystem audit and portfolio Rust validation no longer depend on a long-lived `BRIGHTDESK_ECOSYSTEM_READ` token saved in Actions secrets. Each eligible owner-triggered workflow now mints a fresh, short-lived GitHub App installation token at runtime with **Contents: read** only. The token is passed only to the read-only inventory or checkout steps and is revoked by the token action when the job finishes.
+
+One-time owner setup is required in **Brightdesk-AI → Settings → Secrets and variables → Actions**:
+
+- Add secret `BRIGHTDESK_GITHUB_APP_ID` containing the existing Brightdesk GitHub App ID.
+- Add secret `BRIGHTDESK_GITHUB_APP_PRIVATE_KEY` containing that App's private key in PEM format. Never paste the key or any token into chat, issues, commits, or logs.
+- Confirm the existing App installation is enabled for all **28 repositories other than Brightdesk-AI** (the 27 other working repositories plus Brightdesk-Archives), with repository **Contents: read** permission. Do not grant write, administration, secrets, workflow, or organisation permissions for these checks.
+
+The workflows use the GitHub-hosted runner's own `GITHUB_TOKEN` only for Brightdesk-AI itself. The App token is used for the other repositories. The old `BRIGHTDESK_ECOSYSTEM_READ` secret is no longer read by these two workflows and can be retired by the owner after the new setup is verified.
+
+This design avoids storing an expiring installation token as a permanent secret. It does not bypass GitHub installation scope: if a repository is not included in the App installation, it remains inaccessible and the audit must report that honestly. After the owner setup, run the ecosystem audit and portfolio Rust validation from the Actions tab and inspect their exact-head results.

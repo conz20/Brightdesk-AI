@@ -13,7 +13,7 @@ It is an internal engineering tool. It is **not a customer product**, is not bun
 
 ## Brightdesk portfolio
 
-The approved GitHub portfolio contains **29 repositories**: 28 working repositories plus the dedicated Brightdesk-Archives recovery repository. The current visibility split is **13 public and 16 private**.
+The approved GitHub portfolio contains **29 repositories**: 28 working repositories excluding Brightdesk-Archives, plus the dedicated recovery repository. The current visibility split is **13 public and 16 private**. The portfolio contains **Exactly 10 customer applications**: Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace.
 
 | Area | Repositories | Purpose |
 | --- | ---: | --- |
@@ -105,7 +105,7 @@ See [SECURITY.md](SECURITY.md) and [Integration and Trust Boundaries](docs/INTEG
 
 ## Current implementation and verification status
 
-**Overall status: in development. The complete autonomous engineering system is not operational, and Brightdesk is not release-ready on the strength of this repository's checks alone.**
+**Overall status: in development and not finished.** The complete autonomous engineering system is not operational, and Brightdesk is not release-ready on the strength of this repository's checks alone.
 
 The following is the latest completed verification snapshot available for PR #39, at commit `2d033480c2c67f79e439bad85ab0e04ba6eb4f6f` on 2 December 2026. Results apply only to that exact revision; a new documentation commit requires fresh checks.
 

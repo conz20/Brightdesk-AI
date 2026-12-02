@@ -13,6 +13,12 @@ It is an internal engineering tool. It is **not a customer product**, is not bun
 > [!IMPORTANT]
 > Brightdesk AI must remain separate from customer software. It does not provide customer accounts, customer-facing AI services, cloud synchronisation, telemetry, advertising, or a runtime dependency for the Suite.
 
+## Current toolchains and hosted checks
+
+The current engineering baseline is **Node.js 26.14.0 LTS** and **Rust 1.100.1**. These are the toolchains used for the active Brightdesk-AI workflows; historical entries below retain the versions and results that were true at the time they were recorded.
+
+Routine AI tests, portfolio checks, Rust engine validation and repository freshness checks run on GitHub-hosted runners rather than the owner's private Mac. The real-model Qwen smoke tests are optional, manual-only jobs on GitHub-hosted Apple Silicon macOS; they are not queued automatically for feature-branch pushes.
+
 ## Brightdesk portfolio
 
 The approved GitHub portfolio contains **29 repositories**: 28 working repositories excluding Brightdesk-Archives, plus the dedicated recovery repository. The current visibility split is **13 public and 16 private**. A dated owner inventory on 1 December 2026 recorded **373 open pull requests** across the 29 repositories. **Exactly 10 customer applications** are in scope: Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace.

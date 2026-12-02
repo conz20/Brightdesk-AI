@@ -15,14 +15,14 @@ concurrency:
 
 jobs:
   test:
-    # Do not execute pull-request code on the private Mac runner unless the PR
+    # Do not execute pull-request code on the GitHub-hosted runner unless the PR
     # was opened by the repository owner.
     if: >-
-      (github.event_name == 'pull_request' && github.event.pull_request.user.login == 'connormolloy12') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.user.login == 'conz20') ||
       (github.event_name == 'schedule' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'workflow_dispatch' && github.actor == 'connormolloy12' && github.ref == 'refs/heads/main')
+      (github.event_name == 'workflow_dispatch' && github.actor == 'conz20' && github.ref == 'refs/heads/main')
     name: Unit tests
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
@@ -32,9 +32,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version: "24.22.2"
+          node-version: "26.14.0"
           package-manager-cache: false
       - name: Run unit tests
         run: npm test
@@ -43,9 +43,9 @@ jobs:
     name: Read-only repository inventory
     if: >-
       (github.event_name == 'schedule' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'workflow_dispatch' && github.actor == 'connormolloy12' && github.ref == 'refs/heads/main')
+      (github.event_name == 'workflow_dispatch' && github.actor == 'conz20' && github.ref == 'refs/heads/main')
     needs: test
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
@@ -55,13 +55,13 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version: "24.22.2"
+          node-version: "26.14.0"
           package-manager-cache: false
       - name: Inspect approved Brightdesk repositories
         env:
-          GITHUB_OWNER: connormolloy12
+          GITHUB_OWNER: conz20
           GITHUB_TOKEN: ${{ github.token }}
           BRIGHTDESK_ECOSYSTEM_READ: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
         run: npm run audit

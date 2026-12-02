@@ -19,3 +19,38 @@ test("only repositories without an application package are deferred", () => {
     /"\$package_status" == "404" \|\| "\$rust_status" == "404"/
   );
 });
+test("portfolio Rust validation runs on GitHub-hosted Linux", () => {
+  assert.match(workflow, /runs-on: ubuntu-latest/);
+  assert.doesNotMatch(workflow, /self-hosted/);
+  assert.match(workflow, /node-version: "26\.14\.0"/);
+  assert.match(workflow, /toolchain: 1\.100\.1/);
+});
+
+
+test("portfolio Rust validation pins every product and Suite source revision", () => {
+  const matrix = workflow
+    .split("matrix:")[1]
+    ?.split("\n    steps:")[0] ?? "";
+  const projects = [...matrix.matchAll(/- project: (Brightdesk-[^\n]+)\n\s+ref: ([a-f0-9]{40})/g)]
+    .map(match => ({ project: match[1].trim(), ref: match[2] }));
+
+  assert.equal(projects.length, 11);
+  assert.deepEqual(
+    projects.map(item => item.project).sort(),
+    [
+      "Brightdesk-Database",
+      "Brightdesk-Decks",
+      "Brightdesk-Forms",
+      "Brightdesk-Lists",
+      "Brightdesk-Notes",
+      "Brightdesk-Pages",
+      "Brightdesk-Planner",
+      "Brightdesk-Sheets",
+      "Brightdesk-To-Do",
+      "Brightdesk-Workspace",
+      "Brightdesk-suite"
+    ].sort()
+  );
+  assert.ok(projects.every(item => /^[a-f0-9]{40}$/.test(item.ref)));
+  assert.doesNotMatch(matrix, /ref:\s*main\b/);
+});

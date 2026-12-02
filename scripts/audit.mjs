@@ -34,7 +34,7 @@ function scheduleGitHubRequest(url, requestHeaders) {
   return pending;
 }
 
-async function request(path, repositoryName, resource = "contents") {
+async function request(path, repositoryName) {
   // The Search API does not require Pull requests permission. Search is
   // performed with the existing repository-scoped read token; each result is
   // hydrated through GET /pulls/{number}, which accepts Contents: read.
@@ -125,7 +125,7 @@ async function readPullRequestPage(apiPath, repositoryName, state, {
     }
     visited.add(nextPath);
 
-    const response = await request(nextPath, repositoryName, "ecosystem-read");
+    const response = await request(nextPath, repositoryName);
     const status = await classifyResponse(response);
     if (status !== "ok") {
       return {
@@ -165,7 +165,6 @@ async function readPullRequestPage(apiPath, repositoryName, state, {
       const detailResponse = await request(
         apiPath + "/pulls/" + item.number,
         repositoryName,
-        "ecosystem-read"
       );
       const detailStatus = await classifyResponse(detailResponse);
       if (detailStatus !== "ok") {

@@ -7,6 +7,12 @@ on:
       - "test/project-board-monitor.test.mjs"
       - ".github/workflows/project-board-monitor.yml"
   workflow_dispatch:
+    inputs:
+      apply:
+        description: "Apply the reviewed Project #4 plan (otherwise run read-only dry-run)"
+        required: false
+        type: boolean
+        default: false
   schedule:
     - cron: "15 2,8,14,20 * * *"
       timezone: "Australia/Sydney"
@@ -29,7 +35,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: "26.14.0"
+          node-version: "24.22.2"
           package-manager-cache: false
       - name: Run Brightdesk-AI tests
         run: npm test
@@ -47,7 +53,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: "26.14.0"
+          node-version: "24.22.2"
           package-manager-cache: false
       - name: Run tests before any Project 4 write
         run: npm test
@@ -108,6 +114,7 @@ jobs:
       - name: Reconcile Project 4 issue and pull-request cards
         env:
           GITHUB_OWNER: conz20
+          PROJECT4_DRY_RUN: ${{ github.event_name != 'schedule' && github.event.inputs.apply != 'true' }}
           BRIGHTDESK_PROJECT_TOKEN: ${{ steps.project-token.outputs.token }}
         run: node scripts/project-board-monitor.mjs
       - name: Add private Project 4 sync report to the workflow summary

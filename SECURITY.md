@@ -173,3 +173,12 @@ On PR #39 head `8d99b8d5223ed31d34b026b83049839f426a481d`, the ecosystem audit [
 ## Approved toolchain policy — 2 December 2026
 
 The approved CI/build pins are Node.js **24.22.2** and Rust **1.99.1** for Brightdesk-AI and all eleven portfolio validation targets. The prior matrix entries and internal workflow/package pins using Node.js 24.22.3 or Rust 1.100.1 have been corrected in PR #39. A target that cannot build on the approved versions must be reported as a blocker for explicit owner review, not tested using an unapproved upgrade. Fresh exact-head checks are still required to verify the correction.
+
+
+## Current cloud maintenance review — 2 December 2026
+
+The existing Project #4 monitor remains an open draft in PR #39; it is not running from `main` and no live board write is claimed. The updated implementation requests repository Contents, Issues, and Pull requests read access plus Projects write for the existing project. The exact 29-repository allowlist, project ID/title, five Status choices, complete source inventory, and duplicate-card check must all pass before reconciliation. It changes only cards and the Status field, caps each run at 50 mutations, uses a six-hour GitHub-hosted schedule, and records results in the Actions summary. Manual dispatch defaults to dry-run. The workflow's schedule is best-effort and cannot guarantee real-time service.
+
+The monitor reads checks attached to the PR's exact current head SHA. Skipped, queued, cancelled, failed, missing, truncated, or mismatched-head checks do not qualify for In review or Done. A closed unmerged PR or an issue closed for a reason other than `COMPLETED` is left for owner review. Workstream, Priority, WIP settings, workflow configuration, repository settings, source code, merges, and releases are outside the monitor's write scope. Existing native Project workflows and the displayed Backlog WIP value require authenticated browser verification before making any claims about their triggers, actions, or intent.
+
+The approved Brightdesk-AI and portfolio validation pins remain Node.js **24.22.2** and Rust **1.99.1**. Official releases newer than these pins were identified for a later version review; this maintenance update does not change the approved pins.

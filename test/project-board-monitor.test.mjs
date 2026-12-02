@@ -1,27 +1,44 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mapProjectStatus, missingRequiredRepositories, missingRequiredStatuses, unexpectedBrightdeskRepositories, unexpectedProjectStatuses, selectBrightdeskRepositories } from "../scripts/project-board-monitor.mjs";
+import { exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredRepositories, missingRequiredStatuses, unexpectedBrightdeskRepositories, unexpectedProjectStatuses, selectBrightdeskRepositories } from "../scripts/project-board-monitor.mjs";
 
-test("new open issues and pull requests receive the matching initial Status", () => {
+test("new open issues and pull requests require real work and exact-head passing checks", () => {
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN" }), "Backlog");
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true }), "In Progress");
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false }), "In Review");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true }), "In progress");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: false }), "In progress");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true }), "In review");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: false, checksPassed: true }), null);
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "Ready" }), "In progress");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, currentStatus: "In progress" }), "In review");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: false, currentStatus: "In review" }), "In progress");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: false, currentStatus: "In progress" }), "Backlog");
 });
 
-test("closed issues and merged or closed pull requests move to Done", () => {
-  assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED" }), "Done");
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: true }), "Done");
+test("new cards do not claim work has started without a real PR diff", () => {
+  assert.equal(initialProjectStatus({ type: "Issue" }), "Backlog");
+  assert.equal(initialProjectStatus({ type: "PullRequest", hasChanges: false }), "Backlog");
+  assert.equal(initialProjectStatus({ type: "PullRequest", hasChanges: true }), "In progress");
+  assert.equal(initialProjectStatus({ type: "PullRequest", desiredStatus: "In review", hasChanges: true }), "In review");
+});
+
+test("only completed issues and merged PRs with exact-head passing checks move to Done", () => {
+  assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", stateReason: "COMPLETED" }), "Done");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", stateReason: "NOT_PLANNED" }), null);
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: true, checksPassed: true }), "Done");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: true, checksPassed: false, currentStatus: "In review" }), "Backlog");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: false, currentStatus: "Done" }), null);
 });
 
 test("reopened work moves back from Done to an active Status", () => {
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "Done" }), "Backlog");
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, currentStatus: "Done" }), "In Progress");
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, currentStatus: "Done" }), "In Review");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "Done" }), "In progress");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, currentStatus: "Done" }), "In review");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", hasChanges: false, currentStatus: "Done" }), "Backlog");
 });
 
 test("active manual Status selections are preserved", () => {
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "Ready" }), null);
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", currentStatus: "In Progress" }), null);
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "In progress" }), null);
   assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", currentStatus: "Done" }), null);
 });
 
@@ -33,8 +50,8 @@ test("repository inventory must include all 29 approved Brightdesk repositories"
 });
 
 test("Project #4 requires the exact five Status options", () => {
-  assert.deepEqual(missingRequiredStatuses(["Backlog", "Ready", "In Progress", "In Review", "Done"]), []);
-  assert.deepEqual(missingRequiredStatuses(["Backlog", "In progress", "In review", "Done"]), ["Ready", "In Progress", "In Review"]);
+  assert.deepEqual(missingRequiredStatuses(["Backlog", "Ready", "In progress", "In review", "Done"]), []);
+  assert.deepEqual(missingRequiredStatuses(["Backlog", "In Progress", "In Review", "Done"]), ["Ready", "In progress", "In review"]);
 });
 
 test("the Ready status is preserved as an active manual selection", () => {
@@ -47,8 +64,32 @@ test("Project #4 inventory rejects unapproved extra Brightdesk repositories", ()
 });
 
 test("Project #4 Status validation rejects unapproved extra options", () => {
-  assert.deepEqual(unexpectedProjectStatuses(["Backlog", "Ready", "In Progress", "In Review", "Done"]), []);
-  assert.deepEqual(unexpectedProjectStatuses(["Backlog", "Ready", "In Progress", "In Review", "Done", "On Hold"]), ["On Hold"]);
+  assert.deepEqual(unexpectedProjectStatuses(["Backlog", "Ready", "In progress", "In review", "Done"]), []);
+  assert.deepEqual(unexpectedProjectStatuses(["Backlog", "Ready", "In progress", "In review", "Done", "On Hold"]), ["On Hold"]);
+});
+
+test("exact-head check gate rejects missing, queued, skipped, failed, and paginated contexts", () => {
+  assert.equal(exactHeadChecksPassed(null), false);
+  assert.equal(exactHeadChecksPassed({ contexts: [] }), false);
+  assert.equal(exactHeadChecksPassed({ contexts: [{ __typename: "CheckRun", status: "QUEUED", conclusion: null }] }), false);
+  assert.equal(exactHeadChecksPassed({ contexts: [{ __typename: "CheckRun", status: "COMPLETED", conclusion: "SKIPPED" }] }), false);
+  assert.equal(exactHeadChecksPassed({ contexts: [{ __typename: "CheckRun", status: "COMPLETED", conclusion: "FAILURE" }] }), false);
+  assert.equal(exactHeadChecksPassed({ contexts: [{ __typename: "StatusContext", state: "PENDING" }] }), false);
+  assert.equal(exactHeadChecksPassed({ contexts: [{ __typename: "CheckRun", status: "COMPLETED", conclusion: "SUCCESS" }], hasMore: true }), false);
+  assert.equal(exactHeadChecksPassed({ contexts: [{ __typename: "CheckRun", status: "COMPLETED", conclusion: "SUCCESS" }, { __typename: "StatusContext", state: "SUCCESS" }] }), true);
+});
+
+test("GitHub retry helper retries transient failures with bounded backoff", async () => {
+  const waits = [];
+  let calls = 0;
+  const fetchImpl = async () => {
+    calls += 1;
+    return calls < 3 ? new Response("temporary", { status: 503 }) : new Response("ok", { status: 200 });
+  };
+  const response = await fetchWithRetry(fetchImpl, "https://example.test", {}, { sleep: async (ms) => waits.push(ms) });
+  assert.equal(response.status, 200);
+  assert.equal(calls, 3);
+  assert.deepEqual(waits, [1000, 2000]);
 });
 
 test("Project #4 inventory ignores unrelated repositories outside the Brightdesk portfolio", () => {

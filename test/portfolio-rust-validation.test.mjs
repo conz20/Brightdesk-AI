@@ -43,11 +43,11 @@ test("AI native Rust Node-API workflow uses GitHub-hosted Ubuntu and pinned tool
   assert.match(nativeWorkflow, /runs-on: ubuntu-latest/);
   assert.doesNotMatch(nativeWorkflow, /macos-latest|self-hosted/);
   assert.doesNotMatch(nativeWorkflow, /self-hosted/);
-  assert.match(nativeWorkflow, /node-version: "26\.14\.0"/);
-  assert.match(nativeWorkflow, /toolchain: 1\.100\.1/);
-  assert.match(auditWorkflow, /node-version: "26\.14\.0"/);
-  assert.doesNotMatch(nativeWorkflow, /24\.22\.[23]|1\.99\.1/);
-  assert.doesNotMatch(auditWorkflow, /24\.22\.[23]/);
+  assert.match(nativeWorkflow, /node-version: "24\.22\.2"/);
+  assert.match(nativeWorkflow, /toolchain: 1\.99\.1/);
+  assert.match(auditWorkflow, /node-version: "24\.22\.2"/);
+  assert.doesNotMatch(nativeWorkflow, /24\.22\.3|1\.100\.1/);
+  assert.doesNotMatch(auditWorkflow, /24\.22\.3/);
 });
 
 test("portfolio matrix rejects source-declared toolchain mismatches before compilation", () => {
@@ -71,23 +71,23 @@ test("portfolio Rust workflow uses GitHub-hosted Ubuntu and current repository-o
 });
 
 test("Brightdesk-AI uses the current approved Node.js and Rust toolchains", () => {
-  assert.equal(packageManifest.engines.node, "26.14.0");
-  assert.match(rustToolchain, /channel\s*=\s*"?1\.100\.1"?/);
+  assert.equal(packageManifest.engines.node, "24.22.2");
+  assert.match(rustToolchain, /channel\s*=\s*"?1\.99\.1"?/);
 });
 
 test("portfolio Rust matrix pins all eleven immutable revisions to the approved toolchains", () => {
   const expected = {
-    "Brightdesk-Pages": { ref: "fb9a824fe8d096f9cc3f6ff854ce7cf1a135bf48", node: "26.14.0", rust: "1.100.1" },
-    "Brightdesk-Sheets": { ref: "72f308bdedfc1132b5859bd8bcdca33648f6db5f", node: "26.14.0", rust: "1.100.1" },
-    "Brightdesk-Decks": { ref: "a387d8156d8c4b116564cc44f79cc11e0c3b3f28", node: "26.14.0", rust: "1.100.1" },
-    "Brightdesk-Notes": { ref: "b6cba59ff3a2a64147de6f1e4e685a33c2dd2586", node: "26.14.0", rust: "1.100.1" },
-    "Brightdesk-Database": { ref: "1c7abfbc389dffb29903482132a9db7a1bfa906d", node: "26.14.0", rust: "1.100.1" },
-    "Brightdesk-Forms": { ref: "7893d25602c1f15dd3ed262a885f34d34c97661f", node: "26.14.0", rust: "1.100.1" },
-    "Brightdesk-Lists": { ref: "1b2462178396ca75edd94075ddeb683d2f016642", node: "26.14.0", rust: "1.100.1" },
-    "Brightdesk-Planner": { ref: "21940f7ecfc6af3a2d38d95011f716708de96883", node: "26.14.0", rust: "1.100.1" },
-    "Brightdesk-To-Do": { ref: "0db6d397269566e8d625322ac369315133f1db1a", node: "26.14.0", rust: "1.100.1" },
-    "Brightdesk-Workspace": { ref: "9c4961f11cb1dd99b8c7ad15e4f12d64f4ac18a4", node: "26.14.0", rust: "1.100.1" },
-    "Brightdesk-suite": { ref: "2d8a369ba02b636bd33ed63bb5e214a3f8fb99e8", node: "26.14.0", rust: "1.100.1" }
+    "Brightdesk-Pages": { ref: "fb9a824fe8d096f9cc3f6ff854ce7cf1a135bf48", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-Sheets": { ref: "72f308bdedfc1132b5859bd8bcdca33648f6db5f", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-Decks": { ref: "a387d8156d8c4b116564cc44f79cc11e0c3b3f28", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-Notes": { ref: "b6cba59ff3a2a64147de6f1e4e685a33c2dd2586", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-Database": { ref: "1c7abfbc389dffb29903482132a9db7a1bfa906d", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-Forms": { ref: "7893d25602c1f15dd3ed262a885f34d34c97661f", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-Lists": { ref: "1b2462178396ca75edd94075ddeb683d2f016642", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-Planner": { ref: "21940f7ecfc6af3a2d38d95011f716708de96883", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-To-Do": { ref: "0db6d397269566e8d625322ac369315133f1db1a", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-Workspace": { ref: "9c4961f11cb1dd99b8c7ad15e4f12d64f4ac18a4", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-suite": { ref: "2d8a369ba02b636bd33ed63bb5e214a3f8fb99e8", node: "24.22.2", rust: "1.99.1" }
   };
   assert.equal(Object.keys(expected).length, 11);
   assert.ok(workflow.includes('node-version: "${{ matrix.node_version }}"'));

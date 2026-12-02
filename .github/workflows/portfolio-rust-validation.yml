@@ -31,48 +31,48 @@ jobs:
         include:
           - project: Brightdesk-Pages
             ref: fb9a824fe8d096f9cc3f6ff854ce7cf1a135bf48
-            node_version: "26.14.0"
-            rust_version: "1.100.1"
+            node_version: "24.22.2"
+            rust_version: "1.99.1"
           - project: Brightdesk-Sheets
             ref: 72f308bdedfc1132b5859bd8bcdca33648f6db5f
-            node_version: "26.14.0"
-            rust_version: "1.100.1"
+            node_version: "24.22.2"
+            rust_version: "1.99.1"
           - project: Brightdesk-Decks
             ref: a387d8156d8c4b116564cc44f79cc11e0c3b3f28
-            node_version: "26.14.0"
-            rust_version: "1.100.1"
+            node_version: "24.22.2"
+            rust_version: "1.99.1"
           - project: Brightdesk-Notes
             ref: b6cba59ff3a2a64147de6f1e4e685a33c2dd2586
-            node_version: "26.14.0"
-            rust_version: "1.100.1"
+            node_version: "24.22.2"
+            rust_version: "1.99.1"
           - project: Brightdesk-Database
             ref: 1c7abfbc389dffb29903482132a9db7a1bfa906d
-            node_version: "26.14.0"
-            rust_version: "1.100.1"
+            node_version: "24.22.2"
+            rust_version: "1.99.1"
           - project: Brightdesk-Forms
             ref: 7893d25602c1f15dd3ed262a885f34d34c97661f
-            node_version: "26.14.0"
-            rust_version: "1.100.1"
+            node_version: "24.22.2"
+            rust_version: "1.99.1"
           - project: Brightdesk-Lists
             ref: 1b2462178396ca75edd94075ddeb683d2f016642
-            node_version: "26.14.0"
-            rust_version: "1.100.1"
+            node_version: "24.22.2"
+            rust_version: "1.99.1"
           - project: Brightdesk-Planner
             ref: 21940f7ecfc6af3a2d38d95011f716708de96883
-            node_version: "26.14.0"
-            rust_version: "1.100.1"
+            node_version: "24.22.2"
+            rust_version: "1.99.1"
           - project: Brightdesk-To-Do
             ref: 0db6d397269566e8d625322ac369315133f1db1a
-            node_version: "26.14.0"
-            rust_version: "1.100.1"
+            node_version: "24.22.2"
+            rust_version: "1.99.1"
           - project: Brightdesk-Workspace
             ref: 9c4961f11cb1dd99b8c7ad15e4f12d64f4ac18a4
-            node_version: "26.14.0"
-            rust_version: "1.100.1"
+            node_version: "24.22.2"
+            rust_version: "1.99.1"
           - project: Brightdesk-suite
             ref: 2d8a369ba02b636bd33ed63bb5e214a3f8fb99e8
-            node_version: "26.14.0"
-            rust_version: "1.100.1"
+            node_version: "24.22.2"
+            rust_version: "1.99.1"
     steps:
       - name: Create short-lived read-only GitHub App token
         id: ecosystem-token

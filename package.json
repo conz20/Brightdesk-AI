@@ -4,7 +4,7 @@
   "description": "Private Brightdesk ecosystem control plane with a Rust code-intelligence engine.",
   "type": "module",
   "engines": {
-    "node": "26.14.0"
+    "node": "24.22.2"
   },
   "scripts": {
     "test": "node --test",

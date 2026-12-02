@@ -608,7 +608,9 @@ export function nextGitHubApiPage(linkHeader) {
   if (!match) throw new Error("GitHub next-page link is malformed");
 
   const url = new URL(match[1]);
-  if (url.origin !== "https://api.github.com" || !url.pathname.startsWith("/repos/")) {
+  const allowedPath = url.pathname.startsWith("/repos/") ||
+    url.pathname === "/search/issues";
+  if (url.origin !== "https://api.github.com" || !allowedPath) {
     throw new Error("GitHub pagination link must stay within the GitHub REST API");
   }
   return url.pathname + url.search;
@@ -793,7 +795,8 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
       lines.push(
         "  - pull requests: open=" + pullRequests.openCount +
         "; recently closed=" + pullRequests.recentlyClosedCount +
-        " (latest 5); exact head/base SHAs captured"
+        " (latest 5); exact head/base SHAs captured; retrieval=" +
+        (pullRequests.retrievalMethod ?? "not recorded")
       );
       for (const pullRequest of pullRequests.open) {
         lines.push(

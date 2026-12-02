@@ -214,9 +214,9 @@ See [SECURITY.md](SECURITY.md) and [Integration and Trust Boundaries](docs/INTEG
 **Last reviewed: Wednesday, 2 December 2026.**  
 **Overall status: in development and not finished.** Brightdesk-AI is internal engineering infrastructure. It is not a customer product and is not release-ready.
 
-### Latest exact-head checks
+### Historical exact-head checks — 2 December 2026 (superseded)
 
-The latest available PR #39 check cycle reviewed here is for commit `746b6001ce041a2f574482e2fd16906451a01088`. The results below belong to that exact PR branch revision, not to the main branch:
+This is an earlier PR #39 validation snapshot for commit `746b6001ce041a2f574482e2fd16906451a01088`. It is retained as history only; it does not describe the current PR head or latest check results, and it is not evidence of main-branch operation:
 
 | Workflow | Result | Evidence |
 | --- | --- | --- |
@@ -228,10 +228,22 @@ The latest available PR #39 check cycle reviewed here is for commit `746b6001ce0
 
 The latest audit job for this PR revision was still running when this README was updated, so a final 29-repository inventory result is not yet available. The previous completed audit snapshot on commit `7edceb09d4806204b720e2e40a9471eab4eb237e` created its short-lived GitHub App token but was stopped by GitHub API rate-limit/abuse protection after partial inspection. Unchecked repositories must remain marked **not checked**; that is not evidence that they are missing or inaccessible.
 
-The seven successful portfolio Rust targets were **Pages, Sheets, Decks, Notes, Database, Forms, and Lists**. **Planner, To Do, Workspace, and Suite** stopped at source-toolchain preflight. Their inspected source revisions declare Node.js **24.22.3** and Rust **1.100.1**, rather than the approved Node.js **24.22.2** and Rust **1.99.1**. The workflow correctly stopped before compilation. Align those source declarations through their own reviewed repository changes; do not silently override them.
+At the time of this earlier run, seven targets had completed and four had stopped at source-toolchain preflight. This is a historical result and has been superseded by refreshed immutable source references. The current matrix uses the six original Rust-integration PR heads with Node.js 24.22.2 / Rust 1.99.1, the stable-update PR heads for Planner, To Do and Workspace with Node.js 26.13.1 / Rust 1.100.1, and the current Suite and Lists main revisions with their own declared pins. The refreshed eleven-target matrix has not yet been manually dispatched on this configuration; do not treat its static configuration tests as proof that all eleven projects have passed.
 
-The Node-API, documentation freshness, and 209 unit tests passed on this exact PR head. Seven portfolio targets have completed successfully and four remain queued; the audit inventory is still running. A successful unit-test job does not prove that the whole portfolio is verified.
+These results applied only to the historical commit listed above. Current-head evidence is recorded separately below. A passing unit-test suite does not prove that the full portfolio matrix or live repository inventory has passed.
 
+### Current PR #39 checks — 2 December 2026
+
+**Current PR head:** 8d9fcf49043c65071e23e4186ee9bd32eede5703. PR #39 remains open, draft and unmerged.
+
+| Workflow | Exact-head result | Evidence |
+| --- | --- | --- |
+| Project #4 monitor tests | **236 passed, 0 failed** | [Run 46789490253](https://github.com/conz20/Brightdesk-AI/actions/runs/46789490253) |
+| Audit unit tests | **236 passed, 0 failed** | [Run 46789490286](https://github.com/conz20/Brightdesk-AI/actions/runs/46789490286) |
+| Rust Node-API engine | **Passed** — Node.js 26.13.1 / Rust 1.100.1; formatting, Clippy, Rust tests, Linux native addon and native-required AI tests | [Run 46789490284](https://github.com/conz20/Brightdesk-AI/actions/runs/46789490284) |
+| README/SECURITY freshness | **Passed** | [Run 46789490332](https://github.com/conz20/Brightdesk-AI/actions/runs/46789490332) |
+
+Both the full 29-repository inventory and live Project #4 synchronization jobs were intentionally skipped on this pull-request branch. The full inventory runs from the daily main-branch schedule or an owner-triggered manual run. Project #4 writes cannot run from an unmerged PR. No current-head board write is claimed. The eleven-target portfolio matrix has not yet been manually dispatched after its source references were refreshed.
 ### GitHub App and permission update — 2 December 2026
 
 Owner setup for the current read-only token flow is complete:
@@ -277,7 +289,7 @@ Selected workstreams and verified board moves in that export:
 
 The 1 December board update verified four status moves: Assets PR #27, Lists PR #31, and Notes PR #47 moved to **In progress**; Suite PR #162 moved to **In review**.
 
-Those four status changes must not be attributed to the PR #39 monitor unless a matching workflow run proves that it made them. The current monitor draft includes a default read-only manual dry-run and a six-hour scheduled reconciliation using GitHub-hosted runners. No updated monitor run or Project #4 write is yet verified; a reviewed merge to `main` is required before the schedule exists on the default branch.
+Those four status changes must not be attributed to the PR #39 monitor unless a matching workflow run proves that it made them. The current monitor draft includes a default read-only manual dry-run and four daily GitHub-hosted reconciliations at 02:15, 08:45, 14:15 and 20:15 Australia/Sydney. The 08:45 run is staggered after the 08:13 daily portfolio audit. These schedules are configured on PR #39, not active on `main`; all Project #4 writes remain disabled until the PR is reviewed and merged and the installed App's required Projects: write, Issues: read, Pull requests: read and Contents: read access is verified. The current PR test run passed, but its live sync job was skipped and no board changes were made.
 
 Project #4 currently has five views and 19 fields. Team items is a table grouped by Status, although issue #165 asks for grouping by Workstream. The API can read the grouping but cannot update a view, and the authenticated Workflows page is needed to inspect native automation triggers/actions. All seven native workflows currently report enabled. The displayed WIP values are In progress `3 / 3` and In review `1 / 5`; the API does not expose the Backlog `365 / 5` limit configuration, so its meaning and intent remain unverified. Do not change view settings or WIP limits until the authenticated browser confirms them.
 
@@ -285,6 +297,8 @@ The separate [PR #40](https://github.com/conz20/Brightdesk-AI/pull/40) proposes 
 
 The 29-repository inventory is read-only, and the full portfolio matrix is intentionally separate from the recurring daily audit. The expensive eleven-target Rust matrix runs when a relevant PR is opened, after matching changes reach `main`, or when an owner manually dispatches it. Its configuration regression tests still run on every Brightdesk-AI PR update; this avoids repeatedly launching the full matrix for every follow-up commit.
 
+
+The portfolio Rust matrix uses exact immutable source references and the source-declared Node.js/Rust pair for each target. Planner #38, To Do #36 and Workspace #34 are draft migration PR heads, not merged product branches; their own application quality and Rust/native tests passed on their respective exact heads. Suite and Lists use their current main commits. The complete eleven-target matrix still needs an owner-triggered GitHub-hosted run before portfolio-wide validation can be claimed.
 ### Archive recovery status
 
 The Archive manifest lists all 29 repositories and the Version Register lists the 28 working repositories, excluding Archives. Backup and recovery are **not operationally verified**:

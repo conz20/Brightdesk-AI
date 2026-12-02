@@ -324,3 +324,49 @@ test("rejects unknown fields in persisted task history evidence", async t => {
     error => error.code === "TASK_QUEUE_CORRUPT"
   );
 });
+
+
+test("persists minimal issue triage provenance without issue bodies or comments", async t => {
+  const { journal } = await setup(t);
+  const sourceIssue = {
+    repository: "Brightdesk-Pages",
+    number: 42,
+    url: "https://github.com/conz20/Brightdesk-Pages/issues/42",
+    state: "open",
+    priority: "action-required",
+    score: 85
+  };
+  const created = await journal.enqueue({ ...task, sourceIssue });
+  assert.deepEqual(created.task.sourceIssue, sourceIssue);
+  assert.equal(Object.hasOwn(created.task.sourceIssue, "body"), false);
+  const snapshot = await journal.getSnapshot();
+  assert.deepEqual(snapshot.tasks[0].task.sourceIssue, sourceIssue);
+});
+
+test("rejects forged or oversized source issue provenance", async t => {
+  const { journal } = await setup(t);
+  const valid = {
+    repository: "Brightdesk-Pages",
+    number: 42,
+    url: "https://github.com/conz20/Brightdesk-Pages/issues/42",
+    state: "open",
+    priority: "action-required",
+    score: 85
+  };
+  const invalid = [
+    { ...valid, url: "https://github.com/another-owner/Brightdesk-Pages/issues/42" },
+    { ...valid, repository: "Brightdesk-Unapproved" },
+    { ...valid, state: "closed" },
+    { ...valid, priority: "deferred" },
+    { ...valid, score: 101 },
+    { ...valid, body: "Do not persist issue bodies." }
+  ];
+  for (const [index, sourceIssue] of invalid.entries()) {
+    await assert.rejects(
+      journal.enqueue({ ...task, id: "invalid-source-issue-" + index, sourceIssue }),
+      error => error.code === "INVALID_QUEUE_TASK"
+    );
+  }
+  assert.equal((await journal.getSnapshot()).tasks.length, 0);
+});
+

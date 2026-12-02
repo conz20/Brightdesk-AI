@@ -327,6 +327,7 @@ async function reconcileBoard(owner, token, { dryRun = true } = {}) {
   const needsReview = [];
   const MAX_BOARD_MUTATIONS_PER_RUN = 50;
   let mutations = 0;
+  let plannedMutations = 0;
   let deferred = 0;
   for (const item of workItems) {
     const current = byContent.get(item.id);
@@ -356,8 +357,14 @@ async function reconcileBoard(owner, token, { dryRun = true } = {}) {
     if (!current) {
       // Closed history is never auto-imported; only current open work is eligible.
       if (item.state !== "OPEN") continue;
-      if (mutations + 2 > MAX_BOARD_MUTATIONS_PER_RUN) {
+      const initialStatus = initialProjectStatus({ type: item.type, desiredStatus: desired, hasChanges });
+      if (plannedMutations + 2 > MAX_BOARD_MUTATIONS_PER_RUN) {
         deferred += 1;
+        continue;
+      }
+      plannedMutations += 2;
+      if (dryRun) {
+        changes.push({ action: "would add", repository: item.repository, number: item.number, type: item.type, status: initialStatus });
         continue;
       }
       let itemId;
@@ -371,11 +378,6 @@ async function reconcileBoard(owner, token, { dryRun = true } = {}) {
       const change = { action: "added", repository: item.repository, number: item.number, type: item.type, status: "Status pending" };
       changes.push(change);
       byContent.set(item.id, { itemId, status: null });
-      const initialStatus = initialProjectStatus({ type: item.type, desiredStatus: desired, hasChanges });
-      if (dryRun) {
-        changes.push({ action: "would add", repository: item.repository, number: item.number, type: item.type, status: initialStatus });
-        continue;
-      }
       try {
         await updateProjectStatus(project.id, itemId, statusField.id, statusOptions.get(initialStatus), token);
         mutations += 1;
@@ -385,10 +387,11 @@ async function reconcileBoard(owner, token, { dryRun = true } = {}) {
         errors.push("Card added for " + item.repository + " #" + item.number + ", but its Status remains pending: " + (error instanceof Error ? error.message : "unknown Status-update error"));
       }
     } else if (desired && desired !== current.status) {
-      if (mutations + 1 > MAX_BOARD_MUTATIONS_PER_RUN) {
+      if (plannedMutations + 1 > MAX_BOARD_MUTATIONS_PER_RUN) {
         deferred += 1;
         continue;
       }
+      plannedMutations += 1;
       if (dryRun) {
         changes.push({ action: "would update status", repository: item.repository, number: item.number, type: item.type, from: current.status, to: desired });
         continue;
@@ -406,7 +409,7 @@ async function reconcileBoard(owner, token, { dryRun = true } = {}) {
   return {
     projectTitle: project.title, projectUrl: project.url, dryRun, repositories: repos.length,
     issueAndPullRequestCount: source.items.length, boardItemCountBefore: boardItems.length,
-    missingBefore, statusCountsBefore: counts, missingMetadata, changes, errors, needsReview, mutations, deferred
+    missingBefore, statusCountsBefore: counts, missingMetadata, changes, errors, needsReview, mutations, plannedMutations, deferred
   };
 }
 
@@ -425,6 +428,7 @@ function buildReport({ checkedAt, result, error }) {
   lines.push("- Status counts before sync: " + JSON.stringify(result.statusCountsBefore));
   lines.push("- " + (result.dryRun ? "Board changes planned (not applied)" : "Successful board changes recorded") + ": " + result.changes.length);
   lines.push("- GraphQL mutations completed this run: " + result.mutations);
+  lines.push("- Mutation budget allocated: " + result.plannedMutations + "/50");
   lines.push("- Items deferred to a later six-hour cycle: " + result.deferred);
   lines.push("- Failed board changes: " + result.errors.length);
   lines.push("- Missing Workstream/Priority values on existing cards: " + result.missingMetadata.length);

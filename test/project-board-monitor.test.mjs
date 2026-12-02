@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredRepositories, missingRequiredStatuses, unexpectedBrightdeskRepositories, unexpectedProjectStatuses, selectBrightdeskRepositories } from "../scripts/project-board-monitor.mjs";
 
 test("new open issues and pull requests require real work and exact-head passing checks", () => {
@@ -19,6 +20,21 @@ test("new cards do not claim work has started without a real PR diff", () => {
   assert.equal(initialProjectStatus({ type: "PullRequest", hasChanges: false }), "Backlog");
   assert.equal(initialProjectStatus({ type: "PullRequest", hasChanges: true }), "In progress");
   assert.equal(initialProjectStatus({ type: "PullRequest", desiredStatus: "In review", hasChanges: true }), "In review");
+});
+
+test("dry-run plans new cards before any Project mutation can execute", async () => {
+  const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
+  const start = source.indexOf("    if (!current) {");
+  const end = source.indexOf("    } else if (desired && desired !== current.status) {", start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const newCardBranch = source.slice(start, end);
+  const dryRunGuard = newCardBranch.indexOf("      if (dryRun) {");
+  const addMutation = newCardBranch.indexOf("addProjectItem(project.id");
+  assert.notEqual(dryRunGuard, -1);
+  assert.notEqual(addMutation, -1);
+  assert.ok(dryRunGuard < addMutation, "the dry-run branch must continue before addProjectItem can run");
+  assert.match(newCardBranch, /plannedMutations \+ 2 > MAX_BOARD_MUTATIONS_PER_RUN/);
 });
 
 test("only completed issues and merged PRs with exact-head passing checks move to Done", () => {

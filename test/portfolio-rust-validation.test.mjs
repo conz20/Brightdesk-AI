@@ -43,9 +43,9 @@ test("AI native Rust Node-API workflow uses GitHub-hosted Ubuntu and pinned tool
   assert.match(nativeWorkflow, /runs-on: ubuntu-latest/);
   assert.doesNotMatch(nativeWorkflow, /macos-latest|self-hosted/);
   assert.doesNotMatch(nativeWorkflow, /self-hosted/);
-  assert.match(nativeWorkflow, /node-version: "26\.13\.1"/);
+  assert.match(nativeWorkflow, /node-version: "26\.14\.0"/);
   assert.match(nativeWorkflow, /toolchain: 1\.100\.1/);
-  assert.match(auditWorkflow, /node-version: "26\.13\.1"/);
+  assert.match(auditWorkflow, /node-version: "26\.14\.0"/);
   assert.doesNotMatch(nativeWorkflow, /24\.22\.2|1\.99\.1/);
   assert.doesNotMatch(auditWorkflow, /24\.22\.3/);
 });
@@ -71,7 +71,7 @@ test("portfolio Rust workflow uses GitHub-hosted Ubuntu and current repository-o
 });
 
 test("Brightdesk-AI uses the current approved Node.js and Rust toolchains", () => {
-  assert.equal(packageManifest.engines.node, "26.13.1");
+  assert.equal(packageManifest.engines.node, "26.14.0");
   assert.match(rustToolchain, /channel\s*=\s*"?1\.100\.1"?/);
 });
 

@@ -1,6 +1,6 @@
 # Brightdesk AI
 
-> **Last reviewed: Wednesday, 2 December 2026.** This README reflects the latest recorded Brightdesk-AI work and verification evidence available on that date.
+> **Last reviewed: Thursday, 3 December 2026.** This README reflects the latest recorded Brightdesk-AI work and the AutoCraft-informed architecture proposal available on that date.
 
 Brightdesk AI is Brightdesk's **private engineering and development control plane**. It provides read-only portfolio inspection, bounded code analysis, optional model collaboration, Rust-based code intelligence, and structured development proposals.
 
@@ -44,6 +44,12 @@ For product UI and design work, follow the [Brightdesk visual and interaction st
 This is the dated record of how Brightdesk-AI was built and changed. It is arranged from the latest update at the top to the earliest recoverable record at the bottom. Each entry describes what was known or verified at that date; older repository counts, test results, and limitations are historical snapshots and must not be mistaken for today's status.
 
 **History date basis:** Australia/Sydney dates. The earliest README version currently recoverable from the repository's Git history is present in the **3 November 2026** commit [`64b98c2`](https://github.com/conz20/Brightdesk-AI/commit/64b98c2056c5d982e13c998224f43d3235bdf906). This is the earliest surviving README snapshot found, not a claim that no earlier private draft ever existed.
+
+### 3 December 2026 — AutoCraft-informed engineering intelligence proposal
+
+A read-only assessment of [storytold/AutoCraft](https://github.com/storytold/autocraft) was completed against its inspected `main` commit `2260dd1059190ad4b95806204b4bcc0f0c6fec22` and the Brightdesk-AI architecture on `main` commit `cceb593a7f76cfeb3d90498688867c2a0d2131ad`. The decision is to develop selected concepts independently inside Brightdesk-AI: a read-only work-item index, explainable classification and priority, duplicate candidates, explicit resumable states, and evidence-backed reporting.
+
+The architecture and rollout proposal is in [AutoCraft-informed engineering intelligence](docs/design/AUTOCRAFT_INSPIRED_ENGINEERING_INTELLIGENCE.md). This is **design documentation only**, not an implemented feature. No AutoCraft source, dependencies, brand assets, hosted services, credentials, GitHub permissions, customer application code, or Project #4 operations were added or changed. The first implementation phase must remain read-only; future writes require separate task-specific owner approval and a central audit gate.
 
 ### 2 December 2026 — current position and latest recorded checks
 
@@ -370,6 +376,7 @@ A passing unit-test or documentation job does not imply that the live audit, eve
 ## Further documentation
 
 - [Product vision](docs/PRODUCT_VISION.md)
+- [AutoCraft-informed engineering intelligence](docs/design/AUTOCRAFT_INSPIRED_ENGINEERING_INTELLIGENCE.md)
 - [Integration and trust boundaries](docs/INTEGRATION_AND_TRUST_BOUNDARIES.md)
 - [Security and autonomy boundaries](docs/SECURITY_AND_AUTONOMY.md)
 - [Multi-AI collaboration](docs/MULTI_AI_COLLABORATION.md)

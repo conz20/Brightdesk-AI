@@ -15,7 +15,7 @@ It is an internal engineering tool. It is **not a customer product**, is not bun
 
 ## Current toolchains and hosted checks
 
-The current engineering baseline is **Node.js 26.13.1 LTS** and **Rust 1.100.1**. These are the toolchains used for the active Brightdesk-AI workflows; historical entries below retain the versions and results that were true at the time they were recorded.
+The current engineering baseline is **Node.js 26.14.0 LTS** and **Rust 1.100.1**. These are the toolchains used for the active Brightdesk-AI workflows; historical entries below retain the versions and results that were true at the time they were recorded.
 
 Routine AI tests, portfolio checks, Rust engine validation and repository freshness checks run on GitHub-hosted runners rather than the owner's private Mac. The real-model Qwen smoke tests are optional, manual-only jobs on GitHub-hosted Apple Silicon macOS; they are not queued automatically for feature-branch pushes.
 

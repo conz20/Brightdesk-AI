@@ -63,7 +63,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      pull-requests: read
     steps:
       - name: Check out private auditor
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -111,51 +110,11 @@ jobs:
             Brightdesk-Voice
             Brightdesk-Archives
           permission-contents: read
-      - name: Create optional cross-repository Pull requests read token
-        id: pull-requests-token
-        continue-on-error: true
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
-        with:
-          client-id: ${{ secrets.BRIGHTDESK_GITHUB_APP_CLIENT_ID }}
-          private-key: ${{ secrets.BRIGHTDESK_GITHUB_APP_PRIVATE_KEY }}
-          owner: conz20
-          repositories: |
-            Brightdesk-suite
-            Brightdesk-Pages
-            Brightdesk-Sheets
-            Brightdesk-Decks
-            Brightdesk-Notes
-            Brightdesk-Database
-            Brightdesk-Forms
-            Brightdesk-AI
-            Brightdesk-Lists
-            Brightdesk-Planner
-            Brightdesk-To-Do
-            Brightdesk-Workspace
-            Brightdesk-Fonts
-            Brightdesk-Localization
-            Brightdesk-Engine
-            Brightdesk-Design-System
-            Brightdesk-Common-Libs
-            Brightdesk-Common-Actions
-            Brightdesk-Developer-Tools
-            Brightdesk-Extensions
-            Brightdesk-Wiki
-            Brightdesk-Release-Tools
-            Brightdesk-Services
-            Brightdesk-Type-Preview
-            Brightdesk-Assets
-            Brightdesk-Printing
-            Brightdesk-Voice
-            Brightdesk-Archives
-            Brightdesk-Resource-Delivery
-          permission-pull-requests: read
       - name: Inspect approved Brightdesk repositories
         env:
           GITHUB_OWNER: conz20
           GITHUB_TOKEN: ${{ github.token }}
           BRIGHTDESK_ECOSYSTEM_READ: ${{ steps.ecosystem-token.outputs.token }}
-          BRIGHTDESK_PULL_REQUESTS_READ: ${{ steps.pull-requests-token.outputs.token }}
         run: npm run audit
       - name: Add private audit report to workflow summary
         if: always()

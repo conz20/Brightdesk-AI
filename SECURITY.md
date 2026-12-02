@@ -97,9 +97,11 @@ Internal builds must be traceable to an exact source commit and reviewed depende
 Routine Brightdesk-AI native-engine and portfolio validation must use GitHub-hosted Ubuntu only. Do not use macOS runners, self-hosted runners, personal computers, paid runners or paid overage for routine CI. macOS packaging and installation require separate release evidence and must not be inferred from Linux CI.
 
 
-## Latest review refresh — 1 December 2026
+## Historical review and CI snapshots — 1 December 2026 (superseded)
 
 This section supersedes earlier status notes in this document where they describe the PR #39 head, CI results, repository count, or Archive access.
+
+**Historical record:** the run IDs, credential diagnoses and toolchain review flags in this section describe earlier PR #39 revisions and are retained for traceability. They do not describe the current credentials, PR head, workflow pins or current validation results. The current state is recorded in the 2 December 2026 sections at the end of this document.
 
 - Current portfolio: **29 repositories total (13 public, 16 private)**. This is **28 working repositories, including Brightdesk-AI, plus the separate Brightdesk-Archives recovery repository**. The 28 working repositories are 13 public and 15 private. From Brightdesk-AI, the cross-repository audit checks the other 28 repositories: 27 other working repositories plus Archives.
 - Customer scope remains exactly ten products: Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace. Brightdesk-AI is private internal engineering only; Brightdesk-Resource-Delivery is shared infrastructure, not a product.
@@ -178,8 +180,23 @@ Brightdesk-AI's internal control-plane pins are Node.js **26.13.1 LTS** and Rust
 
 ## Current cloud maintenance review — 2 December 2026
 
-The existing Project #4 monitor remains an open draft in PR #39; it is not running from `main` and no live board write is claimed. The updated implementation requests repository Contents, Issues, and Pull requests read access plus Projects write for the existing project. The exact 29-repository allowlist, project ID/title, five Status choices, complete source inventory, and duplicate-card check must all pass before reconciliation. It changes only cards and the Status field, caps each run at 50 mutations, uses a six-hour GitHub-hosted schedule, and records results in the Actions summary. Manual dispatch defaults to dry-run; dry-run may plan new cards but must make zero GraphQL mutations. A failed monitor run must set a failing exit status, print a failure marker, and retain the cause in the report. The workflow's schedule is best-effort and cannot guarantee real-time service.
+The existing Project #4 monitor remains an open draft in PR #39; it is not running from `main` and no live board write is claimed. The configured GitHub-hosted schedule is four runs per day at 02:15, 08:45, 14:15 and 20:15 Australia/Sydney; the morning run is staggered after the 08:13 daily portfolio audit. The updated implementation requests repository Contents, Issues, and Pull requests read access plus Projects write for the existing project. The exact 29-repository allowlist, project ID/title, five Status choices, complete source inventory, and duplicate-card check must all pass before reconciliation. It changes only cards and the Status field, caps each run at 50 mutations, and records results in the Actions summary. Manual dispatch defaults to dry-run; dry-run must make zero GraphQL mutations. A failed run exits unsuccessfully and records its cause. These schedules are configured only on the unmerged PR, are not yet active on `main`, and remain best-effort after merge. No board writes have been made by the PR's test runs.
 
 The monitor reads checks attached to the PR's exact current head SHA. Skipped, queued, cancelled, failed, missing, truncated, or mismatched-head checks do not qualify for In review or Done. A closed unmerged PR or an issue closed for a reason other than `COMPLETED` is left for owner review. Workstream, Priority, WIP settings, workflow configuration, repository settings, source code, merges, and releases are outside the monitor's write scope. Existing native Project workflows and the displayed Backlog WIP value require authenticated browser verification before making any claims about their triggers, actions, or intent.
 
 The Brightdesk-AI control-plane pins are Node.js **26.13.1 LTS** and Rust **1.100.1 stable**. The portfolio matrix keeps per-revision source pins until each product migration is reviewed and merged. Electron **45.5.0** and electron-builder **26.18.1** are the latest stable product candidates identified in the 2 December review; related product PRs remain separate and must pass their own exact-head tests. Alpha, beta, nightly, preview and release-candidate versions are excluded.
+
+## Current daily maintenance verification — 2 December 2026
+
+Current PR #39 head: 8d9fcf49043c65071e23e4186ee9bd32eede5703. PR #39 remains open, draft and unmerged.
+
+- Project #4 monitor [run 46789490253](https://github.com/conz20/Brightdesk-AI/actions/runs/46789490253): **236 tests passed, 0 failed**. Its synchronization job was skipped because this was a pull-request run; no Project #4 write occurred.
+- Ecosystem audit [run 46789490286](https://github.com/conz20/Brightdesk-AI/actions/runs/46789490286): **236 unit tests passed, 0 failed**. Its cross-repository inventory was skipped on the PR; that inventory is reserved for the daily main-branch schedule or owner-triggered manual dispatch.
+- Rust Node-API [run 46789490284](https://github.com/conz20/Brightdesk-AI/actions/runs/46789490284): **passed** on Node.js 26.13.1 and Rust 1.100.1, including Rust formatting, Clippy, Rust tests, Linux Node-API addon build and native-required AI tests.
+- Documentation/security freshness [run 46789490332](https://github.com/conz20/Brightdesk-AI/actions/runs/46789490332): **passed**.
+
+The full daily repository audit is configured for 08:13 Sydney time. Its watchdog checks at 09:17, 10:17 and 11:17, plus after main-branch audit completion; it recovers missing/stale runs but blocks automatic repetition after a completed failed inventory. Project #4 reconciliation is configured for 02:15, 08:45, 14:15 and 20:15. These schedules are still only on the unmerged PR and do not run until the reviewed changes reach `main`.
+
+The audit is not a substitute for backup verification. The previous completed exact-head audit [run 46786186967](https://github.com/conz20/Brightdesk-AI/actions/runs/46786186967) found all 29 repositories readable but reported **0 of 28 working repositories** with exact live branch/tag ref and object-SHA matches in Brightdesk-Archives. No Archive refs were written, and no mirror or restore was run. The Archive gap remains owner-reviewed work.
+
+The portfolio matrix's staged version pins are recorded above. The three stable-update PR heads for Planner, To Do and Workspace passed their own product/Rust/native quality workflows, but the full eleven-target portfolio matrix has not yet been manually dispatched against the refreshed PR heads. Do not claim portfolio-wide success until that separate run completes.

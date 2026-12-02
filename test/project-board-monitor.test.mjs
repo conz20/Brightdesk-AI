@@ -1,7 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { exactHeadChecksPassed, fetchWithRetry, formatProjectMonitorFailure, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, selectBrightdeskRepositories } from "../scripts/project-board-monitor.mjs";
+import { exactHeadChecksPassed, fetchWithRetry, formatProjectMonitorFailure, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, selectBrightdeskRepositories, pullRequestHasChanges } from "../scripts/project-board-monitor.mjs";
+
+test("pull-request progress requires an actual changed-file count, not merely different branch commits", () => {
+  assert.equal(pullRequestHasChanges({
+    type: "PullRequest", changedFiles: 0, commits: { totalCount: 3 },
+    headRefOid: "a".repeat(40), baseRefOid: "b".repeat(40)
+  }), false);
+  assert.equal(pullRequestHasChanges({
+    type: "PullRequest", changedFiles: 2, commits: { totalCount: 1 },
+    headRefOid: "a".repeat(40), baseRefOid: "b".repeat(40)
+  }), true);
+  assert.equal(pullRequestHasChanges({
+    type: "PullRequest", changedFiles: null, commits: { totalCount: 2 },
+    headRefOid: "a".repeat(40), baseRefOid: "b".repeat(40)
+  }), false);
+  assert.equal(pullRequestHasChanges({ type: "Issue", changedFiles: 10 }), false);
+});
 
 test("new open issues and pull requests require real work and exact-head passing checks", () => {
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN" }), "Backlog");
@@ -9,7 +25,7 @@ test("new open issues and pull requests require real work and exact-head passing
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: false }), "In progress");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true }), "In review");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: false, checksPassed: true }), null);
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "Ready" }), "In progress");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "Ready" }), null);
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, currentStatus: "In progress" }), "In review");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: false, currentStatus: "In review" }), "In progress");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: false, currentStatus: "In progress" }), "Backlog");
@@ -81,6 +97,8 @@ test("Project #4 requires the exact five Status options", () => {
 
 test("the Ready status is preserved as an active manual selection", () => {
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "Ready" }), null);
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "Ready" }), null);
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, currentStatus: "Ready" }), null);
 });
 
 
@@ -141,4 +159,13 @@ test("safe public logs redact private Project #4 diagnostic details", () => {
     "Project #4 monitor failed; detailed diagnostics remain on the ephemeral runner."
   );
   assert.equal(formatProjectMonitorFailure(privateDiagnostic, false), privateDiagnostic);
+});
+
+test("pull-request GraphQL query requests the changed-file count and keeps its selection balanced", async () => {
+  const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
+  const query = source.match(/const PULL_REQUEST_QUERY = `([\\s\\S]*?)`;/)?.[1];
+  assert.ok(query, "pull-request GraphQL query exists");
+  assert.match(query, /\\bchangedFiles\\b/);
+  assert.equal((query.match(/\\{/g) || []).length, (query.match(/\\}/g) || []).length, "GraphQL selection braces must balance");
+  assert.equal((query.match(/\\(/g) || []).length, (query.match(/\\)/g) || []).length, "GraphQL argument parentheses must balance");
 });

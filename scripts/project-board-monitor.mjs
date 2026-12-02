@@ -37,6 +37,10 @@ export function formatProjectMonitorFailure(message, safePublicLogs = false) {
   return typeof message === "string" && message.length > 0 ? message : "Project #4 monitor failed";
 }
 
+export function pullRequestHasChanges(item) {
+  return item?.type === "PullRequest" && Number.isInteger(item.changedFiles) && item.changedFiles > 0;
+}
+
 export function exactHeadChecksPassed(checks) {
   if (!checks || checks.hasMore === true || !Array.isArray(checks.contexts) || checks.contexts.length === 0) return false;
   return checks.contexts.every((context) => {
@@ -83,6 +87,9 @@ export function mapProjectStatus({ type, state, isDraft = false,
     if (type === "PullRequest") return hasChanges ? (isDraft || !checksPassed ? "In progress" : "In review") : "Backlog";
     return null;
   }
+  // Ready is an owner-selected queue state, not a PR lifecycle state. Do not
+  // replace it with automated progress or review labels.
+  if (currentStatus === "Ready") return null;
   if (type === "Issue") return currentStatus === null ? "Backlog" : null;
   if (type === "PullRequest") {
     if (currentStatus === "In review" && !checksPassed) return "In progress";
@@ -154,7 +161,7 @@ const PROJECT_QUERY = [
 ].join("\n");
 
 const ISSUE_QUERY = "query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){issues(first:100,after:$cursor,states:[OPEN]){pageInfo{hasNextPage endCursor}nodes{id number state stateReason}}}}";
-const PULL_REQUEST_QUERY = `query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){pullRequests(first:100,after:$cursor,states:[OPEN]){pageInfo{hasNextPage endCursor}nodes{id number state isDraft merged headRefOid baseRefOid commits(last:1){totalCount nodes{commit{oid statusCheckRollup{contexts(first:100){pageInfo{hasNextPage} nodes{__typename ... on CheckRun{name status conclusion} ... on StatusContext{context state}}}}}}}}}}}`;
+const PULL_REQUEST_QUERY = `query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){pullRequests(first:100,after:$cursor,states:[OPEN]){pageInfo{hasNextPage endCursor}nodes{id number state isDraft merged changedFiles headRefOid baseRefOid commits(last:1){totalCount nodes{commit{oid statusCheckRollup{contexts(first:100){pageInfo{hasNextPage} nodes{__typename ... on CheckRun{name status conclusion} ... on StatusContext{context state}}}}}}}}}}}`;
 
 async function readProjectBoard(owner, token) {
   let cursor = null;
@@ -297,7 +304,7 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
       contexts: checks?.nodes,
       hasMore: checks?.pageInfo?.hasNextPage
     });
-    const hasChanges = item.type === "PullRequest" && item.commits?.totalCount > 0 && item.headRefOid !== item.baseRefOid;
+    const hasChanges = pullRequestHasChanges(item);
     if (current && item.state !== "OPEN" && current.status !== "Done") {
       const kind = item.type === "PullRequest" && item.merged ? "merged" : "closed";
       needsReview.push(item.repository + " #" + item.number + " is " + kind + "; its Status was preserved. Verify acceptance criteria and product/release evidence before manually moving it to Done.");

@@ -11,7 +11,7 @@ Follow the target repository's current approved release plan, toolchain pins, pa
 
 The approved Suite plus ten-product target is 66 installer artifacts: for each of the 11 desktop deliverables, Windows NSIS EXE, macOS DMG, PKG, and ZIP, plus Linux AppImage and DEB. The release gate also requires proof of uninstall behaviour. Do not apply this desktop matrix to Brightdesk-Wiki or another supporting repository.
 
-Build and download hosting must be independent of the operator's personal MacBook or another personal workstation. Use approved GitHub-hosted build/release workflows and Brightdesk-controlled hosting such as the approved Cloudflare Pages Help project. Do not introduce paid runners, paid services, paid add-ons, or metered build requirements.
+Builds must not depend on the operator's personal MacBook or another personal workstation. Use approved GitHub-hosted build workflows and GitHub release assets. Use Cloudflare Pages only for the approved Help website; do not assume its Help-site hostname is an installer or update-file endpoint. Any other Cloudflare delivery location must be explicitly approved for that purpose. Do not introduce paid runners, paid services, paid add-ons, or metered build requirements.
 
 ## Evidence required
 

@@ -42,7 +42,7 @@ jobs:
           package-manager-cache: false
       - name: Run tests before any Project 4 read or write
         run: npm test
-      - name: Create short-lived least-privilege Project 4 token
+      - name: Create short-lived read-only portfolio repository token
         id: project-token
         continue-on-error: true
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
@@ -82,25 +82,29 @@ jobs:
             Brightdesk-Resource-Delivery
           permission-contents: read
           permission-issues: read
-          permission-pull-requests: read
-          permission-projects: write
-      - name: Stop clearly when the installed App lacks Project write access
-        if: steps.project-token.outcome != 'success' || steps.project-token.outputs.token == ''
+      - name: Verify the separate Project 4 credential is present
         shell: bash
+        env:
+          REPOSITORY_TOKEN: ${{ steps.project-token.outputs.token }}
+          PROJECT_TOKEN: ${{ secrets.BRIGHTDESK_PROJECT_TOKEN }}
         run: |
-          {
-            echo "## Project 4 monitor blocked"
-            echo
-            echo "The installed Brightdesk GitHub App did not issue a token with the requested Projects: write, Issues: read, Pull requests: read and Contents: read permissions."
-            echo "No Project 4 changes were attempted. Update the existing App permission and approve the installation change in GitHub, then the next scheduled cycle can run."
-          } >> "$GITHUB_STEP_SUMMARY"
-          echo "::error::Project 4 synchronization is blocked by missing GitHub App permission; no board changes were attempted."
-          exit 1
+          if [[ -z "$REPOSITORY_TOKEN" || -z "$PROJECT_TOKEN" ]]; then
+            {
+              echo "## Project 4 monitor blocked"
+              echo
+              echo "The read-only repository token or the owner-scoped Project #4 token is missing."
+              echo "Save BRIGHTDESK_PROJECT_TOKEN in Brightdesk-AI Actions secrets. Do not paste token values into issues, logs or chat."
+              echo "No Project #4 changes were attempted."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::A required read-only repository or Project #4 credential is missing."
+            exit 1
+          fi
       - name: Reconcile Project 4 issue and pull-request cards
         env:
           GITHUB_OWNER: conz20
           PROJECT4_DRY_RUN: ${{ github.event_name != 'schedule' && github.event.inputs.apply != 'true' }}
-          BRIGHTDESK_PROJECT_TOKEN: ${{ steps.project-token.outputs.token }}
+          BRIGHTDESK_PROJECT_TOKEN: ${{ secrets.BRIGHTDESK_PROJECT_TOKEN }}
+          BRIGHTDESK_ECOSYSTEM_READ: ${{ steps.project-token.outputs.token }}
         run: node scripts/project-board-monitor.mjs
       - name: Add private Project 4 sync report to the workflow summary
         if: always()

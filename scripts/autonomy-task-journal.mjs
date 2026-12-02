@@ -45,7 +45,7 @@ function safeTaskPayload(task) {
   }
   const fields = new Set([
     "id", "repository", "ref", "title", "objective", "context",
-    "acceptanceCriteria", "allowedPaths"
+    "acceptanceCriteria", "allowedPaths", "sourceIssue"
   ]);
   if (Object.keys(task).some(key => !fields.has(key))) {
     throw fail("The queue task contains unsupported fields.", "INVALID_QUEUE_TASK");
@@ -101,6 +101,31 @@ function safeTaskPayload(task) {
     return path;
   });
 
+  let sourceIssue;
+  if (task.sourceIssue !== undefined) {
+    const issue = task.sourceIssue;
+    const issueFields = new Set(["repository", "number", "url", "state", "priority", "score"]);
+    if (!issue || typeof issue !== "object" || Array.isArray(issue) ||
+        Object.keys(issue).some(key => !issueFields.has(key)) ||
+        Object.keys(issue).length !== issueFields.size ||
+        typeof issue.repository !== "string" || !REPOSITORY_NAME.test(issue.repository) ||
+        !Number.isSafeInteger(issue.number) || issue.number < 1 ||
+        issue.url !== "https://github.com/conz20/" + issue.repository + "/issues/" + issue.number ||
+        issue.state !== "open" ||
+        !["action-required", "owner-attention", "inspect", "normal"].includes(issue.priority) ||
+        !Number.isSafeInteger(issue.score) || issue.score < 0 || issue.score > 100) {
+      throw fail("The source issue reference is invalid or contains unsupported data.", "INVALID_QUEUE_TASK");
+    }
+    sourceIssue = {
+      repository: issue.repository,
+      number: issue.number,
+      url: issue.url,
+      state: "open",
+      priority: issue.priority,
+      score: issue.score
+    };
+  }
+
   const canonical = {
     id: task.id,
     repository: task.repository,
@@ -109,7 +134,8 @@ function safeTaskPayload(task) {
     objective: task.objective,
     context: task.context ?? "",
     acceptanceCriteria: [...task.acceptanceCriteria],
-    allowedPaths
+    allowedPaths,
+    ...(sourceIssue ? { sourceIssue } : {})
   };
   const encoded = JSON.stringify(canonical);
   if (BufferByteLength(encoded) > MAX_TASK_BYTES) {
@@ -185,7 +211,10 @@ function safeRecord(record, duplicate = false) {
     fingerprint: record.fingerprint,
     task: Object.freeze({ ...record.task,
       acceptanceCriteria: Object.freeze([...record.task.acceptanceCriteria]),
-      allowedPaths: Object.freeze([...record.task.allowedPaths])
+      allowedPaths: Object.freeze([...record.task.allowedPaths]),
+      ...(record.task.sourceIssue
+        ? { sourceIssue: Object.freeze({ ...record.task.sourceIssue }) }
+        : {})
     }),
     state: record.state,
     createdAt: record.createdAt,

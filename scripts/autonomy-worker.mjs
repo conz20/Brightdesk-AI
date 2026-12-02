@@ -30,7 +30,7 @@ function validateRepository(repository) {
     throw fail("The requested repository must be a single valid repository name under conz20.", "REPOSITORY_NOT_ALLOWED");
   }
   if (!APPROVED_REPOSITORIES.has(repository)) {
-    throw fail("The requested repository is outside the approved 28-repository Brightdesk portfolio.", "REPOSITORY_NOT_ALLOWED");
+    throw fail("The requested repository is outside the approved 29-repository Brightdesk portfolio.", "REPOSITORY_NOT_ALLOWED");
   }
   return repository;
 }
@@ -274,6 +274,36 @@ export async function readRemoteSourceFiles({
   };
 }
 
+function validateSourceIssue(sourceIssue) {
+  if (sourceIssue === undefined) return null;
+  const fields = new Set(["repository", "number", "url", "state", "priority", "score"]);
+  if (!sourceIssue || typeof sourceIssue !== "object" || Array.isArray(sourceIssue) ||
+      Object.keys(sourceIssue).some(field => !fields.has(field)) ||
+      Object.keys(sourceIssue).length !== fields.size) {
+    throw fail("The source issue reference contains unsupported or missing fields.", "INVALID_SOURCE_ISSUE");
+  }
+
+  const repository = validateRepository(sourceIssue.repository);
+  const number = sourceIssue.number;
+  const url = "https://github.com/" + OWNER + "/" + repository + "/issues/" + number;
+  if (!Number.isSafeInteger(number) || number < 1 ||
+      sourceIssue.url !== url ||
+      sourceIssue.state !== "open" ||
+      !["action-required", "owner-attention", "inspect", "normal"].includes(sourceIssue.priority) ||
+      !Number.isSafeInteger(sourceIssue.score) || sourceIssue.score < 0 || sourceIssue.score > 100) {
+    throw fail("The source issue reference is not a canonical open Brightdesk issue triage record.", "INVALID_SOURCE_ISSUE");
+  }
+
+  return Object.freeze({
+    repository,
+    number,
+    url,
+    state: "open",
+    priority: sourceIssue.priority,
+    score: sourceIssue.score
+  });
+}
+
 function validateWorkItem(workItem) {
   if (!workItem || typeof workItem !== "object" || Array.isArray(workItem)) {
     throw fail("A development task object is required.", "INVALID_WORK_ITEM");
@@ -281,7 +311,7 @@ function validateWorkItem(workItem) {
 
   const allowedFields = new Set([
     "id", "repository", "ref", "title", "objective", "context",
-    "acceptanceCriteria", "allowedPaths"
+    "acceptanceCriteria", "allowedPaths", "sourceIssue"
   ]);
   if (Object.keys(workItem).some(field => !allowedFields.has(field))) {
     throw fail("The development task contains unsupported fields.", "INVALID_WORK_ITEM");
@@ -304,10 +334,13 @@ function validateWorkItem(workItem) {
       (typeof workItem.context !== "string" || workItem.context.length > 2_000)) {
     throw fail("context must be text up to 2,000 characters.", "INVALID_WORK_ITEM");
   }
+  const repository = validateRepository(workItem.repository);
+  const sourceIssue = validateSourceIssue(workItem.sourceIssue);
   return {
-    repository: validateRepository(workItem.repository),
+    repository,
     ref: validateRef(workItem.ref ?? "main"),
-    allowedPaths: validatePaths(workItem.allowedPaths)
+    allowedPaths: validatePaths(workItem.allowedPaths),
+    ...(sourceIssue ? { sourceIssue } : {})
   };
 }
 
@@ -491,6 +524,7 @@ export async function runAutonomousTask(workItem, {
           : "proposal-unavailable")),
     repository: validated.repository,
     ref: validated.ref,
+    ...(validated.sourceIssue ? { sourceIssue: validated.sourceIssue } : {}),
     sourceEvidence: remote.evidence,
     testProfile,
     patchValidation,

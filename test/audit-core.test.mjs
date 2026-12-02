@@ -1683,7 +1683,7 @@ test("auditor uses Search API for complete open PR discovery and Contents-read P
   assert.match(source, /nextGitHubApiPage/);
   assert.match(source, /perPage: 100/);
   assert.match(source, /perPage: 5/);
-  assert.match(source, /request\(nextPath, repositoryName, "ecosystem-read"\)/);
+  assert.match(source, /request\(nextPath, repositoryName\)/);
   assert.doesNotMatch(source, /BRIGHTDESK_PULL_REQUESTS_READ/);
 });
 

@@ -250,8 +250,8 @@ function buildStatusIndex(items) {
   return { byContent, counts: Object.fromEntries(counts) };
 }
 
-async function reconcileBoard(owner, token, { dryRun = true } = {}) {
-  const installedRepositories = await listInstallationRepositories(owner, token);
+async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = true } = {}) {
+  const installedRepositories = await listInstallationRepositories(owner, repositoryToken);
   const repos = selectBrightdeskRepositories(installedRepositories);
   const repositoryNames = repos.map((repository) => repository.name);
   const missingRepos = missingRequiredRepositories(repositoryNames);
@@ -261,7 +261,7 @@ async function reconcileBoard(owner, token, { dryRun = true } = {}) {
       (missingRepos.join(", ") || "none") + ". Unexpected: " + (unexpectedRepos.join(", ") || "none") +
       ". No Project #4 changes were made.");
   }
-  const { project, items: boardItems } = await readProjectBoard(owner, token);
+  const { project, items: boardItems } = await readProjectBoard(owner, projectToken);
   const statusField = (project.fields?.nodes || []).find((field) => field.name === "Status" && Array.isArray(field.options));
   if (!statusField) throw new Error("Project #4 does not expose the expected single-select Status field; no board changes were made");
   const statusOptions = new Map(statusField.options.map((option) => [option.name, option.id]));
@@ -273,7 +273,7 @@ async function reconcileBoard(owner, token, { dryRun = true } = {}) {
       (missingStatuses.join(", ") || "none") + ". Unexpected: " + (unexpectedStatuses.join(", ") || "none") +
       ". No board changes were made.");
   }
-  const source = await readAllWorkItems(owner, repos, token);
+  const source = await readAllWorkItems(owner, repos, repositoryToken);
   if (source.failures.length) throw new Error("Issue/PR inventory incomplete; no Project #4 changes were made. " + source.failures.join(" | "));
   const sourceById = new Map(source.items.map((item) => [item.id, item]));
   for (const card of boardItems) {
@@ -337,7 +337,7 @@ async function reconcileBoard(owner, token, { dryRun = true } = {}) {
       }
       let itemId;
       try {
-        itemId = await addProjectItem(project.id, item.id, token);
+        itemId = await addProjectItem(project.id, item.id, projectToken);
         mutations += 1;
       } catch (error) {
         errors.push("Could not add " + item.repository + " #" + item.number + ": " + (error instanceof Error ? error.message : "unknown error"));
@@ -347,7 +347,7 @@ async function reconcileBoard(owner, token, { dryRun = true } = {}) {
       changes.push(change);
       byContent.set(item.id, { itemId, status: null });
       try {
-        await updateProjectStatus(project.id, itemId, statusField.id, statusOptions.get(initialStatus), token);
+        await updateProjectStatus(project.id, itemId, statusField.id, statusOptions.get(initialStatus), projectToken);
         mutations += 1;
         change.status = initialStatus;
         byContent.set(item.id, { itemId, status: initialStatus });
@@ -365,7 +365,7 @@ async function reconcileBoard(owner, token, { dryRun = true } = {}) {
         continue;
       }
       try {
-        await updateProjectStatus(project.id, current.itemId, statusField.id, statusOptions.get(desired), token);
+        await updateProjectStatus(project.id, current.itemId, statusField.id, statusOptions.get(desired), projectToken);
         mutations += 1;
         changes.push({ action: "status updated", repository: item.repository, number: item.number, type: item.type, from: current.status, to: desired });
         current.status = desired;
@@ -419,12 +419,14 @@ function buildReport({ checkedAt, result, error }) {
 
 export async function runProjectBoardMonitor({ env = process.env } = {}) {
   const owner = env.GITHUB_OWNER || "conz20";
-  const token = env.BRIGHTDESK_PROJECT_TOKEN || "";
-  if (!token) throw new Error("The short-lived Brightdesk GitHub App token was not provided to the Project #4 monitor");
+  const projectToken = env.BRIGHTDESK_PROJECT_TOKEN || "";
+  const repositoryToken = env.BRIGHTDESK_ECOSYSTEM_READ || "";
+  if (!projectToken) throw new Error("The owner-scoped GitHub Project token was not provided to the Project #4 monitor");
+  if (!repositoryToken) throw new Error("The short-lived Brightdesk repository-read token was not provided to the Project #4 monitor");
   let result = null;
   let error = null;
   try {
-    result = await reconcileBoard(owner, token, { dryRun: env.PROJECT4_DRY_RUN !== "false" });
+    result = await reconcileBoard(owner, projectToken, repositoryToken, { dryRun: env.PROJECT4_DRY_RUN !== "false" });
     if (result.errors.length) error = result.errors.length + " Project #4 update(s) could not be completed";
   } catch (caught) {
     error = caught instanceof Error ? caught.message : "Unknown Project #4 monitor failure";

@@ -163,17 +163,17 @@ test("safe public logs redact private Project #4 diagnostic details", () => {
 
 test("pull-request GraphQL query requests the changed-file count and keeps its selection balanced", async () => {
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
-  const query = source.match(/const PULL_REQUEST_QUERY = `([\\s\\S]*?)`;/)?.[1];
+  const query = source.match(/const PULL_REQUEST_QUERY = `([\s\S]*?)`;/)?.[1];
   assert.ok(query, "pull-request GraphQL query exists");
-  assert.match(query, /\\bchangedFiles\\b/);
-  assert.equal((query.match(/\\{/g) || []).length, (query.match(/\\}/g) || []).length, "GraphQL selection braces must balance");
-  assert.equal((query.match(/\\(/g) || []).length, (query.match(/\\)/g) || []).length, "GraphQL argument parentheses must balance");
+  assert.match(query, /\bchangedFiles\b/);
+  assert.equal((query.match(/\{/g) || []).length, (query.match(/\}/g) || []).length, "GraphQL selection braces must balance");
+  assert.equal((query.match(/\(/g) || []).length, (query.match(/\)/g) || []).length, "GraphQL argument parentheses must balance");
 });
 
 test("write-capable Project #4 token is absent from all CI workflow definitions", async () => {
   const workflowDirectory = new URL("../.github/workflows/", import.meta.url);
   const filenames = await readdir(workflowDirectory);
-  const workflowFiles = filenames.filter((name) => /\\.(?:yml|yaml)$/i.test(name));
+  const workflowFiles = filenames.filter((name) => /\.(?:yml|yaml)$/i.test(name));
   assert.ok(workflowFiles.length > 0, "workflow definitions exist");
   for (const filename of workflowFiles) {
     const source = await readFile(new URL(filename, workflowDirectory), "utf8");

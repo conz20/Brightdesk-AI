@@ -439,3 +439,8 @@ The documentation freshness workflow checks that both files are included when im
 Brightdesk AI is complete only when its approved capabilities are implemented, independently tested, safely permissioned, and supported by current evidence. Portfolio coverage, live model operation, safe repair proposals, human-reviewed changes, release preparation, and customer release acceptance are separate milestones.
 
 **Never claim autonomous operation, a successful backup/restore, a passed application release, or a completed platform validation without direct evidence for the exact revision and environment.**
+
+
+### 3 December 2026 — regression-test regex correction
+
+The Project #4 monitor test's GraphQL query matcher and workflow-file extension matcher were over-escaped in the first API-generated version. They now use the intended regular-expression metacharacters for query extraction, `changedFiles` matching, balanced GraphQL delimiters and `.yml`/`.yaml` workflow discovery. The test remains unexecuted on GitHub because the private Actions jobs are failing before their first step; the correction is not described as a passed test.

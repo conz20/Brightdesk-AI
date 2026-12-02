@@ -126,3 +126,10 @@ test("portfolio matrix regression tests run on relevant pull-request updates", a
   assert.match(trigger, /- "test\/portfolio-rust-validation\.test\.mjs"/);
   assert.match(source, /Run Brightdesk-AI tests[\s\S]*?run: npm test/);
 });
+
+test("Project #4 reconciliation is staggered after the daily audit and runs four times daily", async () => {
+  const source = await readFile(new URL("../.github/workflows/project-board-monitor.yml", import.meta.url), "utf8");
+  assert.match(source, /cron: "15 2,14,20 \* \* \*"/);
+  assert.match(source, /cron: "45 8 \* \* \*"/);
+  assert.match(source, /timezone: "Australia\/Sydney"/);
+});

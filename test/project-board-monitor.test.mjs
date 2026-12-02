@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { exactHeadChecksPassed, fetchWithRetry, formatProjectMonitorFailure, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, selectBrightdeskRepositories, pullRequestHasChanges } from "../scripts/project-board-monitor.mjs";
 
 test("pull-request progress requires an actual changed-file count, not merely different branch commits", () => {
@@ -168,4 +168,19 @@ test("pull-request GraphQL query requests the changed-file count and keeps its s
   assert.match(query, /\\bchangedFiles\\b/);
   assert.equal((query.match(/\\{/g) || []).length, (query.match(/\\}/g) || []).length, "GraphQL selection braces must balance");
   assert.equal((query.match(/\\(/g) || []).length, (query.match(/\\)/g) || []).length, "GraphQL argument parentheses must balance");
+});
+
+test("write-capable Project #4 token is absent from all CI workflow definitions", async () => {
+  const workflowDirectory = new URL("../.github/workflows/", import.meta.url);
+  const filenames = await readdir(workflowDirectory);
+  const workflowFiles = filenames.filter((name) => /\\.(?:yml|yaml)$/i.test(name));
+  assert.ok(workflowFiles.length > 0, "workflow definitions exist");
+  for (const filename of workflowFiles) {
+    const source = await readFile(new URL(filename, workflowDirectory), "utf8");
+    assert.doesNotMatch(
+      source,
+      /BRIGHTDESK_PROJECT_TOKEN/,
+      filename + " must not receive the write-capable Project #4 token"
+    );
+  }
 });

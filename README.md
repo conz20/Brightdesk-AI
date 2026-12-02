@@ -39,6 +39,10 @@ The product boundary is fixed:
 
 For product UI and design work, follow the [Brightdesk visual and interaction standard](https://github.com/conz20/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md). Brightdesk branding, icons, fonts, and assets must remain original.
 
+## Current GitHub App access boundary — 2 December 2026
+
+The latest owner-only Pages diagnostic [run 46619490693](https://github.com/conz20/Brightdesk-Pages/actions/runs/46619490693), recorded in Archive PR #40, created read-only tokens for **14 of 15 private working sources**. Brightdesk-Resource-Delivery did not receive a Contents: read token, and Brightdesk-Archives did not receive its separate destination-write token; Brightdesk-Release-Tools also did not receive its separate Contents: write token. The ecosystem audit's broad read-token request therefore excludes Resource-Delivery and Archives so a missing App installation entry cannot prevent checks of the other repositories. Both repositories remain in the fixed 29-repository inventory and are reported as inaccessible until their App access is repaired by the owner. No row is dropped and no missing source is treated as a pass.
+
 ## Pull-request inventory and Archive coverage
 
 The Brightdesk-AI auditor change in [PR #39](https://github.com/conz20/Brightdesk-AI/pull/39) adds read-only pull-request retrieval across the complete 29-repository portfolio, including the separate private Brightdesk-Archives repository. It retrieves every open PR through GitHub's paginated repository Pull Requests API and a bounded sample of the five most recently updated closed PRs per repository. Each returned record carries its PR number, title, state, draft/merged status, URL, exact head branch/SHA and base branch/SHA. These SHAs identify the revisions that a separate exact-head workflow check must verify; a PR listing is not itself a passing CI result.

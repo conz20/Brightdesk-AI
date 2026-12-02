@@ -27,27 +27,27 @@ jobs:
       matrix:
         include:
           - project: Brightdesk-Pages
-            ref: 75278f573c14baa78e1d38c9071eea7ca88705ec
+            ref: 281fe5e71abfde831cf417b9f7f916cd791c798e
           - project: Brightdesk-Sheets
-            ref: cb9dee135934c41df879f772154733a4f2974405
+            ref: 48a0d1591d8f3605a9202eb1db7375d2ee4afc4d
           - project: Brightdesk-Decks
-            ref: 65f532f4d1605ad72420fe24c72d97d836194caa
+            ref: fb9d3168091a6ef9cae4a40fe766e15e8739cbe1
           - project: Brightdesk-Notes
-            ref: 75f00b478c09df528f4572ffcb99c9a712d00cbf
+            ref: af1da48617af072e1ea9cc7a8c83a651a3562193 # Brightdesk-Notes PR #51 proposal head
           - project: Brightdesk-Database
-            ref: cd205ea6b5c32425e080cfa23602d4816d972c9b
+            ref: 949334751dc52e260d76e12fef5429106009e24b
           - project: Brightdesk-Forms
-            ref: aad4058d8aad43fbb2d2b65560176563cfbc3968
+            ref: f328831a38ecb465ffb22bfec4a92452f5e01687
           - project: Brightdesk-Lists
-            ref: main
+            ref: 55c98baab3369b2bf8e926c15f391015750063b3 # Brightdesk-Lists PR #34 proposal head
           - project: Brightdesk-Planner
-            ref: main
+            ref: 32b1af2de4e92731ede5866d5efa4f7c38496786
           - project: Brightdesk-To-Do
-            ref: main
+            ref: a9a82de66f226c96d34e57749b2d08cda3b82d7a
           - project: Brightdesk-Workspace
-            ref: 14358f343758defea5629d6691ef58c2f79aa169
+            ref: a5b5a57e968ed5213803782ec7e7932afd7c6a61
           - project: Brightdesk-suite
-            ref: 6a7c1a761b88edb50331dbd0a93ee4fb836d066e
+            ref: 42c3b2438131fcb2248bcc04f051977809dee557
     steps:
       - id: portfolio_access
         name: Verify repository access and Rust project readiness

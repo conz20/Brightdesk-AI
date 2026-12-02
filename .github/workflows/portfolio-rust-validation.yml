@@ -3,6 +3,7 @@ name: Brightdesk portfolio Rust verification
 on:
   workflow_dispatch:
   pull_request:
+    types: [opened]
     branches: [main]
     paths:
       - ".github/workflows/portfolio-rust-validation.yml"

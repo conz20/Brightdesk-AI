@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { decideAuditRecovery } from "../scripts/audit-watchdog.mjs";
 
@@ -65,4 +66,12 @@ test("recovers a main-branch run that stays queued beyond the stale threshold", 
 test("blocks a completed workflow when the actual audit job was skipped", () => {
   const runs = [{ ...at("2026-12-02T00:00:00Z", "schedule", "completed", "success"), audit_job_conclusion: "skipped" }];
   assert.equal(decideAuditRecovery({ runs, now: new Date("2026-12-02T01:00:00Z"), trigger: "workflow_run" }).action, "blocked");
+});
+
+
+test("daily portfolio audit uses Sydney local time away from the top of the hour", () => {
+  const workflow = readFileSync(new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url), "utf8");
+  const watchdog = readFileSync(new URL("../.github/workflows/audit-watchdog.yml", import.meta.url), "utf8");
+  assert.match(workflow, /cron: "13 8 \* \* \*"[\s\S]*?timezone: "Australia\/Sydney"/);
+  assert.match(watchdog, /cron: "17 9,10,11 \* \* \*"[\s\S]*?timezone: "Australia\/Sydney"/);
 });

@@ -134,6 +134,7 @@ test("required validation workflows keep each run queued independently", () => {
   }
 });
 
-test("portfolio matrix only runs on pull requests that change its matrix or regression tests", () => {
-  assert.match(workflow, /pull_request:\s+branches: \[main\]\s+paths:\s+- \"\.github\/workflows\/portfolio-rust-validation\.yml\"\s+- \"test\/portfolio-rust-validation\.test\.mjs\"/);
+test("portfolio matrix runs on a relevant PR opening, not on every subsequent PR update", () => {
+  assert.match(workflow, /pull_request:\s+types: \[opened\]\s+branches: \[main\]\s+paths:\s+- "\.github\/workflows\/portfolio-rust-validation\.yml"\s+- "test\/portfolio-rust-validation\.test\.mjs"/);
+  assert.match(workflow, /workflow_dispatch:/);
 });

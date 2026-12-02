@@ -247,7 +247,7 @@ No additional App permissions should be requested as a workaround for incomplete
 
 ### Daily audit recovery
 
-The full 29-repository read-only audit runs once daily at 08:00 Australia/Sydney. Its watchdog can recover a missing scheduled run or a run that stays queued/in progress for more than 90 minutes, with a strict daily dispatch limit. A completed failed inventory is **not automatically repeated**: the owner must inspect the private report, correct the underlying issue (for example, incomplete Archive ref parity), and then choose a manual rerun. This avoids spending more GitHub Actions time repeating a known failure. Pull-request audits run only when the audit/watchdog workflows, audit scripts/tests, maintained README/SECURITY documents, or implementation roadmap change.
+The full 29-repository read-only audit runs once daily at 08:13 Australia/Sydney. The 13-minute offset avoids GitHub's known top-of-hour schedule congestion. Its watchdog can recover a missing scheduled run or a run that stays queued/in progress for more than 90 minutes, with a strict daily dispatch limit. A completed failed inventory is **not automatically repeated**: the owner must inspect the private report, correct the underlying issue (for example, incomplete Archive ref parity), and then choose a manual rerun. This avoids spending more GitHub Actions time repeating a known failure. Pull-request audits run only when the audit/watchdog workflows, audit scripts/tests, maintained README/SECURITY documents, or implementation roadmap change.
 
 ### Latest repository-wide activity — 1 December 2026
 
@@ -282,6 +282,8 @@ Those four status changes must not be attributed to the PR #39 monitor unless a 
 Project #4 currently has five views and 19 fields. Team items is a table grouped by Status, although issue #165 asks for grouping by Workstream. The API can read the grouping but cannot update a view, and the authenticated Workflows page is needed to inspect native automation triggers/actions. All seven native workflows currently report enabled. The displayed WIP values are In progress `3 / 3` and In review `1 / 5`; the API does not expose the Backlog `365 / 5` limit configuration, so its meaning and intent remain unverified. Do not change view settings or WIP limits until the authenticated browser confirms them.
 
 The separate [PR #40](https://github.com/conz20/Brightdesk-AI/pull/40) proposes an overlapping monitor. Do not merge it as written: it uses a separate reconciliation path, different credential names, and additional permissions outside the current least-privilege setup. Its initial-status mapping also has a defect for new open work items. Review and consolidate useful read-only work only after owner review.
+
+The 29-repository inventory is read-only, and the full portfolio matrix is intentionally separate from the recurring daily audit. The expensive eleven-target Rust matrix runs when a relevant PR is opened, after matching changes reach `main`, or when an owner manually dispatches it. Its configuration regression tests still run on every Brightdesk-AI PR update; this avoids repeatedly launching the full matrix for every follow-up commit.
 
 ### Archive recovery status
 

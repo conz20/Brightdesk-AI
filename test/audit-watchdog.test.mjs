@@ -20,9 +20,14 @@ test("does not dispatch after a successful audit today", () => {
   assert.equal(decideAuditRecovery({ runs, now: new Date("2026-12-02T01:00:00Z"), trigger: "workflow_run" }).action, "complete");
 });
 
-test("allows a bounded recovery after a failed scheduled audit", () => {
+test("does not automatically repeat a completed failed audit", () => {
   const runs = [at("2026-12-02T00:00:00Z")];
-  assert.equal(decideAuditRecovery({ runs, now: new Date("2026-12-02T01:00:00Z"), trigger: "workflow_run" }).action, "dispatch");
+  assert.equal(decideAuditRecovery({ runs, now: new Date("2026-12-02T01:00:00Z"), trigger: "workflow_run" }).action, "blocked");
+});
+
+test("a completed inventory failure is blocked on the scheduled watchdog too", () => {
+  const runs = [at("2026-12-02T00:00:00Z", "schedule", "completed", "failure")];
+  assert.equal(decideAuditRecovery({ runs, now: new Date("2026-12-02T01:00:00Z"), trigger: "watchdog_schedule" }).action, "blocked");
 });
 
 test("allows the watchdog to recover a daily schedule that never created a run", () => {
@@ -39,13 +44,13 @@ test("ignores runs from the previous Sydney calendar day", () => {
   assert.equal(decideAuditRecovery({ runs, now: new Date("2026-12-02T00:01:00Z"), trigger: "watchdog_schedule" }).action, "dispatch");
 });
 
-test("stops after two workflow-dispatch recovery attempts in one Sydney day", () => {
+test("stops after two stale workflow-dispatch recovery attempts in one Sydney day", () => {
   const runs = [
-    at("2026-12-02T00:00:00Z"),
-    at("2026-12-02T00:10:00Z", "workflow_dispatch"),
-    at("2026-12-02T00:20:00Z", "workflow_dispatch")
+    at("2026-12-02T00:00:00Z", "schedule", "queued", null),
+    at("2026-12-02T00:10:00Z", "workflow_dispatch", "queued", null),
+    at("2026-12-02T00:20:00Z", "workflow_dispatch", "queued", null)
   ];
-  assert.equal(decideAuditRecovery({ runs, now: new Date("2026-12-02T01:00:00Z"), trigger: "workflow_run" }).action, "limit");
+  assert.equal(decideAuditRecovery({ runs, now: new Date("2026-12-02T02:00:00Z"), trigger: "workflow_run" }).action, "limit");
 });
 
 test("recovers a main-branch run that stays queued beyond the stale threshold", () => {
@@ -57,7 +62,7 @@ test("recovers a main-branch run that stays queued beyond the stale threshold", 
   }).action, "dispatch");
 });
 
-test("does not accept a successful workflow when the actual audit job was skipped", () => {
+test("blocks a completed workflow when the actual audit job was skipped", () => {
   const runs = [{ ...at("2026-12-02T00:00:00Z", "schedule", "completed", "success"), audit_job_conclusion: "skipped" }];
-  assert.equal(decideAuditRecovery({ runs, now: new Date("2026-12-02T01:00:00Z"), trigger: "workflow_run" }).action, "dispatch");
+  assert.equal(decideAuditRecovery({ runs, now: new Date("2026-12-02T01:00:00Z"), trigger: "workflow_run" }).action, "blocked");
 });

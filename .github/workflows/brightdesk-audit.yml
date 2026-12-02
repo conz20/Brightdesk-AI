@@ -2,6 +2,14 @@ name: Brightdesk ecosystem audit
 
 on:
   pull_request:
+    paths:
+      - ".github/workflows/brightdesk-audit.yml"
+      - ".github/workflows/audit-watchdog.yml"
+      - "scripts/audit*.mjs"
+      - "test/audit*.test.mjs"
+      - "README.md"
+      - "SECURITY.md"
+      - "docs/IMPLEMENTATION_ROADMAP.md"
   workflow_dispatch:
     inputs:
       recovery:

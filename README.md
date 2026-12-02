@@ -245,6 +245,10 @@ Owner setup for the current read-only token flow is complete:
 
 No additional App permissions should be requested as a workaround for incomplete inventory results.
 
+### Daily audit recovery
+
+The full 29-repository read-only audit runs once daily at 08:00 Australia/Sydney. Its watchdog can recover a missing scheduled run or a run that stays queued/in progress for more than 90 minutes, with a strict daily dispatch limit. A completed failed inventory is **not automatically repeated**: the owner must inspect the private report, correct the underlying issue (for example, incomplete Archive ref parity), and then choose a manual rerun. This avoids spending more GitHub Actions time repeating a known failure. Pull-request audits run only when the audit/watchdog workflows, audit scripts/tests, maintained README/SECURITY documents, or implementation roadmap change.
+
 ### Latest repository-wide activity — 1 December 2026
 
 The live owner inventory recorded **29 Brightdesk repositories (13 public and 16 private)** and **373 open pull requests** across the portfolio at approximately 14:20 Australia/Sydney time on 1 December. These are dated inventory figures, not a live count.

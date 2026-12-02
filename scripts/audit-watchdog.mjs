@@ -63,6 +63,14 @@ export function decideAuditRecovery({ runs, now = new Date(), trigger = "watchdo
     return { action: "complete", reason: "A successful main-branch audit already exists for today." };
   }
 
+  const completedRuns = todaysRuns.filter((run) => run.status === "completed");
+  if (completedRuns.length) {
+    return {
+      action: "blocked",
+      reason: "A completed main-branch audit did not pass the full inventory gate. Automatic retries are disabled for completed failures; inspect the audit report and correct the underlying issue before manually dispatching another cycle."
+    };
+  }
+
   const dispatchAttempts = todaysRuns.filter((run) => run.event === "workflow_dispatch").length;
   if (dispatchAttempts >= MAX_RECOVERY_DISPATCHES_PER_DAY) {
     return { action: "limit", reason: "The daily limit of two recovery dispatches has been reached." };

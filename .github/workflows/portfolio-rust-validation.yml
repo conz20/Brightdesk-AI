@@ -4,6 +4,15 @@ on:
   workflow_dispatch:
   pull_request:
     branches: [main]
+    paths:
+      - "rust/**"
+      - "native/**"
+      - "scripts/build-native.mjs"
+      - "scripts/rust-engine.mjs"
+      - "scripts/rust-engine-fallback.mjs"
+      - "package.json"
+      - "test/rust-engine.test.mjs"
+      - "test/embedding-bridge.test.mjs"
   push:
     branches: [main, feature/rust-engine-model-bridge, fix/portfolio-rust-validation-scope]
     paths: [".github/workflows/portfolio-rust-validation.yml"]

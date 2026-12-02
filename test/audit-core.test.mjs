@@ -1747,3 +1747,14 @@ test("a successfully retrieved empty PR inventory is not itself an audit failure
 
   assert.equal(hasAuditFailures(results), false);
 });
+
+
+test("ecosystem read token excludes the two currently unavailable repositories but keeps them in the 29-row audit inventory", async () => {
+  const workflow = await readFile(new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url), "utf8");
+  const allowlist = workflow.split("          repositories: |")[1]?.split("          permission-contents: read")[0] ?? "";
+  assert.ok(allowlist.length > 0);
+  assert.doesNotMatch(allowlist, /Brightdesk-Archives|Brightdesk-Resource-Delivery/);
+  assert.ok(REPOSITORIES.some(repository => repository.name === "Brightdesk-Archives"));
+  assert.ok(REPOSITORIES.some(repository => repository.name === "Brightdesk-Resource-Delivery"));
+  assert.equal(REPOSITORIES.length, 29);
+});

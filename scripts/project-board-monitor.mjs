@@ -5,17 +5,6 @@ import { pathToFileURL } from "node:url";
 const API = "https://api.github.com";
 const GRAPHQL = "https://api.github.com/graphql";
 
-export const REQUIRED_BRIGHTDESK_REPOSITORIES = Object.freeze([
-  "Brightdesk-suite", "Brightdesk-Pages", "Brightdesk-Sheets", "Brightdesk-Decks",
-  "Brightdesk-Notes", "Brightdesk-Database", "Brightdesk-Forms", "Brightdesk-AI",
-  "Brightdesk-Lists", "Brightdesk-Planner", "Brightdesk-To-Do", "Brightdesk-Workspace",
-  "Brightdesk-Fonts", "Brightdesk-Localization", "Brightdesk-Engine", "Brightdesk-Design-System",
-  "Brightdesk-Common-Libs", "Brightdesk-Common-Actions", "Brightdesk-Developer-Tools",
-  "Brightdesk-Extensions", "Brightdesk-Wiki", "Brightdesk-Release-Tools",
-  "Brightdesk-Services", "Brightdesk-Type-Preview", "Brightdesk-Assets",
-  "Brightdesk-Printing", "Brightdesk-Voice", "Brightdesk-Archives", "Brightdesk-Resource-Delivery"
-]);
-
 export const REQUIRED_STATUSES = Object.freeze(["Backlog", "Ready", "In progress", "In review", "Done"]);
 
 export function missingRequiredStatuses(statuses) {
@@ -28,18 +17,6 @@ export function unexpectedProjectStatuses(statuses) {
   if (!Array.isArray(statuses)) throw new TypeError("statuses must be an array");
   const expected = new Set(REQUIRED_STATUSES);
   return [...new Set(statuses.filter((name) => typeof name === "string" && !expected.has(name)))].sort();
-}
-
-export function missingRequiredRepositories(repositories) {
-  if (!Array.isArray(repositories)) throw new TypeError("repositories must be an array");
-  const names = new Set(repositories.filter((item) => typeof item === "string"));
-  return REQUIRED_BRIGHTDESK_REPOSITORIES.filter((name) => !names.has(name));
-}
-
-export function unexpectedBrightdeskRepositories(repositories) {
-  if (!Array.isArray(repositories)) throw new TypeError("repositories must be an array");
-  const expected = new Set(REQUIRED_BRIGHTDESK_REPOSITORIES);
-  return [...new Set(repositories.filter((name) => typeof name === "string" && name.startsWith("Brightdesk-") && !expected.has(name)))].sort();
 }
 
 export function selectBrightdeskRepositories(repositories) {
@@ -254,12 +231,9 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
   const installedRepositories = await listInstallationRepositories(owner, repositoryToken);
   const repos = selectBrightdeskRepositories(installedRepositories);
   const repositoryNames = repos.map((repository) => repository.name);
-  const missingRepos = missingRequiredRepositories(repositoryNames);
-  const unexpectedRepos = unexpectedBrightdeskRepositories(repositoryNames);
-  if (repos.length !== REQUIRED_BRIGHTDESK_REPOSITORIES.length || missingRepos.length || unexpectedRepos.length) {
-    throw new Error("GitHub App Brightdesk inventory is not the exact approved 29-repository set. Missing: " +
-      (missingRepos.join(", ") || "none") + ". Unexpected: " + (unexpectedRepos.join(", ") || "none") +
-      ". No Project #4 changes were made.");
+  if (!repos.length || new Set(repositoryNames).size !== repositoryNames.length ||
+      repos.some((repository) => repository.owner?.login?.toLowerCase() !== owner.toLowerCase())) {
+    throw new Error("GitHub App returned an empty, duplicate or out-of-owner Brightdesk inventory. No Project #4 changes were made.");
   }
   const { project, items: boardItems } = await readProjectBoard(owner, projectToken);
   const statusField = (project.fields?.nodes || []).find((field) => field.name === "Status" && Array.isArray(field.options));

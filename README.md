@@ -337,11 +337,11 @@ A skipped job, incomplete inventory, rate-limited request, unavailable runner, o
 
 Use the current stable Brightdesk-AI control-plane versions:
 
-- Node.js **26.13.1**
+- Node.js **26.14.0**
 - Rust **1.100.1**, with `rustfmt` and `clippy`
 
 The versions are pinned in `package.json` and `rust-toolchain.toml`. Do not substitute older or newer versions to make a check pass.
-Brightdesk-AI's internal control plane uses Node.js 26.13.1 LTS and Rust 1.100.1 stable. The portfolio matrix stays pinned to the exact toolchain declarations at each immutable source revision. Planner, To Do and Workspace use their exact stable-update PR heads while those proposals remain unmerged.
+Brightdesk-AI's internal control plane uses Node.js 26.14.0 LTS and Rust 1.100.1 stable. The portfolio matrix stays pinned to the exact toolchain declarations at each immutable source revision. Planner, To Do and Workspace use their exact stable-update PR heads while those proposals remain unmerged.
 
 
 ### Available commands

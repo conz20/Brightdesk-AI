@@ -102,13 +102,11 @@ jobs:
             Brightdesk-Extensions
             Brightdesk-Wiki
             Brightdesk-Release-Tools
-            Brightdesk-Resource-Delivery
             Brightdesk-Services
             Brightdesk-Type-Preview
             Brightdesk-Assets
             Brightdesk-Printing
             Brightdesk-Voice
-            Brightdesk-Archives
           permission-contents: read
       - name: Inspect approved Brightdesk repositories
         env:

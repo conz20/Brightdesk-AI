@@ -1,10 +1,11 @@
 import { writeFile } from "node:fs/promises";
 import { analyzeSource } from "./rust-engine.mjs";
-import { APPLICATIONS, buildAuditReport, classifyAdobeBoundaryEvidence, classifyGitHubResponse, getGitHubRetryDelayMs, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, resolveAuditSnapshot, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage, selectAuditCredential, summarizeArchiveState, summarizeArchiveRefCoverage, classifyArchiveAuditStatus, nextGitHubApiPage, summarizeLanguageInventory, summarizeRepositoryScaffold } from "./audit-core.mjs";
+import { APPLICATIONS, buildAuditReport, classifyAdobeBoundaryEvidence, classifyGitHubResponse, getGitHubRetryDelayMs, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, resolveAuditSnapshot, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage, selectAuditCredential, summarizeArchiveState, summarizeArchiveRefCoverage, classifyArchiveAuditStatus, nextGitHubApiPage, summarizeLanguageInventory, summarizeRepositoryScaffold, summarizePullRequestInventory } from "./audit-core.mjs";
 
 const owner = process.env.GITHUB_OWNER ?? "conz20";
 const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || "";
 const currentRepositoryToken = process.env.GITHUB_TOKEN || "";
+const pullRequestsToken = process.env.BRIGHTDESK_PULL_REQUESTS_READ || "";
 const tokenConfigured = Boolean(process.env.BRIGHTDESK_ECOSYSTEM_READ);
 const headers = {
   accept: "application/vnd.github+json",
@@ -30,11 +31,13 @@ function scheduleGitHubRequest(url, requestHeaders) {
   return pending;
 }
 
-async function request(path, repositoryName) {
-  const credential = selectAuditCredential(repositoryName, {
-    currentRepositoryToken,
-    ecosystemToken: token
-  });
+async function request(path, repositoryName, resource = "contents") {
+  const credential = resource === "pull-requests"
+    ? (pullRequestsToken || (repositoryName === "Brightdesk-AI" ? currentRepositoryToken : ""))
+    : selectAuditCredential(repositoryName, {
+      currentRepositoryToken,
+      ecosystemToken: token
+    });
   const requestHeaders = { ...headers };
   if (credential) requestHeaders.authorization = "Bearer " + credential;
   const url = "https://api.github.com" + path;
@@ -92,6 +95,86 @@ function adobeAuditPriority(filePath) {
  * blobs selected from that tree. This is static evidence triage, not execution
  * or a compliance certification.
  */
+async function readPullRequestPage(apiPath, repositoryName, state, {
+  perPage,
+  followPages
+}) {
+  const pullRequests = [];
+  const visited = new Set();
+  let nextPath = apiPath + "/pulls?state=" + state +
+    "&sort=updated&direction=desc&per_page=" + perPage;
+
+  while (nextPath) {
+    if (visited.has(nextPath)) {
+      return {
+        status: "error",
+        reason: "GitHub returned a repeated pagination link while reading " + state + " pull requests"
+      };
+    }
+    if (visited.size >= 50) {
+      return {
+        status: "partial",
+        reason: "Pull request pagination exceeded the 50-page safety limit"
+      };
+    }
+    visited.add(nextPath);
+
+    const response = await request(nextPath, repositoryName, "pull-requests");
+    const status = await classifyResponse(response);
+    if (status !== "ok") {
+      return {
+        status,
+        reason: "Pull requests API returned HTTP " + response.status +
+          " for state=" + state
+      };
+    }
+
+    const page = await response.json();
+    if (!Array.isArray(page)) {
+      return {
+        status: "error",
+        reason: "GitHub returned a non-array pull request page for state=" + state
+      };
+    }
+    pullRequests.push(...page);
+    nextPath = followPages
+      ? nextGitHubApiPage(response.headers?.get?.("link"))
+      : null;
+  }
+
+  return { status: "ok", pullRequests };
+}
+
+async function inspectPullRequestInventory(apiPath, repositoryName) {
+  const [open, recentlyClosed] = await Promise.all([
+    readPullRequestPage(apiPath, repositoryName, "open", {
+      perPage: 100,
+      followPages: true
+    }),
+    readPullRequestPage(apiPath, repositoryName, "closed", {
+      perPage: 5,
+      followPages: false
+    })
+  ]);
+
+  if (open.status !== "ok") return open;
+  if (recentlyClosed.status !== "ok") return recentlyClosed;
+
+  try {
+    return summarizePullRequestInventory({
+      open: open.pullRequests,
+      recentlyClosed: recentlyClosed.pullRequests
+    });
+  } catch (error) {
+    return {
+      status: "error",
+      reason: error instanceof Error
+        ? "Pull request response validation failed: " + error.message
+        : "Pull request response validation failed"
+    };
+  }
+}
+
 async function inspectPinnedPortfolioTree(apiPath, repositoryName, auditSnapshot) {
   const notScanned = (status, reason) => ({
     treePayload: null,
@@ -361,6 +444,10 @@ async function inspectRepository(repo) {
       return {
         name: repo.name,
         status: metadataStatus,
+        pullRequestInventory: {
+          status: metadataStatus,
+          reason: "Repository metadata was not accessible, so pull requests could not be listed"
+        },
         reason: metadataStatus === "rate-limited"
           ? "GitHub API rate-limit or abuse protection blocked the request (HTTP " + metadataResponse.status + ")"
           : "Repository metadata API returned HTTP " + metadataResponse.status
@@ -376,6 +463,8 @@ async function inspectRepository(repo) {
       };
     }
 
+    const pullRequestInventory = await inspectPullRequestInventory(apiPath, repo.name);
+
     const commitResponse = await request(
       apiPath + "/commits/" + encodeURIComponent(metadata.default_branch),
       repo.name
@@ -389,6 +478,7 @@ async function inspectRepository(repo) {
         visibility: metadata.private ? "private" : "public",
         visibilityPrivate: Boolean(metadata.private),
         defaultBranch: metadata.default_branch,
+        pullRequestInventory,
         reason: classification === "rate-limited"
           ? "GitHub API rate-limit or abuse protection blocked commit lookup (HTTP " + commitResponse.status + ")"
           : "Repository metadata was readable, but the default branch could not be pinned to a commit (HTTP " +
@@ -403,6 +493,7 @@ async function inspectRepository(repo) {
       return {
         name: repo.name,
         status: "error",
+        pullRequestInventory,
         reason: error instanceof Error ? error.message : "GitHub returned an invalid commit snapshot"
       };
     }
@@ -420,6 +511,7 @@ async function inspectRepository(repo) {
         visibility: metadata.private ? "private" : "public",
         visibilityPrivate: Boolean(metadata.private),
         defaultBranch: metadata.default_branch,
+        pullRequestInventory,
         reason: classification === "rate-limited"
           ? "GitHub API rate-limit or abuse protection blocked root contents (HTTP " + contentsResponse.status + ")"
           : "Repository metadata was readable, but root contents returned HTTP " + contentsResponse.status
@@ -446,6 +538,7 @@ async function inspectRepository(repo) {
       archived: Boolean(metadata.archived),
       updatedAt: metadata.updated_at ?? null,
       rootEntries,
+      pullRequestInventory,
       ...portfolioScan.summary
     };
 

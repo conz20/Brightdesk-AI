@@ -1674,26 +1674,39 @@ test("audit report distinguishes blocked PR retrieval from a genuine zero-PR res
   assert.doesNotMatch(report, /Brightdesk-Archives.*open=0/);
 });
 
-test("auditor requests paginated open PRs and a bounded recent-closed PR sample", async () => {
+test("auditor uses Search API for complete open PR discovery and Contents-read PR hydration", async () => {
   const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
-  assert.ok(source.includes('apiPath + "/pulls?state=" + state'));
-  assert.match(source, /perPage: 100/);
+  assert.match(source, /\/search\/issues\?q=/);
+  assert.match(source, /is:pr is:/);
+  assert.match(source, /apiPath \+ "\/pulls\/" \+ item\.number/);
+  assert.match(source, /per_page=/);
   assert.match(source, /nextGitHubApiPage/);
+  assert.match(source, /perPage: 100/);
   assert.match(source, /perPage: 5/);
-  assert.match(source, /followPages: true/);
-  assert.match(source, /resource === "pull-requests"/);
-  assert.match(source, /BRIGHTDESK_PULL_REQUESTS_READ/);
+  assert.match(source, /resource === "ecosystem-read"/);
+  assert.doesNotMatch(source, /BRIGHTDESK_PULL_REQUESTS_READ/);
 });
 
-test("audit workflow requests an optional least-privilege Pull requests read token", async () => {
+test("audit workflow keeps the existing read-only Contents permission without requesting Pull requests access", async () => {
   const workflow = await readFile(new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url), "utf8");
-  assert.match(workflow, /permission-pull-requests: read/);
   const testJob = workflow.slice(workflow.indexOf("  test:"), workflow.indexOf("  audit:"));
   const auditJob = workflow.slice(workflow.indexOf("  audit:"));
-  assert.doesNotMatch(testJob, /pull-requests: read/);
-  assert.match(auditJob, /permissions:[\s\S]*?pull-requests: read/);
-  assert.match(workflow, /continue-on-error: true/);
-  assert.match(workflow, /BRIGHTDESK_PULL_REQUESTS_READ:/);
+  assert.match(auditJob, /permissions:[\s\S]*?contents: read/);
+  assert.doesNotMatch(auditJob, /pull-requests: read/);
+  assert.doesNotMatch(workflow, /permission-pull-requests: read/);
+  assert.doesNotMatch(workflow, /BRIGHTDESK_PULL_REQUESTS_READ/);
+  assert.match(testJob, /contents: read/);
+});
+
+test("GitHub pagination also accepts the official Search API next link", () => {
+  const next = nextGitHubApiPage(
+    '<https://api.github.com/search/issues?q=repo%3Aconz20%2FBrightdesk-Archives%20is%3Apr%20is%3Aopen&page=2&per_page=100>; rel="next"'
+  );
+  assert.equal(next, "/search/issues?q=repo%3Aconz20%2FBrightdesk-Archives%20is%3Apr%20is%3Aopen&page=2&per_page=100");
+  assert.throws(
+    () => nextGitHubApiPage('<https://api.github.com/search/users?q=conz20&page=2>; rel="next"'),
+    /GitHub REST API/
+  );
 });
 
 

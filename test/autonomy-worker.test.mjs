@@ -120,7 +120,7 @@ test("reads only approved files from an approved Brightdesk repository", async (
   assert.equal(requests[2].options.method, "GET");
 });
 
-test("supports exactly the approved 28 Brightdesk repositories beneath conz20", async () => {
+test("supports exactly the approved 29 Brightdesk repositories beneath conz20", async () => {
   const expectedRepositories = [
     "Brightdesk-suite", "Brightdesk-AI", "Brightdesk-Pages", "Brightdesk-Sheets",
     "Brightdesk-Decks", "Brightdesk-Notes", "Brightdesk-Database", "Brightdesk-Forms",
@@ -128,10 +128,10 @@ test("supports exactly the approved 28 Brightdesk repositories beneath conz20", 
     "Brightdesk-Design-System", "Brightdesk-Fonts", "Brightdesk-Localization",
     "Brightdesk-Engine", "Brightdesk-Common-Libs", "Brightdesk-Common-Actions",
     "Brightdesk-Developer-Tools", "Brightdesk-Extensions", "Brightdesk-Wiki",
-    "Brightdesk-Release-Tools", "Brightdesk-Services", "Brightdesk-Type-Preview",
+    "Brightdesk-Release-Tools", "Brightdesk-Resource-Delivery", "Brightdesk-Services", "Brightdesk-Type-Preview",
     "Brightdesk-Assets", "Brightdesk-Printing", "Brightdesk-Voice", "Brightdesk-Archives"
   ];
-  assert.equal(REPOSITORIES.length, 28);
+  assert.equal(REPOSITORIES.length, 29);
   assert.deepEqual(REPOSITORIES.map(repository => repository.name), expectedRepositories);
 
   for (const repository of expectedRepositories) {
@@ -1026,3 +1026,65 @@ test("selects the matching pinned test profile for all reviewed Node repositorie
     assert.equal(result.testProfile.executionEnabled, false);
   }
 });
+
+
+const triagedIssue = {
+  repository: "Brightdesk-Pages",
+  number: 42,
+  url: "https://github.com/conz20/Brightdesk-Pages/issues/42",
+  state: "open",
+  priority: "action-required",
+  score: 85
+};
+
+test("retains triage issue provenance but never sends it to the local proposal model", async () => {
+  let modelWorkItem;
+  const result = await runAutonomousTask({
+    ...task,
+    sourceIssue: triagedIssue
+  }, {
+    env: { BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token" },
+    fetchImpl: githubFetch(response(encodedFile("private source")), "Brightdesk-suite"),
+    createCollaborator: () => ({
+      async develop(workItem) {
+        modelWorkItem = workItem;
+        return { status: "review-unavailable", applied: false };
+      }
+    })
+  });
+
+  assert.deepEqual(result.sourceIssue, triagedIssue);
+  assert.equal(Object.hasOwn(modelWorkItem, "sourceIssue"), false);
+  assert.equal(Object.hasOwn(modelWorkItem, "repository"), false);
+  assert.equal(modelWorkItem.dataClass, "private");
+  assert.equal(result.applied, false);
+});
+
+test("rejects untrusted or inconsistent issue provenance before source retrieval", async () => {
+  let requests = 0;
+  const invalidIssues = [
+    { ...triagedIssue, url: "https://github.com/another-owner/Brightdesk-Pages/issues/42" },
+    { ...triagedIssue, repository: "Brightdesk-Unknown" },
+    { ...triagedIssue, state: "closed" },
+    { ...triagedIssue, url: "https://github.com/conz20/Brightdesk-Pages/pull/42" },
+    { ...triagedIssue, priority: "deferred" },
+    { ...triagedIssue, score: 101 },
+    { ...triagedIssue, body: "Issue text must not be accepted as task input." }
+  ];
+
+  for (const sourceIssue of invalidIssues) {
+    await assert.rejects(
+      runAutonomousTask({
+        ...task,
+        sourceIssue
+      }, {
+        env: { BRIGHTDESK_ECOSYSTEM_READ: "read-only-test-token" },
+        fetchImpl: async () => { requests += 1; return response({}); },
+        createCollaborator: () => ({ async develop() { throw new Error("must not run"); } })
+      }),
+      error => error.code === "INVALID_SOURCE_ISSUE"
+    );
+  }
+  assert.equal(requests, 0);
+});
+

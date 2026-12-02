@@ -39,6 +39,14 @@ The product boundary is fixed:
 
 For product UI and design work, follow the [Brightdesk visual and interaction standard](https://github.com/conz20/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md). Brightdesk branding, icons, fonts, and assets must remain original.
 
+## Pull-request inventory and Archive coverage
+
+The Brightdesk-AI auditor change in [PR #39](https://github.com/conz20/Brightdesk-AI/pull/39) adds read-only pull-request retrieval across the complete 29-repository portfolio, including the separate private Brightdesk-Archives repository. It retrieves every open PR through GitHub's paginated repository Pull Requests API and a bounded sample of the five most recently updated closed PRs per repository. Each returned record carries its PR number, title, state, draft/merged status, URL, exact head branch/SHA and base branch/SHA. These SHAs identify the revisions that a separate exact-head workflow check must verify; a PR listing is not itself a passing CI result.
+
+The PR listing uses a separate short-lived GitHub App token requesting **Pull requests: read**. That permission is distinct from the existing **Contents: read** token used for repository and Archive-file inspection. If the App installation does not grant Pull requests: read, or GitHub denies a repository, the report marks that repository's PR inventory **inaccessible** and leaves the count unknown. It must never convert an access failure into a zero-PR result. The optional PR token step is allowed to fail without stopping the independent Contents audit.
+
+Pull-request metadata is not part of the Git mirror and is not copied into Brightdesk-Archives by this feature. The Archive remains responsible for Git objects and refs; PR discovery is a separate read-only monitoring function. PR #39 remains a proposal until it is merged and its latest exact-head checks are verified.
+
 ## Brightdesk-AI development history
 
 This is the dated record of how Brightdesk-AI was built and changed. It is arranged from the latest update at the top to the earliest recoverable record at the bottom. Each entry describes what was known or verified at that date; older repository counts, test results, and limitations are historical snapshots and must not be mistaken for today's status.

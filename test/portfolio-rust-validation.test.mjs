@@ -77,17 +77,17 @@ test("Brightdesk-AI uses the current approved Node.js and Rust toolchains", () =
 
 test("portfolio Rust matrix pins all eleven immutable revisions to the approved toolchains", () => {
   const expected = {
-    "Brightdesk-Pages": { ref: "fb9a824fe8d096f9cc3f6ff854ce7cf1a135bf48", node: "24.22.2", rust: "1.99.1" },
-    "Brightdesk-Sheets": { ref: "72f308bdedfc1132b5859bd8bcdca33648f6db5f", node: "24.22.2", rust: "1.99.1" },
-    "Brightdesk-Decks": { ref: "a387d8156d8c4b116564cc44f79cc11e0c3b3f28", node: "24.22.2", rust: "1.99.1" },
-    "Brightdesk-Notes": { ref: "b6cba59ff3a2a64147de6f1e4e685a33c2dd2586", node: "24.22.2", rust: "1.99.1" },
-    "Brightdesk-Database": { ref: "1c7abfbc389dffb29903482132a9db7a1bfa906d", node: "24.22.2", rust: "1.99.1" },
-    "Brightdesk-Forms": { ref: "7893d25602c1f15dd3ed262a885f34d34c97661f", node: "24.22.2", rust: "1.99.1" },
-    "Brightdesk-Lists": { ref: "1b2462178396ca75edd94075ddeb683d2f016642", node: "24.22.2", rust: "1.99.1" },
-    "Brightdesk-Planner": { ref: "21940f7ecfc6af3a2d38d95011f716708de96883", node: "24.22.2", rust: "1.99.1" },
-    "Brightdesk-To-Do": { ref: "0db6d397269566e8d625322ac369315133f1db1a", node: "24.22.2", rust: "1.99.1" },
-    "Brightdesk-Workspace": { ref: "9c4961f11cb1dd99b8c7ad15e4f12d64f4ac18a4", node: "24.22.2", rust: "1.99.1" },
-    "Brightdesk-suite": { ref: "2d8a369ba02b636bd33ed63bb5e214a3f8fb99e8", node: "24.22.2", rust: "1.99.1" }
+    "Brightdesk-Pages": { ref: "239c74bc38f06437c35fe005a67aa013fa634450", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-Sheets": { ref: "b86d7d12773898211b32fc2a65f140d10e1ef1d5", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-Decks": { ref: "b7657e46474a53953455621fac3c55a65e27bb00", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-Notes": { ref: "1888fca122e79375f78a152eff2eb7e9241d5bd6", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-Database": { ref: "f2fecaee0961ce768f14dd7736a7414631787881", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-Forms": { ref: "f03eae07fa1b2d52efa3b9e2c30bb815d062212a", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-Lists": { ref: "910f8fbfd67b18721a69c963c4d877ba068afb8a", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-Planner": { ref: "897ab6cc2e1be5d6f14954d168146de5ea5e4083", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-To-Do": { ref: "29b20b02eb0a2e92f7baceaa103078801ebd91ad", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-Workspace": { ref: "1babfbb83dc4af8e30af601962ae72edcf3269d6", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-suite": { ref: "fb442ffafb66cb49ac97d09e73f4c07a4b9cb280", node: "24.22.2", rust: "1.99.1" }
   };
   assert.equal(Object.keys(expected).length, 11);
   assert.ok(workflow.includes('node-version: "${{ matrix.node_version }}"'));
@@ -132,4 +132,8 @@ test("required validation workflows keep each run queued independently", () => {
     assert.match(item.source, item.group, item.name + " must use a unique workflow-run concurrency key");
     assert.match(item.source, /cancel-in-progress:\s*false/, item.name + " must not cancel prior queued or running evidence");
   }
+});
+
+test("portfolio matrix only runs on pull requests that change its matrix or regression tests", () => {
+  assert.match(workflow, /pull_request:\s+branches: \[main\]\s+paths:\s+- \"\.github\/workflows\/portfolio-rust-validation\.yml\"\s+- \"test\/portfolio-rust-validation\.test\.mjs\"/);
 });

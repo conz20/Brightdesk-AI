@@ -4,9 +4,12 @@ on:
   workflow_dispatch:
   pull_request:
     branches: [main]
+    paths:
+      - ".github/workflows/portfolio-rust-validation.yml"
+      - "test/portfolio-rust-validation.test.mjs"
   push:
     branches: [main, feature/rust-engine-model-bridge, fix/portfolio-rust-validation-scope]
-    paths: [".github/workflows/portfolio-rust-validation.yml"]
+    paths: [".github/workflows/portfolio-rust-validation.yml", "test/portfolio-rust-validation.test.mjs"]
 
 permissions:
   contents: read
@@ -30,47 +33,47 @@ jobs:
       matrix:
         include:
           - project: Brightdesk-Pages
-            ref: fb9a824fe8d096f9cc3f6ff854ce7cf1a135bf48
+            ref: 239c74bc38f06437c35fe005a67aa013fa634450
             node_version: "24.22.2"
             rust_version: "1.99.1"
           - project: Brightdesk-Sheets
-            ref: 72f308bdedfc1132b5859bd8bcdca33648f6db5f
+            ref: b86d7d12773898211b32fc2a65f140d10e1ef1d5
             node_version: "24.22.2"
             rust_version: "1.99.1"
           - project: Brightdesk-Decks
-            ref: a387d8156d8c4b116564cc44f79cc11e0c3b3f28
+            ref: b7657e46474a53953455621fac3c55a65e27bb00
             node_version: "24.22.2"
             rust_version: "1.99.1"
           - project: Brightdesk-Notes
-            ref: b6cba59ff3a2a64147de6f1e4e685a33c2dd2586
+            ref: 1888fca122e79375f78a152eff2eb7e9241d5bd6
             node_version: "24.22.2"
             rust_version: "1.99.1"
           - project: Brightdesk-Database
-            ref: 1c7abfbc389dffb29903482132a9db7a1bfa906d
+            ref: f2fecaee0961ce768f14dd7736a7414631787881
             node_version: "24.22.2"
             rust_version: "1.99.1"
           - project: Brightdesk-Forms
-            ref: 7893d25602c1f15dd3ed262a885f34d34c97661f
+            ref: f03eae07fa1b2d52efa3b9e2c30bb815d062212a
             node_version: "24.22.2"
             rust_version: "1.99.1"
           - project: Brightdesk-Lists
-            ref: 1b2462178396ca75edd94075ddeb683d2f016642
+            ref: 910f8fbfd67b18721a69c963c4d877ba068afb8a
             node_version: "24.22.2"
             rust_version: "1.99.1"
           - project: Brightdesk-Planner
-            ref: 21940f7ecfc6af3a2d38d95011f716708de96883
+            ref: 897ab6cc2e1be5d6f14954d168146de5ea5e4083
             node_version: "24.22.2"
             rust_version: "1.99.1"
           - project: Brightdesk-To-Do
-            ref: 0db6d397269566e8d625322ac369315133f1db1a
+            ref: 29b20b02eb0a2e92f7baceaa103078801ebd91ad
             node_version: "24.22.2"
             rust_version: "1.99.1"
           - project: Brightdesk-Workspace
-            ref: 9c4961f11cb1dd99b8c7ad15e4f12d64f4ac18a4
+            ref: 1babfbb83dc4af8e30af601962ae72edcf3269d6
             node_version: "24.22.2"
             rust_version: "1.99.1"
           - project: Brightdesk-suite
-            ref: 2d8a369ba02b636bd33ed63bb5e214a3f8fb99e8
+            ref: fb442ffafb66cb49ac97d09e73f4c07a4b9cb280
             node_version: "24.22.2"
             rust_version: "1.99.1"
     steps:

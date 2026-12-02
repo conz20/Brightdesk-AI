@@ -30,8 +30,8 @@ test("portfolio Rust validation runs on GitHub-hosted Linux", () => {
 test("portfolio Rust validation pins every product and Suite source revision", () => {
   const matrix = workflow
     .split("matrix:")[1]
-    ?.split("\\n    steps:")[0] ?? "";
-  const projects = [...matrix.matchAll(/- project: (Brightdesk-[^\\n]+)\\n\\s+ref: ([a-f0-9]{40})/g)]
+    ?.split("\n    steps:")[0] ?? "";
+  const projects = [...matrix.matchAll(/- project: (Brightdesk-[^\n]+)\n\s+ref: ([a-f0-9]{40})/g)]
     .map(match => ({ project: match[1].trim(), ref: match[2] }));
 
   assert.equal(projects.length, 11);
@@ -52,5 +52,5 @@ test("portfolio Rust validation pins every product and Suite source revision", (
     ].sort()
   );
   assert.ok(projects.every(item => /^[a-f0-9]{40}$/.test(item.ref)));
-  assert.doesNotMatch(matrix, /ref:\\s*main\\b/);
+  assert.doesNotMatch(matrix, /ref:\s*main\b/);
 });

@@ -135,3 +135,13 @@ test("Project #4 monitor runs once daily at 8 a.m. Australia/Sydney", async () =
   assert.match(source, /timezone: "Australia\\/Sydney"/);
   assert.equal((source.match(/cron:/g) || []).length, 1);
 });
+test("Project 4 monitor keeps repository and board credentials separate", async () => {
+  const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
+  const workflow = await readFile(new URL("../.github/workflows/project-board-monitor.yml", import.meta.url), "utf8");
+  assert.match(source, /const projectToken = env\\.BRIGHTDESK_PROJECT_TOKEN/);
+  assert.match(source, /const repositoryToken = env\\.BRIGHTDESK_ECOSYSTEM_READ/);
+  assert.match(workflow, /permission-contents: read/);
+  assert.match(workflow, /permission-issues: read/);
+  assert.doesNotMatch(workflow, /permission-projects: write|permission-pull-requests: read/);
+  assert.match(workflow, /BRIGHTDESK_PROJECT_TOKEN: \\$\\{\\{ secrets\\.BRIGHTDESK_PROJECT_TOKEN \\}\\}/);
+});

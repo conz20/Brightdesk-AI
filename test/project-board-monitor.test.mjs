@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredRepositories, missingRequiredStatuses, unexpectedBrightdeskRepositories, unexpectedProjectStatuses, selectBrightdeskRepositories } from "../scripts/project-board-monitor.mjs";
@@ -116,4 +117,13 @@ test("Project #4 inventory ignores unrelated repositories outside the Brightdesk
     { name: "Personal-Playground" }
   ];
   assert.deepEqual(selectBrightdeskRepositories(installed).map((repository) => repository.name), ["Brightdesk-AI", "Brightdesk-Pages"]);
+});
+
+
+test("portfolio matrix regression tests run on relevant pull-request updates", async () => {
+  const source = await readFile(new URL("../.github/workflows/project-board-monitor.yml", import.meta.url), "utf8");
+  const trigger = source.split("  pull_request:")[1]?.split("  workflow_dispatch:")[0] ?? "";
+  assert.match(trigger, /- "\.github\/workflows\/portfolio-rust-validation\.yml"/);
+  assert.match(trigger, /- "test\/portfolio-rust-validation\.test\.mjs"/);
+  assert.match(source, /Run Brightdesk-AI tests[\s\S]*?run: npm test/);
 });

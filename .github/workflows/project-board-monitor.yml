@@ -6,6 +6,8 @@ on:
       - "scripts/project-board-monitor.mjs"
       - "test/project-board-monitor.test.mjs"
       - ".github/workflows/project-board-monitor.yml"
+      - ".github/workflows/portfolio-rust-validation.yml"
+      - "test/portfolio-rust-validation.test.mjs"
   workflow_dispatch:
     inputs:
       apply:

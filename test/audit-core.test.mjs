@@ -39,9 +39,9 @@ test("all ten approved products map to their existing repositories", () => {
   assert.deepEqual(inventory.applications.filter((item) => item.status === "repository-not-created"), []);
 });
 
-test("portfolio inventory includes the Suite, AI, ten products, thirteen shared, two supporting and Archives repositories", () => {
+test("portfolio inventory includes the Suite, AI, ten products, fourteen shared, two supporting and Archives repositories", () => {
   const names = REPOSITORIES.map((item) => item.name);
-  assert.equal(REPOSITORIES.length, 28);
+  assert.equal(REPOSITORIES.length, 29);
   assert.ok(names.includes("Brightdesk-suite"));
   assert.ok(names.includes("Brightdesk-AI"));
   assert.ok(names.includes("Brightdesk-Engine"));
@@ -49,13 +49,14 @@ test("portfolio inventory includes the Suite, AI, ten products, thirteen shared,
   assert.ok(names.includes("Brightdesk-Common-Libs"));
   assert.ok(names.includes("Brightdesk-Wiki"));
   assert.ok(names.includes("Brightdesk-Release-Tools"));
+  assert.ok(names.includes("Brightdesk-Resource-Delivery"));
   assert.ok(names.includes("Brightdesk-Services"));
   assert.ok(names.includes("Brightdesk-Type-Preview"));
   assert.ok(names.includes("Brightdesk-Assets"));
   assert.ok(names.includes("Brightdesk-Printing"));
   assert.ok(names.includes("Brightdesk-Voice"));
   assert.ok(names.includes("Brightdesk-Archives"));
-  assert.equal(REPOSITORIES.filter((item) => item.purpose === "shared-infrastructure").length, 13);
+  assert.equal(REPOSITORIES.filter((item) => item.purpose === "shared-infrastructure").length, 14);
   assert.equal(REPOSITORIES.filter((item) => item.purpose === "supporting").length, 2);
   assert.equal(REPOSITORIES.filter((item) => item.purpose === "archive").length, 1);
   assert.deepEqual(PLANNED_REPOSITORIES, []);
@@ -1103,7 +1104,7 @@ test("ordinary GitHub permission failures remain inaccessible", async () => {
   assert.equal(await classifyGitHubResponse(response), "inaccessible");
 });
 
-test("portfolio inventory records the current 13-public and 15-private visibility split", () => {
+test("portfolio inventory records the current 13-public and 16-private visibility split", () => {
   assert.deepEqual(
     REPOSITORIES.map((repository) => [repository.name, repository.private]),
     [
@@ -1129,6 +1130,7 @@ test("portfolio inventory records the current 13-public and 15-private visibilit
       ["Brightdesk-Extensions", false],
       ["Brightdesk-Wiki", false],
       ["Brightdesk-Release-Tools", true],
+      ["Brightdesk-Resource-Delivery", true],
       ["Brightdesk-Services", true],
       ["Brightdesk-Type-Preview", true],
       ["Brightdesk-Assets", false],
@@ -1138,7 +1140,7 @@ test("portfolio inventory records the current 13-public and 15-private visibilit
     ]
   );
   assert.equal(REPOSITORIES.filter(repository => !repository.private).length, 13);
-  assert.equal(REPOSITORIES.filter(repository => repository.private).length, 15);
+  assert.equal(REPOSITORIES.filter(repository => repository.private).length, 16);
 });
 
 test("portfolio Rust matrix gates on a configured read-only credential and checks out pinned target refs", async () => {

@@ -56,7 +56,6 @@ jobs:
   audit:
     name: Read-only repository inventory
     if: >-
-      (github.event_name == 'pull_request' && github.event.pull_request.user.login == github.repository_owner) ||
       (github.event_name == 'schedule' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (github.actor == github.repository_owner || (github.actor == 'github-actions[bot]' && github.event.inputs.recovery == 'true')))
     needs: test

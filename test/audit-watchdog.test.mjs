@@ -75,3 +75,14 @@ test("daily portfolio audit uses Sydney local time away from the top of the hour
   assert.match(workflow, /cron: "13 8 \* \* \*"[\s\S]*?timezone: "Australia\/Sydney"/);
   assert.match(watchdog, /cron: "17 9,10,11 \* \* \*"[\s\S]*?timezone: "Australia\/Sydney"/);
 });
+
+test("pull requests run the test suite but do not scan all 29 repositories", () => {
+  const workflow = readFileSync(new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url), "utf8");
+  const auditJob = workflow.split("\n  audit:\n")[1] ?? "";
+  assert.doesNotMatch(auditJob, /github\.event_name == 'pull_request'/);
+  assert.match(auditJob, /github\.event_name == 'schedule'/);
+  assert.match(auditJob, /github\.event_name == 'workflow_dispatch'/);
+  const unitTests = workflow.split("\n  test:\n")[1]?.split("\n  audit:\n")[0] ?? "";
+  assert.match(unitTests, /github\.event_name == 'pull_request'/);
+  assert.match(unitTests, /run: npm test/);
+});

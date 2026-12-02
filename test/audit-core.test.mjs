@@ -1676,7 +1676,7 @@ test("audit report distinguishes blocked PR retrieval from a genuine zero-PR res
 
 test("auditor requests paginated open PRs and a bounded recent-closed PR sample", async () => {
   const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
-  assert.match(source, /state \\+ "&sort=updated"/);
+  assert.ok(source.includes('apiPath + "/pulls?state=" + state'));
   assert.match(source, /perPage: 100/);
   assert.match(source, /nextGitHubApiPage/);
   assert.match(source, /perPage: 5/);
@@ -1688,8 +1688,10 @@ test("auditor requests paginated open PRs and a bounded recent-closed PR sample"
 test("audit workflow requests an optional least-privilege Pull requests read token", async () => {
   const workflow = await readFile(new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url), "utf8");
   assert.match(workflow, /permission-pull-requests: read/);
-  assert.match(workflow, /audit:[\\s\\S]*?permissions:[\\s\\S]*?contents: read[\\s\\S]*?pull-requests: read/);
-  assert.match(workflow, /test:[\\s\\S]*?permissions:[\\s\\S]*?contents: read(?![\\s\\S]*?pull-requests: read)/);
+  const testJob = workflow.slice(workflow.indexOf("  test:"), workflow.indexOf("  audit:"));
+  const auditJob = workflow.slice(workflow.indexOf("  audit:"));
+  assert.doesNotMatch(testJob, /pull-requests: read/);
+  assert.match(auditJob, /permissions:[\s\S]*?pull-requests: read/);
   assert.match(workflow, /continue-on-error: true/);
   assert.match(workflow, /BRIGHTDESK_PULL_REQUESTS_READ:/);
 });

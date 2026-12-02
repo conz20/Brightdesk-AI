@@ -36,6 +36,7 @@ export const REPOSITORIES = Object.freeze([
   { name: "Brightdesk-Extensions", purpose: "shared-infrastructure", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Extensions") },
   { name: "Brightdesk-Wiki", purpose: "shared-infrastructure", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Wiki") },
   { name: "Brightdesk-Release-Tools", purpose: "shared-infrastructure", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Release-Tools") },
+  { name: "Brightdesk-Resource-Delivery", purpose: "shared-infrastructure", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Resource-Delivery") },
   { name: "Brightdesk-Services", purpose: "shared-infrastructure", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Services") },
   { name: "Brightdesk-Type-Preview", purpose: "supporting", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Type-Preview") },
   { name: "Brightdesk-Assets", purpose: "supporting", private: !PUBLIC_REPOSITORIES.has("Brightdesk-Assets") },

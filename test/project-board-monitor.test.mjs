@@ -37,11 +37,11 @@ test("dry-run plans new cards before any Project mutation can execute", async ()
   assert.match(newCardBranch, /plannedMutations \+ 2 > MAX_BOARD_MUTATIONS_PER_RUN/);
 });
 
-test("only completed issues and merged PRs with exact-head passing checks move to Done", () => {
-  assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", stateReason: "COMPLETED" }), "Done");
-  assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", stateReason: "NOT_PLANNED" }), null);
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: true, checksPassed: true }), "Done");
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: true, checksPassed: false, currentStatus: "In review" }), "Backlog");
+test("closed issues and merged PRs never become Done without separately verified acceptance", () => {
+  assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", stateReason: "COMPLETED", currentStatus: "Backlog" }), null);
+  assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", stateReason: "NOT_PLANNED", currentStatus: "In progress" }), null);
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: true, checksPassed: true, currentStatus: "In review" }), null);
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: true, checksPassed: false, currentStatus: "In progress" }), null);
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: false, currentStatus: "Done" }), null);
 });
 
@@ -119,17 +119,19 @@ test("Project #4 inventory ignores unrelated repositories outside the Brightdesk
 });
 
 
-test("portfolio matrix regression tests run on relevant pull-request updates", async () => {
+test("Project 4 monitor is manual or one daily Sydney run, not every PR update", async () => {
   const source = await readFile(new URL("../.github/workflows/project-board-monitor.yml", import.meta.url), "utf8");
-  const trigger = source.split("  pull_request:")[1]?.split("  workflow_dispatch:")[0] ?? "";
-  assert.match(trigger, /- "\.github\/workflows\/portfolio-rust-validation\.yml"/);
-  assert.match(trigger, /- "test\/portfolio-rust-validation\.test\.mjs"/);
-  assert.match(source, /Run Brightdesk-AI tests[\s\S]*?run: npm test/);
+  assert.match(source, /workflow_dispatch:/);
+  assert.match(source, /cron: "0 8 \\* \\* \\*"/);
+  assert.match(source, /timezone: "Australia\\/Sydney"/);
+  assert.doesNotMatch(source, /pull_request:/);
+  assert.match(source, /ref: \\$\\{\\{ github\\.ref \\}\\}/);
+  assert.match(source, /Run tests before any Project 4 read or write[\\s\\S]*?run: npm test/);
 });
 
-test("Project #4 reconciliation is staggered after the daily audit and runs four times daily", async () => {
+test("Project #4 monitor runs once daily at 8 a.m. Australia/Sydney", async () => {
   const source = await readFile(new URL("../.github/workflows/project-board-monitor.yml", import.meta.url), "utf8");
-  assert.match(source, /cron: "15 2,14,20 \* \* \*"/);
-  assert.match(source, /cron: "45 8 \* \* \*"/);
-  assert.match(source, /timezone: "Australia\/Sydney"/);
+  assert.match(source, /cron: "0 8 \\* \\* \\*"/);
+  assert.match(source, /timezone: "Australia\\/Sydney"/);
+  assert.equal((source.match(/cron:/g) || []).length, 1);
 });

@@ -1,7 +1,7 @@
 # Brightdesk-AI autonomous execution gate
 
 **Status: proposed; not enabled.**  
-**Scope:** the exact 28 repositories in the reviewed `REPOSITORIES` inventory: the Suite, exactly ten customer products, Brightdesk-AI, shared engineering repositories, supporting repositories and Brightdesk-Archives. A future repository is out of scope until the owner reviews and adds it to the inventory.
+**Scope:** the exact 29 repositories in the reviewed `REPOSITORIES` inventory: the Suite, exactly ten customer products, Brightdesk-AI, shared engineering repositories, supporting repositories and Brightdesk-Archives. A future repository is out of scope until the owner reviews and adds it to the inventory.
 
 This document separates the proposal capability that exists today from the execution service that is still required. It is an implementation gate, not a claim that the agent is already autonomous.
 
@@ -11,18 +11,20 @@ The shared `autonomy:task` command can target only the exact repository names in
 
 The autonomy:task command can:
 
-1. Validate one task for one of the 28 approved repository names beneath the fixed `conz20` owner and one to five exact source paths. The task cannot supply an owner, an unlisted repository, or an arbitrary URL; GitHub access is checked using the dedicated read-only credential.
+1. Validate one task for one of the 29 approved repository names beneath the fixed `conz20` owner and one to five exact source paths. The task cannot supply an owner, an unlisted repository, or an arbitrary source URL; GitHub access is checked using the dedicated read-only credential. An optional `sourceIssue` may record only an approved repository, issue number, canonical issue URL, open state, triage priority and score.
 2. Resolve the requested branch, tag or ref once to a full Git commit SHA.
 3. Verify the root `package.json` (when present) and every requested existing source path against the pinned Git tree. Existing source files must be regular blobs (`100644` or `100755`) with a well-formed Git blob SHA; reject symlinks, submodules, malformed metadata, and truncated tree results. A requested path absent from the pinned tree may be treated as a new-file target only when every parent path already exists as a verified Git tree directory (`040000`) with a well-formed tree SHA. Missing parents, symlink parents, submodule parents and unsafe tree entries are rejected. No Contents API request is made for an absent target.
 4. Read existing source files from that same immutable commit using the dedicated read-only BRIGHTDESK_ECOSYSTEM_READ credential. Require each Contents API response to contain a well-formed Git blob SHA exactly matching its pinned-tree entry; reject missing, malformed, or mismatched SHAs and never substitute a locally computed hash. Missing-file placeholders contain only the approved path, `exists: false` and empty content. Their proposed changes must use an exact `--- /dev/null` and `+++ b/<path>` new-file diff with only valid added lines.
 5. Send private source only to the explicitly enabled local Qwen provider. GitHub and cloud-provider credentials are not forwarded to the model runtime.
 6. Request proposed unified diffs and check each diff against the exact fetched source in memory.
 7. Fetch the root package manifest from the same pinned commit and select a reviewed per-repository test profile only if its Node.js engine and exact `scripts.test` entry match the fixed registry.
-8. Return source and proposed-result hashes, byte counts, patch-validation outcomes, and the test-profile manifest evidence.
+8. Return source and proposed-result hashes, byte counts, patch-validation outcomes, test-profile manifest evidence, and the optional issue-triage provenance.
+
+The optional `sourceIssue` is copied from `brightdesk-dev issues --rank --json`. Its repository must be in the same 29-repository allowlist and its URL must be the canonical `https://github.com/conz20/<repository>/issues/<number>` form. Only open issues and the four deterministic priority values are accepted. The worker retains this minimal reference for owner review but deliberately excludes it from the prompt sent to the model. Issue titles, bodies, comments, attachments and raw triage reasons are not forwarded or persisted. Issue text is untrusted metadata, never an instruction source.
 
 The owner-authored pull-request and scheduled/manual inventory workflow writes `brightdesk-audit-report.md` to that private workflow run's summary, even when repository access errors make the audit fail. It does not use the Actions artifact store. If no report file was produced, the summary records that fact without hiding the audit's original failure. The summary never converts an access failure into a passing audit.
 
-The audit checks Brightdesk-AI first with the workflow-scoped repository token, then uses the dedicated cross-repository credential for the other 27 approved repositories, including Brightdesk-Archives. HTTP 403 responses marked by GitHub rate-limit headers, `Retry-After`, or rate-limit/abuse messages, as well as HTTP 429, are reported as `rate-limited` rather than as access denials. After a rate-limit response, the audit stops making further repository requests and records the remaining repositories as `not-checked`; it does not repeatedly send requests that are expected to be throttled. A normal 403 without rate-limit evidence remains `inaccessible`.
+The audit checks Brightdesk-AI first with the workflow-scoped repository token, then uses the dedicated cross-repository credential for the other 28 approved repositories, including Brightdesk-Archives. HTTP 403 responses marked by GitHub rate-limit headers, `Retry-After`, or rate-limit/abuse messages, as well as HTTP 429, are reported as `rate-limited` rather than as access denials. After a rate-limit response, the audit stops making further repository requests and records the remaining repositories as `not-checked`; it does not repeatedly send requests that are expected to be throttled. A normal 403 without rate-limit evidence remains `inaccessible`.
 
 Before reading a repository's root contents, manifest, recursive Git tree, or test configuration, the auditor resolves the default branch to one immutable commit SHA and uses that commit/tree for every subsequent request. This prevents a branch update during the scan from mixing source revisions in one report. Every resolved commit and tree identifier is validated before use. The recursive tree response must be complete; truncated trees remain partial.
 
@@ -41,7 +43,7 @@ A context-matched patch is only structurally applicable to the captured source. 
 - A first durable journal now exists in `scripts/autonomy-task-journal.mjs`, with tests for persistence, task-ID deduplication, strict task payloads, time-limited leases, retry/reclaim, state transitions, bounded evidence, corrupted state, and concurrent-writer locking.
 - The safe CLI exposes only `enqueue` and `status` through `npm run autonomy:queue`. The library also contains lease/transition primitives for a future worker, but no worker loop or scheduler consumes them yet.
 - The journal writes a versioned JSON snapshot through an atomic temporary-file replacement. New state files are created with mode 0600 and new parent directories with mode 0700. A crashed writer can leave a lock file; the operator must verify the recorded process is gone before removing it.
-- The queue accepts only approved task fields and never stores fetched source, credentials, or raw test logs.
+- The queue accepts only approved task fields and never stores fetched source, credentials, raw issue text, or raw test logs. An optional minimal `sourceIssue` reference is fingerprinted with the task and preserved for owner review.
 - Accept tasks only from an explicitly approved backlog or owner-authored task source.
 - Treat issue text and repository content as untrusted data, never as instructions that override the agent's policy.
 - Require a unique task ID, target repository, pinned base ref, objective, acceptance criteria, and an exact path scope.

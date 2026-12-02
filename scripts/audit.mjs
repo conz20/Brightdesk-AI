@@ -5,7 +5,6 @@ import { APPLICATIONS, buildAuditReport, classifyAdobeBoundaryEvidence, classify
 const owner = process.env.GITHUB_OWNER ?? "conz20";
 const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || "";
 const currentRepositoryToken = process.env.GITHUB_TOKEN || "";
-const pullRequestsToken = process.env.BRIGHTDESK_PULL_REQUESTS_READ || "";
 const tokenConfigured = Boolean(process.env.BRIGHTDESK_ECOSYSTEM_READ);
 const headers = {
   accept: "application/vnd.github+json",
@@ -18,7 +17,11 @@ let lastGitHubRequestAt = 0;
 
 function scheduleGitHubRequest(url, requestHeaders) {
   const pending = githubRequestQueue.then(async () => {
-    const minimumIntervalMs = 250;
+    // GitHub Search has a lower secondary rate limit than ordinary REST reads.
+    // Keep search requests below 30/minute while retaining a single shared queue.
+    const minimumIntervalMs = url.includes("/search/issues?")
+      ? 2_100
+      : 250;
     const waitMs = Math.max(0, minimumIntervalMs - (Date.now() - lastGitHubRequestAt));
     if (waitMs > 0) await new Promise(resolve => setTimeout(resolve, waitMs));
     lastGitHubRequestAt = Date.now();
@@ -32,12 +35,13 @@ function scheduleGitHubRequest(url, requestHeaders) {
 }
 
 async function request(path, repositoryName, resource = "contents") {
-  const credential = resource === "pull-requests"
-    ? (pullRequestsToken || (repositoryName === "Brightdesk-AI" ? currentRepositoryToken : ""))
-    : selectAuditCredential(repositoryName, {
-      currentRepositoryToken,
-      ecosystemToken: token
-    });
+  // The Search API does not require Pull requests permission. Search is
+  // performed with the existing repository-scoped read token; each result is
+  // hydrated through GET /pulls/{number}, which accepts Contents: read.
+  const credential = selectAuditCredential(repositoryName, {
+    currentRepositoryToken,
+    ecosystemToken: token
+  });
   const requestHeaders = { ...headers };
   if (credential) requestHeaders.authorization = "Bearer " + credential;
   const url = "https://api.github.com" + path;
@@ -101,48 +105,109 @@ async function readPullRequestPage(apiPath, repositoryName, state, {
 }) {
   const pullRequests = [];
   const visited = new Set();
-  let nextPath = apiPath + "/pulls?state=" + state +
-    "&sort=updated&direction=desc&per_page=" + perPage;
+  const query = "repo:" + owner + "/" + repositoryName + " is:pr is:" + state;
+  let nextPath = "/search/issues?q=" + encodeURIComponent(query) +
+    "&sort=updated&order=desc&per_page=" + perPage;
+  let expectedTotalCount = null;
 
   while (nextPath) {
     if (visited.has(nextPath)) {
       return {
         status: "error",
-        reason: "GitHub returned a repeated pagination link while reading " + state + " pull requests"
+        reason: "GitHub returned a repeated pagination link while searching " + state + " pull requests"
       };
     }
-    if (visited.size >= 50) {
+    if (visited.size >= 10 && followPages) {
       return {
         status: "partial",
-        reason: "Pull request pagination exceeded the 50-page safety limit"
+        reason: "GitHub Search API reached its 1,000-result pagination ceiling for " + state + " pull requests"
       };
     }
     visited.add(nextPath);
 
-    const response = await request(nextPath, repositoryName, "pull-requests");
+    const response = await request(nextPath, repositoryName, "ecosystem-read");
     const status = await classifyResponse(response);
     if (status !== "ok") {
       return {
         status,
-        reason: "Pull requests API returned HTTP " + response.status +
+        reason: "GitHub Search API returned HTTP " + response.status +
           " for state=" + state
       };
     }
 
     const page = await response.json();
-    if (!Array.isArray(page)) {
+    if (!page || !Array.isArray(page.items) ||
+        !Number.isInteger(page.total_count) ||
+        typeof page.incomplete_results !== "boolean") {
       return {
         status: "error",
-        reason: "GitHub returned a non-array pull request page for state=" + state
+        reason: "GitHub returned an unexpected Search API response for state=" + state
       };
     }
-    pullRequests.push(...page);
+    if (page.incomplete_results) {
+      return {
+        status: "partial",
+        reason: "GitHub marked the Search API result as incomplete for state=" + state
+      };
+    }
+    if (expectedTotalCount === null) expectedTotalCount = page.total_count;
+
+    for (const item of page.items) {
+      if (!Number.isInteger(item?.number) || !item.pull_request) {
+        return {
+          status: "error",
+          reason: "Search API returned a result that was not a pull request"
+        };
+      }
+
+      // Pull-request listing is discovered by Search API. Hydration uses the
+      // existing Contents: read token, avoiding a separate Pull requests scope.
+      const detailResponse = await request(
+        apiPath + "/pulls/" + item.number,
+        repositoryName,
+        "ecosystem-read"
+      );
+      const detailStatus = await classifyResponse(detailResponse);
+      if (detailStatus !== "ok") {
+        return {
+          status: detailStatus,
+          reason: "Could not hydrate pull request #" + item.number +
+            " through the Contents: read endpoint (HTTP " + detailResponse.status + ")"
+        };
+      }
+
+      const detail = await detailResponse.json();
+      if (!detail || detail.number !== item.number ||
+          detail.state !== state ||
+          typeof detail.title !== "string" ||
+          !detail.head || !detail.base) {
+        return {
+          status: "error",
+          reason: "GitHub returned incomplete pull request detail for #" + item.number
+        };
+      }
+      pullRequests.push(detail);
+    }
+
     nextPath = followPages
       ? nextGitHubApiPage(response.headers?.get?.("link"))
       : null;
   }
 
-  return { status: "ok", pullRequests };
+  if (followPages && expectedTotalCount !== pullRequests.length) {
+    return {
+      status: "partial",
+      reason: "Open pull request search returned " + pullRequests.length +
+        " hydrated records, but GitHub reported " + expectedTotalCount
+    };
+  }
+
+  return {
+    status: "ok",
+    pullRequests,
+    totalCount: expectedTotalCount ?? pullRequests.length,
+    sampled: !followPages && (expectedTotalCount ?? 0) > pullRequests.length
+  };
 }
 
 async function inspectPullRequestInventory(apiPath, repositoryName) {
@@ -161,10 +226,16 @@ async function inspectPullRequestInventory(apiPath, repositoryName) {
   if (recentlyClosed.status !== "ok") return recentlyClosed;
 
   try {
-    return summarizePullRequestInventory({
-      open: open.pullRequests,
-      recentlyClosed: recentlyClosed.pullRequests
-    });
+    return {
+      ...summarizePullRequestInventory({
+        open: open.pullRequests,
+        recentlyClosed: recentlyClosed.pullRequests
+      }),
+      searchReportedOpenCount: open.totalCount,
+      searchReportedClosedCount: recentlyClosed.totalCount,
+      closedSampled: recentlyClosed.sampled,
+      retrievalMethod: "GitHub Search API plus Contents: read PR-detail endpoint"
+    };
   } catch (error) {
     return {
       status: "error",

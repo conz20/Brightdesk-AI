@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 1
-      # Exact immutable refs: six open integration PR heads plus current main revisions for the other five repositories.
+      # Exact immutable refs: six Rust integration PR heads, three current stable toolchain-update PR heads, and the Lists/Suite main revisions.
       matrix:
         include:
           - project: Brightdesk-Pages
@@ -62,17 +62,17 @@ jobs:
             node_version: "24.22.2"
             rust_version: "1.99.1"
           - project: Brightdesk-Planner
-            ref: 897ab6cc2e1be5d6f14954d168146de5ea5e4083
-            node_version: "24.22.2"
-            rust_version: "1.99.1"
+            ref: 4cae4c6869d4be080ed0e51007b38464fe6d4e2b
+            node_version: "26.13.1"
+            rust_version: "1.100.1"
           - project: Brightdesk-To-Do
-            ref: 29b20b02eb0a2e92f7baceaa103078801ebd91ad
-            node_version: "24.22.2"
-            rust_version: "1.99.1"
+            ref: cb655fc602e18b8f763addd500c05b4814a85e3c
+            node_version: "26.13.1"
+            rust_version: "1.100.1"
           - project: Brightdesk-Workspace
-            ref: 1babfbb83dc4af8e30af601962ae72edcf3269d6
-            node_version: "24.22.2"
-            rust_version: "1.99.1"
+            ref: bb5fc68ebe1f61f216ece3b1d313171181df79f1
+            node_version: "26.13.1"
+            rust_version: "1.100.1"
           - project: Brightdesk-suite
             ref: 481e993d27b3f210081a77741f64df677a06161c
             node_version: "24.22.2"

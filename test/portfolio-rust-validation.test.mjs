@@ -43,10 +43,10 @@ test("AI native Rust Node-API workflow uses GitHub-hosted Ubuntu and pinned tool
   assert.match(nativeWorkflow, /runs-on: ubuntu-latest/);
   assert.doesNotMatch(nativeWorkflow, /macos-latest|self-hosted/);
   assert.doesNotMatch(nativeWorkflow, /self-hosted/);
-  assert.match(nativeWorkflow, /node-version: "24\.22\.2"/);
-  assert.match(nativeWorkflow, /toolchain: 1\.99\.1/);
-  assert.match(auditWorkflow, /node-version: "24\.22\.2"/);
-  assert.doesNotMatch(nativeWorkflow, /24\.22\.3|1\.100\.1/);
+  assert.match(nativeWorkflow, /node-version: "26\.13\.1"/);
+  assert.match(nativeWorkflow, /toolchain: 1\.100\.1/);
+  assert.match(auditWorkflow, /node-version: "26\.13\.1"/);
+  assert.doesNotMatch(nativeWorkflow, /24\.22\.2|1\.99\.1/);
   assert.doesNotMatch(auditWorkflow, /24\.22\.3/);
 });
 
@@ -71,8 +71,8 @@ test("portfolio Rust workflow uses GitHub-hosted Ubuntu and current repository-o
 });
 
 test("Brightdesk-AI uses the current approved Node.js and Rust toolchains", () => {
-  assert.equal(packageManifest.engines.node, "24.22.2");
-  assert.match(rustToolchain, /channel\s*=\s*"?1\.99\.1"?/);
+  assert.equal(packageManifest.engines.node, "26.13.1");
+  assert.match(rustToolchain, /channel\s*=\s*"?1\.100\.1"?/);
 });
 
 test("portfolio Rust matrix pins all eleven immutable revisions to the approved toolchains", () => {
@@ -84,9 +84,9 @@ test("portfolio Rust matrix pins all eleven immutable revisions to the approved 
     "Brightdesk-Database": { ref: "f2fecaee0961ce768f14dd7736a7414631787881", node: "24.22.2", rust: "1.99.1" },
     "Brightdesk-Forms": { ref: "f03eae07fa1b2d52efa3b9e2c30bb815d062212a", node: "24.22.2", rust: "1.99.1" },
     "Brightdesk-Lists": { ref: "910f8fbfd67b18721a69c963c4d877ba068afb8a", node: "24.22.2", rust: "1.99.1" },
-    "Brightdesk-Planner": { ref: "897ab6cc2e1be5d6f14954d168146de5ea5e4083", node: "24.22.2", rust: "1.99.1" },
-    "Brightdesk-To-Do": { ref: "29b20b02eb0a2e92f7baceaa103078801ebd91ad", node: "24.22.2", rust: "1.99.1" },
-    "Brightdesk-Workspace": { ref: "1babfbb83dc4af8e30af601962ae72edcf3269d6", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-Planner": { ref: "4cae4c6869d4be080ed0e51007b38464fe6d4e2b", node: "26.13.1", rust: "1.100.1" },
+    "Brightdesk-To-Do": { ref: "cb655fc602e18b8f763addd500c05b4814a85e3c", node: "26.13.1", rust: "1.100.1" },
+    "Brightdesk-Workspace": { ref: "bb5fc68ebe1f61f216ece3b1d313171181df79f1", node: "26.13.1", rust: "1.100.1" },
     "Brightdesk-suite": { ref: "481e993d27b3f210081a77741f64df677a06161c", node: "24.22.2", rust: "1.99.1" }
   };
   assert.equal(Object.keys(expected).length, 11);

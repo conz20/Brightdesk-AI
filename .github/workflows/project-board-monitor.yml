@@ -1,13 +1,8 @@
 name: Brightdesk Portfolio Project 4 monitor
 
 on:
-  pull_request:
-    paths:
-      - "scripts/project-board-monitor.mjs"
-      - "test/project-board-monitor.test.mjs"
-      - ".github/workflows/project-board-monitor.yml"
-      - ".github/workflows/portfolio-rust-validation.yml"
-      - "test/portfolio-rust-validation.test.mjs"
+  # Manual runs are available from main or the maintenance PR branch.
+  # The default is a read-only dry run; select apply=true only after reviewing it.
   workflow_dispatch:
     inputs:
       apply:
@@ -15,10 +10,9 @@ on:
         required: false
         type: boolean
         default: false
+  # One complete reconciliation every morning in Sydney local time, including DST.
   schedule:
-    - cron: "15 2,14,20 * * *"
-      timezone: "Australia/Sydney"
-    - cron: "45 8 * * *"
+    - cron: "0 8 * * *"
       timezone: "Australia/Sydney"
 
 permissions:
@@ -29,37 +23,24 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  test:
-    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == github.repository_owner
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: "26.14.0"
-          package-manager-cache: false
-      - name: Run Brightdesk-AI tests
-        run: npm test
-
   sync:
     if: >-
       github.event_name == 'schedule' ||
-      (github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && github.ref == 'refs/heads/main')
+      (github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: main
+          ref: ${{ github.ref }}
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: "26.14.0"
           package-manager-cache: false
-      - name: Run tests before any Project 4 write
+      - name: Run tests before any Project 4 read or write
         run: npm test
       - name: Create short-lived least-privilege Project 4 token
         id: project-token

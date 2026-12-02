@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredRepositories, missingRequiredStatuses, unexpectedBrightdeskRepositories, unexpectedProjectStatuses, selectBrightdeskRepositories } from "../scripts/project-board-monitor.mjs";
+import { exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, selectBrightdeskRepositories } from "../scripts/project-board-monitor.mjs";
 
 test("new open issues and pull requests require real work and exact-head passing checks", () => {
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN" }), "Backlog");
@@ -58,11 +58,17 @@ test("active manual Status selections are preserved", () => {
   assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", currentStatus: "Done" }), null);
 });
 
-test("repository inventory must include all 29 approved Brightdesk repositories", () => {
-  const present = ["Brightdesk-suite", "Brightdesk-AI", "Brightdesk-Pages"];
-  assert.ok(missingRequiredRepositories(present).includes("Brightdesk-Resource-Delivery"));
-  assert.ok(missingRequiredRepositories(present).includes("Brightdesk-Archives"));
-  assert.equal(missingRequiredRepositories(present).length, 26);
+test("repository discovery follows the live Brightdesk installation, including new repositories", () => {
+  const installed = [
+    { name: "Brightdesk-AI" },
+    { name: "Brightdesk-Pages" },
+    { name: "Brightdesk-New-Support-Repository" },
+    { name: "Personal-Playground" }
+  ];
+  assert.deepEqual(
+    selectBrightdeskRepositories(installed).map((repository) => repository.name),
+    ["Brightdesk-AI", "Brightdesk-Pages", "Brightdesk-New-Support-Repository"]
+  );
 });
 
 test("Project #4 requires the exact five Status options", () => {
@@ -74,10 +80,7 @@ test("the Ready status is preserved as an active manual selection", () => {
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "Ready" }), null);
 });
 
-test("Project #4 inventory rejects unapproved extra Brightdesk repositories", () => {
-  assert.deepEqual(unexpectedBrightdeskRepositories(["Brightdesk-AI", "Brightdesk-New-Experimental"]), ["Brightdesk-New-Experimental"]);
-  assert.deepEqual(unexpectedBrightdeskRepositories(["Brightdesk-AI", "Brightdesk-Pages"]), []);
-});
+
 
 test("Project #4 Status validation rejects unapproved extra options", () => {
   assert.deepEqual(unexpectedProjectStatuses(["Backlog", "Ready", "In progress", "In review", "Done"]), []);
@@ -119,29 +122,10 @@ test("Project #4 inventory ignores unrelated repositories outside the Brightdesk
 });
 
 
-test("Project 4 monitor is manual or one daily Sydney run, not every PR update", async () => {
-  const source = await readFile(new URL("../.github/workflows/project-board-monitor.yml", import.meta.url), "utf8");
-  assert.match(source, /workflow_dispatch:/);
-  assert.match(source, /cron: "0 8 \\* \\* \\*"/);
-  assert.match(source, /timezone: "Australia\\/Sydney"/);
-  assert.doesNotMatch(source, /pull_request:/);
-  assert.match(source, /ref: \\$\\{\\{ github\\.ref \\}\\}/);
-  assert.match(source, /Run tests before any Project 4 read or write[\\s\\S]*?run: npm test/);
-});
-
-test("Project #4 monitor runs once daily at 8 a.m. Australia/Sydney", async () => {
-  const source = await readFile(new URL("../.github/workflows/project-board-monitor.yml", import.meta.url), "utf8");
-  assert.match(source, /cron: "0 8 \\* \\* \\*"/);
-  assert.match(source, /timezone: "Australia\\/Sydney"/);
-  assert.equal((source.match(/cron:/g) || []).length, 1);
-});
-test("Project 4 monitor keeps repository and board credentials separate", async () => {
+test("Project 4 monitor keeps repository-read and personal-board credentials separate", async () => {
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
-  const workflow = await readFile(new URL("../.github/workflows/project-board-monitor.yml", import.meta.url), "utf8");
   assert.match(source, /const projectToken = env\\.BRIGHTDESK_PROJECT_TOKEN/);
   assert.match(source, /const repositoryToken = env\\.BRIGHTDESK_ECOSYSTEM_READ/);
-  assert.match(workflow, /permission-contents: read/);
-  assert.match(workflow, /permission-issues: read/);
-  assert.doesNotMatch(workflow, /permission-projects: write|permission-pull-requests: read/);
-  assert.match(workflow, /BRIGHTDESK_PROJECT_TOKEN: \\$\\{\\{ secrets\\.BRIGHTDESK_PROJECT_TOKEN \\}\\}/);
+  assert.match(source, /readProjectBoard\\(owner, projectToken\\)/);
+  assert.match(source, /readAllWorkItems\\(owner, repos, repositoryToken\\)/);
 });

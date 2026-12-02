@@ -283,7 +283,12 @@ function validateSourceIssue(sourceIssue) {
     throw fail("The source issue reference contains unsupported or missing fields.", "INVALID_SOURCE_ISSUE");
   }
 
-  const repository = validateRepository(sourceIssue.repository);
+  let repository;
+  try {
+    repository = validateRepository(sourceIssue.repository);
+  } catch {
+    throw fail("The source issue repository is outside the reviewed Brightdesk portfolio.", "INVALID_SOURCE_ISSUE");
+  }
   const number = sourceIssue.number;
   const url = "https://github.com/" + OWNER + "/" + repository + "/issues/" + number;
   if (!Number.isSafeInteger(number) || number < 1 ||

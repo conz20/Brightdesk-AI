@@ -183,3 +183,17 @@ test("queue CLI preserves minimal source issue triage provenance for owner revie
   assert.deepEqual(JSON.parse(status.toString()).tasks[0].task.sourceIssue, sourceIssue);
 });
 
+
+test("JSON schema defines only bounded, minimal source issue provenance", async () => {
+  const schema = JSON.parse(await readFile(new URL("../docs/autonomy-task.schema.json", import.meta.url), "utf8"));
+  const sourceIssue = schema.properties.sourceIssue;
+  assert.equal(sourceIssue.additionalProperties, false);
+  assert.deepEqual(sourceIssue.required, ["repository", "number", "url", "state", "priority", "score"]);
+  assert.equal(sourceIssue.properties.state.const, "open");
+  assert.deepEqual(sourceIssue.properties.priority.enum, ["action-required", "owner-attention", "inspect", "normal"]);
+  assert.equal(sourceIssue.properties.score.minimum, 0);
+  assert.equal(sourceIssue.properties.score.maximum, 100);
+  assert.equal(sourceIssue.properties.repository.enum.includes("Brightdesk-Resource-Delivery"), true);
+  assert.equal(sourceIssue.properties.url.pattern.includes("github\\\\.com"), false);
+});
+

@@ -170,7 +170,7 @@ const PROJECT_QUERY = [
   "query($login:String!,$number:Int!,$cursor:String) {",
   "  user(login:$login) { projectV2(number:$number) { id title url",
   "    fields(first:100) { nodes { ... on ProjectV2Field { id name } ... on ProjectV2SingleSelectField { id name options { id name } } } }",
-  "    items(first:100,after:$cursor) { pageInfo { hasNextPage endCursor } nodes { id content { __typename ... on Issue { id number state stateReason repository { nameWithOwner } } ... on PullRequest { id number state isDraft merged headRefOid baseRefOid commits(last:1) { totalCount nodes { commit { oid statusCheckRollup { contexts(first:100) { pageInfo { hasNextPage } nodes { __typename ... on CheckRun { name status conclusion } ... on StatusContext { context state } } } } } } } repository { nameWithOwner } } } fieldValues(first:30) { nodes { ... on ProjectV2ItemFieldSingleSelectValue { name field { ... on ProjectV2SingleSelectField { name } } } } } } }",
+  "    items(first:100,after:$cursor) { pageInfo { hasNextPage endCursor } nodes { id content { __typename ... on Issue { id number state stateReason repository { nameWithOwner } } ... on PullRequest { id number state isDraft merged headRefOid baseRefOid commits(last:1) { totalCount nodes { commit { oid } } } repository { nameWithOwner } } } fieldValues(first:30) { nodes { ... on ProjectV2ItemFieldSingleSelectValue { name field { ... on ProjectV2SingleSelectField { name } } } } } } }",
   "  } }",
   "}"
 ].join("\n");
@@ -222,6 +222,19 @@ async function readAllWorkItems(owner, repos, token) {
     }
   }
   return { items, failures };
+}
+
+async function readMergedPullRequestChecks(pullRequestIds, token) {
+  const byId = new Map();
+  const query = `query($ids:[ID!]!){nodes(ids:$ids){... on PullRequest{id headRefOid commits(last:1){nodes{commit{oid statusCheckRollup{contexts(first:100){pageInfo{hasNextPage} nodes{__typename ... on CheckRun{name status conclusion} ... on StatusContext{context state}}}}}}}}}}`;
+  for (let offset = 0; offset < pullRequestIds.length; offset += 50) {
+    const ids = pullRequestIds.slice(offset, offset + 50);
+    const data = await graphql(query, { ids }, token);
+    const nodes = data?.nodes;
+    if (!Array.isArray(nodes) || nodes.length !== ids.length) throw new Error("GitHub returned an incomplete merged-PR check inventory; no Project #4 changes were made");
+    for (const node of nodes) if (node?.id) byId.set(node.id, node);
+  }
+  return byId;
 }
 
 async function addProjectItem(projectId, contentId, token) {
@@ -296,6 +309,8 @@ async function reconcileBoard(owner, token, { dryRun = true } = {}) {
     });
   }
   const workItems = [...sourceById.values()];
+  const mergedPullRequestIds = workItems.filter((item) => item.type === "PullRequest" && item.merged === true).map((item) => item.id);
+  const mergedChecksById = await readMergedPullRequestChecks(mergedPullRequestIds, token);
   const { byContent, counts } = buildStatusIndex(boardItems);
   const missingMetadata = [];
   for (const item of boardItems) {
@@ -316,8 +331,10 @@ async function reconcileBoard(owner, token, { dryRun = true } = {}) {
   for (const item of workItems) {
     const current = byContent.get(item.id);
     const lastCommit = item.type === "PullRequest" ? item.commits?.nodes?.at(-1)?.commit : null;
-    const checks = lastCommit?.statusCheckRollup?.contexts;
-    const checksPassed = lastCommit?.oid === item.headRefOid && exactHeadChecksPassed({
+    const mergedPR = item.type === "PullRequest" && item.merged === true ? mergedChecksById.get(item.id) : null;
+    const checkedCommit = lastCommit?.oid ? lastCommit : mergedPR?.commits?.nodes?.at(-1)?.commit;
+    const checks = checkedCommit?.statusCheckRollup?.contexts;
+    const checksPassed = checkedCommit?.oid === item.headRefOid && exactHeadChecksPassed({
       contexts: checks?.nodes,
       hasMore: checks?.pageInfo?.hasNextPage
     });

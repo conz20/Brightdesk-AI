@@ -355,7 +355,7 @@ test("rejects forged or oversized source issue provenance", async t => {
   };
   const invalid = [
     { ...valid, url: "https://github.com/another-owner/Brightdesk-Pages/issues/42" },
-    { ...valid, repository: "Brightdesk-Unapproved" },
+    { ...valid, repository: "../Brightdesk-Pages" },
     { ...valid, state: "closed" },
     { ...valid, priority: "deferred" },
     { ...valid, score: 101 },

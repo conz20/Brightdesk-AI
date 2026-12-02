@@ -124,8 +124,8 @@ test("Project #4 inventory ignores unrelated repositories outside the Brightdesk
 
 test("Project 4 monitor keeps repository-read and personal-board credentials separate", async () => {
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
-  assert.match(source, /const projectToken = env\\.BRIGHTDESK_PROJECT_TOKEN/);
-  assert.match(source, /const repositoryToken = env\\.BRIGHTDESK_ECOSYSTEM_READ/);
-  assert.match(source, /readProjectBoard\\(owner, projectToken\\)/);
-  assert.match(source, /readAllWorkItems\\(owner, repos, repositoryToken\\)/);
+  assert.match(source, /const projectToken = env\.BRIGHTDESK_PROJECT_TOKEN/);
+  assert.match(source, /const repositoryToken = env\.BRIGHTDESK_ECOSYSTEM_READ/);
+  assert.match(source, /readProjectBoard\(owner, projectToken\)/);
+  assert.match(source, /readAllWorkItems\(owner, repos, repositoryToken\)/);
 });

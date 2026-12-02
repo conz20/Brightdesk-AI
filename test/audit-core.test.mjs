@@ -1683,18 +1683,19 @@ test("auditor uses Search API for complete open PR discovery and Contents-read P
   assert.match(source, /nextGitHubApiPage/);
   assert.match(source, /perPage: 100/);
   assert.match(source, /perPage: 5/);
-  assert.match(source, /resource === "ecosystem-read"/);
+  assert.match(source, /request\\(nextPath, repositoryName, "ecosystem-read"\\)/);
   assert.doesNotMatch(source, /BRIGHTDESK_PULL_REQUESTS_READ/);
 });
 
-test("audit workflow keeps the existing read-only Contents permission without requesting Pull requests access", async () => {
+test("audit workflow uses only the existing read-only Contents App token", async () => {
   const workflow = await readFile(new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url), "utf8");
   const testJob = workflow.slice(workflow.indexOf("  test:"), workflow.indexOf("  audit:"));
   const auditJob = workflow.slice(workflow.indexOf("  audit:"));
-  assert.match(auditJob, /permissions:[\s\S]*?contents: read/);
+  assert.match(auditJob, /permissions:[\\s\\S]*?contents: read/);
   assert.doesNotMatch(auditJob, /pull-requests: read/);
   assert.doesNotMatch(workflow, /permission-pull-requests: read/);
   assert.doesNotMatch(workflow, /BRIGHTDESK_PULL_REQUESTS_READ/);
+  assert.match(auditJob, /BRIGHTDESK_ECOSYSTEM_READ:/);
   assert.match(testJob, /contents: read/);
 });
 

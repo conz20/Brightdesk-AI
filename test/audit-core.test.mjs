@@ -1695,3 +1695,41 @@ test("audit workflow requests an optional least-privilege Pull requests read tok
   assert.match(workflow, /continue-on-error: true/);
   assert.match(workflow, /BRIGHTDESK_PULL_REQUESTS_READ:/);
 });
+
+
+test("a blocked pull request inventory makes the portfolio audit incomplete", () => {
+  const results = REPOSITORIES.map(repository => ({
+    name: repository.name,
+    status: "ok",
+    pullRequestInventory: {
+      status: "ok",
+      openCount: 0,
+      recentlyClosedCount: 0,
+      open: [],
+      recentlyClosed: []
+    }
+  }));
+  const archive = results.find(repository => repository.name === "Brightdesk-Archives");
+  archive.pullRequestInventory = {
+    status: "inaccessible",
+    reason: "Pull Requests: read permission is not available"
+  };
+
+  assert.equal(hasAuditFailures(results), true);
+});
+
+test("a successfully retrieved empty PR inventory is not itself an audit failure", () => {
+  const results = REPOSITORIES.map(repository => ({
+    name: repository.name,
+    status: "ok",
+    pullRequestInventory: {
+      status: "ok",
+      openCount: 0,
+      recentlyClosedCount: 0,
+      open: [],
+      recentlyClosed: []
+    }
+  }));
+
+  assert.equal(hasAuditFailures(results), false);
+});

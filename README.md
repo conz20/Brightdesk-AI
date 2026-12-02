@@ -1,6 +1,6 @@
 # Brightdesk AI
 
-> **Last reviewed: Wednesday, 2 December 2026.** This README reflects the latest recorded Brightdesk-AI work and verification evidence available on that date.
+> **Last reviewed: Thursday, 3 December 2026.** This README reflects the latest recorded Brightdesk-AI work and verification evidence available on that date.
 
 Brightdesk AI is Brightdesk's **private engineering and development control plane**. It provides read-only portfolio inspection, bounded code analysis, optional model collaboration, Rust-based code intelligence, and structured development proposals.
 
@@ -56,6 +56,16 @@ Pull-request metadata is not part of the Git mirror and is not copied into Brigh
 This is the dated record of how Brightdesk-AI was built and changed. It is arranged from the latest update at the top to the earliest recoverable record at the bottom. Each entry describes what was known or verified at that date; older repository counts, test results, and limitations are historical snapshots and must not be mistaken for today's status.
 
 **History date basis:** Australia/Sydney dates. The earliest README version currently recoverable from the repository's Git history is present in the **3 November 2026** commit [`64b98c2`](https://github.com/conz20/Brightdesk-AI/commit/64b98c2056c5d982e13c998224f43d3235bdf906). This is the earliest surviving README snapshot found, not a claim that no earlier private draft ever existed.
+
+### 3 December 2026 — current review and next validation gate
+
+The approved stable toolchain baseline was checked against upstream release sources on 3 December 2026: Node.js 26.14.0 LTS, Rust 1.100.1 stable, Electron 45.6.0, and electron-builder 26.18.1. Electron 45.6.0 embeds Node.js 24.23.0; that embedded runtime is separate from Brightdesk's direct build/development Node.js pin. The Brightdesk-AI draft branch updates its direct Node.js and Rust pins, but the main branch remains on Node.js 24.22.2 and Rust 1.99.1 until an owner-reviewed merge. Portfolio-wide product/Suite updates remain separate work under issue #44.
+
+The last verified PR #39 revision before this refresh was e97bc201fba07250d88a49459af4c7ae7ba7025e. Its Brightdesk-Pages hosted support-validation job [run 46852039776](https://github.com/conz20/Brightdesk-Pages/actions/runs/46852039776) completed the Brightdesk-AI Node.js regression tests, Rust formatting, Clippy, Rust unit tests and native Node-API build successfully. Those results apply only to that exact revision. This refresh creates a new PR head; it must receive fresh exact-head checks before the updated monitor or documentation is described as validated. The support job did not establish that all 29 repositories passed the portfolio matrix or that the live ecosystem audit was complete.
+
+Project #4 monitor hardening from PR #45 is being consolidated into PR #39: repository discovery is case-insensitive (including the lower-case Brightdesk-suite repository), and public-runner error output can be reduced to a generic message with PROJECT4_SAFE_PUBLIC_LOGS=true. The detailed report remains on the ephemeral runner and is not intended for upload. The monitor uses separate credentials: BRIGHTDESK_ECOSYSTEM_READ for read-only repository evidence and BRIGHTDESK_PROJECT_TOKEN for the existing Project board only. The monitor defaults to dry-run unless PROJECT4_DRY_RUN=false is explicitly supplied.
+
+No Project #4 workflow schedule is present in the reviewed Brightdesk-AI workflow set. No Project #4 board write, token change, permission change, workflow activation, merge or release was performed. PR #39 remains draft and unmerged; the newly combined monitor changes still require exact-head validation. PR #41 remains a separate draft because its overlapping workflow edits reintroduce the legacy stored read-token/artifact flow and weaken the paired README/SECURITY freshness gate. Its separate Qwen smoke workflow changes still need runner-cost and policy review before they can be adopted.
 
 ### 2 December 2026 — current position and latest recorded checks
 
@@ -223,7 +233,7 @@ See [SECURITY.md](SECURITY.md) and [Integration and Trust Boundaries](docs/INTEG
 
 ## Current implementation and verification status
 
-**Last reviewed: Wednesday, 2 December 2026.**  
+**Last reviewed: Thursday, 3 December 2026.**  
 **Overall status: in development and not finished.** Brightdesk-AI is internal engineering infrastructure. It is not a customer product and is not release-ready.
 
 ### Historical exact-head checks — 2 December 2026 (superseded)
@@ -383,7 +393,9 @@ The main branch currently defines these GitHub Actions workflows:
 
 The main-branch audit and portfolio validation workflows in the current draft are being moved to GitHub-hosted Ubuntu runners; this change is not active until PR #39 is reviewed and merged. The Rust engine workflow uses its own CI configuration. Cross-repository access remains scoped to the approved allowlist. The local Qwen smoke tests are explicit workflows, not proof that a model is continuously available.
 
-The README freshness workflow runs on pull requests and pushes to `main`. It checks that the root README is included when non-Markdown files change. It does not replace human review of factual accuracy, security, or current visual references.
+The README freshness workflow runs on pull requests and pushes to `main`. In this draft it requires both the root README and SECURITY policy to be updated for implementation/configuration changes. It does not replace human review of factual accuracy, security, or current visual references.
+
+The Project #4 monitor code is not a scheduled workflow in this repository. It remains a draft CLI capability with dry-run as the default; no board mutation is active on `main`.
 
 A passing unit-test or documentation job does not imply that the live audit, every portfolio target, a model session, or a customer release has passed.
 

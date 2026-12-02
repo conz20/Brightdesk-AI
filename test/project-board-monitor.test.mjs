@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, selectBrightdeskRepositories } from "../scripts/project-board-monitor.mjs";
+import { exactHeadChecksPassed, fetchWithRetry, formatProjectMonitorFailure, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, selectBrightdeskRepositories } from "../scripts/project-board-monitor.mjs";
 
 test("new open issues and pull requests require real work and exact-head passing checks", () => {
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN" }), "Backlog");
@@ -58,16 +58,19 @@ test("active manual Status selections are preserved", () => {
   assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", currentStatus: "Done" }), null);
 });
 
-test("repository discovery follows the live Brightdesk installation, including new repositories", () => {
+test("repository discovery follows the live Brightdesk installation, including new repositories and Brightdesk-suite", () => {
   const installed = [
     { name: "Brightdesk-AI" },
     { name: "Brightdesk-Pages" },
+    { name: "Brightdesk-suite" },
     { name: "Brightdesk-New-Support-Repository" },
+    { name: "brightdesk-lowercase" },
+    { name: "BRIGHTDESK-UPPERCASE" },
     { name: "Personal-Playground" }
   ];
   assert.deepEqual(
     selectBrightdeskRepositories(installed).map((repository) => repository.name),
-    ["Brightdesk-AI", "Brightdesk-Pages", "Brightdesk-New-Support-Repository"]
+    ["Brightdesk-AI", "Brightdesk-Pages", "Brightdesk-suite", "Brightdesk-New-Support-Repository", "brightdesk-lowercase", "BRIGHTDESK-UPPERCASE"]
   );
 });
 
@@ -128,4 +131,14 @@ test("Project 4 monitor keeps repository-read and personal-board credentials sep
   assert.match(source, /const repositoryToken = env\.BRIGHTDESK_ECOSYSTEM_READ/);
   assert.match(source, /readProjectBoard\(owner, projectToken\)/);
   assert.match(source, /readAllWorkItems\(owner, repos, repositoryToken\)/);
+});
+
+
+test("safe public logs redact private Project #4 diagnostic details", () => {
+  const privateDiagnostic = "GitHub GraphQL returned an internal repository access failure";
+  assert.equal(
+    formatProjectMonitorFailure(privateDiagnostic, true),
+    "Project #4 monitor failed; detailed diagnostics remain on the ephemeral runner."
+  );
+  assert.equal(formatProjectMonitorFailure(privateDiagnostic, false), privateDiagnostic);
 });

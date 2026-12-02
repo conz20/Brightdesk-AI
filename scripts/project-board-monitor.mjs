@@ -19,11 +19,22 @@ export function unexpectedProjectStatuses(statuses) {
   return [...new Set(statuses.filter((name) => typeof name === "string" && !expected.has(name)))].sort();
 }
 
+function isBrightdeskRepositoryName(name) {
+  return typeof name === "string" && name.toLowerCase().startsWith("brightdesk-");
+}
+
 export function selectBrightdeskRepositories(repositories) {
   if (!Array.isArray(repositories)) throw new TypeError("repositories must be an array");
   return repositories.filter((repository) =>
-    repository && typeof repository.name === "string" && repository.name.startsWith("Brightdesk-")
+    repository && isBrightdeskRepositoryName(repository.name)
   );
+}
+
+export function formatProjectMonitorFailure(message, safePublicLogs = false) {
+  if (safePublicLogs) {
+    return "Project #4 monitor failed; detailed diagnostics remain on the ephemeral runner.";
+  }
+  return typeof message === "string" && message.length > 0 ? message : "Project #4 monitor failed";
 }
 
 export function exactHeadChecksPassed(checks) {
@@ -128,7 +139,7 @@ async function listInstallationRepositories(owner, token) {
     if (page === 10) throw new Error("GitHub App repository list exceeded the safe pagination limit");
   }
   const repos = all.filter((repo) => repo?.owner?.login?.toLowerCase() === owner.toLowerCase() &&
-    typeof repo.name === "string" && repo.name.startsWith("Brightdesk-"));
+    isBrightdeskRepositoryName(repo.name));
   const unique = new Map(repos.map((repo) => [repo.name, repo]));
   return [...unique.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -415,9 +426,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   runProjectBoardMonitor().then((result) => {
     const message = "Project #4 monitor " + (result.success ? "complete" : "FAILED / BLOCKED") + ". Repositories checked: " + result.repositoryCount + "; " + (process.env.PROJECT4_DRY_RUN !== "false" ? "planned changes: " : "changes: ") + result.changes;
     if (result.success) console.log(message);
-    else console.error(message + ". See brightdesk-project-4-sync-report.md for details.");
+    else console.error(formatProjectMonitorFailure(message + ". See brightdesk-project-4-sync-report.md for details.", process.env.PROJECT4_SAFE_PUBLIC_LOGS === "true"));
   }).catch((error) => {
-    console.error(error instanceof Error ? error.message : "Project #4 monitor failed");
+    console.error(formatProjectMonitorFailure(error instanceof Error ? error.message : "Project #4 monitor failed", process.env.PROJECT4_SAFE_PUBLIC_LOGS === "true"));
     process.exitCode = 1;
   });
 }

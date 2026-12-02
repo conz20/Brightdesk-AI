@@ -85,27 +85,17 @@ export async function fetchWithRetry(fetchImpl, url, init, { attempts = 4, sleep
   throw lastError || new Error("GitHub request retry limit reached");
 }
 
-export function mapProjectStatus({ type, state, stateReason = null, isDraft = false, merged = false,
+export function mapProjectStatus({ type, state, isDraft = false,
   currentStatus = null, checksPassed = false, hasChanges = false }) {
-  if (type === "PullRequest" && merged === true) {
-    if (checksPassed) return currentStatus === "Done" ? null : "Done";
-    return currentStatus === "Backlog" ? null : "Backlog";
-  }
-  if (type === "Issue" && state === "CLOSED" && stateReason === "COMPLETED") {
-    return currentStatus === "Done" ? null : "Done";
-  }
-  // Closed-but-unmerged PRs and issues closed as not planned are ambiguous. Preserve
-  // their existing card status for an owner to review instead of inferring completion.
+  // Closing an issue or merging a PR is not acceptance evidence. Never assign Done
+  // automatically; an owner must verify the task's acceptance and release evidence.
   if (state !== "OPEN") return null;
   if (currentStatus === "Done") {
     if (type === "Issue") return "Backlog";
     if (type === "PullRequest") return hasChanges ? (isDraft || !checksPassed ? "In progress" : "In review") : "Backlog";
     return null;
   }
-  if (type === "Issue") {
-    if (currentStatus === "Done") return "Backlog";
-    return currentStatus === null ? "Backlog" : null;
-  }
+  if (type === "Issue") return currentStatus === null ? "Backlog" : null;
   if (type === "PullRequest") {
     if (currentStatus === "In review" && !checksPassed) return "In progress";
     if (!hasChanges) return ["In progress", "In review"].includes(currentStatus) ? "Backlog" : null;
@@ -224,19 +214,6 @@ async function readAllWorkItems(owner, repos, token) {
   return { items, failures };
 }
 
-async function readMergedPullRequestChecks(pullRequestIds, token) {
-  const byId = new Map();
-  const query = `query($ids:[ID!]!){nodes(ids:$ids){... on PullRequest{id headRefOid commits(last:1){nodes{commit{oid statusCheckRollup{contexts(first:100){pageInfo{hasNextPage} nodes{__typename ... on CheckRun{name status conclusion} ... on StatusContext{context state}}}}}}}}}}`;
-  for (let offset = 0; offset < pullRequestIds.length; offset += 50) {
-    const ids = pullRequestIds.slice(offset, offset + 50);
-    const data = await graphql(query, { ids }, token);
-    const nodes = data?.nodes;
-    if (!Array.isArray(nodes) || nodes.length !== ids.length) throw new Error("GitHub returned an incomplete merged-PR check inventory; no Project #4 changes were made");
-    for (const node of nodes) if (node?.id) byId.set(node.id, node);
-  }
-  return byId;
-}
-
 async function addProjectItem(projectId, contentId, token) {
   const mutation = "mutation($project:ID!,$content:ID!){addProjectV2ItemById(input:{projectId:$project,contentId:$content}){item{id}}}";
   const data = await graphql(mutation, { project: projectId, content: contentId }, token);
@@ -309,8 +286,6 @@ async function reconcileBoard(owner, token, { dryRun = true } = {}) {
     });
   }
   const workItems = [...sourceById.values()];
-  const mergedPullRequestIds = workItems.filter((item) => item.type === "PullRequest" && item.merged === true).map((item) => item.id);
-  const mergedChecksById = await readMergedPullRequestChecks(mergedPullRequestIds, token);
   const { byContent, counts } = buildStatusIndex(boardItems);
   const missingMetadata = [];
   for (const item of boardItems) {
@@ -332,22 +307,15 @@ async function reconcileBoard(owner, token, { dryRun = true } = {}) {
   for (const item of workItems) {
     const current = byContent.get(item.id);
     const lastCommit = item.type === "PullRequest" ? item.commits?.nodes?.at(-1)?.commit : null;
-    const mergedPR = item.type === "PullRequest" && item.merged === true ? mergedChecksById.get(item.id) : null;
-    const checkedCommit = lastCommit?.oid ? lastCommit : mergedPR?.commits?.nodes?.at(-1)?.commit;
-    const checks = checkedCommit?.statusCheckRollup?.contexts;
-    const checksPassed = checkedCommit?.oid === item.headRefOid && exactHeadChecksPassed({
+    const checks = lastCommit?.statusCheckRollup?.contexts;
+    const checksPassed = lastCommit?.oid === item.headRefOid && exactHeadChecksPassed({
       contexts: checks?.nodes,
       hasMore: checks?.pageInfo?.hasNextPage
     });
     const hasChanges = item.type === "PullRequest" && item.commits?.totalCount > 0 && item.headRefOid !== item.baseRefOid;
-    if (current && item.type === "PullRequest" && item.state === "CLOSED" && !item.merged) {
-      needsReview.push(item.repository + " #" + item.number + " is closed but unmerged; its current Status was preserved for owner review.");
-    }
-    if (current && item.type === "Issue" && item.state === "CLOSED" && item.stateReason !== "COMPLETED") {
-      needsReview.push(item.repository + " #" + item.number + " is closed as " + (item.stateReason || "unknown") + "; completion was not inferred.");
-    }
-    if (current && item.type === "PullRequest" && item.merged && !checksPassed) {
-      needsReview.push(item.repository + " #" + item.number + " is merged, but successful checks on exact head " + (item.headRefOid || "unknown") + " could not be verified; it is assigned Backlog for verification follow-up.");
+    if (current && item.state !== "OPEN" && current.status !== "Done") {
+      const kind = item.type === "PullRequest" && item.merged ? "merged" : "closed";
+      needsReview.push(item.repository + " #" + item.number + " is " + kind + "; its Status was preserved. Verify acceptance criteria and product/release evidence before manually moving it to Done.");
     }
     const desired = mapProjectStatus({
       type: item.type, state: item.state, stateReason: item.stateReason,

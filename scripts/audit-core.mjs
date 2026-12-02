@@ -737,7 +737,7 @@ export function summarizePullRequestInventory({ open, recentlyClosed }) {
 
     return {
       number: pullRequest.number,
-      title: pullRequest.title.replace(/\\s+/g, " ").trim(),
+      title: pullRequest.title.replace(/\s+/g, " ").trim(),
       state: expectedState,
       draft: Boolean(pullRequest.draft),
       updatedAt: typeof pullRequest.updated_at === "string" ? pullRequest.updated_at : null,

@@ -87,7 +87,7 @@ test("portfolio Rust matrix pins all eleven immutable revisions to the approved 
     "Brightdesk-Planner": { ref: "897ab6cc2e1be5d6f14954d168146de5ea5e4083", node: "24.22.2", rust: "1.99.1" },
     "Brightdesk-To-Do": { ref: "29b20b02eb0a2e92f7baceaa103078801ebd91ad", node: "24.22.2", rust: "1.99.1" },
     "Brightdesk-Workspace": { ref: "1babfbb83dc4af8e30af601962ae72edcf3269d6", node: "24.22.2", rust: "1.99.1" },
-    "Brightdesk-suite": { ref: "fb442ffafb66cb49ac97d09e73f4c07a4b9cb280", node: "24.22.2", rust: "1.99.1" }
+    "Brightdesk-suite": { ref: "481e993d27b3f210081a77741f64df677a06161c", node: "24.22.2", rust: "1.99.1" }
   };
   assert.equal(Object.keys(expected).length, 11);
   assert.ok(workflow.includes('node-version: "${{ matrix.node_version }}"'));

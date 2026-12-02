@@ -65,7 +65,7 @@ The last verified PR #39 revision before this refresh was e97bc201fba07250d88a49
 
 Project #4 monitor hardening from PR #45 is being consolidated into PR #39: repository discovery is case-insensitive (including the lower-case Brightdesk-suite repository), and public-runner error output can be reduced to a generic message with PROJECT4_SAFE_PUBLIC_LOGS=true. The detailed report remains on the ephemeral runner and is not intended for upload. The monitor uses separate credentials: BRIGHTDESK_ECOSYSTEM_READ for read-only repository evidence and BRIGHTDESK_PROJECT_TOKEN for the existing Project board only. The monitor defaults to dry-run unless PROJECT4_DRY_RUN=false is explicitly supplied.
 
-No Project #4 workflow schedule is present in the reviewed Brightdesk-AI workflow set. No Project #4 board write, token change, permission change, workflow activation, merge or release was performed. PR #39 remains draft and unmerged; the newly combined monitor changes still require exact-head validation. PR #41 remains a separate draft because its overlapping workflow edits reintroduce the legacy stored read-token/artifact flow and weaken the paired README/SECURITY freshness gate. Its separate Qwen smoke workflow changes still need runner-cost and policy review before they can be adopted.
+No Project #4 workflow schedule is present in the reviewed Brightdesk-AI workflow set. No Project #4 board write, token change, permission change, workflow activation, merge or release was performed. PR #39 remains draft and unmerged; the newly combined monitor changes still require exact-head validation. PR #41 remains a separate draft because its overlapping workflow edits reintroduce the legacy stored read-token/artifact flow and weaken the paired README/SECURITY freshness gate. The safe Qwen workflow updates are now carried into this PR: both smoke tests are manual-only and use Node.js 26.14.0 (and Rust 1.100.1 for embedding), while retaining the owner-managed Apple Silicon runner so no hosted macOS runner is selected. The shared-workflow migration remains separate from PR #41.
 
 ### 2 December 2026 — current position and latest recorded checks
 
@@ -388,10 +388,10 @@ The main branch currently defines these GitHub Actions workflows:
 | `portfolio-rust-validation.yml` | Pinned Rust validation across the Suite and ten application repositories |
 | `rust-engine.yml` | Rust, Node-API, and native-required Brightdesk-AI tests |
 | `readme-freshness.yml` | Requires a root README update when non-Markdown implementation or configuration files change |
-| `qwen-live-smoke.yml` | Explicit local Qwen chat smoke test |
-| `qwen-embedding-smoke.yml` | Explicit local Qwen embedding smoke test |
+| `qwen-live-smoke.yml` | Manual-only local Qwen chat smoke test on owner-managed Apple Silicon |
+| `qwen-embedding-smoke.yml` | Manual-only local Qwen embedding smoke test on owner-managed Apple Silicon |
 
-The main-branch audit and portfolio validation workflows in the current draft are being moved to GitHub-hosted Ubuntu runners; this change is not active until PR #39 is reviewed and merged. The Rust engine workflow uses its own CI configuration. Cross-repository access remains scoped to the approved allowlist. The local Qwen smoke tests are explicit workflows, not proof that a model is continuously available.
+The main-branch audit and portfolio validation workflows in the current draft are being moved to GitHub-hosted Ubuntu runners; this change is not active until PR #39 is reviewed and merged. The Rust engine workflow uses its own CI configuration. Cross-repository access remains scoped to the approved allowlist. The local Qwen smoke tests are manual-only, run only on the existing owner-managed Apple Silicon runner, and are not routine CI or release-build jobs. They use the current direct Node.js/Rust pins; no GitHub-hosted macOS runner is selected.
 
 The README freshness workflow runs on pull requests and pushes to `main`. In this draft it requires both the root README and SECURITY policy to be updated for implementation/configuration changes. It does not replace human review of factual accuracy, security, or current visual references.
 

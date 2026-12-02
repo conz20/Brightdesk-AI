@@ -188,6 +188,12 @@ When a public-runner wrapper is separately reviewed, it must set PROJECT4_SAFE_P
 
 No Project #4 schedule was configured or activated by the reviewed PRs. No live board write, token update, permission change, workflow activation, merge, release or backup operation was performed. The new monitor hardening creates a new unverified PR #39 head and requires fresh focused tests and exact-head review before it can be treated as validated.
 
+## Local Qwen smoke-test runner policy — 3 December 2026
+
+The Qwen live-chat and embedding smoke workflows are manual-only (workflow_dispatch); they do not run automatically on feature-branch pushes. They remain on the existing owner-managed self-hosted Apple Silicon runner because the model-server bootstrap and local inference path are macOS-specific in the current workflow. This is an optional local-model smoke test, not routine CI, product packaging, a public release build, or a customer runtime dependency. No GitHub-hosted macOS runner is selected, and no paid runner is authorised.
+
+The workflows now pin Node.js 26.14.0, Rust 1.100.1 for the embedding test, actions/setup-node v7.1.0 at its verified commit SHA, and actions/checkout v7.0.1 at its verified commit SHA. Model and server downloads remain checksum-verified, use temporary runner storage, and are cleaned up on exit. Keep private task data on the local model path; do not send private code or customer content to external model providers. These workflow updates do not change secrets, permissions or product release workflows.
+
 ## Current daily maintenance verification — 2 December 2026
 
 Current PR #39 head: 8d9fcf49043c65071e23e4186ee9bd32eede5703. PR #39 remains open, draft and unmerged.
@@ -208,4 +214,4 @@ The portfolio matrix's staged version pins are recorded above. The three stable-
 
 The last successfully verified PR #39 revision before the current monitor/documentation consolidation was e97bc201fba07250d88a49459af4c7ae7ba7025e. Brightdesk-Pages hosted support validation [run 46852039776](https://github.com/conz20/Brightdesk-Pages/actions/runs/46852039776), Brightdesk-AI job 143359140068, completed successfully: Node.js regression tests, Rust formatting, Clippy, Rust tests and the native Node-API build all passed. This is exact-head evidence for e97bc20 only.
 
-The current PR #39 refresh includes the PR #45 Project #4 case-insensitive repository filtering and safe public-log handling, plus regression coverage. The refreshed head has not yet been validated. The previous run must not be carried forward as evidence for this new head. The support validation does not prove a complete 29-repository audit, a passing eleven-target product/Suite matrix, or Project #4 board mutation. PR #39 remains draft and unmerged; no live board write has been performed.
+The current PR #39 refresh includes the PR #45 Project #4 case-insensitive repository filtering and safe public-log handling, plus regression coverage. It also makes both local Qwen smoke workflows manual-only and aligns their runtime/action pins, while retaining the existing self-hosted Apple Silicon test runner. This new head has not yet been validated. The previous run must not be carried forward as evidence for this new head. The support validation does not prove a complete 29-repository audit, a passing eleven-target product/Suite matrix, or Project #4 board mutation. PR #39 remains draft and unmerged; no live board write has been performed.

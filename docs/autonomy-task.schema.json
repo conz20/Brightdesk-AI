@@ -153,7 +153,7 @@
         },
         "url": {
           "type": "string",
-          "pattern": "^https://github\\\\.com/conz20/[A-Za-z0-9][A-Za-z0-9._-]{0,99}/issues/[1-9][0-9]*$"
+          "pattern": "^https://github\\.com/conz20/[A-Za-z0-9][A-Za-z0-9._-]{0,99}/issues/[1-9][0-9]*$"
         },
         "state": {
           "const": "open"

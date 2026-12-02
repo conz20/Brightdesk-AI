@@ -703,6 +703,66 @@ function repositoryDetail(item) {
   return item.reason ?? "No further detail";
 }
 
+export function summarizePullRequestInventory({ open, recentlyClosed }) {
+  if (!Array.isArray(open) || !Array.isArray(recentlyClosed)) {
+    throw new TypeError("open and recentlyClosed pull requests must be arrays");
+  }
+
+  const seenNumbers = new Set();
+  const normalize = (pullRequest, expectedState) => {
+    if (!pullRequest || typeof pullRequest !== "object" || Array.isArray(pullRequest)) {
+      throw new TypeError("pull request must be an object");
+    }
+    if (!Number.isInteger(pullRequest.number) || pullRequest.number < 1) {
+      throw new TypeError("pull request number must be a positive integer");
+    }
+    if (seenNumbers.has(pullRequest.number)) {
+      throw new Error("duplicate pull request number: " + pullRequest.number);
+    }
+    seenNumbers.add(pullRequest.number);
+
+    if (pullRequest.state !== expectedState) {
+      throw new Error("pull request #" + pullRequest.number + " must have state " + expectedState);
+    }
+    if (typeof pullRequest.title !== "string" || !pullRequest.title.trim()) {
+      throw new TypeError("pull request #" + pullRequest.number + " must have a title");
+    }
+
+    const headSha = pullRequest.head?.sha;
+    const baseSha = pullRequest.base?.sha;
+    if (typeof headSha !== "string" || !/^[a-f0-9]{40}$/i.test(headSha) ||
+        typeof baseSha !== "string" || !/^[a-f0-9]{40}$/i.test(baseSha)) {
+      throw new Error("pull request #" + pullRequest.number + " must include exact 40-character head and base commit SHAs");
+    }
+
+    return {
+      number: pullRequest.number,
+      title: pullRequest.title.replace(/\\s+/g, " ").trim(),
+      state: expectedState,
+      draft: Boolean(pullRequest.draft),
+      updatedAt: typeof pullRequest.updated_at === "string" ? pullRequest.updated_at : null,
+      mergedAt: typeof pullRequest.merged_at === "string" ? pullRequest.merged_at : null,
+      merged: typeof pullRequest.merged_at === "string",
+      headRef: typeof pullRequest.head?.ref === "string" ? pullRequest.head.ref : "unknown",
+      headSha,
+      baseRef: typeof pullRequest.base?.ref === "string" ? pullRequest.base.ref : "unknown",
+      baseSha,
+      url: typeof pullRequest.html_url === "string" ? pullRequest.html_url : null
+    };
+  };
+
+  const normalizedOpen = open.map(pullRequest => normalize(pullRequest, "open"));
+  const normalizedRecentlyClosed = recentlyClosed.map(pullRequest => normalize(pullRequest, "closed"));
+
+  return {
+    status: "ok",
+    openCount: normalizedOpen.length,
+    recentlyClosedCount: normalizedRecentlyClosed.length,
+    open: normalizedOpen,
+    recentlyClosed: normalizedRecentlyClosed
+  };
+}
+
 export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
   const inventory = normalizeInventory(results);
   const lines = [
@@ -725,6 +785,41 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
   lines.push("", "## Portfolio repositories (28 working repositories plus Brightdesk-Archives)", "");
   for (const item of inventory.known) {
     lines.push("- **" + item.name + "** — " + item.status + ": " + repositoryDetail(item));
+
+    if (item.pullRequestInventory?.status === "ok") {
+      const pullRequests = item.pullRequestInventory;
+      lines.push(
+        "  - pull requests: open=" + pullRequests.openCount +
+        "; recently closed=" + pullRequests.recentlyClosedCount +
+        " (latest 5); exact head/base SHAs captured"
+      );
+      for (const pullRequest of pullRequests.open) {
+        lines.push(
+          "  - open PR #" + pullRequest.number +
+          (pullRequest.draft ? " [draft]" : " [ready for review]") +
+          ": " + pullRequest.title +
+          "; head=" + pullRequest.headRef + "@" + pullRequest.headSha +
+          "; base=" + pullRequest.baseRef + "@" + pullRequest.baseSha +
+          (pullRequest.url ? "; " + pullRequest.url : "")
+        );
+      }
+      for (const pullRequest of pullRequests.recentlyClosed) {
+        lines.push(
+          "  - recently closed PR #" + pullRequest.number +
+          (pullRequest.merged ? " [merged]" : " [closed unmerged]") +
+          ": " + pullRequest.title +
+          "; head=" + pullRequest.headRef + "@" + pullRequest.headSha +
+          "; base=" + pullRequest.baseRef + "@" + pullRequest.baseSha +
+          (pullRequest.url ? "; " + pullRequest.url : "")
+        );
+      }
+    } else if (item.pullRequestInventory) {
+      lines.push(
+        "  - pull request inventory=" + item.pullRequestInventory.status +
+        "; result count=unknown; " +
+        (item.pullRequestInventory.reason ?? "Pull request metadata was not verified")
+      );
+    }
     if (item.name === "Brightdesk-Archives" && item.archiveSummary) {
       const archive = item.archiveSummary;
       lines.push(

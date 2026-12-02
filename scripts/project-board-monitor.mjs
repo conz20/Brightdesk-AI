@@ -465,7 +465,9 @@ export async function runProjectBoardMonitor({ env = process.env } = {}) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   runProjectBoardMonitor().then((result) => {
-    console.log("Project #4 monitor complete. Repositories checked: " + result.repositoryCount + "; " + (process.env.PROJECT4_DRY_RUN !== "false" ? "planned changes: " : "changes: ") + result.changes);
+    const message = "Project #4 monitor " + (result.success ? "complete" : "FAILED / BLOCKED") + ". Repositories checked: " + result.repositoryCount + "; " + (process.env.PROJECT4_DRY_RUN !== "false" ? "planned changes: " : "changes: ") + result.changes;
+    if (result.success) console.log(message);
+    else console.error(message + ". See brightdesk-project-4-sync-report.md for details.");
   }).catch((error) => {
     console.error(error instanceof Error ? error.message : "Project #4 monitor failed");
     process.exitCode = 1;

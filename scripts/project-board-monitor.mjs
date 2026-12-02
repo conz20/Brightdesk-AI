@@ -397,7 +397,7 @@ function buildReport({ checkedAt, result, error }) {
   lines.push("- " + (result.dryRun ? "Board changes planned (not applied)" : "Successful board changes recorded") + ": " + result.changes.length);
   lines.push("- GraphQL mutations completed this run: " + result.mutations);
   lines.push("- Mutation budget allocated: " + result.plannedMutations + "/50");
-  lines.push("- Items deferred to a later six-hour cycle: " + result.deferred);
+  lines.push("- Items deferred to the next daily reconciliation: " + result.deferred);
   lines.push("- Failed board changes: " + result.errors.length);
   lines.push("- Missing Workstream/Priority values on existing cards: " + result.missingMetadata.length);
   if (result.changes.length) {
@@ -410,7 +410,7 @@ function buildReport({ checkedAt, result, error }) {
   lines.push("", "## Safety", "",
     "- Only Project #4 cards and the Status field were changed.",
     "- New open issues enter Backlog. Pull requests enter In progress until the exact current head has completed successful checks; only then can a non-draft PR enter In review.",
-    "- Done is assigned only to completed issues or merged PRs with successful checks tied to the exact head SHA. Closed unmerged PRs are left for owner review.",
+    "- Closed issues and merged pull requests are never automatically moved to Done. An owner must verify acceptance criteria and product/release evidence before manually selecting Done.",
     "- Existing manual statuses, including Ready, are preserved unless verified lifecycle evidence requires a transition.",
     "- No repository source, settings, labels, branches, pull-request merges, or releases are changed."
   );

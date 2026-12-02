@@ -151,3 +151,35 @@ test("CLI requires an explicit absolute queue path", async () => {
     error => error.code === "QUEUE_PATH_REQUIRED"
   );
 });
+
+
+test("queue CLI preserves minimal source issue triage provenance for owner review", async t => {
+  const statePath = await setup(t);
+  const sourceIssue = {
+    repository: "Brightdesk-Pages",
+    number: 42,
+    url: "https://github.com/conz20/Brightdesk-Pages/issues/42",
+    state: "open",
+    priority: "action-required",
+    score: 85
+  };
+  const stdout = outputSink();
+  await runAutonomyQueueCli({
+    env: { BRIGHTDESK_AUTONOMY_QUEUE_PATH: statePath },
+    args: ["enqueue"],
+    stdin: Readable.from([JSON.stringify({ ...task, sourceIssue })]),
+    stdout
+  });
+
+  const enqueued = JSON.parse(stdout.toString());
+  assert.deepEqual(enqueued.task.sourceIssue, sourceIssue);
+  const status = outputSink();
+  await runAutonomyQueueCli({
+    env: { BRIGHTDESK_AUTONOMY_QUEUE_PATH: statePath },
+    args: ["status"],
+    stdin: Readable.from([]),
+    stdout: status
+  });
+  assert.deepEqual(JSON.parse(status.toString()).tasks[0].task.sourceIssue, sourceIssue);
+});
+

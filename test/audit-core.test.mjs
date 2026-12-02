@@ -1148,31 +1148,30 @@ test("portfolio Rust matrix gates on a configured read-only credential and check
     new URL("../.github/workflows/portfolio-rust-validation.yml", import.meta.url),
     "utf8"
   );
-  const preflight = workflow.split("\\n  preflight:\\n")[1]?.split("\\n  validate:\\n")[0];
+  const preflight = workflow.split("\n  preflight:\n")[1]?.split("\n  validate:\n")[0];
   assert.ok(preflight, "the repository-access preflight job must exist");
   assert.match(preflight, /BRIGHTDESK_ECOSYSTEM_READ/);
   assert.match(preflight, /Dedicated read-only portfolio credential is configured/);
-  assert.doesNotMatch(preflight, /\\/commits\\/\\$ref/);
-  assert.doesNotMatch(preflight, /\\b(?:curl|gh api)\\b/i);
+  assert.doesNotMatch(preflight, /\/commits\/\$ref/);
+  assert.doesNotMatch(preflight, /\b(?:curl|gh api)\b/i);
 
-  const checkout = workflow.split("      - id: portfolio_checkout\\n")[1]?.split("\\n      - id: portfolio_access\\n")[0];
+  const checkout = workflow.split("      - id: portfolio_checkout\n")[1]?.split("\n      - id: portfolio_access\n")[0];
   assert.ok(checkout, "each matrix job must check out its pinned repository ref");
-  assert.match(checkout, /repository: conz20\\/\\$\\{\\{\\s*matrix\\.project\\s*\\}\\}/);
-  assert.match(checkout, /ref: \\$\\{\\{\\s*matrix\\.ref\\s*\\}\\}/);
-  assert.match(checkout, /token: \\$\\{\\{\\s*secrets\\.BRIGHTDESK_ECOSYSTEM_READ\\s*\\}\\}/);
+  assert.match(checkout, /repository: conz20\/\$\{\{\s*matrix\.project\s*\}\}/);
+  assert.match(checkout, /ref: \$\{\{\s*matrix\.ref\s*\}\}/);
+  assert.match(checkout, /token: \$\{\{\s*secrets\.BRIGHTDESK_ECOSYSTEM_READ\s*\}\}/);
   assert.match(checkout, /persist-credentials: false/);
 
-  const matrix = workflow.split("        include:\\n")[1]?.split("\\n    steps:")[0];
+  const matrix = workflow.split("        include:\n")[1]?.split("\n    steps:")[0];
   assert.ok(matrix, "the portfolio validation matrix must exist");
   assert.equal(
-    matrix.split("\\n").filter(line => line.trim().startsWith("- project:")).length,
+    matrix.split("\n").filter(line => line.trim().startsWith("- project:")).length,
     11,
     "the matrix must preserve the Suite plus ten approved customer products"
   );
-  assert.match(workflow, /validate:\\n\\s+needs: preflight/);
-  assert.match(workflow, /cancel-in-progress:\\s*true/);
+  assert.match(workflow, /validate:\n\s+needs: preflight/);
+  assert.match(workflow, /cancel-in-progress:\s*true/);
 });
-
 test("portfolio Rust verification uses current Rust rollout PR heads and live main refs", async () => {
   const workflow = await readFile(
     new URL("../.github/workflows/portfolio-rust-validation.yml", import.meta.url),

@@ -589,7 +589,9 @@ export function hasAuditFailures(results) {
     incompleteStatuses.has(repository.languageInventoryStatus) ||
     incompleteStatuses.has(repository.adobeBoundaryStatus) ||
     repository.adobeBoundary?.overall === "review-required" ||
-    repository.testSummary?.discovery === "unknown"
+    repository.testSummary?.discovery === "unknown" ||
+    (repository.pullRequestInventory !== undefined &&
+      repository.pullRequestInventory.status !== "ok")
   );
 }
 export function nextGitHubApiPage(linkHeader) {

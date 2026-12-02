@@ -23,6 +23,7 @@ import {
   classifyArchiveAuditStatus,
   nextGitHubApiPage,
   summarizeLanguageInventory,
+  summarizePullRequestInventory,
   classifyAdobeBoundaryEvidence
 } from "../scripts/audit-core.mjs";
 
@@ -1581,4 +1582,109 @@ test("GitHub ref pagination follows only the API next link and stays on the offi
     () => nextGitHubApiPage('<https://attacker.example/repos/conz20/Brightdesk-Pages?page=2>; rel="next"'),
     /GitHub REST API/
   );
+});
+
+
+test("pull request inventory preserves every open PR and exact head/base refs", () => {
+  const summary = summarizePullRequestInventory({
+    open: [{
+      number: 78,
+      title: "Add archive read-only PR coverage",
+      state: "open",
+      draft: true,
+      updated_at: "2026-12-02T06:00:00Z",
+      merged_at: null,
+      head: { ref: "feature/archive-pr-read", sha: "a".repeat(40) },
+      base: { ref: "main", sha: "b".repeat(40) },
+      html_url: "https://github.com/conz20/Brightdesk-Archives/pull/78"
+    }],
+    recentlyClosed: [{
+      number: 77,
+      title: "Record Archive diagnostic evidence",
+      state: "closed",
+      draft: false,
+      updated_at: "2026-12-01T06:00:00Z",
+      merged_at: "2026-12-01T06:01:00Z",
+      head: { ref: "docs/archive-evidence", sha: "c".repeat(40) },
+      base: { ref: "main", sha: "d".repeat(40) },
+      html_url: "https://github.com/conz20/Brightdesk-Archives/pull/77"
+    }]
+  });
+
+  assert.equal(summary.status, "ok");
+  assert.equal(summary.openCount, 1);
+  assert.equal(summary.recentlyClosedCount, 1);
+  assert.deepEqual(summary.open[0], {
+    number: 78,
+    title: "Add archive read-only PR coverage",
+    state: "open",
+    draft: true,
+    updatedAt: "2026-12-02T06:00:00Z",
+    mergedAt: null,
+    merged: false,
+    headRef: "feature/archive-pr-read",
+    headSha: "a".repeat(40),
+    baseRef: "main",
+    baseSha: "b".repeat(40),
+    url: "https://github.com/conz20/Brightdesk-Archives/pull/78"
+  });
+  assert.equal(summary.recentlyClosed[0].merged, true);
+  assert.equal(summary.recentlyClosed[0].headSha, "c".repeat(40));
+});
+
+test("pull request inventory rejects missing exact SHAs and duplicate PR numbers", () => {
+  const base = {
+    number: 1,
+    title: "Test",
+    state: "open",
+    head: { ref: "feature/test", sha: "a".repeat(40) },
+    base: { ref: "main", sha: "b".repeat(40) },
+    html_url: "https://github.com/conz20/Brightdesk-Archives/pull/1"
+  };
+  assert.throws(() => summarizePullRequestInventory({
+    open: [{ ...base, head: { ref: "feature/test" } }],
+    recentlyClosed: []
+  }), /exact 40-character head and base commit SHAs/);
+  assert.throws(() => summarizePullRequestInventory({
+    open: [base],
+    recentlyClosed: [{ ...base, state: "closed" }]
+  }), /duplicate pull request number/);
+});
+
+test("audit report distinguishes blocked PR retrieval from a genuine zero-PR result", () => {
+  const empty = summarizePullRequestInventory({ open: [], recentlyClosed: [] });
+  const report = buildAuditReport({
+    checkedAt: "2026-12-02T00:00:00.000Z",
+    tokenConfigured: true,
+    results: [
+      {
+        name: "Brightdesk-Archives",
+        status: "ok",
+        pullRequestInventory: {
+          status: "inaccessible",
+          reason: "Pull Requests: read permission is not available to this token (HTTP 404)"
+        }
+      },
+      { name: "Brightdesk-AI", status: "ok", pullRequestInventory: empty }
+    ]
+  });
+
+  assert.match(report, /Brightdesk-Archives.*pull request inventory=inaccessible/);
+  assert.match(report, /Brightdesk-AI.*pull requests: open=0; recently closed=0/);
+  assert.doesNotMatch(report, /Brightdesk-Archives.*open=0/);
+});
+
+test("auditor requests paginated open PRs and a bounded recent-closed PR sample", async () => {
+  const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
+  assert.match(source, /pulls\?state=open/);
+  assert.match(source, /pulls\?state=closed/);
+  assert.match(source, /nextGitHubApiPage/);
+  assert.match(source, /BRIGHTDESK_PULL_REQUESTS_READ/);
+});
+
+test("audit workflow requests an optional least-privilege Pull requests read token", async () => {
+  const workflow = await readFile(new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url), "utf8");
+  assert.match(workflow, /permission-pull-requests: read/);
+  assert.match(workflow, /continue-on-error: true/);
+  assert.match(workflow, /BRIGHTDESK_PULL_REQUESTS_READ:/);
 });

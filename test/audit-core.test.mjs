@@ -1079,7 +1079,7 @@ test("audit workflows run on hosted runners and keep cross-repository access own
   assert.ok(testJob.includes("github.event_name == 'workflow_dispatch'"));
   assert.ok(testJob.includes("github.actor == github.repository_owner"));
 
-  assert.ok(auditJob.includes("github.event_name == 'pull_request'"));
+  assert.ok(!auditJob.includes("github.event_name == 'pull_request'"));
   assert.ok(auditJob.includes("github.event_name == 'schedule'"));
   assert.ok(auditJob.includes("github.event_name == 'workflow_dispatch'"));
   assert.ok(auditJob.includes("github.actor == github.repository_owner"));

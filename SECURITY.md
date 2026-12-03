@@ -250,3 +250,11 @@ The run validates the current Node.js regression suite only. It does not validat
 ## Action pin test correction — 4 December 2026
 
 After actions/setup-node was upgraded to the immutable v7.2.0 SHA `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce`, the first full exact-head Node test run failed because two workflow-policy regression tests still asserted the old v7.1.0 action SHA. Both assertions are now aligned to v7.2.0. The focused Project #4 monitor tests had passed, but the full suite failure means the intermediate head was not validated. The corrected test commit creates a new PR head; do not treat the earlier 18/18 focused result as proof that the full suite passes on the new head. Fresh exact-head tests are required.
+
+## Final corrected exact-head test result — 4 December 2026
+
+The current AI PR #39 candidate `bab77c200b667fe9980ade98d9bcf897b6ed18dd` passed the owner-gated public exact-head source validation [run 47199700017](https://github.com/conz20/Brightdesk-Assets/actions/runs/47199700017) on GitHub-hosted Ubuntu using Node.js 26.14.0: the focused Project #4 monitor tests passed **18/18** and the full AI Node.js suite passed **249/249**. The run also passed Developer Tools PR #19's 253 Node and 32 Python audit tests. Private diagnostics were not published; only aggregate counts were reported.
+
+The intermediate head `ffdd8ba...` failed two tests because test expectations retained the old setup-node v7.1.0 SHA after the workflows moved to v7.2.0. Those expectations now match immutable v7.2.0 SHA `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce`. This validation skipped Project #4 board access and made no board changes. It is Linux source-test evidence only, not proof of native macOS/Windows AI integration, portfolio audit completion, backup/restore, or release acceptance.
+
+A documentation-only follow-up is being added after this validated code/test revision. Recheck exact-head validation for that new documentation commit before treating the new PR head as tested.

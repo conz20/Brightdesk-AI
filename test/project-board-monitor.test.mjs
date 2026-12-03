@@ -223,7 +223,7 @@ test("public Project #4 run summary contains aggregate counts but no card identi
     error: null
   });
   assert.match(summary, /dry-run/);
-  assert.match(summary, /Repositories checked: 29/);
+  assert.match(summary, /Brightdesk repositories checked: 29/);
   assert.match(summary, /Open issues and pull requests: 321/);
   assert.match(summary, /Planned changes: 1/);
   assert.match(summary, /Completed Project mutations: 0/);

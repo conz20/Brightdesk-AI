@@ -17,7 +17,16 @@ export function safePublicError(error) {
   if (/GitHub REST 401|Bad credentials|authentication failed/i.test(message)) {
     return "GitHub rejected an authentication credential";
   }
-  if (/GitHub REST 403|Resource not accessible by integration|FORBIDDEN/i.test(message)) {
+  if (/GitHub REST 403 during installation repository inventory/i.test(message)) {
+    return "the GitHub App could not list its installed Brightdesk repositories";
+  }
+  if (/GitHub GraphQL 403 during Project #4 board read/i.test(message)) {
+    return "the Project #4 board credential was denied access";
+  }
+  if (/GitHub GraphQL 403 during repository issue\/PR inventory/i.test(message)) {
+    return "the GitHub App was denied issue or pull-request read access";
+  }
+  if (/GitHub REST 403|GitHub GraphQL 403|Resource not accessible by integration|FORBIDDEN/i.test(message)) {
     return "GitHub denied a permission required by the monitor";
   }
   if (/Project #4 was not found or is not accessible/i.test(message)) {
@@ -201,8 +210,18 @@ function authHeaders(token) {
 
 async function restJson(path, token) {
   const response = await fetchWithRetry(fetch, API + path, { headers: authHeaders(token), signal: AbortSignal.timeout(30000) });
-  if (!response.ok) throw new Error("GitHub REST " + response.status + " while reading " + path);
+  if (!response.ok) {
+    const operation = path.startsWith("/installation/repositories")
+      ? "installation repository inventory" : "repository metadata read";
+    throw new Error("GitHub REST " + response.status + " during " + operation);
+  }
   return response.json();
+}
+
+function graphqlOperation(variables) {
+  if (variables && variables.login === "conz20" && variables.number === 4) return "Project #4 board read";
+  if (variables && typeof variables.name === "string") return "repository issue/PR inventory";
+  return "Project #4 update";
 }
 
 async function graphql(query, variables, token) {
@@ -213,9 +232,12 @@ async function graphql(query, variables, token) {
     signal: AbortSignal.timeout(30000)
   });
   const payload = await response.json().catch(() => ({}));
+  const operation = graphqlOperation(variables);
+  if (response.status === 403) {
+    throw new Error("GitHub GraphQL 403 during " + operation);
+  }
   if (!response.ok || payload.errors?.length) {
-    const message = payload.errors?.map((item) => item.message).join("; ") || ("HTTP " + response.status);
-    throw new Error("GitHub GraphQL request failed: " + message);
+    throw new Error("GitHub GraphQL request failed during " + operation);
   }
   return payload.data;
 }

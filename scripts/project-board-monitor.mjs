@@ -50,8 +50,20 @@ export function safePublicError(error) {
   if (/duplicate cards/i.test(message)) {
     return "Project #4 contains duplicate work-item cards";
   }
+  if (/GitHub GraphQL permission denied during Project #4 card add/i.test(message)) {
+    return "the Project #4 token was denied a card-add operation";
+  }
+  if (/GitHub GraphQL permission denied during Project #4 Status update/i.test(message)) {
+    return "the Project #4 token was denied a Status-update operation";
+  }
   if (/GitHub GraphQL permission denied during Project #4 update/i.test(message)) {
     return "the Project #4 token was denied write access";
+  }
+  if (/GitHub GraphQL request failed during Project #4 card add/i.test(message)) {
+    return "GitHub rejected a Project #4 card-add operation";
+  }
+  if (/GitHub GraphQL request failed during Project #4 Status update/i.test(message)) {
+    return "GitHub rejected a Project #4 Status-update operation";
   }
   if (/GitHub GraphQL request failed during Project #4 update/i.test(message)) {
     return "GitHub rejected a Project #4 board write";
@@ -253,6 +265,8 @@ function graphqlOperation(query, variables) {
   if (variables && typeof variables.login === "string" && variables.number === 4) return "Project #4 board read";
   if (typeof query === "string" && query.includes("statusCheckRollup")) return "pull-request check rollup";
   if (variables && typeof variables.name === "string") return "repository issue/PR inventory";
+  if (typeof query === "string" && query.includes("addProjectV2ItemById")) return "Project #4 card add";
+  if (typeof query === "string" && query.includes("updateProjectV2ItemFieldValue")) return "Project #4 Status update";
   return "Project #4 update";
 }
 

@@ -1,8 +1,8 @@
 name: README freshness
 
+# Pull-request README freshness is checked on the free public runner in
+# Brightdesk-Assets. This private-repository workflow checks merged main pushes.
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches:
       - main
@@ -13,7 +13,8 @@ permissions:
 jobs:
   readme-freshness:
     name: Require README updates for product changes
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Check out the change
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683

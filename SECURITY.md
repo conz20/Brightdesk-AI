@@ -24,3 +24,16 @@ Bright Desk software is intended to remain local-first. Security changes must no
 ## Repository access
 
 A report, issue, pull request, fork, or contribution does not grant repository access. Collaboration permissions remain repository-specific and require explicit Bright Desk owner approval.
+
+## Project #4 monitor credentials and board writes
+
+The Project #4 monitor has two independent credential boundaries:
+
+- `BRIGHTDESK_ECOSYSTEM_READ` is a short-lived GitHub App installation token for the explicitly approved Brightdesk repositories. It is limited to read-only repository contents, issues, and pull requests.
+- `BRIGHTDESK_PROJECT_TOKEN` is an owner-managed classic personal access token with the `project` scope only. It is used for the personal Project #4 board; it must not be given repository, issue, pull-request, administration, Actions, or release permissions.
+
+Never pass the Project token to pull-request code, feature-branch validation, tests, or untrusted workflows. The public runner may expose it only to the monitor step after checking out the monitor from protected `main`. Manual dispatch defaults to dry-run. Scheduled runs must remain dry-run until a separate owner-controlled setting is enabled after a reviewed successful dry-run.
+
+The monitor must fail closed if the installed repository inventory, issue/PR inventory, Project identity, or exact approved Status options cannot be completely read. Dry-run must perform no GraphQL mutations. Limit write-enabled runs to the existing Project #4 board and Status field; do not automatically mark closed issues or merged pull requests Done. Preserve owner-selected fields outside Status. Keep private reports and board contents on the ephemeral runner, redact public diagnostics, and never store or print secret values.
+
+The monitor evaluates pull-request checks using the aggregate GitHub commit `StatusCheckRollup`: the PR head commit must match exactly, the rollup state must be `SUCCESS`, and at least one check/status context must be reported. It does not query individual CheckRun details. Unknown, missing, empty, pending, failed, errored or stale-head evidence never qualifies as a passed check. Do not add Checks: Read or Commit statuses: Read permissions to the repository App merely to retrieve individual check names; the aggregate signal is sufficient for this status decision.

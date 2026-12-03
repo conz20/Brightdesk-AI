@@ -2,9 +2,25 @@ name: Brightdesk Rust Node-API engine
 on:
   push:
     branches: [main, "feature/**"]
-    paths: ["rust/**", "native/**", "scripts/**", "package.json", "test/**", ".github/workflows/rust-engine.yml"]
+    paths:
+      - "rust/**"
+      - "native/**"
+      - "scripts/build-native.mjs"
+      - "scripts/rust-engine.mjs"
+      - "scripts/rust-engine-fallback.mjs"
+      - "package.json"
+      - "test/rust-engine.test.mjs"
+      - "test/embedding-bridge.test.mjs"
   pull_request:
-    paths: ["rust/**", "native/**", "scripts/**", "package.json", "test/**", ".github/workflows/rust-engine.yml"]
+    paths:
+      - "rust/**"
+      - "native/**"
+      - "scripts/build-native.mjs"
+      - "scripts/rust-engine.mjs"
+      - "scripts/rust-engine-fallback.mjs"
+      - "package.json"
+      - "test/rust-engine.test.mjs"
+      - "test/embedding-bridge.test.mjs"
   workflow_dispatch:
 permissions:
   contents: read

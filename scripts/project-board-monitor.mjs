@@ -1,4 +1,4 @@
-import { writeFile } from "node:fs/promises";
+import { appendFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -6,6 +6,80 @@ const API = "https://api.github.com";
 const GRAPHQL = "https://api.github.com/graphql";
 
 export const REQUIRED_STATUSES = Object.freeze(["Backlog", "Ready", "In progress", "In review", "Done"]);
+export function safePublicError(error) {
+  const message = error instanceof Error ? error.message : typeof error === "string" ? error : "";
+  if (/owner-scoped GitHub Project token was not provided/i.test(message)) {
+    return "the Project #4 token is missing";
+  }
+  if (/short-lived Brightdesk repository-read token was not provided/i.test(message)) {
+    return "the repository-read token is missing";
+  }
+  if (/GitHub REST 401|Bad credentials|authentication failed/i.test(message)) {
+    return "GitHub rejected an authentication credential";
+  }
+  if (/GitHub REST 403|Resource not accessible by integration|FORBIDDEN/i.test(message)) {
+    return "GitHub denied a permission required by the monitor";
+  }
+  if (/Project #4 was not found or is not accessible/i.test(message)) {
+    return "Project #4 could not be found or accessed";
+  }
+  if (/Project #4 title does not match/i.test(message)) {
+    return "Project #4 identity did not match the expected board";
+  }
+  if (/Project #4 Status options are not the exact approved five/i.test(message)) {
+    return "Project #4 Status options do not match the approved five";
+  }
+  if (/Issue\/PR inventory incomplete/i.test(message)) {
+    return "a repository issue/PR inventory could not be read completely";
+  }
+  if (/empty, duplicate or out-of-owner Brightdesk inventory/i.test(message)) {
+    return "the installed Brightdesk repository inventory was incomplete or invalid";
+  }
+  if (/duplicate cards/i.test(message)) {
+    return "Project #4 contains duplicate work-item cards";
+  }
+  if (/Project #4 update\\(s\\) could not be completed/i.test(message)) {
+    return "one or more board updates failed";
+  }
+  if (/GitHub GraphQL request failed/i.test(message)) {
+    return "GitHub rejected a GraphQL request";
+  }
+  return "an unexpected monitor error occurred";
+}
+
+function safeCount(value) {
+  return Number.isSafeInteger(value) && value >= 0 ? String(value) : "unknown";
+}
+
+export function buildSafeSummary({ checkedAt, result, error }) {
+  const safeTime = typeof checkedAt === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(checkedAt)
+    ? checkedAt : "not available";
+  const lines = [
+    "## Brightdesk Project #4 monitor",
+    "",
+    "- Checked: " + safeTime,
+    "- Result: " + (error ? "BLOCKED" : "completed"),
+    "- Mode: " + (result ? (result.dryRun ? "dry-run (no board writes)" : "write-enabled") : "not started")
+  ];
+  if (result) {
+    lines.push(
+      "- Brightdesk repositories checked: " + safeCount(result.repositories),
+      "- Open issues and pull requests: " + safeCount(result.issueAndPullRequestCount),
+      "- Existing Project cards before sync: " + safeCount(result.boardItemCountBefore),
+      "- Missing cards found: " + safeCount(result.missingBefore),
+      "- Planned changes: " + safeCount(Array.isArray(result.changes) ? result.changes.length : null),
+      "- Planned mutations: " + safeCount(result.plannedMutations),
+      "- Completed Project mutations: " + safeCount(result.mutations),
+      "- Deferred items: " + safeCount(result.deferred),
+      "- Failed operations: " + safeCount(Array.isArray(result.errors) ? result.errors.length : null),
+      "- Missing Workstream/Priority metadata: " + safeCount(Array.isArray(result.missingMetadata) ? result.missingMetadata.length : null)
+    );
+  }
+  if (error) lines.push("- Diagnostic: " + safePublicError(error));
+  lines.push("", "Card names, issue/PR numbers, board contents, tokens and detailed diagnostics are not included in this public summary.", "");
+  return lines.join("\n");
+}
+
 
 export function missingRequiredStatuses(statuses) {
   if (!Array.isArray(statuses)) throw new TypeError("statuses must be an array");
@@ -426,29 +500,39 @@ export async function runProjectBoardMonitor({ env = process.env } = {}) {
   const owner = env.GITHUB_OWNER || "conz20";
   const projectToken = env.BRIGHTDESK_PROJECT_TOKEN || "";
   const repositoryToken = env.BRIGHTDESK_ECOSYSTEM_READ || "";
-  if (!projectToken) throw new Error("The owner-scoped GitHub Project token was not provided to the Project #4 monitor");
-  if (!repositoryToken) throw new Error("The short-lived Brightdesk repository-read token was not provided to the Project #4 monitor");
   let result = null;
   let error = null;
   try {
+    if (!projectToken) throw new Error("The owner-scoped GitHub Project token was not provided to the Project #4 monitor");
+    if (!repositoryToken) throw new Error("The short-lived Brightdesk repository-read token was not provided to the Project #4 monitor");
     result = await reconcileBoard(owner, projectToken, repositoryToken, { dryRun: env.PROJECT4_DRY_RUN !== "false" });
     if (result.errors.length) error = result.errors.length + " Project #4 update(s) could not be completed";
   } catch (caught) {
     error = caught instanceof Error ? caught.message : "Unknown Project #4 monitor failure";
   }
-  const report = buildReport({ checkedAt: new Date().toISOString(), result, error });
+  const checkedAt = new Date().toISOString();
+  const report = buildReport({ checkedAt, result, error });
   await writeFile("brightdesk-project-4-sync-report.md", report, "utf8");
+  if (env.GITHUB_STEP_SUMMARY) {
+    await appendFile(env.GITHUB_STEP_SUMMARY, buildSafeSummary({ checkedAt, result, error }), "utf8");
+  }
   if (error) process.exitCode = 1;
-  return { success: !error, repositoryCount: result?.repositories ?? 0, changes: result?.changes?.length ?? 0, error };
+  return {
+    success: !error,
+    repositoryCount: result?.repositories ?? 0,
+    changes: result?.changes?.length ?? 0,
+    dryRun: env.PROJECT4_DRY_RUN !== "false",
+    error
+  };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   runProjectBoardMonitor().then((result) => {
-    const message = "Project #4 monitor " + (result.success ? "complete" : "FAILED / BLOCKED") + ". Repositories checked: " + result.repositoryCount + "; " + (process.env.PROJECT4_DRY_RUN !== "false" ? "planned changes: " : "changes: ") + result.changes;
+    const message = "Project #4 monitor " + (result.success ? "complete" : "FAILED / BLOCKED") + ". Mode: " + (result.dryRun ? "dry-run" : "write-enabled") + "; repositories checked: " + result.repositoryCount + "; " + (result.dryRun ? "planned changes: " : "changes: ") + result.changes;
     if (result.success) console.log(message);
-    else console.error(process.env.PROJECT4_SAFE_PUBLIC_LOGS === "true" ? "Project #4 monitor failed; detailed diagnostics remain on the ephemeral runner." : message + ". See brightdesk-project-4-sync-report.md for details.");
+    else console.error(process.env.PROJECT4_SAFE_PUBLIC_LOGS === "true" ? "Project #4 monitor failed: " + safePublicError(result.error) + ". See the run summary for the safe diagnostic category." : message + ". See brightdesk-project-4-sync-report.md for details.");
   }).catch((error) => {
-    console.error(process.env.PROJECT4_SAFE_PUBLIC_LOGS === "true" ? "Project #4 monitor failed; detailed diagnostics remain on the ephemeral runner." : error instanceof Error ? error.message : "Project #4 monitor failed");
+    console.error(process.env.PROJECT4_SAFE_PUBLIC_LOGS === "true" ? "Project #4 monitor failed: " + safePublicError(error) + "." : error instanceof Error ? error.message : "Project #4 monitor failed");
     process.exitCode = 1;
   });
 }

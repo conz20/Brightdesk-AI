@@ -225,3 +225,9 @@ The PR #39 Project #4 regression tests now correct over-escaped regex literals i
 ### Exact-head regression matcher and validation note — 3 December 2026
 
 The PR #39 monitor test regexes for extracting the GraphQL query, checking GraphQL delimiters, and locating workflow YAML files have been corrected. The latest private workflow retries still do not reach any source test step, so the corrected tests remain unverified by CI. The Pages support validation passed its public request/controller checks but did not execute private AI source.
+
+### 3 December 2026 — Project #4 exact-head validation follow-up
+
+Brightdesk-Assets Actions run [#149](https://github.com/conz20/Brightdesk-Assets/actions/runs/47099268682) successfully checked out the exact Brightdesk-AI PR #39 head `631d3177515d1863fae005fcd6ce8da5b3aaba36`, passed README freshness, and passed all **18 focused Project #4 monitor tests** using Node.js 26.14.0. The full Node suite exposed one failing test in the Qwen workflow-policy file: the test looked for a pinned model checksum in the embedding workflow instead of the bootstrap script that performs the download and checksum verification.
+
+The test-only correction is committed on the PR #39 branch as `686a8ecf988a4fca6d0c6456ab393f511282ec7d`. It now checks that the workflow calls `scripts/start-local-qwen-embedding.sh` and that this script declares the model checksum. A new exact-head run is required before treating the full suite as passing. This was a read-only validation run; Project #4 was not queried or modified.

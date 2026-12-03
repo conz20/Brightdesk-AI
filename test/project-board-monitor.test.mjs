@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildSafeSummary, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges } from "../scripts/project-board-monitor.mjs";
+import { buildSafeSummary, emitSafeRunSummary, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges } from "../scripts/project-board-monitor.mjs";
 
 test("pull-request progress requires an actual changed-file count, not merely different branch commits", () => {
   assert.equal(pullRequestHasChanges({
@@ -317,6 +317,36 @@ test("write failure summaries expose safe categories and aggregate mutation coun
   assert.match(summary, /Board write failure categories: the Project #4 token was denied write access \(2\)/);
   assert.match(summary, /Diagnostic: one or more board updates failed/);
   assert.doesNotMatch(summary, /PrivateRepo|AnotherPrivateRepo|#123|#456/);
+});
+
+test("safe Project #4 run summary is emitted as one stdout payload with aggregate diagnostics only", () => {
+  const emitted = [];
+  emitSafeRunSummary((message) => emitted.push(message), {
+    checkedAt: "2026-12-04T00:00:00.000Z",
+    result: {
+      dryRun: false,
+      repositories: 29,
+      issueAndPullRequestCount: 400,
+      boardItemCountBefore: 390,
+      missingBefore: 20,
+      changes: [{ action: "added", repository: "PrivateRepo", number: 12, type: "Issue", status: "Backlog" }],
+      errors: [
+        "Could not add PrivateRepo #12: GitHub GraphQL permission denied during Project #4 card add"
+      ],
+      missingMetadata: [],
+      plannedMutations: 40,
+      mutations: 1,
+      deferred: 0
+    },
+    error: new Error("1 Project #4 update(s) could not be completed")
+  });
+
+  assert.equal(emitted.length, 1);
+  assert.match(emitted[0], /write-enabled/);
+  assert.match(emitted[0], /Completed Project mutations: 1/);
+  assert.match(emitted[0], /Failed operations: 1/);
+  assert.match(emitted[0], /Board write failure categories: the Project #4 token was denied a card-add operation \\(1\\)/);
+  assert.doesNotMatch(emitted[0], /PrivateRepo|#12|GraphQL permission denied|conz20/);
 });
 
 test("safe error classification never includes raw API paths, private names or response details", () => {

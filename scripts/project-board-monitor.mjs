@@ -62,7 +62,7 @@ export function safePublicError(error) {
   if (/GitHub did not confirm the Project Status update/i.test(message)) {
     return "GitHub did not confirm a Project Status update";
   }
-  if (/Project #4 update\\(s\\) could not be completed/i.test(message)) {
+  if (/Project #4 update\(s\) could not be completed/i.test(message)) {
     return "one or more board updates failed";
   }
   if (/GitHub GraphQL request failed/i.test(message)) {

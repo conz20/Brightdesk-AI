@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, selectBrightdeskRepositories, pullRequestHasChanges } from "../scripts/project-board-monitor.mjs";
+import { buildSafeSummary, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges } from "../scripts/project-board-monitor.mjs";
 
 test("pull-request progress requires an actual changed-file count, not merely different branch commits", () => {
   assert.equal(pullRequestHasChanges({
@@ -186,4 +186,57 @@ test("the Ready status is preserved as an owner-selected queue state", () => {
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "Ready" }), null);
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", currentStatus: "Ready", isDraft: true, hasChanges: true }), null);
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", currentStatus: "Ready", isDraft: false, hasChanges: true, checksPassed: true }), null);
+});
+
+
+test("public monitor errors are actionable but never echo private API diagnostics", () => {
+  assert.equal(
+    safePublicError(new Error("The owner-scoped GitHub Project token was not provided to the Project #4 monitor")),
+    "the Project #4 token is missing"
+  );
+  assert.equal(
+    safePublicError(new Error("GitHub REST 403 while reading /repos/conz20/private-repository")),
+    "GitHub denied a permission required by the monitor"
+  );
+  assert.equal(
+    safePublicError(new Error("Unexpected response containing private item title and token-like content")),
+    "an unexpected monitor error occurred"
+  );
+});
+
+test("public Project #4 run summary contains aggregate counts but no card identifiers", () => {
+  const summary = buildSafeSummary({
+    checkedAt: "2026-12-04T00:00:00.000Z",
+    result: {
+      dryRun: true,
+      repositories: 29,
+      issueAndPullRequestCount: 321,
+      boardItemCountBefore: 388,
+      missingBefore: 5,
+      changes: [{ action: "would add", repository: "Brightdesk-Private", number: 123, type: "Issue", status: "Backlog" }],
+      errors: [],
+      missingMetadata: [{ item: "Brightdesk-Private #123", field: "Priority" }],
+      plannedMutations: 10,
+      mutations: 0,
+      deferred: 2
+    },
+    error: null
+  });
+  assert.match(summary, /dry-run/);
+  assert.match(summary, /Repositories checked: 29/);
+  assert.match(summary, /Open issues and pull requests: 321/);
+  assert.match(summary, /Planned changes: 1/);
+  assert.match(summary, /Completed Project mutations: 0/);
+  assert.doesNotMatch(summary, /Brightdesk-Private|#123|token-like|private item title/);
+});
+
+test("failed Project #4 summary exposes only a safe error category", () => {
+  const summary = buildSafeSummary({
+    checkedAt: "2026-12-04T00:00:00.000Z",
+    result: null,
+    error: new Error("GitHub REST 403 while reading /repos/conz20/private-repository")
+  });
+  assert.match(summary, /BLOCKED/);
+  assert.match(summary, /GitHub denied a permission required by the monitor/);
+  assert.doesNotMatch(summary, /private-repository|conz20/);
 });

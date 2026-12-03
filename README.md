@@ -449,3 +449,9 @@ The Project #4 monitor test's GraphQL query matcher and workflow-file extension 
 ### 3 December 2026 — private runner retries and Pages support result
 
 The latest AI source/test revision is 7c6e95c9dfb7991f5a54b6901dc84a1c56e84330. Its three private workflow runs were each retried twice but continued to fail before starting any step. Pages PR #155, pinned to this exact revision, passed its README, Pages install/test and Archive-controller checks; no private AI source ran.
+
+### 3 December 2026 — public Project #4 runner validation and Qwen policy-test correction
+
+Brightdesk-Assets validation run [#149](https://github.com/conz20/Brightdesk-Assets/actions/runs/47099268682) checked out Brightdesk-AI PR #39 at exact head `631d3177515d1863fae005fcd6ce8da5b3aaba36`. The checkout and README-freshness steps passed, and the focused Project #4 monitor suite passed **18 tests, 0 failures** on Node.js 26.14.0. The full Node suite then stopped in the Qwen workflow-policy test because its embedding checksum assertion looked for `MODEL_SHA256` in the workflow file. The workflow delegates the download to `scripts/start-local-qwen-embedding.sh`, where the pinned model SHA-256 is correctly declared and verified.
+
+The test was corrected in commit `686a8ecf988a4fca6d0c6456ab393f511282ec7d` to verify that the workflow invokes the bootstrap script and that the bootstrap script contains the 64-character model checksum. This correction is **not yet validated** by a new Actions run. No full-suite pass, Rust/native build pass, or Project #4 board reconciliation is claimed.

@@ -1,6 +1,6 @@
 # Brightdesk AI
 
-> **Last reviewed: Thursday, 3 December 2026.** This README reflects the latest recorded Brightdesk-AI work and verification evidence available on that date.
+> **Last reviewed: Friday, 4 December 2026.** This README reflects the latest recorded Brightdesk-AI work and verification evidence available on that date.
 
 Brightdesk AI is Brightdesk's **private engineering and development control plane**. It provides read-only portfolio inspection, bounded code analysis, optional model collaboration, Rust-based code intelligence, and structured development proposals.
 
@@ -39,7 +39,7 @@ The product boundary is fixed:
 
 For product UI and design work, follow the [Brightdesk visual and interaction standard](https://github.com/conz20/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md). Brightdesk branding, icons, fonts, and assets must remain original.
 
-## Current GitHub App access boundary — 2 December 2026
+## Historical GitHub App access boundary — 2 December 2026
 
 The latest owner-only Pages diagnostic [run 46619490693](https://github.com/conz20/Brightdesk-Pages/actions/runs/46619490693), recorded in Archive PR #40, created read-only tokens for **14 of 15 private working sources**. Brightdesk-Resource-Delivery did not receive a Contents: read token, and Brightdesk-Archives did not receive its separate destination-write token; Brightdesk-Release-Tools also did not receive its separate Contents: write token. The ecosystem audit's broad read-token request therefore excludes Resource-Delivery and Archives so a missing App installation entry cannot prevent checks of the other repositories. Both repositories remain in the fixed 29-repository inventory and are reported as inaccessible until their App access is repaired by the owner. No row is dropped and no missing source is treated as a pass.
 
@@ -57,7 +57,23 @@ This is the dated record of how Brightdesk-AI was built and changed. It is arran
 
 **History date basis:** Australia/Sydney dates. The earliest README version currently recoverable from the repository's Git history is present in the **3 November 2026** commit [`64b98c2`](https://github.com/conz20/Brightdesk-AI/commit/64b98c2056c5d982e13c998224f43d3235bdf906). This is the earliest surviving README snapshot found, not a claim that no earlier private draft ever existed.
 
-### 3 December 2026 — current review and next validation gate
+### 4 December 2026 — current exact-head status and validation
+
+Brightdesk-AI remains private engineering infrastructure, not a customer product. The live portfolio has **29 repositories (13 public and 16 private)** and exactly ten customer applications. All 29 root README files were fetched during the current owner-controlled inventory pass; that proves file availability and blob identity, not that the full semantic documentation audit is complete.
+
+The canonical Project #4 monitor implementation is **PR #39**, open, draft and unmerged at exact head `e16725f0ec58b175d23b679b20768d1cbec02d32`, based on `3ce481efd01a37fc67b288074683ddd1318ce8c0`. PR #45 remains an open fallback, not the current canonical implementation. The PR #39 branch pins Node.js **26.14.0** and Rust **1.100.1**. AI `main` remains on Node.js **24.22.2** and Rust **1.99.1** until an owner-reviewed merge; the branch pins must not be described as main-branch updates.
+
+Exact-head source-test evidence: the owner-gated, read-only Brightdesk Assets Project #4 validation route completed [run 47197900399](https://github.com/conz20/Brightdesk-Assets/actions/runs/47197900399) successfully on standard GitHub-hosted Ubuntu. It checked out AI PR #39 exact head `e16725f0ec58b175d23b679b20768d1cbec02d32`, used Node.js 26.14.0, passed **18/18** focused Project #4 monitor tests and **249/249** full Brightdesk-AI Node tests. The same run independently checked out DevTools PR #19 exact head `f988455c0b1348e1fd9667a38ed6ac4b2411f9a1`, passing **253/253** Node tests and **32/32** Python audit tests. The runner received a short-lived Contents: Read token scoped only to Brightdesk-AI and Brightdesk-Developer-Tools. Raw private output remained on the ephemeral runner.
+
+The protected-main Project #4 board step was skipped. The branch-validation path did not receive the Project-board token or the broad portfolio token, and no board read/write, schedule activation, permission change, or credential change occurred. This is Linux source-test evidence only; it does not prove native Rust/Node-API/macOS builds, Windows/macOS acceptance, a protected-main dry-run, or an operational board monitor. The AI PR #39 private repository Actions runs have not yet supplied successful exact-head execution; older zero-step runs remain historical evidence only.
+
+The public Pages support-validation request [PR #155](https://github.com/conz20/Brightdesk-Pages/pull/155) was refreshed to fourteen platform jobs across twelve supporting repositories, using current PR heads and bases. It remains draft and owner-gated; the private support matrix does not run from an unmerged Pages PR. No portfolio-wide 29-repository semantic audit or full 11-target Rust matrix is claimed complete.
+
+Backup/recovery remains **not operationally verified**. Pages full-mirror run [47133369849](https://github.com/conz20/Brightdesk-Pages/actions/runs/47133369849) successfully created a read-only token scoped to the fifteen private working sources but failed when creating the Archive-only Contents: Write token; the mirror step was skipped. This establishes token issuance for the requested source allowlist, not that source content was mirrored. The Archive manifest remains `baseline_status: pending`, `continuous_backup_status: not_configured`; the 28-source Version Register has empty histories and no Safe designations. Archives PR #41 remains draft; its validation failed before any step. No backup, read-back, restore, or self-recovery is claimed.
+
+The customer release remains unapproved. No published 0.1.0 Releases API entries or release assets were found for Suite plus the ten products; no install/upgrade/uninstall acceptance is established. No merge, approval, release publication, scheduled board write, backup activation, or owner-setting change was performed.
+
+### 3 December 2026 — historical review and validation snapshot (superseded)
 
 The approved stable toolchain baseline was checked against upstream release sources on 3 December 2026: Node.js 26.14.0 LTS, Rust 1.100.1 stable, Electron 45.6.0, and electron-builder 26.18.1. Electron 45.6.0 embeds Node.js 24.23.0; that embedded runtime is separate from Brightdesk's direct build/development Node.js pin. The Brightdesk-AI draft branch updates its direct Node.js and Rust pins, but the main branch remains on Node.js 24.22.2 and Rust 1.99.1 until an owner-reviewed merge. Portfolio-wide product/Suite updates remain separate work under issue #44.
 

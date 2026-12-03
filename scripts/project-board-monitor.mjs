@@ -7,7 +7,7 @@ const GRAPHQL = "https://api.github.com/graphql";
 
 export const REQUIRED_STATUSES = Object.freeze(["Backlog", "Ready", "In progress", "In review", "Done"]);
 export function safePublicError(error) {
-  const message = error instanceof Error ? error.message : "";
+  const message = error instanceof Error ? error.message : typeof error === "string" ? error : "";
   if (/owner-scoped GitHub Project token was not provided/i.test(message)) {
     return "the Project #4 token is missing";
   }
@@ -37,6 +37,9 @@ export function safePublicError(error) {
   }
   if (/duplicate cards/i.test(message)) {
     return "Project #4 contains duplicate work-item cards";
+  }
+  if (/Project #4 update\\(s\\) could not be completed/i.test(message)) {
+    return "one or more board updates failed";
   }
   if (/GitHub GraphQL request failed/i.test(message)) {
     return "GitHub rejected a GraphQL request";
@@ -497,11 +500,11 @@ export async function runProjectBoardMonitor({ env = process.env } = {}) {
   const owner = env.GITHUB_OWNER || "conz20";
   const projectToken = env.BRIGHTDESK_PROJECT_TOKEN || "";
   const repositoryToken = env.BRIGHTDESK_ECOSYSTEM_READ || "";
-  if (!projectToken) throw new Error("The owner-scoped GitHub Project token was not provided to the Project #4 monitor");
-  if (!repositoryToken) throw new Error("The short-lived Brightdesk repository-read token was not provided to the Project #4 monitor");
   let result = null;
   let error = null;
   try {
+    if (!projectToken) throw new Error("The owner-scoped GitHub Project token was not provided to the Project #4 monitor");
+    if (!repositoryToken) throw new Error("The short-lived Brightdesk repository-read token was not provided to the Project #4 monitor");
     result = await reconcileBoard(owner, projectToken, repositoryToken, { dryRun: env.PROJECT4_DRY_RUN !== "false" });
     if (result.errors.length) error = result.errors.length + " Project #4 update(s) could not be completed";
   } catch (caught) {

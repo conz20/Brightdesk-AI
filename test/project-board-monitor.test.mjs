@@ -345,7 +345,7 @@ test("safe Project #4 run summary is emitted as one stdout payload with aggregat
   assert.match(emitted[0], /write-enabled/);
   assert.match(emitted[0], /Completed Project mutations: 1/);
   assert.match(emitted[0], /Failed operations: 1/);
-  assert.match(emitted[0], /Board write failure categories: the Project #4 token was denied a card-add operation \\(1\\)/);
+  assert.match(emitted[0], /Board write failure categories: the Project #4 token was denied a card-add operation \(1\)/);
   assert.doesNotMatch(emitted[0], /PrivateRepo|#12|GraphQL permission denied|conz20/);
 });
 

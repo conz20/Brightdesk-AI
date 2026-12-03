@@ -73,6 +73,9 @@ Backup/recovery remains **not operationally verified**. Pages full-mirror run [4
 
 The customer release remains unapproved. No published 0.1.0 Releases API entries or release assets were found for Suite plus the ten products; no install/upgrade/uninstall acceptance is established. No merge, approval, release publication, scheduled board write, backup activation, or owner-setting change was performed.
 
+### 4 December 2026 — latest workflow action pin update
+
+Following the successful 4 December public-runner source tests, the seven Brightdesk-AI workflow/test references to `actions/setup-node` were aligned to immutable **v7.2.0** (`8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce`). The Qwen workflow regression test now requires the v7.2.0 SHA. This updates `audit-watchdog.yml`, `brightdesk-audit.yml`, `portfolio-rust-validation.yml`, `qwen-embedding-smoke.yml`, `qwen-live-smoke.yml`, `rust-engine.yml`, and the Qwen workflow-policy test. The previous public run [47197900399](https://github.com/conz20/Brightdesk-Assets/actions/runs/47197900399) validated the prior AI PR #39 head `e16725f0ec58b175d23b679b20768d1cbec02d32`; it does **not** validate the new action-pin commit. The resulting new PR #39 head requires fresh exact-head checks. No main-branch file, credential, permission, board, or schedule was changed.
 ### 3 December 2026 — historical review and validation snapshot (superseded)
 
 The approved stable toolchain baseline was checked against upstream release sources on 3 December 2026: Node.js 26.14.0 LTS, Rust 1.100.1 stable, Electron 45.6.0, and electron-builder 26.18.1. Electron 45.6.0 embeds Node.js 24.23.0; that embedded runtime is separate from Brightdesk's direct build/development Node.js pin. The Brightdesk-AI draft branch updates its direct Node.js and Rust pins, but the main branch remains on Node.js 24.22.2 and Rust 1.99.1 until an owner-reviewed merge. Portfolio-wide product/Suite updates remain separate work under issue #44.

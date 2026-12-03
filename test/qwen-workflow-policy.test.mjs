@@ -23,7 +23,7 @@ function assertOwnerManagedAppleSilicon(source) {
 
 function assertCurrentNodePins(source) {
   assert.match(source, /actions\/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7\.0\.1/);
-  assert.match(source, /actions\/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7\.1\.0/);
+  assert.match(source, /actions\/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7\.1\.0/);
   assert.match(source, /node-version: 26\.14\.0/);
   assert.match(source, /v26\.14\.0/);
 }

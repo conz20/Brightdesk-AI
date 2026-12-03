@@ -248,17 +248,21 @@ test("safe public diagnostics identify which read credential boundary was denied
     "the GitHub App could not list its installed Brightdesk repositories"
   );
   assert.equal(
-    safePublicError(new Error("GitHub GraphQL 403 during Project #4 board read")),
+    safePublicError(new Error("GitHub GraphQL permission denied during Project #4 board read")),
     "the Project #4 board credential was denied access"
   );
   assert.equal(
-    safePublicError(new Error("GitHub GraphQL 403 during repository issue/PR inventory")),
+    safePublicError(new Error("GitHub GraphQL permission denied during pull-request check rollup")),
+    "the GitHub App needs Checks: read and Commit statuses: read to inspect exact-head check rollups"
+  );
+  assert.equal(
+    safePublicError(new Error("GitHub GraphQL permission denied during repository issue/PR inventory")),
     "the GitHub App was denied issue or pull-request read access"
   );
 });
 
 test("safe error classification never includes raw API paths, private names or response details", () => {
-  const error = new Error("GitHub GraphQL 403 during repository issue/PR inventory: private/repository GraphQL detail and secret-like content");
+  const error = new Error("GitHub GraphQL permission denied during repository issue/PR inventory: private/repository GraphQL detail and secret-like content");
   const safe = safePublicError(error);
   assert.match(safe, /issue or pull-request read access/);
   assert.doesNotMatch(safe, /private\/repository|secret-like|GraphQL detail/);

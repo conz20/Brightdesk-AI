@@ -133,6 +133,11 @@ export function buildSafeSummary({ checkedAt, result, error }) {
 }
 
 
+export function emitSafeRunSummary(log, summary) {
+  if (typeof log !== "function") throw new TypeError("log must be a function");
+  log(buildSafeSummary(summary));
+}
+
 export function missingRequiredStatuses(statuses) {
   if (!Array.isArray(statuses)) throw new TypeError("statuses must be an array");
   const available = new Set(statuses.filter((item) => typeof item === "string"));
@@ -565,7 +570,7 @@ function buildReport({ checkedAt, result, error }) {
   return lines.join("\n") + "\n";
 }
 
-export async function runProjectBoardMonitor({ env = process.env } = {}) {
+export async function runProjectBoardMonitor({ env = process.env, log = console.log } = {}) {
   const owner = env.GITHUB_OWNER || "conz20";
   const projectToken = env.BRIGHTDESK_PROJECT_TOKEN || "";
   const repositoryToken = env.BRIGHTDESK_ECOSYSTEM_READ || "";
@@ -582,8 +587,12 @@ export async function runProjectBoardMonitor({ env = process.env } = {}) {
   const checkedAt = new Date().toISOString();
   const report = buildReport({ checkedAt, result, error });
   await writeFile("brightdesk-project-4-sync-report.md", report, "utf8");
+  const safeSummary = { checkedAt, result, error };
   if (env.GITHUB_STEP_SUMMARY) {
-    await appendFile(env.GITHUB_STEP_SUMMARY, buildSafeSummary({ checkedAt, result, error }), "utf8");
+    await appendFile(env.GITHUB_STEP_SUMMARY, buildSafeSummary(safeSummary), "utf8");
+  }
+  if (env.PROJECT4_SAFE_PUBLIC_LOGS === "true") {
+    emitSafeRunSummary(log, safeSummary);
   }
   if (error) process.exitCode = 1;
   return {

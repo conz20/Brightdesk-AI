@@ -259,6 +259,64 @@ test("safe public diagnostics identify which read credential boundary was denied
     safePublicError(new Error("GitHub GraphQL permission denied during repository issue/PR inventory")),
     "the GitHub App was denied issue or pull-request read access"
   );
+  assert.equal(
+    safePublicError(new Error("GitHub GraphQL permission denied during Project #4 card add")),
+    "the Project #4 token was denied a card-add operation"
+  );
+  assert.equal(
+    safePublicError(new Error("GitHub GraphQL permission denied during Project #4 Status update")),
+    "the Project #4 token was denied a Status-update operation"
+  );
+  assert.equal(
+    safePublicError(new Error("GitHub GraphQL permission denied during Project #4 update")),
+    "the Project #4 token was denied write access"
+  );
+  assert.equal(
+    safePublicError(new Error("GitHub GraphQL request failed during Project #4 update")),
+    "GitHub rejected a Project #4 board write"
+  );
+  assert.equal(
+    safePublicError(new Error("GitHub did not return the newly added Project item ID")),
+    "GitHub did not confirm adding a Project card"
+  );
+  assert.equal(
+    safePublicError(new Error("GitHub did not confirm the Project Status update")),
+    "GitHub did not confirm a Project Status update"
+  );
+  assert.equal(
+    safePublicError(new Error("3 Project #4 update(s) could not be completed")),
+    "one or more board updates failed"
+  );
+});
+
+
+test("write failure summaries expose safe categories and aggregate mutation counts only", () => {
+  const summary = buildSafeSummary({
+    checkedAt: "2026-12-04T00:00:00.000Z",
+    result: {
+      dryRun: false,
+      repositories: 29,
+      issueAndPullRequestCount: 411,
+      boardItemCountBefore: 390,
+      missingBefore: 194,
+      changes: [],
+      errors: [
+        "Could not add PrivateRepo #123: GitHub GraphQL permission denied during Project #4 update",
+        "Could not update AnotherPrivateRepo #456: GitHub GraphQL permission denied during Project #4 update"
+      ],
+      missingMetadata: [],
+      plannedMutations: 50,
+      mutations: 0,
+      deferred: 358
+    },
+    error: new Error("2 Project #4 update(s) could not be completed")
+  });
+  assert.match(summary, /write-enabled/);
+  assert.match(summary, /Completed Project mutations: 0/);
+  assert.match(summary, /Failed operations: 2/);
+  assert.match(summary, /Board write failure categories: the Project #4 token was denied write access \(2\)/);
+  assert.match(summary, /Diagnostic: one or more board updates failed/);
+  assert.doesNotMatch(summary, /PrivateRepo|AnotherPrivateRepo|#123|#456/);
 });
 
 test("safe error classification never includes raw API paths, private names or response details", () => {
@@ -272,6 +330,8 @@ test("safe error classification never includes raw API paths, private names or r
 test("permission diagnostics separate check-rollup access from repository inventory access", async () => {
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
   assert.match(source, /query\.includes\("statusCheckRollup"\)/);
+  assert.match(source, /query\.includes\("addProjectV2ItemById"\)/);
+  assert.match(source, /query\.includes\("updateProjectV2ItemFieldValue"\)/);
   assert.match(source, /GitHub GraphQL permission denied during /);
   assert.match(source, /pull-request check rollup/);
   assert.match(source, /response\.status === 401/);

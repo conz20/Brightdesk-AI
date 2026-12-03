@@ -50,13 +50,50 @@ export function safePublicError(error) {
   if (/duplicate cards/i.test(message)) {
     return "Project #4 contains duplicate work-item cards";
   }
-  if (/Project #4 update\\(s\\) could not be completed/i.test(message)) {
+  if (/GitHub GraphQL permission denied during Project #4 card add/i.test(message)) {
+    return "the Project #4 token was denied a card-add operation";
+  }
+  if (/GitHub GraphQL permission denied during Project #4 Status update/i.test(message)) {
+    return "the Project #4 token was denied a Status-update operation";
+  }
+  if (/GitHub GraphQL permission denied during Project #4 update/i.test(message)) {
+    return "the Project #4 token was denied write access";
+  }
+  if (/GitHub GraphQL request failed during Project #4 card add/i.test(message)) {
+    return "GitHub rejected a Project #4 card-add operation";
+  }
+  if (/GitHub GraphQL request failed during Project #4 Status update/i.test(message)) {
+    return "GitHub rejected a Project #4 Status-update operation";
+  }
+  if (/GitHub GraphQL request failed during Project #4 update/i.test(message)) {
+    return "GitHub rejected a Project #4 board write";
+  }
+  if (/GitHub did not return the newly added Project item ID/i.test(message)) {
+    return "GitHub did not confirm adding a Project card";
+  }
+  if (/GitHub did not confirm the Project Status update/i.test(message)) {
+    return "GitHub did not confirm a Project Status update";
+  }
+  if (/Project #4 update\(s\) could not be completed/i.test(message)) {
     return "one or more board updates failed";
   }
   if (/GitHub GraphQL request failed/i.test(message)) {
     return "GitHub rejected a GraphQL request";
   }
   return "an unexpected monitor error occurred";
+}
+
+function safeUpdateFailureCategories(errors) {
+  if (!Array.isArray(errors)) return "not available";
+  const counts = new Map();
+  for (const detail of errors) {
+    const category = safePublicError(detail);
+    counts.set(category, (counts.get(category) || 0) + 1);
+  }
+  return [...counts.entries()]
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([category, count]) => category + " (" + count + ")")
+    .join("; ") || "not available";
 }
 
 function safeCount(value) {
@@ -86,6 +123,9 @@ export function buildSafeSummary({ checkedAt, result, error }) {
       "- Failed operations: " + safeCount(Array.isArray(result.errors) ? result.errors.length : null),
       "- Missing Workstream/Priority metadata: " + safeCount(Array.isArray(result.missingMetadata) ? result.missingMetadata.length : null)
     );
+    if (Array.isArray(result.errors) && result.errors.length) {
+      lines.push("- Board write failure categories: " + safeUpdateFailureCategories(result.errors));
+    }
   }
   if (error) lines.push("- Diagnostic: " + safePublicError(error));
   lines.push("", "Card names, issue/PR numbers, board contents, tokens and detailed diagnostics are not included in this public summary.", "");
@@ -225,6 +265,8 @@ function graphqlOperation(query, variables) {
   if (variables && typeof variables.login === "string" && variables.number === 4) return "Project #4 board read";
   if (typeof query === "string" && query.includes("statusCheckRollup")) return "pull-request check rollup";
   if (variables && typeof variables.name === "string") return "repository issue/PR inventory";
+  if (typeof query === "string" && query.includes("addProjectV2ItemById")) return "Project #4 card add";
+  if (typeof query === "string" && query.includes("updateProjectV2ItemFieldValue")) return "Project #4 Status update";
   return "Project #4 update";
 }
 

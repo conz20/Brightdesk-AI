@@ -49,7 +49,7 @@ function safeCount(value) {
 }
 
 export function buildSafeSummary({ checkedAt, result, error }) {
-  const safeTime = typeof checkedAt === "string" && /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(checkedAt)
+  const safeTime = typeof checkedAt === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(checkedAt)
     ? checkedAt : "not available";
   const lines = [
     "## Brightdesk Project #4 monitor",
@@ -74,7 +74,7 @@ export function buildSafeSummary({ checkedAt, result, error }) {
   }
   if (error) lines.push("- Diagnostic: " + safePublicError(error));
   lines.push("", "Card names, issue/PR numbers, board contents, tokens and detailed diagnostics are not included in this public summary.", "");
-  return lines.join("\\n");
+  return lines.join("\n");
 }
 
 

@@ -260,6 +260,14 @@ test("safe public diagnostics identify which read credential boundary was denied
     "the GitHub App was denied issue or pull-request read access"
   );
   assert.equal(
+    safePublicError(new Error("GitHub GraphQL permission denied during Project #4 card add")),
+    "the Project #4 token was denied a card-add operation"
+  );
+  assert.equal(
+    safePublicError(new Error("GitHub GraphQL permission denied during Project #4 Status update")),
+    "the Project #4 token was denied a Status-update operation"
+  );
+  assert.equal(
     safePublicError(new Error("GitHub GraphQL permission denied during Project #4 update")),
     "the Project #4 token was denied write access"
   );
@@ -322,6 +330,8 @@ test("safe error classification never includes raw API paths, private names or r
 test("permission diagnostics separate check-rollup access from repository inventory access", async () => {
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
   assert.match(source, /query\.includes\("statusCheckRollup"\)/);
+  assert.match(source, /query\.includes\("addProjectV2ItemById"\)/);
+  assert.match(source, /query\.includes\("updateProjectV2ItemFieldValue"\)/);
   assert.match(source, /GitHub GraphQL permission denied during /);
   assert.match(source, /pull-request check rollup/);
   assert.match(source, /response\.status === 401/);

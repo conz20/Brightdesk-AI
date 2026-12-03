@@ -20,10 +20,13 @@ export function safePublicError(error) {
   if (/GitHub REST 403 during installation repository inventory/i.test(message)) {
     return "the GitHub App could not list its installed Brightdesk repositories";
   }
-  if (/GitHub GraphQL 403 during Project #4 board read/i.test(message)) {
+  if (/GitHub GraphQL permission denied during Project #4 board read/i.test(message)) {
     return "the Project #4 board credential was denied access";
   }
-  if (/GitHub GraphQL 403 during repository issue\/PR inventory/i.test(message)) {
+  if (/GitHub GraphQL permission denied during pull-request check rollup/i.test(message)) {
+    return "the GitHub App needs Checks: read and Commit statuses: read to inspect exact-head check rollups";
+  }
+  if (/GitHub GraphQL permission denied during repository issue\/PR inventory/i.test(message)) {
     return "the GitHub App was denied issue or pull-request read access";
   }
   if (/GitHub REST 403|GitHub GraphQL 403|Resource not accessible by integration|FORBIDDEN/i.test(message)) {
@@ -218,8 +221,9 @@ async function restJson(path, token) {
   return response.json();
 }
 
-function graphqlOperation(variables) {
-  if (variables && variables.login === "conz20" && variables.number === 4) return "Project #4 board read";
+function graphqlOperation(query, variables) {
+  if (variables && typeof variables.login === "string" && variables.number === 4) return "Project #4 board read";
+  if (typeof query === "string" && query.includes("statusCheckRollup")) return "pull-request check rollup";
   if (variables && typeof variables.name === "string") return "repository issue/PR inventory";
   return "Project #4 update";
 }
@@ -232,9 +236,10 @@ async function graphql(query, variables, token) {
     signal: AbortSignal.timeout(30000)
   });
   const payload = await response.json().catch(() => ({}));
-  const operation = graphqlOperation(variables);
-  if (response.status === 403) {
-    throw new Error("GitHub GraphQL 403 during " + operation);
+  const operation = graphqlOperation(query, variables);
+  const permissionDenied = response.status === 401 || response.status === 403 || payload.errors?.some((item) => /Resource not accessible by|FORBIDDEN|not authorized/i.test(item?.message || ""));
+  if (permissionDenied) {
+    throw new Error("GitHub GraphQL permission denied during " + operation);
   }
   if (!response.ok || payload.errors?.length) {
     throw new Error("GitHub GraphQL request failed during " + operation);

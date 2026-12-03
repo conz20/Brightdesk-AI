@@ -4,6 +4,7 @@ import test from "node:test";
 
 const livePath = new URL("../.github/workflows/qwen-live-smoke.yml", import.meta.url);
 const embeddingPath = new URL("../.github/workflows/qwen-embedding-smoke.yml", import.meta.url);
+const embeddingBootstrapPath = new URL("../scripts/start-local-qwen-embedding.sh", import.meta.url);
 
 async function readWorkflow(path) {
   return readFile(path, "utf8");
@@ -38,9 +39,11 @@ test("local Qwen chat smoke is manual-only and uses the approved Apple Silicon r
 
 test("local Qwen embedding smoke is manual-only with the current Node and Rust toolchains", async () => {
   const source = await readWorkflow(embeddingPath);
+  const bootstrap = await readWorkflow(embeddingBootstrapPath);
   assertManualOnly(source);
   assertOwnerManagedAppleSilicon(source);
   assertCurrentNodePins(source);
   assert.match(source, /toolchain: 1\.100\.1/);
-  assert.match(source, /MODEL_SHA256="[a-f0-9]{64}"/);
+  assert.match(source, /run: bash scripts\/start-local-qwen-embedding[.]sh/);
+  assert.match(bootstrap, /MODEL_SHA256="[a-f0-9]{64}"/);
 });

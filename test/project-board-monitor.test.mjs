@@ -267,3 +267,12 @@ test("safe error classification never includes raw API paths, private names or r
   assert.match(safe, /issue or pull-request read access/);
   assert.doesNotMatch(safe, /private\/repository|secret-like|GraphQL detail/);
 });
+
+
+test("permission diagnostics separate check-rollup access from repository inventory access", async () => {
+  const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
+  assert.match(source, /query\.includes\("statusCheckRollup"\)/);
+  assert.match(source, /GitHub GraphQL permission denied during /);
+  assert.match(source, /pull-request check rollup/);
+  assert.match(source, /response\.status === 401/);
+});

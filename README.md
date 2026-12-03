@@ -13,6 +13,14 @@ It is an internal engineering tool. It is **not a customer product**, is not bun
 > [!IMPORTANT]
 > Brightdesk AI must remain separate from customer software. It does not provide customer accounts, customer-facing AI services, cloud synchronisation, telemetry, advertising, or a runtime dependency for the Suite.
 
+### 4 December 2026 — final corrected exact-head validation
+
+The current AI PR #39 source/test candidate `bab77c200b667fe9980ade98d9bcf897b6ed18dd` was validated by the owner-gated public Project #4 branch runner in [run 47199700017](https://github.com/conz20/Brightdesk-Assets/actions/runs/47199700017), on standard GitHub-hosted Ubuntu and Node.js 26.14.0. The focused Project #4 monitor suite passed **18/18**, and the full Brightdesk-AI Node suite passed **249/249**. The prior head `ffdd8ba...` had failed two workflow-policy test assertions because they still expected setup-node v7.1.0 after the workflows were upgraded to v7.2.0; both assertions have been corrected in the current candidate.
+
+Run 47199700017 also passed Developer Tools PR #19 (253 Node tests and 32 Python audit tests), PR #18 (251 Node tests), PR #21 (253 Node tests), and AI PR #28 (320 Node tests) against their exact checked-out revisions. Private output remained on the runner and only aggregate counts were published. The Project #4 board step was skipped; no board read/write occurred.
+
+This status entry is a documentation-only follow-up on the validated source/test candidate. It does not enable the board monitor, merge the proposal, validate Windows/macOS AI-native integration, or certify the 29-repository inventory, product/Suite matrix, backup/restore, installers, or customer releases.
+
 ## Brightdesk portfolio
 
 The approved GitHub portfolio contains **29 repositories**: 28 working repositories excluding Brightdesk-Archives, plus the dedicated recovery repository. The current visibility split is **13 public and 16 private**. A dated owner inventory on 1 December 2026 recorded **373 open pull requests** across the 29 repositories. **Exactly 10 customer applications** are in scope: Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace.

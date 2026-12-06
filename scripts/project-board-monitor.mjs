@@ -65,6 +65,7 @@ export function branchWorkItemFromComparison({ owner, repository, defaultBranch,
     type: "Branch",
     repository,
     branch,
+    number: branch,
     state: "OPEN",
     title: "Unlinked branch: " + branch,
     url: "https://github.com/" + owner + "/" + repository + "/tree/" + branch,
@@ -764,7 +765,9 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
         continue;
       }
       const sourceTitle = typeof item.title === "string" && item.title.trim() ? item.title.trim() : item.type;
-      const draftTitle = ("[Brightdesk] " + item.repository + " #" + item.number + ": " + sourceTitle).slice(0, 250);
+      const draftTitle = (item.type === "Branch"
+        ? "[Brightdesk] " + item.repository + " branch: " + item.branch
+        : "[Brightdesk] " + item.repository + " #" + item.number + ": " + sourceTitle).slice(0, 250);
       if (typeof item.url !== "string" || !/^https:\/\/github\.com\//.test(item.url)) {
         errors.push("Could not add " + item.repository + " #" + item.number + ": GitHub source URL was unavailable");
         continue;
@@ -772,7 +775,9 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
       const draftBody = [
         "Source: " + item.url,
         "",
-        "This Project #4 draft card tracks the linked Brightdesk repository item.",
+        item.type === "Branch"
+          ? "This Project #4 draft card tracks a Brightdesk branch with commits ahead of the repository default branch and no pull-request record. Review the branch, decide whether to open a pull request, retain the work, or close the branch."
+          : "This Project #4 draft card tracks the linked Brightdesk repository item.",
         "Keep the tracking marker below when editing this card so the monitor can match it safely.",
         "",
         "<!-- brightdesk-project4-source-id: " + item.id + " -->"

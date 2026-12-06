@@ -55,7 +55,7 @@ test("dry-run plans new cards before any Project mutation can execute", async ()
   assert.notEqual(end, -1);
   const newCardBranch = source.slice(start, end);
   const dryRunGuard = newCardBranch.indexOf("      if (dryRun) {");
-  const addMutation = newCardBranch.indexOf("addProjectItem(project.id");
+  const addMutation = newCardBranch.indexOf("addProjectDraftItem(project.id");
   assert.notEqual(dryRunGuard, -1);
   assert.notEqual(addMutation, -1);
   assert.ok(dryRunGuard < addMutation, "the dry-run branch must continue before addProjectItem can run");

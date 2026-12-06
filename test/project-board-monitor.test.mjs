@@ -265,8 +265,8 @@ test("safe public diagnostics identify which read credential boundary was denied
     "the Project #4 token was denied a card-add operation"
   );
   assert.equal(
-    safePublicError(new Error("GitHub GraphQL permission denied during Project #4 Status update")),
-    "the Project #4 token was denied a Status-update operation"
+    safePublicError(new Error("GitHub GraphQL permission denied during Project #4 field update")),
+    "the Project #4 token was denied a board-field update operation"
   );
   assert.equal(
     safePublicError(new Error("GitHub GraphQL permission denied during Project #4 update")),
@@ -281,8 +281,8 @@ test("safe public diagnostics identify which read credential boundary was denied
     "GitHub did not confirm adding a Project card"
   );
   assert.equal(
-    safePublicError(new Error("GitHub did not confirm the Project Status update")),
-    "GitHub did not confirm a Project Status update"
+    safePublicError(new Error("GitHub did not confirm the Project field update")),
+    "GitHub did not confirm a Project field update"
   );
   assert.equal(
     safePublicError(new Error("3 Project #4 update(s) could not be completed")),
@@ -464,6 +464,8 @@ test("safe Project summary exposes only Workstream and Priority choice labels", 
       deferred: 0,
       errors: [],
       missingMetadata: [],
+      missingWorkstreamMetadata: 0,
+      missingPriorityMetadata: 0,
       fieldOptions: {
         Workstream: ["Product", "Platform"],
         Priority: ["High", "Medium", "Low"],
@@ -472,6 +474,8 @@ test("safe Project summary exposes only Workstream and Priority choice labels", 
     },
     error: null
   });
+  assert.match(summary, /Missing Workstream metadata: 0/);
+  assert.match(summary, /Missing Priority metadata: 0/);
   assert.match(summary, /Workstream field choices: Product, Platform/);
   assert.match(summary, /Priority field choices: High, Medium, Low/);
   assert.doesNotMatch(summary, /PrivateField|do not expose|Issue title|PR title|ghp_/);

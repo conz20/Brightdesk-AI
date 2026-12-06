@@ -58,6 +58,9 @@ export function safePublicError(error) {
   if (/empty, duplicate or out-of-owner Brightdesk inventory/i.test(message)) {
     return "the installed Brightdesk repository inventory was incomplete or invalid";
   }
+  if (/redacted card|issue\\/PR card details were unavailable|draft-card details were unavailable/i.test(message)) {
+    return "Project #4 contains cards whose source details are unavailable; refusing to add duplicates";
+  }
   if (/duplicate cards/i.test(message)) {
     return "Project #4 contains duplicate work-item cards";
   }
@@ -354,7 +357,7 @@ const PROJECT_QUERY = [
   "query($login:String!,$number:Int!,$cursor:String) {",
   "  user(login:$login) { projectV2(number:$number) { id title url",
   "    fields(first:100) { nodes { ... on ProjectV2Field { id name } ... on ProjectV2SingleSelectField { id name options { id name } } } }",
-  "    items(first:100,after:$cursor) { pageInfo { hasNextPage endCursor } nodes { id content { __typename ... on DraftIssue { id title body } ... on Issue { id number title url state stateReason repository { nameWithOwner } } ... on PullRequest { id number title url state isDraft merged headRefOid baseRefOid commits(last:1) { totalCount nodes { commit { oid } } } repository { nameWithOwner } } } fieldValues(first:30) { nodes { ... on ProjectV2ItemFieldSingleSelectValue { name field { ... on ProjectV2SingleSelectField { name } } } } } } }",
+  "    items(first:100,after:$cursor) { pageInfo { hasNextPage endCursor } nodes { id type content { __typename ... on DraftIssue { id title body } ... on Issue { id number title url state stateReason repository { nameWithOwner } } ... on PullRequest { id number title url state isDraft merged headRefOid baseRefOid commits(last:1) { totalCount nodes { commit { oid } } } repository { nameWithOwner } } } fieldValues(first:30) { nodes { ... on ProjectV2ItemFieldSingleSelectValue { name field { ... on ProjectV2SingleSelectField { name } } } } } } }",
   "  } }",
   "}"
 ].join("\n");
@@ -435,6 +438,15 @@ export function buildStatusIndex(items) {
   const counts = new Map();
   for (const item of items) {
     const content = item.content;
+    if (item.type === "REDACTED" || content?.__typename === "REDACTED") {
+      throw new Error("Project #4 contains a redacted card; refusing to add potentially duplicate work items");
+    }
+    if (["ISSUE", "PULL_REQUEST"].includes(item.type) && !["Issue", "PullRequest"].includes(content?.__typename)) {
+      throw new Error("Project #4 issue/PR card details were unavailable; refusing to add potentially duplicate work items");
+    }
+    if (item.type === "DRAFT_ISSUE" && content?.__typename !== "DraftIssue") {
+      throw new Error("Project #4 draft-card details were unavailable; refusing to add potentially duplicate work items");
+    }
     const isDraft = content?.__typename === "DraftIssue";
     const sourceId = isDraft
       ? draftSourceIdFromBody(content.body)

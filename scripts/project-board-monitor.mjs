@@ -79,7 +79,9 @@ export function safePublicError(error) {
   if (/GitHub GraphQL request failed during Project #4 update/i.test(message)) {
     return "GitHub rejected a Project #4 board write";
   }
-  if (/GitHub did not return the newly added Project item ID/i.test(message)) {
+  if (/GitHub did not return the newly added (draft )?Project item ID/i.test(message)) {
+    return "GitHub did not confirm adding a Project card";
+  }
     return "GitHub did not confirm adding a Project card";
   }
   if (/GitHub did not confirm the Project Status update/i.test(message)) {
@@ -311,7 +313,7 @@ function graphqlOperation(query, variables) {
   if (variables && typeof variables.login === "string" && variables.number === 4) return "Project #4 board read";
   if (typeof query === "string" && query.includes("statusCheckRollup")) return "pull-request check rollup";
   if (variables && typeof variables.name === "string") return "repository issue/PR inventory";
-  if (typeof query === "string" && query.includes("addProjectV2ItemById")) return "Project #4 card add";
+  if (typeof query === "string" && query.includes("addProjectV2DraftIssue")) return "Project #4 card add";
   if (typeof query === "string" && query.includes("updateProjectV2ItemFieldValue")) return "Project #4 Status update";
   return "Project #4 update";
 }
@@ -426,7 +428,7 @@ async function updateProjectStatus(projectId, itemId, fieldId, optionId, token) 
 
 export function draftSourceIdFromBody(body) {
   if (typeof body !== "string") return null;
-  const match = body.match(/<!--\\s*brightdesk-project4-source-id:\\s*([^\\s]+)\\s*-->/);
+  const match = body.match(/<!--\s*brightdesk-project4-source-id:\s*([^\s]+)\s*-->/);
   return match?.[1] || null;
 }
 
@@ -549,7 +551,7 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
       }
       const sourceTitle = typeof item.title === "string" && item.title.trim() ? item.title.trim() : item.type;
       const draftTitle = ("[Brightdesk] " + item.repository + " #" + item.number + ": " + sourceTitle).slice(0, 250);
-      if (typeof item.url !== "string" || !/^https:\\/\\/github\\.com\\//.test(item.url)) {
+      if (typeof item.url !== "string" || !/^https:\/\/github\.com\//.test(item.url)) {
         errors.push("Could not add " + item.repository + " #" + item.number + ": GitHub source URL was unavailable");
         continue;
       }
@@ -560,7 +562,7 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
         "Keep the tracking marker below when editing this card so the monitor can match it safely.",
         "",
         "<!-- brightdesk-project4-source-id: " + item.id + " -->"
-      ].join("\\n");
+      ].join("\n");
       let itemId;
       try {
         itemId = await addProjectDraftItem(project.id, draftTitle, draftBody, projectToken);

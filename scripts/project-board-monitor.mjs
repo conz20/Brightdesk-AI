@@ -449,7 +449,7 @@ const PROJECT_QUERY = [
 ].join("\n");
 
 const ISSUE_QUERY = "query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){issues(first:100,after:$cursor,states:[OPEN]){pageInfo{hasNextPage endCursor}nodes{id number title url state stateReason}}}}";
-const PULL_REQUEST_QUERY = `query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){pullRequests(first:100,after:$cursor,states:[OPEN]){pageInfo{hasNextPage endCursor}nodes{id number title url state isDraft merged changedFiles headRefOid baseRefOid commits(last:1){totalCount nodes{commit{oid statusCheckRollup{state contexts(first:1){totalCount checkRunCount checkRunCountsByState{state count} statusContextCount statusContextCountsByState{state count}}}}}}}}}}`;
+const PULL_REQUEST_QUERY = `query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){pullRequests(first:100,after:$cursor,states:[OPEN]){pageInfo{hasNextPage endCursor}nodes{id number title url state isDraft merged changedFiles headRefName headRefOid baseRefOid commits(last:1){totalCount nodes{commit{oid statusCheckRollup{state contexts(first:1){totalCount checkRunCount checkRunCountsByState{state count} statusContextCount statusContextCountsByState{state count}}}}}}}}}}`;
 
 async function readProjectBoard(owner, token) {
   let cursor = null;
@@ -585,9 +585,15 @@ export function draftSourceIdFromBody(body) {
   return match?.[1] || null;
 }
 
-export function buildStatusIndex(items) {
+export function buildStatusIndex(items, sourceItems = []) {
   const byContent = new Map();
   const counts = new Map();
+  const pullRequestsByBranch = new Map();
+  for (const source of sourceItems) {
+    if (source?.type === "PullRequest" && typeof source.repository === "string" && typeof source.headRefName === "string") {
+      pullRequestsByBranch.set(source.repository + "\\u0000" + source.headRefName, source);
+    }
+  }
   for (const item of items) {
     const content = item.content;
     if (item.type === "REDACTED" || content?.__typename === "REDACTED") {
@@ -600,9 +606,16 @@ export function buildStatusIndex(items) {
       throw new Error("Project #4 draft-card details were unavailable; refusing to add potentially duplicate work items");
     }
     const isDraft = content?.__typename === "DraftIssue";
-    const sourceId = isDraft
+    let sourceId = isDraft
       ? draftSourceIdFromBody(content.body)
       : (["Issue", "PullRequest"].includes(content?.__typename) ? content.id : null);
+    if (isDraft && typeof sourceId === "string") {
+      const branchMatch = sourceId.match(/^branch:[^/]+\\/(Brightdesk-[^:]+):(.+)$/);
+      if (branchMatch) {
+        const linkedPullRequest = pullRequestsByBranch.get(branchMatch[1] + "\\u0000" + branchMatch[2]);
+        if (linkedPullRequest) sourceId = linkedPullRequest.id;
+      }
+    }
     if (!sourceId) {
       if (isDraft && typeof content.title === "string" && content.title.startsWith("[Brightdesk]")) {
         throw new Error("Project #4 contains a Brightdesk draft card without its source marker; no board changes were made");
@@ -676,7 +689,7 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
       repository: content.repository?.nameWithOwner?.split("/").at(-1) || "unknown-repository"
     });
   }
-  const { byContent, counts } = buildStatusIndex(boardItems);
+  const { byContent, counts } = buildStatusIndex(boardItems, source.items);
   for (const card of boardItems) {
     const content = card.content;
     if (content?.__typename !== "DraftIssue") continue;

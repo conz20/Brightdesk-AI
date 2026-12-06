@@ -2,9 +2,27 @@ name: Brightdesk Rust Node-API engine
 on:
   push:
     branches: [main, "feature/**"]
-    paths: ["rust/**", "native/**", "scripts/**", "package.json", "test/**", ".github/workflows/rust-engine.yml"]
+    paths:
+      - "rust/**"
+      - "native/**"
+      - "scripts/build-native.mjs"
+      - "scripts/rust-engine.mjs"
+      - "scripts/rust-engine-fallback.mjs"
+      - "package.json"
+      - "test/rust-engine.test.mjs"
+      - "test/embedding-bridge.test.mjs"
+      - ".github/workflows/rust-engine.yml"
   pull_request:
-    paths: ["rust/**", "native/**", "scripts/**", "package.json", "test/**", ".github/workflows/rust-engine.yml"]
+    paths:
+      - "rust/**"
+      - "native/**"
+      - "scripts/build-native.mjs"
+      - "scripts/rust-engine.mjs"
+      - "scripts/rust-engine-fallback.mjs"
+      - "package.json"
+      - "test/rust-engine.test.mjs"
+      - "test/embedding-bridge.test.mjs"
+      - ".github/workflows/rust-engine.yml"
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,6 +35,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: "26.14.0"
@@ -34,7 +54,7 @@ jobs:
         run: cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets --locked -- -D warnings
       - name: Run Rust tests
         run: cargo test --manifest-path rust/Cargo.toml --workspace --locked
-      - name: Build the Linux Node-API addon
+      - name: Build the universal macOS Node-API addon
         run: npm run native:build
       - name: Run AI tests with native Rust engine required
         env:

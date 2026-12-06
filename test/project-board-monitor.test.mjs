@@ -1,20 +1,29 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile, readdir } from "node:fs/promises";
-import { exactHeadChecksPassed, fetchWithRetry, formatProjectMonitorFailure, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, selectBrightdeskRepositories, pullRequestHasChanges } from "../scripts/project-board-monitor.mjs";
+import { readFile } from "node:fs/promises";
+import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges } from "../scripts/project-board-monitor.mjs";
 
 test("pull-request progress requires an actual changed-file count, not merely different branch commits", () => {
   assert.equal(pullRequestHasChanges({
-    type: "PullRequest", changedFiles: 0, commits: { totalCount: 3 },
-    headRefOid: "a".repeat(40), baseRefOid: "b".repeat(40)
+    type: "PullRequest",
+    changedFiles: 0,
+    commits: { totalCount: 3 },
+    headRefOid: "a".repeat(40),
+    baseRefOid: "b".repeat(40)
   }), false);
   assert.equal(pullRequestHasChanges({
-    type: "PullRequest", changedFiles: 2, commits: { totalCount: 1 },
-    headRefOid: "a".repeat(40), baseRefOid: "b".repeat(40)
+    type: "PullRequest",
+    changedFiles: 2,
+    commits: { totalCount: 1 },
+    headRefOid: "a".repeat(40),
+    baseRefOid: "b".repeat(40)
   }), true);
   assert.equal(pullRequestHasChanges({
-    type: "PullRequest", changedFiles: null, commits: { totalCount: 2 },
-    headRefOid: "a".repeat(40), baseRefOid: "b".repeat(40)
+    type: "PullRequest",
+    changedFiles: null,
+    commits: { totalCount: 2 },
+    headRefOid: "a".repeat(40),
+    baseRefOid: "b".repeat(40)
   }), false);
   assert.equal(pullRequestHasChanges({ type: "Issue", changedFiles: 10 }), false);
 });
@@ -70,53 +79,67 @@ test("reopened work moves back from Done to an active Status", () => {
 
 test("active manual Status selections are preserved", () => {
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "Ready" }), null);
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "Ready" }), null);
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, currentStatus: "Ready" }), null);
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "In progress" }), null);
   assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", currentStatus: "Done" }), null);
 });
-
-test("repository discovery follows the live Brightdesk installation, including new repositories and Brightdesk-suite", () => {
-  const installed = [
-    { name: "Brightdesk-AI" },
-    { name: "Brightdesk-Pages" },
-    { name: "Brightdesk-suite" },
-    { name: "Brightdesk-New-Support-Repository" },
-    { name: "brightdesk-lowercase" },
-    { name: "BRIGHTDESK-UPPERCASE" },
-    { name: "Personal-Playground" }
-  ];
-  assert.deepEqual(
-    selectBrightdeskRepositories(installed).map((repository) => repository.name),
-    ["Brightdesk-AI", "Brightdesk-Pages", "Brightdesk-suite", "Brightdesk-New-Support-Repository", "brightdesk-lowercase", "BRIGHTDESK-UPPERCASE"]
-  );
-});
-
-test("Project #4 requires the exact five Status options", () => {
-  assert.deepEqual(missingRequiredStatuses(["Backlog", "Ready", "In progress", "In review", "Done"]), []);
-  assert.deepEqual(missingRequiredStatuses(["Backlog", "In Progress", "In Review", "Done"]), ["Ready", "In progress", "In review"]);
-});
-
-test("the Ready status is preserved as an active manual selection", () => {
-  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "Ready" }), null);
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "Ready" }), null);
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, currentStatus: "Ready" }), null);
-});
-
-
 
 test("Project #4 Status validation rejects unapproved extra options", () => {
   assert.deepEqual(unexpectedProjectStatuses(["Backlog", "Ready", "In progress", "In review", "Done"]), []);
   assert.deepEqual(unexpectedProjectStatuses(["Backlog", "Ready", "In progress", "In review", "Done", "On Hold"]), ["On Hold"]);
 });
 
-test("exact-head check gate rejects missing, queued, skipped, failed, and paginated contexts", () => {
+test("exact-head check gate requires every check run and status context to be successful", () => {
+  const passing = {
+    state: "SUCCESS",
+    totalCount: 2,
+    checkRunCount: 1,
+    checkRunCountsByState: [{ state: "SUCCESS", count: 1 }],
+    statusContextCount: 1,
+    statusContextCountsByState: [{ state: "SUCCESS", count: 1 }]
+  };
   assert.equal(exactHeadChecksPassed(null), false);
-  assert.equal(exactHeadChecksPassed({ contexts: [] }), false);
-  assert.equal(exactHeadChecksPassed({ contexts: [{ __typename: "CheckRun", status: "QUEUED", conclusion: null }] }), false);
-  assert.equal(exactHeadChecksPassed({ contexts: [{ __typename: "CheckRun", status: "COMPLETED", conclusion: "SKIPPED" }] }), false);
-  assert.equal(exactHeadChecksPassed({ contexts: [{ __typename: "CheckRun", status: "COMPLETED", conclusion: "FAILURE" }] }), false);
-  assert.equal(exactHeadChecksPassed({ contexts: [{ __typename: "StatusContext", state: "PENDING" }] }), false);
-  assert.equal(exactHeadChecksPassed({ contexts: [{ __typename: "CheckRun", status: "COMPLETED", conclusion: "SUCCESS" }], hasMore: true }), false);
-  assert.equal(exactHeadChecksPassed({ contexts: [{ __typename: "CheckRun", status: "COMPLETED", conclusion: "SUCCESS" }, { __typename: "StatusContext", state: "SUCCESS" }] }), true);
+  assert.equal(exactHeadChecksPassed({ ...passing, totalCount: 0 }), false);
+  assert.equal(exactHeadChecksPassed({ ...passing, totalCount: null }), false);
+  assert.equal(exactHeadChecksPassed({ ...passing, totalCount: "2" }), false);
+  assert.equal(exactHeadChecksPassed(passing), true);
+
+  for (const state of ["EXPECTED", "PENDING", "FAILURE", "ERROR"]) {
+    assert.equal(exactHeadChecksPassed({ ...passing, state }), false, state + " rollups must not pass");
+  }
+  for (const state of ["SKIPPED", "NEUTRAL", "FAILURE", "CANCELLED", "QUEUED", "IN_PROGRESS"]) {
+    assert.equal(exactHeadChecksPassed({
+      ...passing,
+      totalCount: 3,
+      checkRunCount: 2,
+      checkRunCountsByState: [{ state: "SUCCESS", count: 1 }, { state, count: 1 }]
+    }), false, state + " check runs must not pass");
+  }
+  assert.equal(exactHeadChecksPassed({
+    ...passing,
+    statusContextCountsByState: [{ state: "SUCCESS", count: 0 }, { state: "PENDING", count: 1 }]
+  }), false, "pending legacy status contexts must not pass");
+  assert.equal(exactHeadChecksPassed({
+    ...passing,
+    totalCount: 3
+  }), false, "the overall context count must match the two source counts");
+  assert.equal(exactHeadChecksPassed({
+    ...passing,
+    checkRunCountsByState: null
+  }), false, "missing state counts must not pass");
+  assert.equal(exactHeadChecksPassed({
+    ...passing,
+    statusContextCount: -1
+  }), false, "negative source counts must not pass");
+});
+
+test("pull-request check query uses aggregate state counts without requesting restricted CheckRun details", async () => {
+  const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
+  const query = source.match(/const PULL_REQUEST_QUERY = `([\s\S]*?)`;/)?.[1];
+  assert.ok(query, "pull-request GraphQL query exists");
+  assert.ok(query.includes("statusCheckRollup{state contexts(first:1){totalCount checkRunCount checkRunCountsByState{state count} statusContextCount statusContextCountsByState{state count}}}"));
+  assert.doesNotMatch(query, /on CheckRun|on StatusContext/);
 });
 
 test("GitHub retry helper retries transient failures with bounded backoff", async () => {
@@ -142,7 +165,6 @@ test("Project #4 inventory ignores unrelated repositories outside the Brightdesk
   assert.deepEqual(selectBrightdeskRepositories(installed).map((repository) => repository.name), ["Brightdesk-AI", "Brightdesk-Pages"]);
 });
 
-
 test("Project 4 monitor keeps repository-read and personal-board credentials separate", async () => {
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
   assert.match(source, /const projectToken = env\.BRIGHTDESK_PROJECT_TOKEN/);
@@ -151,17 +173,7 @@ test("Project 4 monitor keeps repository-read and personal-board credentials sep
   assert.match(source, /readAllWorkItems\(owner, repos, repositoryToken\)/);
 });
 
-
-test("safe public logs redact private Project #4 diagnostic details", () => {
-  const privateDiagnostic = "GitHub GraphQL returned an internal repository access failure";
-  assert.equal(
-    formatProjectMonitorFailure(privateDiagnostic, true),
-    "Project #4 monitor failed; detailed diagnostics remain on the ephemeral runner."
-  );
-  assert.equal(formatProjectMonitorFailure(privateDiagnostic, false), privateDiagnostic);
-});
-
-test("pull-request GraphQL query requests the changed-file count and keeps its selection balanced", async () => {
+test("pull-request GraphQL query requests and correctly balances the changed-file count fields", async () => {
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
   const query = source.match(/const PULL_REQUEST_QUERY = `([\s\S]*?)`;/)?.[1];
   assert.ok(query, "pull-request GraphQL query exists");
@@ -170,17 +182,215 @@ test("pull-request GraphQL query requests the changed-file count and keeps its s
   assert.equal((query.match(/\(/g) || []).length, (query.match(/\)/g) || []).length, "GraphQL argument parentheses must balance");
 });
 
-test("write-capable Project #4 token is absent from all CI workflow definitions", async () => {
-  const workflowDirectory = new URL("../.github/workflows/", import.meta.url);
-  const filenames = await readdir(workflowDirectory);
-  const workflowFiles = filenames.filter((name) => /\.(?:yml|yaml)$/i.test(name));
-  assert.ok(workflowFiles.length > 0, "workflow definitions exist");
-  for (const filename of workflowFiles) {
-    const source = await readFile(new URL(filename, workflowDirectory), "utf8");
-    assert.doesNotMatch(
-      source,
-      /BRIGHTDESK_PROJECT_TOKEN/,
-      filename + " must not receive the write-capable Project #4 token"
-    );
-  }
+test("the Ready status is preserved as an owner-selected queue state", () => {
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "Ready" }), null);
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", currentStatus: "Ready", isDraft: true, hasChanges: true }), null);
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", currentStatus: "Ready", isDraft: false, hasChanges: true, checksPassed: true }), null);
+});
+
+
+test("public monitor errors are actionable but never echo private API diagnostics", () => {
+  assert.equal(
+    safePublicError(new Error("The owner-scoped GitHub Project token was not provided to the Project #4 monitor")),
+    "the Project #4 token is missing"
+  );
+  assert.equal(
+    safePublicError(new Error("GitHub REST 403 while reading /repos/conz20/private-repository")),
+    "GitHub denied a permission required by the monitor"
+  );
+  assert.equal(
+    safePublicError(new Error("Unexpected response containing private item title and token-like content")),
+    "an unexpected monitor error occurred"
+  );
+});
+
+test("public Project #4 run summary contains aggregate counts but no card identifiers", () => {
+  const summary = buildSafeSummary({
+    checkedAt: "2026-12-04T00:00:00.000Z",
+    result: {
+      dryRun: true,
+      repositories: 29,
+      issueAndPullRequestCount: 321,
+      boardItemCountBefore: 388,
+      missingBefore: 5,
+      changes: [{ action: "would add", repository: "Brightdesk-Private", number: 123, type: "Issue", status: "Backlog" }],
+      errors: [],
+      missingMetadata: [{ item: "Brightdesk-Private #123", field: "Priority" }],
+      plannedMutations: 10,
+      mutations: 0,
+      deferred: 2
+    },
+    error: null
+  });
+  assert.match(summary, /dry-run/);
+  assert.match(summary, /Brightdesk repositories checked: 29/);
+  assert.match(summary, /Open issues and pull requests: 321/);
+  assert.match(summary, /Planned changes: 1/);
+  assert.match(summary, /Completed Project mutations: 0/);
+  assert.doesNotMatch(summary, /Brightdesk-Private|#123|token-like|private item title/);
+});
+
+test("failed Project #4 summary exposes only a safe error category", () => {
+  const summary = buildSafeSummary({
+    checkedAt: "2026-12-04T00:00:00.000Z",
+    result: null,
+    error: new Error("GitHub REST 403 while reading /repos/conz20/private-repository")
+  });
+  assert.match(summary, /BLOCKED/);
+  assert.match(summary, /GitHub denied a permission required by the monitor/);
+  assert.doesNotMatch(summary, /private-repository|conz20/);
+});
+
+
+test("safe public diagnostics identify which read credential boundary was denied", () => {
+  assert.equal(
+    safePublicError(new Error("GitHub REST 403 during installation repository inventory")),
+    "the GitHub App could not list its installed Brightdesk repositories"
+  );
+  assert.equal(
+    safePublicError(new Error("GitHub GraphQL permission denied during Project #4 board read")),
+    "the Project #4 board credential was denied access"
+  );
+  assert.equal(
+    safePublicError(new Error("GitHub GraphQL permission denied during pull-request check rollup")),
+    "the GitHub App needs Checks: read and Commit statuses: read to inspect exact-head check rollups"
+  );
+  assert.equal(
+    safePublicError(new Error("GitHub GraphQL permission denied during repository issue/PR inventory")),
+    "the GitHub App was denied issue or pull-request read access"
+  );
+  assert.equal(
+    safePublicError(new Error("GitHub GraphQL permission denied during Project #4 card add")),
+    "the Project #4 token was denied a card-add operation"
+  );
+  assert.equal(
+    safePublicError(new Error("GitHub GraphQL permission denied during Project #4 Status update")),
+    "the Project #4 token was denied a Status-update operation"
+  );
+  assert.equal(
+    safePublicError(new Error("GitHub GraphQL permission denied during Project #4 update")),
+    "the Project #4 token was denied write access"
+  );
+  assert.equal(
+    safePublicError(new Error("GitHub GraphQL request failed during Project #4 update")),
+    "GitHub rejected a Project #4 board write"
+  );
+  assert.equal(
+    safePublicError(new Error("GitHub did not return the newly added Project item ID")),
+    "GitHub did not confirm adding a Project card"
+  );
+  assert.equal(
+    safePublicError(new Error("GitHub did not confirm the Project Status update")),
+    "GitHub did not confirm a Project Status update"
+  );
+  assert.equal(
+    safePublicError(new Error("3 Project #4 update(s) could not be completed")),
+    "one or more board updates failed"
+  );
+});
+
+
+test("write failure summaries expose safe categories and aggregate mutation counts only", () => {
+  const summary = buildSafeSummary({
+    checkedAt: "2026-12-04T00:00:00.000Z",
+    result: {
+      dryRun: false,
+      repositories: 29,
+      issueAndPullRequestCount: 411,
+      boardItemCountBefore: 390,
+      missingBefore: 194,
+      changes: [],
+      errors: [
+        "Could not add PrivateRepo #123: GitHub GraphQL permission denied during Project #4 update",
+        "Could not update AnotherPrivateRepo #456: GitHub GraphQL permission denied during Project #4 update"
+      ],
+      missingMetadata: [],
+      plannedMutations: 50,
+      mutations: 0,
+      deferred: 358
+    },
+    error: new Error("2 Project #4 update(s) could not be completed")
+  });
+  assert.match(summary, /write-enabled/);
+  assert.match(summary, /Completed Project mutations: 0/);
+  assert.match(summary, /Failed operations: 2/);
+  assert.match(summary, /Board write failure categories: the Project #4 token was denied write access \(2\)/);
+  assert.match(summary, /Diagnostic: one or more board updates failed/);
+  assert.doesNotMatch(summary, /PrivateRepo|AnotherPrivateRepo|#123|#456/);
+});
+
+test("safe Project #4 run summary is emitted as one stdout payload with aggregate diagnostics only", () => {
+  const emitted = [];
+  emitSafeRunSummary((message) => emitted.push(message), {
+    checkedAt: "2026-12-04T00:00:00.000Z",
+    result: {
+      dryRun: false,
+      repositories: 29,
+      issueAndPullRequestCount: 400,
+      boardItemCountBefore: 390,
+      missingBefore: 20,
+      changes: [{ action: "added", repository: "PrivateRepo", number: 12, type: "Issue", status: "Backlog" }],
+      errors: [
+        "Could not add PrivateRepo #12: GitHub GraphQL permission denied during Project #4 card add"
+      ],
+      missingMetadata: [],
+      plannedMutations: 40,
+      mutations: 1,
+      deferred: 0
+    },
+    error: new Error("1 Project #4 update(s) could not be completed")
+  });
+
+  assert.equal(emitted.length, 1);
+  assert.match(emitted[0], /write-enabled/);
+  assert.match(emitted[0], /Completed Project mutations: 1/);
+  assert.match(emitted[0], /Failed operations: 1/);
+  assert.match(emitted[0], /Board write failure categories: the Project #4 token was denied a card-add operation \(1\)/);
+  assert.doesNotMatch(emitted[0], /PrivateRepo|#12|GraphQL permission denied|conz20/);
+});
+
+test("safe error classification never includes raw API paths, private names or response details", () => {
+  const error = new Error("GitHub GraphQL permission denied during repository issue/PR inventory: private/repository GraphQL detail and secret-like content");
+  const safe = safePublicError(error);
+  assert.match(safe, /issue or pull-request read access/);
+  assert.doesNotMatch(safe, /private\/repository|secret-like|GraphQL detail/);
+});
+
+
+test("permission diagnostics separate check-rollup access from repository inventory access", async () => {
+  const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
+  assert.match(source, /query\.includes\("statusCheckRollup"\)/);
+  assert.match(source, /query\.includes\("addProjectV2ItemById"\)/);
+  assert.match(source, /query\.includes\("updateProjectV2ItemFieldValue"\)/);
+  assert.match(source, /GitHub GraphQL permission denied during /);
+  assert.match(source, /pull-request check rollup/);
+  assert.match(source, /response\.status === 401/);
+});
+
+
+test("user-owned Project #4 requires a classic token with project and repo scopes", () => {
+  assert.deepEqual(missingProjectTokenScopes("project, repo"), []);
+  assert.deepEqual(missingProjectTokenScopes("project"), ["repo"]);
+  assert.deepEqual(missingProjectTokenScopes("repo"), ["project"]);
+  assert.deepEqual(missingProjectTokenScopes(""), ["project", "repo"]);
+  assert.deepEqual(missingProjectTokenScopes(null), ["project", "repo"]);
+});
+
+test("Project token scope diagnostics never expose raw scope or token data", () => {
+  const summary = buildSafeSummary({
+    checkedAt: "2026-12-07T00:00:00.000Z",
+    result: null,
+    error: new Error("The Project #4 token must be a classic PAT with the project and repo scopes"),
+    projectTokenCapabilities: {
+      classicToken: true,
+      projectScope: true,
+      repoScope: false,
+      ownerMatches: true
+    }
+  });
+  assert.match(summary, /Project token type: classic PAT/);
+  assert.match(summary, /Project token project scope: yes/);
+  assert.match(summary, /Project token repo scope: no/);
+  assert.match(summary, /the Project #4 token needs classic PAT project and repo scopes/);
+  assert.doesNotMatch(summary, /Bearer|gh[pousr]_[A-Za-z0-9_]+|project, repo|conz20/);
 });

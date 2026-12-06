@@ -1,4 +1,4 @@
-import { writeFile } from "node:fs/promises";
+import { appendFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -6,6 +6,155 @@ const API = "https://api.github.com";
 const GRAPHQL = "https://api.github.com/graphql";
 
 export const REQUIRED_STATUSES = Object.freeze(["Backlog", "Ready", "In progress", "In review", "Done"]);
+
+export function missingProjectTokenScopes(scopes) {
+  const available = new Set(String(scopes ?? "").split(",").map((scope) => scope.trim().toLowerCase()).filter(Boolean));
+  return ["project", "repo"].filter((scope) => !available.has(scope));
+}
+export function safePublicError(error) {
+  const message = error instanceof Error ? error.message : typeof error === "string" ? error : "";
+  if (/Project #4 token must be a classic PAT with the project and repo scopes/i.test(message)) {
+    return "the Project #4 token needs classic PAT project and repo scopes";
+  }
+  if (/Project token account does not match the configured owner/i.test(message)) {
+    return "the Project #4 token belongs to a different GitHub account";
+  }
+  if (/owner-scoped GitHub Project token was not provided/i.test(message)) {
+    return "the Project #4 token is missing";
+  }
+  if (/short-lived Brightdesk repository-read token was not provided/i.test(message)) {
+    return "the repository-read token is missing";
+  }
+  if (/GitHub REST 401|Bad credentials|authentication failed/i.test(message)) {
+    return "GitHub rejected an authentication credential";
+  }
+  if (/GitHub REST 403 during installation repository inventory/i.test(message)) {
+    return "the GitHub App could not list its installed Brightdesk repositories";
+  }
+  if (/GitHub GraphQL permission denied during Project #4 board read/i.test(message)) {
+    return "the Project #4 board credential was denied access";
+  }
+  if (/GitHub GraphQL permission denied during pull-request check rollup/i.test(message)) {
+    return "the GitHub App needs Checks: read and Commit statuses: read to inspect exact-head check rollups";
+  }
+  if (/GitHub GraphQL permission denied during repository issue\/PR inventory/i.test(message)) {
+    return "the GitHub App was denied issue or pull-request read access";
+  }
+  if (/GitHub REST 403|GitHub GraphQL 403|Resource not accessible by integration|FORBIDDEN/i.test(message)) {
+    return "GitHub denied a permission required by the monitor";
+  }
+  if (/Project #4 was not found or is not accessible/i.test(message)) {
+    return "Project #4 could not be found or accessed";
+  }
+  if (/Project #4 title does not match/i.test(message)) {
+    return "Project #4 identity did not match the expected board";
+  }
+  if (/Project #4 Status options are not the exact approved five/i.test(message)) {
+    return "Project #4 Status options do not match the approved five";
+  }
+  if (/Issue\/PR inventory incomplete/i.test(message)) {
+    return "a repository issue/PR inventory could not be read completely";
+  }
+  if (/empty, duplicate or out-of-owner Brightdesk inventory/i.test(message)) {
+    return "the installed Brightdesk repository inventory was incomplete or invalid";
+  }
+  if (/duplicate cards/i.test(message)) {
+    return "Project #4 contains duplicate work-item cards";
+  }
+  if (/GitHub GraphQL permission denied during Project #4 card add/i.test(message)) {
+    return "the Project #4 token was denied a card-add operation";
+  }
+  if (/GitHub GraphQL permission denied during Project #4 Status update/i.test(message)) {
+    return "the Project #4 token was denied a Status-update operation";
+  }
+  if (/GitHub GraphQL permission denied during Project #4 update/i.test(message)) {
+    return "the Project #4 token was denied write access";
+  }
+  if (/GitHub GraphQL request failed during Project #4 card add/i.test(message)) {
+    return "GitHub rejected a Project #4 card-add operation";
+  }
+  if (/GitHub GraphQL request failed during Project #4 Status update/i.test(message)) {
+    return "GitHub rejected a Project #4 Status-update operation";
+  }
+  if (/GitHub GraphQL request failed during Project #4 update/i.test(message)) {
+    return "GitHub rejected a Project #4 board write";
+  }
+  if (/GitHub did not return the newly added Project item ID/i.test(message)) {
+    return "GitHub did not confirm adding a Project card";
+  }
+  if (/GitHub did not confirm the Project Status update/i.test(message)) {
+    return "GitHub did not confirm a Project Status update";
+  }
+  if (/Project #4 update\(s\) could not be completed/i.test(message)) {
+    return "one or more board updates failed";
+  }
+  if (/GitHub GraphQL request failed/i.test(message)) {
+    return "GitHub rejected a GraphQL request";
+  }
+  return "an unexpected monitor error occurred";
+}
+
+function safeUpdateFailureCategories(errors) {
+  if (!Array.isArray(errors)) return "not available";
+  const counts = new Map();
+  for (const detail of errors) {
+    const category = safePublicError(detail);
+    counts.set(category, (counts.get(category) || 0) + 1);
+  }
+  return [...counts.entries()]
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([category, count]) => category + " (" + count + ")")
+    .join("; ") || "not available";
+}
+
+function safeCount(value) {
+  return Number.isSafeInteger(value) && value >= 0 ? String(value) : "unknown";
+}
+
+export function buildSafeSummary({ checkedAt, result, error, projectTokenCapabilities = null }) {
+  const safeTime = typeof checkedAt === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(checkedAt)
+    ? checkedAt : "not available";
+  const lines = [
+    "## Brightdesk Project #4 monitor",
+    "",
+    "- Checked: " + safeTime,
+    "- Result: " + (error ? "BLOCKED" : "completed"),
+    "- Mode: " + (result ? (result.dryRun ? "dry-run (no board writes)" : "write-enabled") : "not started")
+  ];
+  if (projectTokenCapabilities) {
+    lines.push(
+      "- Project token type: " + (projectTokenCapabilities.classicToken ? "classic PAT" : "classic PAT not confirmed"),
+      "- Project token project scope: " + (projectTokenCapabilities.projectScope ? "yes" : "no"),
+      "- Project token repo scope: " + (projectTokenCapabilities.repoScope ? "yes" : "no")
+    );
+  }
+  if (result) {
+    lines.push(
+      "- Brightdesk repositories checked: " + safeCount(result.repositories),
+      "- Open issues and pull requests: " + safeCount(result.issueAndPullRequestCount),
+      "- Existing Project cards before sync: " + safeCount(result.boardItemCountBefore),
+      "- Missing cards found: " + safeCount(result.missingBefore),
+      "- Planned changes: " + safeCount(Array.isArray(result.changes) ? result.changes.length : null),
+      "- Planned mutations: " + safeCount(result.plannedMutations),
+      "- Completed Project mutations: " + safeCount(result.mutations),
+      "- Deferred items: " + safeCount(result.deferred),
+      "- Failed operations: " + safeCount(Array.isArray(result.errors) ? result.errors.length : null),
+      "- Missing Workstream/Priority metadata: " + safeCount(Array.isArray(result.missingMetadata) ? result.missingMetadata.length : null)
+    );
+    if (Array.isArray(result.errors) && result.errors.length) {
+      lines.push("- Board write failure categories: " + safeUpdateFailureCategories(result.errors));
+    }
+  }
+  if (error) lines.push("- Diagnostic: " + safePublicError(error));
+  lines.push("", "Card names, issue/PR numbers, board contents, tokens and detailed diagnostics are not included in this public summary.", "");
+  return lines.join("\n");
+}
+
+
+export function emitSafeRunSummary(log, summary) {
+  if (typeof log !== "function") throw new TypeError("log must be a function");
+  log(buildSafeSummary(summary));
+}
 
 export function missingRequiredStatuses(statuses) {
   if (!Array.isArray(statuses)) throw new TypeError("statuses must be an array");
@@ -19,35 +168,45 @@ export function unexpectedProjectStatuses(statuses) {
   return [...new Set(statuses.filter((name) => typeof name === "string" && !expected.has(name)))].sort();
 }
 
-function isBrightdeskRepositoryName(name) {
-  return typeof name === "string" && name.toLowerCase().startsWith("brightdesk-");
-}
-
 export function selectBrightdeskRepositories(repositories) {
   if (!Array.isArray(repositories)) throw new TypeError("repositories must be an array");
   return repositories.filter((repository) =>
-    repository && isBrightdeskRepositoryName(repository.name)
+    repository && typeof repository.name === "string" && repository.name.startsWith("Brightdesk-")
   );
 }
 
-export function formatProjectMonitorFailure(message, safePublicLogs = false) {
-  if (safePublicLogs) {
-    return "Project #4 monitor failed; detailed diagnostics remain on the ephemeral runner.";
+function countsAreAllSuccessful(counts, expectedCount) {
+  if (!Array.isArray(counts) || !Number.isSafeInteger(expectedCount) || expectedCount < 0) {
+    return false;
   }
-  return typeof message === "string" && message.length > 0 ? message : "Project #4 monitor failed";
+
+  let successfulCount = 0;
+  for (const entry of counts) {
+    if (!entry || !Number.isSafeInteger(entry.count) || entry.count < 0) return false;
+    if (entry.state === "SUCCESS") {
+      successfulCount += entry.count;
+    } else if (entry.count > 0) {
+      return false;
+    }
+  }
+  return successfulCount === expectedCount;
+}
+
+export function exactHeadChecksPassed(checks) {
+  if (!checks || checks.state !== "SUCCESS"
+      || !Number.isSafeInteger(checks.totalCount) || checks.totalCount < 1
+      || !Number.isSafeInteger(checks.checkRunCount) || checks.checkRunCount < 0
+      || !Number.isSafeInteger(checks.statusContextCount) || checks.statusContextCount < 0
+      || checks.checkRunCount + checks.statusContextCount !== checks.totalCount) {
+    return false;
+  }
+
+  return countsAreAllSuccessful(checks.checkRunCountsByState, checks.checkRunCount)
+    && countsAreAllSuccessful(checks.statusContextCountsByState, checks.statusContextCount);
 }
 
 export function pullRequestHasChanges(item) {
   return item?.type === "PullRequest" && Number.isInteger(item.changedFiles) && item.changedFiles > 0;
-}
-
-export function exactHeadChecksPassed(checks) {
-  if (!checks || checks.hasMore === true || !Array.isArray(checks.contexts) || checks.contexts.length === 0) return false;
-  return checks.contexts.every((context) => {
-    if (context?.__typename === "CheckRun") return context.status === "COMPLETED" && context.conclusion === "SUCCESS";
-    if (context?.__typename === "StatusContext") return context.state === "SUCCESS";
-    return false;
-  });
 }
 
 export async function fetchWithRetry(fetchImpl, url, init, { attempts = 4, sleep = (ms) => new Promise((resolveSleep) => setTimeout(resolveSleep, ms)), now = Date.now } = {}) {
@@ -115,10 +274,47 @@ function authHeaders(token) {
   };
 }
 
+async function inspectProjectToken(owner, token) {
+  const response = await fetchWithRetry(fetch, API + "/user", {
+    headers: authHeaders(token),
+    signal: AbortSignal.timeout(30000)
+  });
+  if (!response.ok) {
+    throw new Error("GitHub REST " + response.status + " during Project token identity check");
+  }
+  const account = await response.json().catch(() => ({}));
+  const rawScopes = response.headers.get("x-oauth-scopes");
+  const missingScopes = missingProjectTokenScopes(rawScopes);
+  const classicToken = typeof rawScopes === "string" && rawScopes.trim().length > 0;
+  if (typeof account.login !== "string" || account.login.toLowerCase() !== owner.toLowerCase()) {
+    throw new Error("Project token account does not match the configured owner");
+  }
+  return {
+    classicToken,
+    projectScope: !missingScopes.includes("project"),
+    repoScope: !missingScopes.includes("repo"),
+    ownerMatches: true,
+    missingScopes
+  };
+}
+
 async function restJson(path, token) {
   const response = await fetchWithRetry(fetch, API + path, { headers: authHeaders(token), signal: AbortSignal.timeout(30000) });
-  if (!response.ok) throw new Error("GitHub REST " + response.status + " while reading " + path);
+  if (!response.ok) {
+    const operation = path.startsWith("/installation/repositories")
+      ? "installation repository inventory" : "repository metadata read";
+    throw new Error("GitHub REST " + response.status + " during " + operation);
+  }
   return response.json();
+}
+
+function graphqlOperation(query, variables) {
+  if (variables && typeof variables.login === "string" && variables.number === 4) return "Project #4 board read";
+  if (typeof query === "string" && query.includes("statusCheckRollup")) return "pull-request check rollup";
+  if (variables && typeof variables.name === "string") return "repository issue/PR inventory";
+  if (typeof query === "string" && query.includes("addProjectV2ItemById")) return "Project #4 card add";
+  if (typeof query === "string" && query.includes("updateProjectV2ItemFieldValue")) return "Project #4 Status update";
+  return "Project #4 update";
 }
 
 async function graphql(query, variables, token) {
@@ -129,9 +325,13 @@ async function graphql(query, variables, token) {
     signal: AbortSignal.timeout(30000)
   });
   const payload = await response.json().catch(() => ({}));
+  const operation = graphqlOperation(query, variables);
+  const permissionDenied = response.status === 401 || response.status === 403 || payload.errors?.some((item) => /Resource not accessible by|FORBIDDEN|not authorized/i.test(item?.message || ""));
+  if (permissionDenied) {
+    throw new Error("GitHub GraphQL permission denied during " + operation);
+  }
   if (!response.ok || payload.errors?.length) {
-    const message = payload.errors?.map((item) => item.message).join("; ") || ("HTTP " + response.status);
-    throw new Error("GitHub GraphQL request failed: " + message);
+    throw new Error("GitHub GraphQL request failed during " + operation);
   }
   return payload.data;
 }
@@ -146,7 +346,7 @@ async function listInstallationRepositories(owner, token) {
     if (page === 10) throw new Error("GitHub App repository list exceeded the safe pagination limit");
   }
   const repos = all.filter((repo) => repo?.owner?.login?.toLowerCase() === owner.toLowerCase() &&
-    isBrightdeskRepositoryName(repo.name));
+    typeof repo.name === "string" && repo.name.startsWith("Brightdesk-"));
   const unique = new Map(repos.map((repo) => [repo.name, repo]));
   return [...unique.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -161,7 +361,7 @@ const PROJECT_QUERY = [
 ].join("\n");
 
 const ISSUE_QUERY = "query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){issues(first:100,after:$cursor,states:[OPEN]){pageInfo{hasNextPage endCursor}nodes{id number state stateReason}}}}";
-const PULL_REQUEST_QUERY = `query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){pullRequests(first:100,after:$cursor,states:[OPEN]){pageInfo{hasNextPage endCursor}nodes{id number state isDraft merged changedFiles headRefOid baseRefOid commits(last:1){totalCount nodes{commit{oid statusCheckRollup{contexts(first:100){pageInfo{hasNextPage} nodes{__typename ... on CheckRun{name status conclusion} ... on StatusContext{context state}}}}}}}}}}}`;
+const PULL_REQUEST_QUERY = `query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){pullRequests(first:100,after:$cursor,states:[OPEN]){pageInfo{hasNextPage endCursor}nodes{id number state isDraft merged changedFiles headRefOid baseRefOid commits(last:1){totalCount nodes{commit{oid statusCheckRollup{state contexts(first:1){totalCount checkRunCount checkRunCountsByState{state count} statusContextCount statusContextCountsByState{state count}}}}}}}}}}`;
 
 async function readProjectBoard(owner, token) {
   let cursor = null;
@@ -250,7 +450,7 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
   const repos = selectBrightdeskRepositories(installedRepositories);
   const repositoryNames = repos.map((repository) => repository.name);
   if (!repos.length || new Set(repositoryNames).size !== repositoryNames.length ||
-      repos.some((repository) => repository.owner?.login?.toLowerCase() !== owner.toLowerCase())) {
+    repos.some((repository) => repository.owner?.login?.toLowerCase() !== owner.toLowerCase())) {
     throw new Error("GitHub App returned an empty, duplicate or out-of-owner Brightdesk inventory. No Project #4 changes were made.");
   }
   const { project, items: boardItems } = await readProjectBoard(owner, projectToken);
@@ -299,10 +499,14 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
   for (const item of workItems) {
     const current = byContent.get(item.id);
     const lastCommit = item.type === "PullRequest" ? item.commits?.nodes?.at(-1)?.commit : null;
-    const checks = lastCommit?.statusCheckRollup?.contexts;
+    const rollup = lastCommit?.statusCheckRollup;
     const checksPassed = lastCommit?.oid === item.headRefOid && exactHeadChecksPassed({
-      contexts: checks?.nodes,
-      hasMore: checks?.pageInfo?.hasNextPage
+      state: rollup?.state,
+      totalCount: rollup?.contexts?.totalCount,
+      checkRunCount: rollup?.contexts?.checkRunCount,
+      checkRunCountsByState: rollup?.contexts?.checkRunCountsByState,
+      statusContextCount: rollup?.contexts?.statusContextCount,
+      statusContextCountsByState: rollup?.contexts?.statusContextCountsByState
     });
     const hasChanges = pullRequestHasChanges(item);
     if (current && item.state !== "OPEN" && current.status !== "Done") {
@@ -315,7 +519,6 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
       currentStatus: current?.status ?? null
     });
     if (!current) {
-      // Closed history is never auto-imported; only current open work is eligible.
       if (item.state !== "OPEN") continue;
       const initialStatus = initialProjectStatus({ type: item.type, desiredStatus: desired, hasChanges });
       if (plannedMutations + 2 > MAX_BOARD_MUTATIONS_PER_RUN) {
@@ -409,33 +612,54 @@ function buildReport({ checkedAt, result, error }) {
   return lines.join("\n") + "\n";
 }
 
-export async function runProjectBoardMonitor({ env = process.env } = {}) {
+export async function runProjectBoardMonitor({ env = process.env, log = console.log } = {}) {
   const owner = env.GITHUB_OWNER || "conz20";
   const projectToken = env.BRIGHTDESK_PROJECT_TOKEN || "";
   const repositoryToken = env.BRIGHTDESK_ECOSYSTEM_READ || "";
-  if (!projectToken) throw new Error("The owner-scoped GitHub Project token was not provided to the Project #4 monitor");
-  if (!repositoryToken) throw new Error("The short-lived Brightdesk repository-read token was not provided to the Project #4 monitor");
+  const dryRun = env.PROJECT4_DRY_RUN !== "false";
   let result = null;
   let error = null;
+  let projectTokenCapabilities = null;
   try {
-    result = await reconcileBoard(owner, projectToken, repositoryToken, { dryRun: env.PROJECT4_DRY_RUN !== "false" });
+    if (!projectToken) throw new Error("The owner-scoped GitHub Project token was not provided to the Project #4 monitor");
+    if (!repositoryToken) throw new Error("The short-lived Brightdesk repository-read token was not provided to the Project #4 monitor");
+    projectTokenCapabilities = await inspectProjectToken(owner, projectToken);
+    if (!dryRun && (!projectTokenCapabilities.classicToken || !projectTokenCapabilities.projectScope || !projectTokenCapabilities.repoScope)) {
+      throw new Error("The Project #4 token must be a classic PAT with the project and repo scopes");
+    }
+    result = await reconcileBoard(owner, projectToken, repositoryToken, { dryRun });
+    result.projectTokenCapabilities = projectTokenCapabilities;
     if (result.errors.length) error = result.errors.length + " Project #4 update(s) could not be completed";
   } catch (caught) {
     error = caught instanceof Error ? caught.message : "Unknown Project #4 monitor failure";
   }
-  const report = buildReport({ checkedAt: new Date().toISOString(), result, error });
+  const checkedAt = new Date().toISOString();
+  const report = buildReport({ checkedAt, result, error });
   await writeFile("brightdesk-project-4-sync-report.md", report, "utf8");
+  const safeSummary = { checkedAt, result, error, projectTokenCapabilities };
+  if (env.GITHUB_STEP_SUMMARY) {
+    await appendFile(env.GITHUB_STEP_SUMMARY, buildSafeSummary(safeSummary), "utf8");
+  }
+  if (env.PROJECT4_SAFE_PUBLIC_LOGS === "true") {
+    emitSafeRunSummary(log, safeSummary);
+  }
   if (error) process.exitCode = 1;
-  return { success: !error, repositoryCount: result?.repositories ?? 0, changes: result?.changes?.length ?? 0, error };
+  return {
+    success: !error,
+    repositoryCount: result?.repositories ?? 0,
+    changes: result?.changes?.length ?? 0,
+    dryRun: env.PROJECT4_DRY_RUN !== "false",
+    error
+  };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   runProjectBoardMonitor().then((result) => {
-    const message = "Project #4 monitor " + (result.success ? "complete" : "FAILED / BLOCKED") + ". Repositories checked: " + result.repositoryCount + "; " + (process.env.PROJECT4_DRY_RUN !== "false" ? "planned changes: " : "changes: ") + result.changes;
+    const message = "Project #4 monitor " + (result.success ? "complete" : "FAILED / BLOCKED") + ". Mode: " + (result.dryRun ? "dry-run" : "write-enabled") + "; repositories checked: " + result.repositoryCount + "; " + (result.dryRun ? "planned changes: " : "changes: ") + result.changes;
     if (result.success) console.log(message);
-    else console.error(formatProjectMonitorFailure(message + ". See brightdesk-project-4-sync-report.md for details.", process.env.PROJECT4_SAFE_PUBLIC_LOGS === "true"));
+    else console.error(process.env.PROJECT4_SAFE_PUBLIC_LOGS === "true" ? "Project #4 monitor failed: " + safePublicError(result.error) + ". See the run summary for the safe diagnostic category." : message + ". See brightdesk-project-4-sync-report.md for details.");
   }).catch((error) => {
-    console.error(formatProjectMonitorFailure(error instanceof Error ? error.message : "Project #4 monitor failed", process.env.PROJECT4_SAFE_PUBLIC_LOGS === "true"));
+    console.error(process.env.PROJECT4_SAFE_PUBLIC_LOGS === "true" ? "Project #4 monitor failed: " + safePublicError(error) + "." : error instanceof Error ? error.message : "Project #4 monitor failed");
     process.exitCode = 1;
   });
 }

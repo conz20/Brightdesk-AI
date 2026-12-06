@@ -75,7 +75,7 @@ test("Brightdesk-AI uses the current approved Node.js and Rust toolchains", () =
   assert.match(rustToolchain, /channel\s*=\s*"?1\.100\.1"?/);
 });
 
-test("portfolio Rust matrix pins all eleven immutable revisions to the approved toolchains", () => {
+test("portfolio Rust matrix pins all eleven immutable source revisions and verifies their declared toolchains", () => {
   const expected = {
     "Brightdesk-Pages": { ref: "239c74bc38f06437c35fe005a67aa013fa634450", node: "24.22.2", rust: "1.99.1" },
     "Brightdesk-Sheets": { ref: "b86d7d12773898211b32fc2a65f140d10e1ef1d5", node: "24.22.2", rust: "1.99.1" },
@@ -83,11 +83,11 @@ test("portfolio Rust matrix pins all eleven immutable revisions to the approved 
     "Brightdesk-Notes": { ref: "1888fca122e79375f78a152eff2eb7e9241d5bd6", node: "24.22.2", rust: "1.99.1" },
     "Brightdesk-Database": { ref: "f2fecaee0961ce768f14dd7736a7414631787881", node: "24.22.2", rust: "1.99.1" },
     "Brightdesk-Forms": { ref: "f03eae07fa1b2d52efa3b9e2c30bb815d062212a", node: "24.22.2", rust: "1.99.1" },
-    "Brightdesk-Lists": { ref: "910f8fbfd67b18721a69c963c4d877ba068afb8a", node: "24.22.2", rust: "1.99.1" },
-    "Brightdesk-Planner": { ref: "4cae4c6869d4be080ed0e51007b38464fe6d4e2b", node: "26.13.1", rust: "1.100.1" },
-    "Brightdesk-To-Do": { ref: "cb655fc602e18b8f763addd500c05b4814a85e3c", node: "26.13.1", rust: "1.100.1" },
-    "Brightdesk-Workspace": { ref: "bb5fc68ebe1f61f216ece3b1d313171181df79f1", node: "26.13.1", rust: "1.100.1" },
-    "Brightdesk-suite": { ref: "481e993d27b3f210081a77741f64df677a06161c", node: "24.22.2", rust: "1.99.1" }
+    "Brightdesk-Lists": { ref: "55c98baab3369b2bf8e926c15f391015750063b3", node: "26.14.0", rust: "1.100.1" },
+    "Brightdesk-Planner": { ref: "e3c4b0cfc70c7e28c8fceb915204e1d5e012bfcc", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-To-Do": { ref: "eee7e7dbd27a02cf39a2f625ba1cf96d37d9c643", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-Workspace": { ref: "20bd7f0b5cab5b7d8dd638e9dfa46d9d61bb6dd4", node: "24.22.2", rust: "1.99.1" },
+    "Brightdesk-suite": { ref: "42c3b2438131fcb2248bcc04f051977809dee557", node: "26.14.0", rust: "1.100.1" }
   };
   assert.equal(Object.keys(expected).length, 11);
   assert.ok(workflow.includes('node-version: "${{ matrix.node_version }}"'));

@@ -23,21 +23,18 @@ test("implementation changes require both README and SECURITY updates", () => {
   assert.match(workflow, /implementation_changed.*security_changed/s);
 });
 
-test("security policy requires AI self-documentation but forbids self-approval and self-merge", () => {
-  assert.ok(security.includes("both** root documents in the same pull request"));
-  assert.ok(security.includes("never approve its own changes"));
-  assert.ok(security.includes("merge/publish its own work"));
-});
-
-test("Archive assistance is read-only and requires verified backup and owner-approved restore evidence", () => {
-  assert.ok(security.includes("Brightdesk-Archives assistance boundary"));
-  assert.ok(security.includes("never request, read, echo, persist, or send Archive backup tokens"));
-  assert.ok(security.includes("must not write archive refs"));
-  assert.ok(security.includes("explicit owner approval"));
-});
-
-test("repository owner review routing is present", () => {
+test("AI-assisted changes require updated documentation and owner review", () => {
+  assert.ok(security.includes("README.md and SECURITY.md in the same pull request"));
+  assert.ok(security.includes("must never approve its own changes"));
+  assert.ok(security.includes("must never merge or publish its own work"));
   assert.match(codeowners, /\* @conz20/);
+});
+
+test("Archive assistance is read-only and requires explicit owner approval", () => {
+  assert.ok(security.includes("Brightdesk-Archives assistance boundary"));
+  assert.ok(security.includes("never access, disclose, or transmit Archive backup tokens"));
+  assert.ok(security.includes("must not write Archive refs"));
+  assert.ok(security.includes("explicit owner approval"));
 });
 
 test("README records the live 29-repository scope, visibility split, and exactly-ten customer products", async () => {
@@ -49,4 +46,6 @@ test("README records the live 29-repository scope, visibility split, and exactly
   assert.match(readme, /Exactly 10 customer applications/);
   assert.match(readme, /Brightdesk-Archives/);
   assert.match(readme, /not finished/i);
+  assert.match(readme, /every open pull request/);
+  assert.match(readme, /exact head\/base commit SHAs/);
 });

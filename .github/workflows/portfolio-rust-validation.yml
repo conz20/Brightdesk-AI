@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 1
-      # Exact immutable refs: six Rust integration PR heads, three current stable toolchain-update PR heads, and the Lists/Suite main revisions.
+      # Exact immutable refs: the latest fetched six Rust-integration PR heads, the latest fetched Lists, Planner, To-Do and Workspace PR heads, and the current Suite main revision. Source toolchain declarations are checked before compilation.
       matrix:
         include:
           - project: Brightdesk-Pages
@@ -58,25 +58,25 @@ jobs:
             node_version: "24.22.2"
             rust_version: "1.99.1"
           - project: Brightdesk-Lists
-            ref: 910f8fbfd67b18721a69c963c4d877ba068afb8a
-            node_version: "24.22.2"
-            rust_version: "1.99.1"
+            ref: 55c98baab3369b2bf8e926c15f391015750063b3
+            node_version: "26.14.0"
+            rust_version: "1.100.1"
           - project: Brightdesk-Planner
-            ref: 4cae4c6869d4be080ed0e51007b38464fe6d4e2b
-            node_version: "26.13.1"
-            rust_version: "1.100.1"
-          - project: Brightdesk-To-Do
-            ref: cb655fc602e18b8f763addd500c05b4814a85e3c
-            node_version: "26.13.1"
-            rust_version: "1.100.1"
-          - project: Brightdesk-Workspace
-            ref: bb5fc68ebe1f61f216ece3b1d313171181df79f1
-            node_version: "26.13.1"
-            rust_version: "1.100.1"
-          - project: Brightdesk-suite
-            ref: 481e993d27b3f210081a77741f64df677a06161c
+            ref: e3c4b0cfc70c7e28c8fceb915204e1d5e012bfcc
             node_version: "24.22.2"
             rust_version: "1.99.1"
+          - project: Brightdesk-To-Do
+            ref: eee7e7dbd27a02cf39a2f625ba1cf96d37d9c643
+            node_version: "24.22.2"
+            rust_version: "1.99.1"
+          - project: Brightdesk-Workspace
+            ref: 20bd7f0b5cab5b7d8dd638e9dfa46d9d61bb6dd4
+            node_version: "24.22.2"
+            rust_version: "1.99.1"
+          - project: Brightdesk-suite
+            ref: 42c3b2438131fcb2248bcc04f051977809dee557
+            node_version: "26.14.0"
+            rust_version: "1.100.1"
     steps:
       - name: Create short-lived read-only GitHub App token
         id: ecosystem-token

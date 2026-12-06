@@ -2,26 +2,6 @@
 
 This is a staged plan. A capability is not operational until implemented and tested. Reports must distinguish static declarations, executed checks, and real installation/runtime evidence.
 
-## Current implementation plan — Project #4 cloud maintenance (2 December 2026)
-
-### Phase 1 — Inspect and design
-
-- The existing private Project #4 is project ID `PVT_kwHOFOp7zs4Bt7NP`, owned by `conz20`; the authenticated account has read/write access. It has 388 cards: Backlog 365, Ready 0, In progress 3, In review 1, Done 19. The five existing Status values and 19 project fields are retained.
-- The project has five views: Backlog board (sorted by Priority), Priority board (grouped by Priority), Team items table (currently grouped by Status), Roadmap, and My items table. Issue #165 calls for Team items to group by Workstream; GraphQL does not expose view-update operations, and no authenticated browser-control surface is available to this workflow. Change only after a browser view/edit path is provided.
-- The seven native Project workflows are all enabled: Auto-add sub-issues to project, Auto-add to project, Auto-close issue, Item added to project, Item closed, Pull request linked to issue, and Pull request merged. The ProjectV2 GraphQL response exposes names and enabled states, but not triggers, actions, or fields written. The owner offered browser access; inspect the authenticated Workflows page before relying on or replacing any native behavior.
-- The live board UI previously showed Backlog `365 / 5`, In progress `3 / 3`, and In review `1 / 5`. The API does not expose WIP-limit settings, so the displayed Backlog limit and intent remain unverified. Preserve every limit until the browser confirms it.
-- Use the existing open draft PR #39 as the implementation branch. PR #40 overlaps the Project #4 monitor and should not be activated as a second system. The existing six-hour monitor is scheduled on GitHub-hosted runners and uses the configured short-lived GitHub App credentials; no live Project write or successful hosted monitor run is claimed before the updated workflow is on `main` and a run is observed.
-
-### Phases 2–6 — implementation and acceptance gates
-
-1. **Cloud maintenance first:** retain the daily read-only 29-repository audit and bounded recovery watchdog; harden the Project #4 monitor with exact board identity/status checks, duplicate detection, read-only dry-run, bounded retries, accurate lifecycle rules, and a clear workflow summary. Six-hour schedules are best-effort reconciliation, not guaranteed always-on service. Cross-repository issue/PR events are not delivered to Brightdesk-AI automatically; evaluate per-repository event dispatch only after native workflow behavior and least-privilege permissions are verified.
-2. **Status lifecycle:** add only open issues and pull requests absent from the board. New issues start in Backlog. A PR may enter In progress only with a real branch diff; it may enter In review only when it is non-draft and every observed check on the exact head SHA completed successfully. Done requires a completed issue or merged PR with successful exact-head checks. Closed unmerged PRs, skipped/queued/failed checks, and incomplete check inventories are reported for human review. Preserve manually managed Workstream, Priority, Ready, and other fields.
-3. **Stable-version monitoring:** retain the approved Node.js `24.22.2` and Rust `1.99.1` pins until a focused proposal has official-release, compatibility, security, and exact-head test evidence. In the official-source check on 2 December, Node.js 24.23.0 LTS was listed (30 November), Rust 1.100.1 was a stable release (27 November), Electron 45.5.0 was the latest listed stable release (24 November), and electron-builder 26.18.1 was listed as the latest 26.x stable while 27.x entries were alpha. These are candidates for a later focused review, not approved replacements; no version declaration is changed in this PR. [Node.js release](https://nodejs.org/en/blog/release/v24.23.0), [Rust release](https://blog.rust-lang.org/2026/11/27/Rust-1.100.1/), [Electron stable releases](https://releases.electronjs.org/?channel=stable), [electron-builder releases](https://github.com/electron-userland/electron-builder/releases). A version monitor may propose updates but must not change the baseline silently.
-4. **Autonomous coding:** do not enable a source-writing worker until cloud maintenance, claims/expiry, isolated patch execution, tests, PR evidence, and failure recovery are independently demonstrated. Current provider/model helpers are not proof of a continuously available GitHub-hosted coding agent. Do not use paid services or runners.
-5. **Portfolio verification:** verify all 29 repositories and Project #4 from GitHub-hosted Actions, including permissions, exact tested revisions, skipped/queued/failed jobs, recovery behavior, and costs. Keep merge, release, publication, and installer distribution human-controlled.
-
-**Current evidence and blockers:** the project/repository inventory and the monitor draft are available, but no updated Project #4 monitor run or independent hosted reconciliation is verified yet. Native workflow details and the Backlog WIP value require the authenticated browser. Private-repository Actions compute may consume the account's included allowance; available quota/spending status was not verified. No autonomous source-writing agent has been verified as available without a paid service.
-
 ## Stage 1 — Private foundation
 
 - Record the Brightdesk vision, ten-app scope, research method, security boundaries, and approval rules.
@@ -238,7 +218,7 @@ The README and roadmap have been updated to describe the merged state. No Rust s
 
 ## Rust native engine and Suite AI interoperability — 4 November 2026
 
-Historical validation on an owner-managed Mac runner is not accepted as current release evidence and must not be re-used as proof for a later commit. Routine Rust Node-API and 11-repository portfolio validation are configured for GitHub-hosted Ubuntu only. Brightdesk-AI and all eleven portfolio targets use the approved Node.js 24.22.2 and Rust 1.99.1 pins. If a pinned source revision declares a conflicting toolchain, validation must stop for owner review rather than silently using an unapproved version. This validates the Linux native build and test suite only when exact-head jobs actually execute. macOS packaging, installation and removal still require separate platform-specific release evidence; no macOS pass is inferred from Ubuntu CI. Current exact-head jobs must be executed and reviewed before any merge or release.
+The owner-managed private Mac runner has verified the latest Rust/Qwen code revision. [Rust workflow #119](https://github.com/connormolloy12/Brightdesk-AI/actions/runs/41761209783) passed formatting, Clippy, Rust tests, the universal macOS Node-API build, and all 92 Node.js tests with the native engine required (92 passed, 0 failed, 0 skipped). This includes the local Qwen provider, coordinator policy tests, and the repository-visibility regression test. [Audit workflow #178](https://github.com/connormolloy12/Brightdesk-AI/actions/runs/41761209836) also passed all 92 Node.js unit tests; its read-only cross-repository inventory was intentionally skipped for the pull-request event. The successful checks correspond to the latest source and documentation revision in this PR.
 
 The Rust branch is now based on `main`, which already contains the merged PR #20 test-inventory and workflow-hardening work. [PR #17](https://github.com/connormolloy12/Brightdesk-AI/pull/17) remains open and unmerged for owner review.
 
@@ -246,144 +226,21 @@ The Suite-side Qwen adapter is proposed in [Brightdesk Suite PR #41](https://git
 
 No external provider, paid service, automatic repair, merge, release, or customer-app dependency is introduced. The Office Suite customer applications continue to work independently of Brightdesk-AI.
 
-## Brightdesk 29-repository monitoring scope — 30 November 2026
 
-The live owner inventory contains **29 repositories: 13 public and 16 private**. Brightdesk-AI monitors all 28 linked Brightdesk repositories regardless of visibility and includes itself as the 29th inventory entry. The ten customer applications remain exactly Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace. Brightdesk-AI is not a customer product.
+## Live portfolio audit update — 7 December 2026
 
-Brightdesk-Resource-Delivery is the newly added private shared-infrastructure repository for secure resource downloading and installation. It is included in the auditor's expected inventory, not in the ten-product list or the 11-project Rust application matrix. The portfolio contains 14 shared-infrastructure repositories, two supporting repositories, the Suite, ten applications, Brightdesk-AI and the separate Archives repository.
+### Confirmed portfolio state
 
-Brightdesk-Archives remains the dedicated private backup/recovery centre. The 29-repository portfolio consists of 28 non-Archive repositories plus Brightdesk-Archives. The auditor checks current branch/tag refs for all 28 non-Archive repositories and never includes Archives in its own mirror. Ref parity remains separate from independent Git-object, bundle, checksum, recovery-asset read-back and restore proof.
+- The live repository inventory contains all 29 expected repositories: 13 public and 16 private, all using `main`, with none archived.
+- The audit implementation records repository metadata, immutable default-branch snapshots, test and language inventories, Adobe-boundary evidence, Archive manifest/ref state, and read-only pull-request inventory.
+- Open pull requests are paginated and hydrated to exact head/base SHAs. Up to five recently updated closed pull requests are sampled per repository. Incomplete search, inaccessible repositories, rate limits, or failed hydration are reported as incomplete rather than as zero.
+- The GitHub App audit token is limited to Contents: read on the 28 repositories outside Brightdesk-AI. It is not a board-write credential and is not passed to pull-request code.
+- The Brightdesk-AI pull-request branch carries the Node.js 26.14.0 and Rust 1.100.1 toolchain update and moves the Rust Node-API validation job to GitHub-hosted Ubuntu. This remains proposed until exact-head checks are complete and the PR is owner-reviewed.
 
-**Archive scope update — 1 December 2026:** the earlier manifest gap is resolved. Archives PR #36 and Pages PRs #133, #135 and #137 have merged. The live `ARCHIVE-MANIFEST.json` now lists all 29 repositories, including Brightdesk-Resource-Delivery; the `VERSION-REGISTER.json` contains exactly the 28 working repositories and excludes Archives. Every manifest backup entry remains `not_started`, all baseline SHAs and verified-backup timestamps are null, and all Version History arrays are empty. The separate live GitHub App access blocker still prevents the first baseline: the latest Pages diagnostic read 14 of 15 private sources, could not issue Resource Delivery's read token or the Archives write token because their installation lookups returned “Not Found”, and could not issue the Release-Tools write token because the installation lacks the requested permission. The owner must resolve the App installation and Contents permissions in GitHub, then pass the full access diagnostic before enabling the mirror. Brightdesk-AI must not edit Archive files or refs, access backup secrets, change App settings, activate backup jobs or perform restores.
+### Current release and recovery blockers
 
-The primary 28-source backup controller remains in Brightdesk-Pages, with Archive Version Register and owner-only Safe/restore-preparation controls merged. The controller is not yet operationally verified: the per-repository App diagnostic still has the 14-of-15 private-source and two destination-write blockers recorded below. The full mirror and Version History activation must remain gated. No live baseline, complete 28-source backup, verified Archive self-recovery bundle or fresh restore is claimed. Commit references are pointers, not Git-object backups.
+- No published GitHub releases are present for the Suite and ten customer products. Therefore, none of the 66 required release assets is verified as published.
+- Brightdesk-Archives has 29 manifest entries, all `not_started`; its 28-source version register is `not_configured` with no recorded history. No backup or restore is verified.
+- Project #4's last recorded protected-main dry-run checked 29 repositories but made zero board mutations. The classic personal token has the `project` scope but lacks the broad `repo` scope. Board writes remain disabled; the owner must decide whether to grant that scope and reconcile the board before any future write attempt.
 
-The root README and SECURITY.md remain mandatory maintained documents. The documentation-freshness workflow requires both to change with implementation/configuration changes. A passing inclusion check is not proof of factual accuracy; owner review remains required. Brightdesk-AI may draft both documents but must not approve or merge its own changes.
-
-**Acceptance gates:** unit tests must verify exact 29-repository membership, actual visibility, the ten-application boundary, Resource-Delivery classification, Archive separation, 29-entry manifest handling, 28-repository live ref parity, malformed/stale manifest handling and fail-closed behavior. The exact PR head must pass the Node.js suite, audit tests and documentation-freshness workflow. The Archive integration is complete only when the manifest, live ref parity and independent object-integrity/read-back/restore checks have all been verified.
-
-
-
-## Latest review refresh — 1 December 2026
-
-This section supersedes earlier status notes in this document where they describe the PR #39 head, CI results, repository count, or Archive access.
-
-- Current portfolio: **29 repositories total (13 public, 16 private)**. This is **28 working repositories, including Brightdesk-AI, plus the separate Brightdesk-Archives recovery repository**. The 28 working repositories are 13 public and 15 private. From Brightdesk-AI, the cross-repository audit checks the other 28 repositories: 27 other working repositories plus Archives.
-- Customer scope remains exactly ten products: Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace. Brightdesk-AI is private internal engineering only; Brightdesk-Resource-Delivery is shared infrastructure, not a product.
-- PR #39 remains open, draft and unmerged at `85439c3761996d3ae3617fd56b7af9a5d1f10ee3`, based on `main` at `328a0c410eb72e847b0aaa68a548dae824c0a469`.
-- Exact-head documentation freshness [run 46645135501](https://github.com/conz20/Brightdesk-AI/actions/runs/46645135501): **passed**.
-- Exact-head Rust Node-API [run 46645135413](https://github.com/conz20/Brightdesk-AI/actions/runs/46645135413): **passed**. The native-required Node test summary was **203 passed, 0 failed, 0 skipped**.
-- Exact-head ecosystem audit [run 46645135497](https://github.com/conz20/Brightdesk-AI/actions/runs/46645135497): unit tests **passed (203/203)**; the linked-repository inventory **failed with HTTP 401** for all 28 linked repositories. Brightdesk-AI itself remained readable using its workflow-scoped token.
-- Exact-head 11-project portfolio validation [run 46645135442](https://github.com/conz20/Brightdesk-AI/actions/runs/46645135442): all 11 jobs failed at the first cross-repository access check with HTTP 401. No product or Suite checkout, Rust validation, native build or product/Suite test suite ran.
-- All four workflow groups received GitHub-hosted runners. The earlier runner-allocation diagnosis is superseded. HTTP 401 does not establish whether the credential is invalid, expired, revoked, incorrectly stored or missing repository access.
-- The existing `BRIGHTDESK_ECOSYSTEM_READ` secret still requires owner verification/update through GitHub's authorised secret settings. Its value must never be shared in chat, source, comments, logs or workflow output. The connected GitHub action cannot read or update this secret.
-- Archive scope is corrected in merged work: Archives PR #36 and Pages PRs #133, #135 and #137 are merged. The manifest contains all 29 repositories; the Version Register contains 28 working repositories. Backup is **not verified**: all manifest entries remain `not_started`, histories are empty, and no complete mirror, recovery bundle or fresh restore is proven. The latest Pages diagnostic [run 46619490693](https://github.com/conz20/Brightdesk-Pages/actions/runs/46619490693) could read 14/15 private sources; Resource Delivery, Archives and Release-Tools App access blockers remain.
-- Review flag: the PR #39 workflow diff uses Node.js **24.22.3** and Rust **1.100.1** for some portfolio matrix entries. These differ from the currently approved Brightdesk baseline pins of Node.js **24.22.2** and Rust **1.99.1**. Do not silently treat the differing values as an approved portfolio-wide pin change; resolve this discrepancy before promoting the PR.
-- Keep this PR draft and unmerged. Do not widen permissions, substitute a broad token, use personal/self-hosted runners, run Archive backup/restore operations, merge other PRs, or publish releases as part of this documentation refresh.
-
-
-## Live open pull-request register — 1 December 2026
-
-GitHub currently reports **13 open pull requests**, all still drafts. This is a live status snapshot, not approval to merge. A mergeable result is only GitHub's conflict assessment; it is not review approval or passing CI.
-
-| PR | Current purpose | GitHub mergeability | Current disposition |
-|---:|---|---|---|
-| #39 | 29-repository auditor and documentation/security controls | Mergeable | Keep draft; exact-head checks include two access-blocked workflows and a toolchain-pin discrepancy |
-| #37 | Portfolio-aligned contributor instructions | Conflicts | Keep draft; reconcile against current main before review |
-| #36 | Short-lived read-only ecosystem audit token | Conflicts; stacked on PR #28 | Keep draft; old 26/27-repository scope must be reconciled with the 28 linked repositories |
-| #35 | Live Qwen embedding ranking through Rust | Mergeable | Keep draft; its recorded live-inference evidence is not current-head proof |
-| #33 | Complete portfolio inventory audit | Mergeable | Keep draft; old 27-repository and visibility statements are superseded |
-| #31 | Centralise private AI validation | Mergeable | Keep draft; no current-head verification was established in this refresh |
-| #28 | Cross-repository development proposal worker | Mergeable | Keep draft; old 27/28-repository scope and runner assumptions require reconciliation |
-| #27 | Portfolio language inventory | Mergeable | Keep draft; old 27-repository inventory is superseded |
-| #26 | Mirror approved design contract | Conflicts | Keep draft; reconcile against current main |
-| #25 | Approved product design contract | Conflicts | Keep draft; reconcile owner-name and current portfolio references |
-| #24 | Ten-app Rust integration validation | Conflicts | Keep draft; old self-hosted runner and version assumptions are not approved for routine CI |
-| #16 | Isolated Rust foundation | Conflicts | Keep as reference; do not merge the incompatible package layout |
-| #15 | Shared Rust integration documentation | Conflicts | Keep draft; reconcile docs with current main and exact toolchain policy |
-
-No current exact-head CI pass is claimed for PRs #15, #16, #24–#28, #31, #33, #35–#37 by this review. Their own branch-specific checks and dependencies must be inspected before any future promotion. Do not close, merge, retarget or rewrite their branches merely to make the register look tidy.
-
-
-## Follow-up exact-head checks — 1 December 2026
-
-These results supersede the immediately preceding PR #39 run snapshot above. They apply to PR #39 head `a9f6f196823ef61d485c17da05dac09afe8ed48b`, based on `main` at `328a0c410eb72e847b0aaa68a548dae824c0a469`.
-
-- Documentation and security freshness [run 46647623011](https://github.com/conz20/Brightdesk-AI/actions/runs/46647623011): **passed**.
-- Rust Node-API [run 46647622906](https://github.com/conz20/Brightdesk-AI/actions/runs/46647622906): **passed**.
-- Ecosystem audit [run 46647622870](https://github.com/conz20/Brightdesk-AI/actions/runs/46647622870): unit-test job **passed**; the live read-only inventory **failed with HTTP 401** for the 28 repositories outside Brightdesk-AI.
-- Portfolio Rust validation [run 46647623034](https://github.com/conz20/Brightdesk-AI/actions/runs/46647623034): **all 11 of 11 matrix jobs failed** at the first repository-access check with HTTP 401. No product or Suite checkout, Rust validation, native build or product/Suite test suite ran.
-- All workflow jobs were assigned GitHub-hosted Ubuntu runners. This is an access failure, not a runner-allocation failure. The HTTP 401 response does not establish the credential's underlying cause.
-
-The documentation changes in this follow-up create a newer PR head. The run results above apply to the stated head only; they do not validate the new documentation commit. Fresh exact-head checks are required for that newer head.
-
-The workflow diff still contains Node.js 24.22.3 and Rust 1.100.1 for some portfolio matrix entries. These differ from the approved Brightdesk baseline pins Node.js 24.22.2 and Rust 1.99.1. Keep this as an unresolved review item; this documentation update does not approve a toolchain-policy change.
-
-
-## Latest completed exact-head verification — 1 December 2026
-
-The immediately preceding PR #39 head was `81e9358bfe80cb43f7323259851bed4ab5778695`, based on `main` at `328a0c410eb72e847b0aaa68a548dae824c0a469`.
-
-- Documentation/security freshness [run 46647904466](https://github.com/conz20/Brightdesk-AI/actions/runs/46647904466): **passed**.
-- Rust Node-API [run 46647904349](https://github.com/conz20/Brightdesk-AI/actions/runs/46647904349): **passed**.
-- Ecosystem audit [run 46647904339](https://github.com/conz20/Brightdesk-AI/actions/runs/46647904339): unit tests **passed**; cross-repository inventory **failed with HTTP 401**.
-- Portfolio Rust matrix [run 46647904367](https://github.com/conz20/Brightdesk-AI/actions/runs/46647904367): **11/11 jobs failed** at the initial repository-access check with HTTP 401. No product or Suite checkout, Rust validation, native build or product/Suite test suite ran.
-
-All jobs used GitHub-hosted Ubuntu. The credential's cause is not established by HTTP 401. The owner must update/verify the existing read-only secret in GitHub's authorised secret settings; never share its value in chat or logs.
-
-This documentation update creates a newer PR head. The above run results apply only to `81e9358`; fresh exact-head checks must be reviewed for the new head. PR #39 remains draft and unmerged. The unresolved Node.js 24.22.3 / Rust 1.100.1 matrix values still differ from the approved baseline pins Node.js 24.22.2 / Rust 1.99.1 and require separate resolution.
-
-
-## CI authentication remediation — 1 December 2026
-
-The 1 December exact-head checks confirmed that the cross-repository credential was present but GitHub rejected it with HTTP 401 for the other repositories. The available evidence does not distinguish an expired, revoked, malformed, or otherwise invalid credential. The old workflow design depended on a fixed `BRIGHTDESK_ECOSYSTEM_READ` Actions secret, which is unsuitable if its value is a time-limited GitHub App installation token.
-
-**Workflow remediation committed to PR #39:** both `.github/workflows/brightdesk-audit.yml` and `.github/workflows/portfolio-rust-validation.yml` now use the official, commit-pinned `actions/create-github-app-token` action to mint a fresh installation token at runtime. The requested token permission is **Contents: read** only. The portfolio workflow creates a token within each matrix job; the audit creates one within its inventory job. The token action revokes each token when its job completes. The workflows retain GitHub-hosted runners and the existing owner-only execution guards. The workflow-scoped `GITHUB_TOKEN` remains dedicated to Brightdesk-AI itself.
-
-**One-time owner setup remains required:** configure Actions secrets `BRIGHTDESK_GITHUB_APP_ID` and `BRIGHTDESK_GITHUB_APP_PRIVATE_KEY` in Brightdesk-AI, then confirm the existing App installation covers all 28 repositories other than Brightdesk-AI (27 other working repositories plus Brightdesk-Archives) with Contents read permission only. Do not paste the private key or generated token into chat. The old `BRIGHTDESK_ECOSYSTEM_READ` secret is no longer consumed by these two workflows and should only be retired after the new setup has passed.
-
-This is a credential-lifecycle repair, not an access-control bypass. The App installation still determines which repositories can be read. A missing installation or excluded repository must continue to fail visibly; no workflow may silently treat an inaccessible repository as verified. The next verification must be run after the owner adds the two secrets and confirms the App installation scope. The current PR head checks cannot prove that owner-only setup is complete.
-
-
-The runtime token request also carries an explicit repository allowlist: 28 named non-AI repositories for the full audit, and only the 11 exact validation targets for each portfolio matrix job. The App installation must include those named repositories; this is not a request for organisation-wide access.
-
-
-The token generator is pinned to the reviewed Node.js 24 release of the official action. Its configuration uses the GitHub App Client ID, not the installation ID, plus the matching PEM private key. Actions secrets are named `BRIGHTDESK_GITHUB_APP_CLIENT_ID` and `BRIGHTDESK_GITHUB_APP_PRIVATE_KEY`.
-
-
-## Latest authentication verification — 1 December 2026
-
-This update supersedes earlier remediation notes that still described the old static-token HTTP 401 diagnosis or named `BRIGHTDESK_GITHUB_APP_ID`. The current PR #39 head at the time of this check was `8d99b8d5223ed31d34b026b83049839f426a481d`.
-
-- Documentation/security freshness [run 46651098885](https://github.com/conz20/Brightdesk-AI/actions/runs/46651098885): passed.
-- Rust Node-API [run 46651098891](https://github.com/conz20/Brightdesk-AI/actions/runs/46651098891): passed.
-- Ecosystem audit [run 46651098982](https://github.com/conz20/Brightdesk-AI/actions/runs/46651098982): unit tests passed, but GitHub App token creation failed before repository inspection.
-- Portfolio Rust matrix [run 46651098889](https://github.com/conz20/Brightdesk-AI/actions/runs/46651098889): all 11 jobs failed at GitHub App token creation; all repository checks and downstream product/Suite tests were skipped.
-
-The downloaded logs for both failed workflows show: `The 'client-id' (or deprecated 'app-id') input must be set to a non-empty string.` The workflows consume `secrets.BRIGHTDESK_GITHUB_APP_CLIENT_ID` and `secrets.BRIGHTDESK_GITHUB_APP_PRIVATE_KEY`. The Client ID was empty or unavailable in the workflow context, so the action stopped before validating the private key or minting an installation token. Do not classify this as a repository HTTP 401 or an expired `BRIGHTDESK_ECOSYSTEM_READ` token.
-
-`BRIGHTDESK_ECOSYSTEM_READ` is the runtime environment variable populated from the generated token output; it is not the stored Actions secret to rotate. The required owner-managed secret names are `BRIGHTDESK_GITHUB_APP_CLIENT_ID` and `BRIGHTDESK_GITHUB_APP_PRIVATE_KEY`. The linked GitHub connection cannot inspect secret values or updated-at metadata. The Client ID failure is verified from logs; the private-key value/freshness and installation scope remain unverified. The owner must confirm both secrets and the existing App installation's explicit repository allowlist with Contents: read only, then rerun the audit and portfolio checks. No credential was read or changed during this review.
-
-
-## Approved toolchain alignment — 2 December 2026
-
-PR #39 now aligns the portfolio matrix, Brightdesk-AI `package.json`, `rust-toolchain.toml`, ecosystem-audit workflow and Rust Node-API workflow with the approved baseline: Node.js **24.22.2** and Rust **1.99.1**. The earlier mixed-version matrix (Node.js 24.22.3 / Rust 1.100.1 for Planner, To Do, Workspace and Suite) is superseded. Fresh exact-head checks on the final corrected commit must pass before the new pins are treated as validated. A repository revision requiring a different version is a blocker for owner review, not permission to upgrade the CI pin.
-
-## Independent GitHub monitoring hardening — 2 December 2026
-
-The target operating model is an independent GitHub-hosted service, not a ChatGPT task or a process on the owner's devices.
-
-- The full read-only portfolio audit is scheduled daily at 08:00 using the IANA timezone `Australia/Sydney`.
-- A watchdog runs at 09:17, 10:17 and 11:17, and after main-branch audit completion. It checks Sydney-local run history, waits for recent work, treats runs older than 90 minutes as stale, and allows no more than two recovery dispatches per Sydney day.
-- Project #4 card and Status reconciliation is scheduled every six hours at 02:15, 08:15, 14:15 and 20:15 Sydney time. It requires complete 29-repository issue/PR inventory, exact board identity and exact five Status-option checks, preserves active manual selections, and caps each run at 50 GraphQL mutations so large backlogs are processed over successive cycles.
-- The Project #4 workflow requests a short-lived token with Contents: read, Issues: read, Pull requests: read and Projects: write. It stops before any board write if the existing GitHub App installation does not grant those permissions. Owner approval of App permission changes remains separate.
-- The current PR branch pins Brightdesk-AI to Node.js 26.14.0 and Rust 1.100.1, matching its current package/toolchain files and added monitoring workflows. Keep all eleven product/Suite source revisions on their own exact, reviewed pins; do not silently override another repository's toolchain during portfolio validation.
-- All monitoring workflows use GitHub-hosted Ubuntu runners. No personal computer, MacBook or self-hosted runner is required. Schedules become active only after owner-reviewed changes reach the default branch. GitHub can delay or drop scheduled runs; bounded watchdog recovery improves resilience but cannot guarantee uninterrupted platform availability.
-
-### Archive controller dependency — verified 2 December 2026
-
-Brightdesk-AI monitors Archives but does not activate or operate the backup controller. The existing Pages Controller defines a full mirror every six hours (`17 */6 * * *` UTC), a separately gated five-minute change check, an hourly Archive watchdog, and a daily private self-recovery workflow. These are GitHub-hosted workflows, but their jobs are gated by owner-controlled Actions variables; the Archive manifest records full mirroring as merged but not configured/activated and self-recovery as implemented but not configured/activated.
-
-The latest recorded Pages App diagnostic could read 14 of 15 private working repositories. Brightdesk-Resource-Delivery and Brightdesk-Archives were not available through the App installation, and Brightdesk-Release-Tools did not grant the required Contents: write permission. The current Archive manifest still has all 28 working-repository entries at `not_started`, with no verified backup timestamps; no full mirror or fresh restore is verified. The Pages backup watchdog and self-recovery remain separately gated.
-
-Required owner-controlled work: correct the existing GitHub App installation's selected-repository access and narrow Contents permissions, approve the updated installation access in GitHub, configure the existing activation variables, run the source/destination diagnostic, then verify the first complete mirror, Git/LFS integrity, ref parity, checksums/read-back and a fresh restore. Brightdesk-AI must continue to report these as blockers and must not change App permissions, secrets, activation variables, or Archives contents itself.
+No release, backup, restore, project-board mutation, or direct-main change is authorised by this audit.

@@ -360,7 +360,7 @@ test("safe error classification never includes raw API paths, private names or r
 test("permission diagnostics separate check-rollup access from repository inventory access", async () => {
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
   assert.match(source, /query\.includes\("statusCheckRollup"\)/);
-  assert.match(source, /query\.includes\("addProjectV2ItemById"\)/);
+  assert.match(source, /query\\.includes\\("addProjectV2DraftIssue"\\)/);
   assert.match(source, /query\.includes\("updateProjectV2ItemFieldValue"\)/);
   assert.match(source, /GitHub GraphQL permission denied during /);
   assert.match(source, /pull-request check rollup/);
@@ -380,7 +380,7 @@ test("Project token scope diagnostics never expose raw scope or token data", () 
   const summary = buildSafeSummary({
     checkedAt: "2026-12-07T00:00:00.000Z",
     result: null,
-    error: new Error("The Project #4 token must be a classic PAT with the project and repo scopes"),
+    error: new Error("The Project #4 token must be a classic PAT with the project scope"),
     projectTokenCapabilities: {
       classicToken: true,
       projectScope: true,
@@ -425,8 +425,8 @@ test("Project #4 stops rather than duplicating a Brightdesk draft card if its so
 test("Project #4 creates draft cards rather than linking repository issues or pull requests", async () => {
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
   assert.match(source, /addProjectV2DraftIssue/);
-  assert.match(source, /on DraftIssue \\{ id title body \\}/);
-  assert.match(source, /nodes\\{id number title url state stateReason\\}/);
+  assert.ok(source.includes("... on DraftIssue { id title body }"));
+  assert.ok(source.includes("nodes{id number title url state stateReason}"));
   assert.doesNotMatch(source, /addProjectV2ItemById/);
-  assert.match(source, /classicToken \\|\\| !projectTokenCapabilities\\.projectScope/);
+  assert.ok(source.includes("!projectTokenCapabilities.classicToken || !projectTokenCapabilities.projectScope"));
 });

@@ -56,10 +56,11 @@ export function branchWorkItemFromComparison({ owner, repository, defaultBranch,
       || typeof branch !== "string" || !branch.trim()
       || !comparison || !["ahead", "behind", "identical", "diverged"].includes(comparison.status)
       || !Number.isSafeInteger(comparison.ahead_by) || comparison.ahead_by < 0
-      || !Number.isSafeInteger(comparison.behind_by) || comparison.behind_by < 0) {
+      || !Number.isSafeInteger(comparison.behind_by) || comparison.behind_by < 0
+      || !Array.isArray(comparison.files)) {
     throw new TypeError("GitHub returned incomplete branch comparison evidence");
   }
-  if (branch === defaultBranch || comparison.ahead_by === 0) return null;
+  if (branch === defaultBranch || comparison.ahead_by === 0 || comparison.files.length === 0) return null;
   return {
     id: "branch:" + owner + "/" + repository + ":" + branch,
     type: "Branch",
@@ -70,7 +71,8 @@ export function branchWorkItemFromComparison({ owner, repository, defaultBranch,
     title: "Unlinked branch: " + branch,
     url: "https://github.com/" + owner + "/" + repository + "/tree/" + branch,
     aheadBy: comparison.ahead_by,
-    behindBy: comparison.behind_by
+    behindBy: comparison.behind_by,
+    changedFiles: comparison.files.length
   };
 }
 export function missingProjectTokenScopes(scopes) {

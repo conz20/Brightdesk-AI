@@ -591,7 +591,7 @@ export function buildStatusIndex(items, sourceItems = []) {
   const pullRequestsByBranch = new Map();
   for (const source of sourceItems) {
     if (source?.type === "PullRequest" && typeof source.repository === "string" && typeof source.headRefName === "string") {
-      pullRequestsByBranch.set(source.repository + "\\u0000" + source.headRefName, source);
+      pullRequestsByBranch.set(source.repository + "|" + source.headRefName, source);
     }
   }
   for (const item of items) {
@@ -610,9 +610,9 @@ export function buildStatusIndex(items, sourceItems = []) {
       ? draftSourceIdFromBody(content.body)
       : (["Issue", "PullRequest"].includes(content?.__typename) ? content.id : null);
     if (isDraft && typeof sourceId === "string") {
-      const branchMatch = sourceId.match(/^branch:[^/]+\\/(Brightdesk-[^:]+):(.+)$/);
+      const branchMatch = sourceId.match(/^branch:[^/]+\/(Brightdesk-[^:]+):(.+)$/);
       if (branchMatch) {
-        const linkedPullRequest = pullRequestsByBranch.get(branchMatch[1] + "\\u0000" + branchMatch[2]);
+        const linkedPullRequest = pullRequestsByBranch.get(branchMatch[1] + "|" + branchMatch[2]);
         if (linkedPullRequest) sourceId = linkedPullRequest.id;
       }
     }

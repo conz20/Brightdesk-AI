@@ -422,10 +422,27 @@ test("Project #4 stops rather than duplicating a Brightdesk draft card if its so
   }]), /without its source marker/);
 });
 
+test("Project #4 stops before writes when a board item is redacted or its content is incomplete", () => {
+  assert.throws(() => buildStatusIndex([{
+    id: "PVTI_redacted",
+    type: "REDACTED",
+    content: null,
+    fieldValues: { nodes: [] }
+  }]), /redacted card/);
+
+  assert.throws(() => buildStatusIndex([{
+    id: "PVTI_incomplete",
+    type: "ISSUE",
+    content: null,
+    fieldValues: { nodes: [] }
+  }]), /issue\\/PR card details were unavailable/);
+});
+
 test("Project #4 creates draft cards rather than linking repository issues or pull requests", async () => {
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
   assert.match(source, /addProjectV2DraftIssue/);
   assert.ok(source.includes("... on DraftIssue { id title body }"));
+  assert.ok(source.includes("nodes { id type content {"));
   assert.ok(source.includes("nodes{id number title url state stateReason}"));
   assert.doesNotMatch(source, /addProjectV2ItemById/);
   assert.ok(source.includes("!projectTokenCapabilities.classicToken || !projectTokenCapabilities.projectScope"));

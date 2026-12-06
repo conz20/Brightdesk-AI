@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody, draftSourceRepositoryFromBody, projectWorkstreamForRepository, REQUIRED_WORKSTREAMS } from "../scripts/project-board-monitor.mjs";
+import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody, draftSourceRepositoryFromBody, projectWorkstreamForRepository, branchWorkItemFromComparison, REQUIRED_WORKSTREAMS } from "../scripts/project-board-monitor.mjs";
 
 test("pull-request progress requires an actual changed-file count, not merely different branch commits", () => {
   assert.equal(pullRequestHasChanges({
@@ -555,5 +555,86 @@ test("missing Workstream is filled from repository ownership without changing ma
   const index = buildStatusIndex([item]);
   assert.equal(index.byContent.get("I_workstream_priority").workstream, null);
   assert.equal(index.byContent.get("I_workstream_priority").priority, "P1");
+});
+
+
+test("branch work items are created only for unlinked branches ahead of the default branch", () => {
+  const branch = branchWorkItemFromComparison({
+    owner: "conz20",
+    repository: "Brightdesk-Pages",
+    defaultBranch: "main",
+    branch: "docs/pages-dictation-implementation-spec-2026-12-07",
+    comparison: { status: "ahead", ahead_by: 2, behind_by: 0 }
+  });
+  assert.deepEqual(branch, {
+    id: "branch:conz20/Brightdesk-Pages:docs/pages-dictation-implementation-spec-2026-12-07",
+    type: "Branch",
+    repository: "Brightdesk-Pages",
+    branch: "docs/pages-dictation-implementation-spec-2026-12-07",
+    number: "docs/pages-dictation-implementation-spec-2026-12-07",
+    state: "OPEN",
+    title: "Unlinked branch: docs/pages-dictation-implementation-spec-2026-12-07",
+    url: "https://github.com/conz20/Brightdesk-Pages/tree/docs/pages-dictation-implementation-spec-2026-12-07",
+    aheadBy: 2,
+    behindBy: 0
+  });
+  assert.equal(branchWorkItemFromComparison({
+    owner: "conz20", repository: "Brightdesk-Pages", defaultBranch: "main",
+    branch: "docs/already-contained", comparison: { status: "identical", ahead_by: 0, behind_by: 0 }
+  }), null);
+  assert.equal(branchWorkItemFromComparison({
+    owner: "conz20", repository: "Brightdesk-Pages", defaultBranch: "main",
+    branch: "docs/behind-main", comparison: { status: "behind", ahead_by: 0, behind_by: 8 }
+  }), null);
+  assert.equal(initialProjectStatus({ type: "Branch", hasChanges: false }), "Backlog");
+  assert.throws(() => branchWorkItemFromComparison({
+    owner: "conz20", repository: "Brightdesk-Pages", defaultBranch: "main",
+    branch: "docs/unknown", comparison: { status: "ahead", ahead_by: null, behind_by: 0 }
+  }), /incomplete branch comparison evidence/);
+});
+
+test("Project branch draft markers are recoverable from a direct tree URL", () => {
+  const source = "Source: https://github.com/conz20/Brightdesk-Pages/tree/docs/pages/dictation/spec";
+  const body = source + "\\n\\n<!-- brightdesk-project4-source-id: branch:conz20/Brightdesk-Pages:docs/pages/dictation/spec -->";
+  assert.equal(draftSourceRepositoryFromBody(body), "Brightdesk-Pages");
+  assert.equal(draftSourceIdFromBody(body), "branch:conz20/Brightdesk-Pages:docs/pages/dictation/spec");
+  assert.equal(draftSourceRepositoryFromBody(source.replace("conz20", "someone-else")), null);
+});
+
+test("unlinked branch inventory fully paginates branches and all historical pull requests before comparison", async () => {
+  const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
+  assert.match(source, /pulls\\?state=all&per_page=100&page=/);
+  assert.match(source, /branches\\?per_page=100&page=/);
+  assert.match(source, /compare\\//);
+  assert.match(source, /pullRequest\\.head\\?\.repo\\?\.full_name/);
+  assert.match(source, /branchWorkItemFromComparison/);
+  assert.match(source, /Branch inventory incomplete; no Project #4 changes were made/);
+});
+
+test("safe public summary reports unlinked branch count separately from issue and pull-request count", () => {
+  const summary = buildSafeSummary({
+    checkedAt: "2026-12-07T00:00:00.000Z",
+    result: {
+      dryRun: true,
+      repositories: 29,
+      issueAndPullRequestCount: 429,
+      branchWorkItemCount: 17,
+      boardItemCountBefore: 496,
+      missingBefore: 0,
+      changes: [],
+      plannedMutations: 0,
+      mutations: 0,
+      deferred: 0,
+      errors: [],
+      missingMetadata: [],
+      missingWorkstreamMetadata: 0,
+      missingPriorityMetadata: 496,
+      fieldOptions: { Workstream: [], Priority: [] }
+    },
+    error: null
+  });
+  assert.match(summary, /Open issues and pull requests: 429/);
+  assert.match(summary, /Unlinked branches ahead of the default branch: 17/);
+  assert.doesNotMatch(summary, /docs\\/pages\\/dictation|branch:conz20/);
 });
 

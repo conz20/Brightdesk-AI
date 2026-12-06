@@ -6,6 +6,48 @@ const API = "https://api.github.com";
 const GRAPHQL = "https://api.github.com/graphql";
 
 export const REQUIRED_STATUSES = Object.freeze(["Backlog", "Ready", "In progress", "In review", "Done"]);
+export const REQUIRED_WORKSTREAMS = Object.freeze([
+  "Customer products", "Suite", "Shared foundations", "Release and distribution",
+  "Quality and security", "Help and documentation", "Internal engineering"
+]);
+
+const WORKSTREAM_REPOSITORIES = Object.freeze({
+  "Customer products": [
+    "Brightdesk-Pages", "Brightdesk-Sheets", "Brightdesk-Decks", "Brightdesk-Notes",
+    "Brightdesk-Database", "Brightdesk-Forms", "Brightdesk-Lists", "Brightdesk-Planner",
+    "Brightdesk-To-Do", "Brightdesk-Workspace"
+  ],
+  "Suite": ["Brightdesk-suite"],
+  "Shared foundations": [
+    "Brightdesk-Fonts", "Brightdesk-Localization", "Brightdesk-Engine",
+    "Brightdesk-Design-System", "Brightdesk-Common-Libs", "Brightdesk-Common-Actions",
+    "Brightdesk-Extensions", "Brightdesk-Type-Preview", "Brightdesk-Assets",
+    "Brightdesk-Printing", "Brightdesk-Voice", "Brightdesk-Services",
+    "Brightdesk-Archives", "Brightdesk-Resource-Delivery"
+  ],
+  "Release and distribution": ["Brightdesk-Release-Tools"],
+  "Quality and security": ["Brightdesk-Developer-Tools"],
+  "Help and documentation": ["Brightdesk-Wiki"],
+  "Internal engineering": ["Brightdesk-AI"]
+});
+
+const WORKSTREAM_BY_REPOSITORY = new Map(
+  Object.entries(WORKSTREAM_REPOSITORIES).flatMap(([workstream, repositories]) =>
+    repositories.map((repository) => [repository.toLowerCase(), workstream])
+  )
+);
+
+export function projectWorkstreamForRepository(repository) {
+  if (typeof repository !== "string") return null;
+  return WORKSTREAM_BY_REPOSITORY.get(repository.trim().toLowerCase()) || null;
+}
+
+export function draftSourceRepositoryFromBody(body, owner = "conz20") {
+  if (typeof body !== "string") return null;
+  const match = body.match(/^Source:\s*https:\/\/github\.com\/([^/]+)\/(Brightdesk-[^/]+)\/(?:issues|pull)\/\d+\s*$/im);
+  if (!match || match[1].toLowerCase() !== owner.toLowerCase()) return null;
+  return match[2];
+}
 
 export function missingProjectTokenScopes(scopes) {
   const available = new Set(String(scopes ?? "").split(",").map((scope) => scope.trim().toLowerCase()).filter(Boolean));
@@ -76,8 +118,8 @@ export function safePublicError(error) {
   if (/GitHub GraphQL request failed during Project #4 card add/i.test(message)) {
     return "GitHub rejected a Project #4 card-add operation";
   }
-  if (/GitHub GraphQL request failed during Project #4 Status update/i.test(message)) {
-    return "GitHub rejected a Project #4 Status-update operation";
+  if (/GitHub GraphQL request failed during Project #4 field update/i.test(message)) {
+    return "GitHub rejected a Project #4 field-update operation";
   }
   if (/GitHub GraphQL request failed during Project #4 update/i.test(message)) {
     return "GitHub rejected a Project #4 board write";
@@ -85,8 +127,8 @@ export function safePublicError(error) {
   if (/GitHub did not return the newly added (draft )?Project item ID/i.test(message)) {
     return "GitHub did not confirm adding a Project card";
   }
-  if (/GitHub did not confirm the Project Status update/i.test(message)) {
-    return "GitHub did not confirm a Project Status update";
+  if (/GitHub did not confirm the Project field update/i.test(message)) {
+    return "GitHub did not confirm a Project field update";
   }
   if (/Project #4 update\(s\) could not be completed/i.test(message)) {
     return "one or more board updates failed";
@@ -322,7 +364,7 @@ function graphqlOperation(query, variables) {
   if (typeof query === "string" && query.includes("statusCheckRollup")) return "pull-request check rollup";
   if (variables && typeof variables.name === "string") return "repository issue/PR inventory";
   if (typeof query === "string" && query.includes("addProjectV2DraftIssue")) return "Project #4 card add";
-  if (typeof query === "string" && query.includes("updateProjectV2ItemFieldValue")) return "Project #4 Status update";
+  if (typeof query === "string" && query.includes("updateProjectV2ItemFieldValue")) return "Project #4 field update";
   return "Project #4 update";
 }
 
@@ -430,7 +472,7 @@ async function updateProjectStatus(projectId, itemId, fieldId, optionId, token) 
   const mutation = "mutation($project:ID!,$item:ID!,$field:ID!,$option:String!){updateProjectV2ItemFieldValue(input:{projectId:$project,itemId:$item,fieldId:$field,value:{singleSelectOptionId:$option}}){projectV2Item{id}}}";
   const data = await graphql(mutation, { project: projectId, item: itemId, field: fieldId, option: optionId }, token);
   if (!data?.updateProjectV2ItemFieldValue?.projectV2Item?.id) {
-    throw new Error("GitHub did not confirm the Project Status update");
+    throw new Error("GitHub did not confirm the Project field update");
   }
 }
 
@@ -494,6 +536,17 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
   if (!statusField) throw new Error("Project #4 does not expose the expected single-select Status field; no board changes were made");
   const statusOptions = new Map(statusField.options.map((option) => [option.name, option.id]));
   const availableStatuses = statusField.options.map((option) => option.name);
+  const workstreamField = (project.fields?.nodes || []).find((field) =>
+    field.name === "Workstream" && Array.isArray(field.options)
+  );
+  if (!workstreamField) throw new Error("Project #4 does not expose the expected single-select Workstream field; no board changes were made");
+  const workstreamOptions = new Map(workstreamField.options.map((option) => [option.name, option.id]));
+  const availableWorkstreams = workstreamField.options.map((option) => option.name);
+  const missingWorkstreams = REQUIRED_WORKSTREAMS.filter((name) => !workstreamOptions.has(name));
+  const unexpectedWorkstreams = availableWorkstreams.filter((name) => !REQUIRED_WORKSTREAMS.includes(name));
+  if (missingWorkstreams.length || unexpectedWorkstreams.length || availableWorkstreams.length !== REQUIRED_WORKSTREAMS.length) {
+    throw new Error("Project #4 Workstream options are not the exact approved seven; no board changes were made");
+  }
   const missingStatuses = missingRequiredStatuses(availableStatuses);
   const unexpectedStatuses = unexpectedProjectStatuses(availableStatuses);
   if (missingStatuses.length || unexpectedStatuses.length || availableStatuses.length !== REQUIRED_STATUSES.length) {
@@ -513,14 +566,25 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
       repository: content.repository?.nameWithOwner?.split("/").at(-1) || "unknown-repository"
     });
   }
-  const workItems = [...sourceById.values()];
   const { byContent, counts } = buildStatusIndex(boardItems);
+  for (const card of boardItems) {
+    const content = card.content;
+    if (content?.__typename !== "DraftIssue") continue;
+    const sourceId = draftSourceIdFromBody(content.body);
+    if (!sourceId || sourceById.has(sourceId)) continue;
+    const repository = draftSourceRepositoryFromBody(content.body, owner);
+    if (!repository) throw new Error("Project #4 contains a draft card whose Brightdesk source repository could not be identified; no changes were made");
+    sourceById.set(sourceId, {
+      id: sourceId, type: "DraftIssue", repository, state: "CLOSED",
+      title: content.title, url: null
+    });
+  }
+  const workItems = [...sourceById.values()];
   const missingMetadata = [];
-  for (const item of boardItems) {
-    const content = item.content;
-    if (!content?.id || !["Issue", "PullRequest"].includes(content.__typename)) continue;
-    const indexed = byContent.get(content.id);
-    const label = (content.repository?.nameWithOwner || "unknown repository") + " #" + content.number;
+  for (const item of workItems) {
+    const indexed = byContent.get(item.id);
+    if (!indexed) continue;
+    const label = item.repository + " #" + (item.number ?? "draft");
     if (!indexed.workstream) missingMetadata.push({ item: label, field: "Workstream" });
     if (!indexed.priority) missingMetadata.push({ item: label, field: "Priority" });
   }
@@ -554,14 +618,37 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
       isDraft: item.isDraft, merged: item.merged, hasChanges, checksPassed,
       currentStatus: current?.status ?? null
     });
+    const desiredWorkstream = projectWorkstreamForRepository(item.repository);
+    if (!desiredWorkstream) {
+      errors.push("No approved Workstream mapping exists for " + item.repository + "; its Workstream was left unchanged");
+    }
+    if (current && !current.workstream && desiredWorkstream) {
+      if (plannedMutations + 1 > MAX_BOARD_MUTATIONS_PER_RUN) {
+        deferred += 1;
+      } else {
+        plannedMutations += 1;
+        if (dryRun) {
+          changes.push({ action: "would set Workstream", repository: item.repository, number: item.number, type: item.type, to: desiredWorkstream });
+        } else {
+          try {
+            await updateProjectStatus(project.id, current.itemId, workstreamField.id, workstreamOptions.get(desiredWorkstream), projectToken);
+            mutations += 1;
+            changes.push({ action: "Workstream set", repository: item.repository, number: item.number, type: item.type, to: desiredWorkstream });
+            current.workstream = desiredWorkstream;
+          } catch (error) {
+            errors.push("Could not set Workstream for " + item.repository + ": " + (error instanceof Error ? error.message : "unknown field-update error"));
+          }
+        }
+      }
+    }
     if (!current) {
       if (item.state !== "OPEN") continue;
       const initialStatus = initialProjectStatus({ type: item.type, desiredStatus: desired, hasChanges });
-      if (plannedMutations + 2 > MAX_BOARD_MUTATIONS_PER_RUN) {
+      if (plannedMutations + (desiredWorkstream ? 3 : 2) > MAX_BOARD_MUTATIONS_PER_RUN) {
         deferred += 1;
         continue;
       }
-      plannedMutations += 2;
+      plannedMutations += desiredWorkstream ? 3 : 2;
       if (dryRun) {
         changes.push({ action: "would add", repository: item.repository, number: item.number, type: item.type, status: initialStatus });
         continue;
@@ -595,37 +682,52 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
         await updateProjectStatus(project.id, itemId, statusField.id, statusOptions.get(initialStatus), projectToken);
         mutations += 1;
         change.status = initialStatus;
-        byContent.set(item.id, { itemId, status: initialStatus });
+        byContent.set(item.id, { itemId, status: initialStatus, workstream: null, priority: null });
       } catch (error) {
-        errors.push("Card added for " + item.repository + " #" + item.number + ", but its Status remains pending: " + (error instanceof Error ? error.message : "unknown Status-update error"));
+        errors.push("Card added for " + item.repository + " #" + item.number + ", but its Status remains pending: " + (error instanceof Error ? error.message : "unknown field-update error"));
       }
-    } else if (desired && desired !== current.status) {
+      if (desiredWorkstream) {
+        try {
+          await updateProjectStatus(project.id, itemId, workstreamField.id, workstreamOptions.get(desiredWorkstream), projectToken);
+          mutations += 1;
+          change.workstream = desiredWorkstream;
+          const indexed = byContent.get(item.id);
+          if (indexed) indexed.workstream = desiredWorkstream;
+        } catch (error) {
+          errors.push("Card added for " + item.repository + " #" + item.number + ", but its Workstream remains blank: " + (error instanceof Error ? error.message : "unknown field-update error"));
+        }
+      }
+    }
+    if (current && desired && desired !== current.status) {
       if (plannedMutations + 1 > MAX_BOARD_MUTATIONS_PER_RUN) {
         deferred += 1;
-        continue;
-      }
-      plannedMutations += 1;
-      if (dryRun) {
-        changes.push({ action: "would update status", repository: item.repository, number: item.number, type: item.type, from: current.status, to: desired });
-        continue;
-      }
-      try {
-        await updateProjectStatus(project.id, current.itemId, statusField.id, statusOptions.get(desired), projectToken);
-        mutations += 1;
-        changes.push({ action: "status updated", repository: item.repository, number: item.number, type: item.type, from: current.status, to: desired });
-        current.status = desired;
-      } catch (error) {
-        errors.push("Could not update " + item.repository + " #" + item.number + ": " + (error instanceof Error ? error.message : "unknown error"));
+      } else {
+        plannedMutations += 1;
+        if (dryRun) {
+          changes.push({ action: "would update status", repository: item.repository, number: item.number, type: item.type, from: current.status, to: desired });
+        } else {
+          try {
+            await updateProjectStatus(project.id, current.itemId, statusField.id, statusOptions.get(desired), projectToken);
+            mutations += 1;
+            changes.push({ action: "status updated", repository: item.repository, number: item.number, type: item.type, from: current.status, to: desired });
+            current.status = desired;
+          } catch (error) {
+            errors.push("Could not update " + item.repository + " #" + item.number + ": " + (error instanceof Error ? error.message : "unknown field-update error"));
+          }
+        }
       }
     }
   }
   const fieldOptions = Object.fromEntries((project.fields?.nodes || [])
     .filter((field) => ["Workstream", "Priority"].includes(field.name) && Array.isArray(field.options))
     .map((field) => [field.name, field.options.map((option) => option.name)]));
+  const missingWorkstreamMetadata = missingMetadata.filter((item) => item.field === "Workstream").length;
+  const missingPriorityMetadata = missingMetadata.filter((item) => item.field === "Priority").length;
   return {
     projectTitle: project.title, projectUrl: project.url, dryRun, repositories: repos.length,
     issueAndPullRequestCount: source.items.length, boardItemCountBefore: boardItems.length,
-    missingBefore, statusCountsBefore: counts, missingMetadata, fieldOptions, changes, errors, needsReview, mutations, plannedMutations, deferred
+    missingBefore, statusCountsBefore: counts, missingMetadata, missingWorkstreamMetadata, missingPriorityMetadata,
+    fieldOptions, changes, errors, needsReview, mutations, plannedMutations, deferred
   };
 }
 

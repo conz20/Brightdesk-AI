@@ -6,8 +6,19 @@ const API = "https://api.github.com";
 const GRAPHQL = "https://api.github.com/graphql";
 
 export const REQUIRED_STATUSES = Object.freeze(["Backlog", "Ready", "In progress", "In review", "Done"]);
+
+export function missingProjectTokenScopes(scopes) {
+  const available = new Set(String(scopes ?? "").split(",").map((scope) => scope.trim().toLowerCase()).filter(Boolean));
+  return ["project", "repo"].filter((scope) => !available.has(scope));
+}
 export function safePublicError(error) {
   const message = error instanceof Error ? error.message : typeof error === "string" ? error : "";
+  if (/Project #4 token must be a classic PAT with the project and repo scopes/i.test(message)) {
+    return "the Project #4 token needs classic PAT project and repo scopes";
+  }
+  if (/Project token account does not match the configured owner/i.test(message)) {
+    return "the Project #4 token belongs to a different GitHub account";
+  }
   if (/owner-scoped GitHub Project token was not provided/i.test(message)) {
     return "the Project #4 token is missing";
   }
@@ -100,7 +111,7 @@ function safeCount(value) {
   return Number.isSafeInteger(value) && value >= 0 ? String(value) : "unknown";
 }
 
-export function buildSafeSummary({ checkedAt, result, error }) {
+export function buildSafeSummary({ checkedAt, result, error, projectTokenCapabilities = null }) {
   const safeTime = typeof checkedAt === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(checkedAt)
     ? checkedAt : "not available";
   const lines = [
@@ -110,6 +121,13 @@ export function buildSafeSummary({ checkedAt, result, error }) {
     "- Result: " + (error ? "BLOCKED" : "completed"),
     "- Mode: " + (result ? (result.dryRun ? "dry-run (no board writes)" : "write-enabled") : "not started")
   ];
+  if (projectTokenCapabilities) {
+    lines.push(
+      "- Project token type: " + (projectTokenCapabilities.classicToken ? "classic PAT" : "classic PAT not confirmed"),
+      "- Project token project scope: " + (projectTokenCapabilities.projectScope ? "yes" : "no"),
+      "- Project token repo scope: " + (projectTokenCapabilities.repoScope ? "yes" : "no")
+    );
+  }
   if (result) {
     lines.push(
       "- Brightdesk repositories checked: " + safeCount(result.repositories),
@@ -253,6 +271,30 @@ function authHeaders(token) {
     authorization: "Bearer " + token,
     "x-github-api-version": "2022-11-28",
     "user-agent": "Brightdesk-AI-project-4-monitor"
+  };
+}
+
+async function inspectProjectToken(owner, token) {
+  const response = await fetchWithRetry(fetch, API + "/user", {
+    headers: authHeaders(token),
+    signal: AbortSignal.timeout(30000)
+  });
+  if (!response.ok) {
+    throw new Error("GitHub REST " + response.status + " during Project token identity check");
+  }
+  const account = await response.json().catch(() => ({}));
+  const rawScopes = response.headers.get("x-oauth-scopes");
+  const missingScopes = missingProjectTokenScopes(rawScopes);
+  const classicToken = typeof rawScopes === "string" && rawScopes.trim().length > 0;
+  if (typeof account.login !== "string" || account.login.toLowerCase() !== owner.toLowerCase()) {
+    throw new Error("Project token account does not match the configured owner");
+  }
+  return {
+    classicToken,
+    projectScope: !missingScopes.includes("project"),
+    repoScope: !missingScopes.includes("repo"),
+    ownerMatches: true,
+    missingScopes
   };
 }
 
@@ -574,12 +616,19 @@ export async function runProjectBoardMonitor({ env = process.env, log = console.
   const owner = env.GITHUB_OWNER || "conz20";
   const projectToken = env.BRIGHTDESK_PROJECT_TOKEN || "";
   const repositoryToken = env.BRIGHTDESK_ECOSYSTEM_READ || "";
+  const dryRun = env.PROJECT4_DRY_RUN !== "false";
   let result = null;
   let error = null;
+  let projectTokenCapabilities = null;
   try {
     if (!projectToken) throw new Error("The owner-scoped GitHub Project token was not provided to the Project #4 monitor");
     if (!repositoryToken) throw new Error("The short-lived Brightdesk repository-read token was not provided to the Project #4 monitor");
-    result = await reconcileBoard(owner, projectToken, repositoryToken, { dryRun: env.PROJECT4_DRY_RUN !== "false" });
+    projectTokenCapabilities = await inspectProjectToken(owner, projectToken);
+    if (!dryRun && (!projectTokenCapabilities.classicToken || !projectTokenCapabilities.projectScope || !projectTokenCapabilities.repoScope)) {
+      throw new Error("The Project #4 token must be a classic PAT with the project and repo scopes");
+    }
+    result = await reconcileBoard(owner, projectToken, repositoryToken, { dryRun });
+    result.projectTokenCapabilities = projectTokenCapabilities;
     if (result.errors.length) error = result.errors.length + " Project #4 update(s) could not be completed";
   } catch (caught) {
     error = caught instanceof Error ? caught.message : "Unknown Project #4 monitor failure";
@@ -587,7 +636,7 @@ export async function runProjectBoardMonitor({ env = process.env, log = console.
   const checkedAt = new Date().toISOString();
   const report = buildReport({ checkedAt, result, error });
   await writeFile("brightdesk-project-4-sync-report.md", report, "utf8");
-  const safeSummary = { checkedAt, result, error };
+  const safeSummary = { checkedAt, result, error, projectTokenCapabilities };
   if (env.GITHUB_STEP_SUMMARY) {
     await appendFile(env.GITHUB_STEP_SUMMARY, buildSafeSummary(safeSummary), "utf8");
   }

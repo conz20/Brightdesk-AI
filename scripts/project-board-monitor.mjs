@@ -94,6 +94,12 @@ export function safePublicError(error) {
   if (/Project #4 Status options are not the exact approved five/i.test(message)) {
     return "Project #4 Status options do not match the approved five";
   }
+  if (/Project #4 Workstream options are not the exact approved seven/i.test(message)) {
+    return "Project #4 Workstream options do not match the approved seven";
+  }
+  if (/draft card whose Brightdesk source repository could not be identified/i.test(message)) {
+    return "a Project #4 draft card source could not be matched safely";
+  }
   if (/Issue\/PR inventory incomplete/i.test(message)) {
     return "a repository issue/PR inventory could not be read completely";
   }
@@ -109,8 +115,8 @@ export function safePublicError(error) {
   if (/GitHub GraphQL permission denied during Project #4 card add/i.test(message)) {
     return "the Project #4 token was denied a card-add operation";
   }
-  if (/GitHub GraphQL permission denied during Project #4 Status update/i.test(message)) {
-    return "the Project #4 token was denied a Status-update operation";
+  if (/GitHub GraphQL permission denied during Project #4 field update/i.test(message)) {
+    return "the Project #4 token was denied a board-field update operation";
   }
   if (/GitHub GraphQL permission denied during Project #4 update/i.test(message)) {
     return "the Project #4 token was denied write access";

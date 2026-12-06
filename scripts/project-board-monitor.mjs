@@ -58,7 +58,7 @@ export function safePublicError(error) {
   if (/empty, duplicate or out-of-owner Brightdesk inventory/i.test(message)) {
     return "the installed Brightdesk repository inventory was incomplete or invalid";
   }
-  if (/redacted card|issue\\/PR card details were unavailable|draft-card details were unavailable/i.test(message)) {
+  if (/redacted card|issue\/PR card details were unavailable|draft-card details were unavailable/i.test(message)) {
     return "Project #4 contains cards whose source details are unavailable; refusing to add duplicates";
   }
   if (/duplicate cards/i.test(message)) {

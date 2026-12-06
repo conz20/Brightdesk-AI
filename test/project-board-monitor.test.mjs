@@ -633,6 +633,17 @@ test("Project branch draft markers are recoverable from a direct tree URL", () =
   assert.equal(draftSourceRepositoryFromBody(source.replace("conz20", "someone-else")), null);
 });
 
+test("branch inventory failures receive a safe public diagnostic", () => {
+  assert.equal(
+    safePublicError(new Error("Branch inventory incomplete; no Project #4 changes were made")),
+    "the 29-repository branch inventory could not be completed safely"
+  );
+  assert.equal(
+    safePublicError(new Error("Brightdesk-Pages: GitHub returned incomplete branch comparison evidence")),
+    "the 29-repository branch inventory could not be completed safely"
+  );
+});
+
 test("unlinked branch inventory fully paginates branches and all historical pull requests before comparison", async () => {
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
   assert.ok(source.includes("/pulls?state=all&per_page=100&page="));

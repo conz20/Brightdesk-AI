@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildSafeSummary, emitSafeRunSummary, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges } from "../scripts/project-board-monitor.mjs";
+import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges } from "../scripts/project-board-monitor.mjs";
 
 test("pull-request progress requires an actual changed-file count, not merely different branch commits", () => {
   assert.equal(pullRequestHasChanges({
@@ -365,4 +365,32 @@ test("permission diagnostics separate check-rollup access from repository invent
   assert.match(source, /GitHub GraphQL permission denied during /);
   assert.match(source, /pull-request check rollup/);
   assert.match(source, /response\.status === 401/);
+});
+
+
+test("user-owned Project #4 requires a classic token with project and repo scopes", () => {
+  assert.deepEqual(missingProjectTokenScopes("project, repo"), []);
+  assert.deepEqual(missingProjectTokenScopes("project"), ["repo"]);
+  assert.deepEqual(missingProjectTokenScopes("repo"), ["project"]);
+  assert.deepEqual(missingProjectTokenScopes(""), ["project", "repo"]);
+  assert.deepEqual(missingProjectTokenScopes(null), ["project", "repo"]);
+});
+
+test("Project token scope diagnostics never expose raw scope or token data", () => {
+  const summary = buildSafeSummary({
+    checkedAt: "2026-12-07T00:00:00.000Z",
+    result: null,
+    error: new Error("The Project #4 token must be a classic PAT with the project and repo scopes"),
+    projectTokenCapabilities: {
+      classicToken: true,
+      projectScope: true,
+      repoScope: false,
+      ownerMatches: true
+    }
+  });
+  assert.match(summary, /Project token type: classic PAT/);
+  assert.match(summary, /Project token project scope: yes/);
+  assert.match(summary, /Project token repo scope: no/);
+  assert.match(summary, /the Project #4 token needs classic PAT project and repo scopes/);
+  assert.doesNotMatch(summary, /Bearer|gh[pousr]_[A-Za-z0-9_]+|project, repo|conz20/);
 });

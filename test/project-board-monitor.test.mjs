@@ -595,7 +595,7 @@ test("branch work items are created only for unlinked branches ahead of the defa
 
 test("Project branch draft markers are recoverable from a direct tree URL", () => {
   const source = "Source: https://github.com/conz20/Brightdesk-Pages/tree/docs/pages/dictation/spec";
-  const body = source + "\\n\\n<!-- brightdesk-project4-source-id: branch:conz20/Brightdesk-Pages:docs/pages/dictation/spec -->";
+  const body = [source, "", "<!-- brightdesk-project4-source-id: branch:conz20/Brightdesk-Pages:docs/pages/dictation/spec -->"].join("\n");
   assert.equal(draftSourceRepositoryFromBody(body), "Brightdesk-Pages");
   assert.equal(draftSourceIdFromBody(body), "branch:conz20/Brightdesk-Pages:docs/pages/dictation/spec");
   assert.equal(draftSourceRepositoryFromBody(source.replace("conz20", "someone-else")), null);
@@ -603,12 +603,12 @@ test("Project branch draft markers are recoverable from a direct tree URL", () =
 
 test("unlinked branch inventory fully paginates branches and all historical pull requests before comparison", async () => {
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
-  assert.match(source, /pulls\\?state=all&per_page=100&page=/);
-  assert.match(source, /branches\\?per_page=100&page=/);
-  assert.match(source, /compare\\//);
-  assert.match(source, /pullRequest\\.head\\?\.repo\\?\.full_name/);
-  assert.match(source, /branchWorkItemFromComparison/);
-  assert.match(source, /Branch inventory incomplete; no Project #4 changes were made/);
+  assert.ok(source.includes("/pulls?state=all&per_page=100&page="));
+  assert.ok(source.includes("/branches?per_page=100&page="));
+  assert.ok(source.includes("/compare/"));
+  assert.ok(source.includes("pullRequest.head?.repo?.full_name"));
+  assert.ok(source.includes("branchWorkItemFromComparison"));
+  assert.ok(source.includes("Branch inventory incomplete; no Project #4 changes were made"));
 });
 
 test("safe public summary reports unlinked branch count separately from issue and pull-request count", () => {
@@ -635,6 +635,6 @@ test("safe public summary reports unlinked branch count separately from issue an
   });
   assert.match(summary, /Open issues and pull requests: 429/);
   assert.match(summary, /Unlinked branches ahead of the default branch: 17/);
-  assert.doesNotMatch(summary, /docs\\/pages\\/dictation|branch:conz20/);
+  assert.ok(!summary.includes("docs/pages/dictation") && !summary.includes("branch:conz20"));
 });
 

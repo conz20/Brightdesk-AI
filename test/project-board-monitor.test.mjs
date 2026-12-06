@@ -564,7 +564,7 @@ test("branch work items are created only for unlinked branches ahead of the defa
     repository: "Brightdesk-Pages",
     defaultBranch: "main",
     branch: "docs/pages-dictation-implementation-spec-2026-12-07",
-    comparison: { status: "ahead", ahead_by: 2, behind_by: 0 }
+    comparison: { status: "ahead", ahead_by: 2, behind_by: 0, files: [{ filename: "docs/dictation.md" }] }
   });
   assert.deepEqual(branch, {
     id: "branch:conz20/Brightdesk-Pages:docs/pages-dictation-implementation-spec-2026-12-07",
@@ -576,20 +576,25 @@ test("branch work items are created only for unlinked branches ahead of the defa
     title: "Unlinked branch: docs/pages-dictation-implementation-spec-2026-12-07",
     url: "https://github.com/conz20/Brightdesk-Pages/tree/docs/pages-dictation-implementation-spec-2026-12-07",
     aheadBy: 2,
-    behindBy: 0
+    behindBy: 0,
+    changedFiles: 1
   });
   assert.equal(branchWorkItemFromComparison({
     owner: "conz20", repository: "Brightdesk-Pages", defaultBranch: "main",
-    branch: "docs/already-contained", comparison: { status: "identical", ahead_by: 0, behind_by: 0 }
+    branch: "docs/already-contained", comparison: { status: "identical", ahead_by: 0, behind_by: 0, files: [] }
   }), null);
   assert.equal(branchWorkItemFromComparison({
     owner: "conz20", repository: "Brightdesk-Pages", defaultBranch: "main",
-    branch: "docs/behind-main", comparison: { status: "behind", ahead_by: 0, behind_by: 8 }
+    branch: "docs/behind-main", comparison: { status: "behind", ahead_by: 0, behind_by: 8, files: [] }
+  }), null);
+  assert.equal(branchWorkItemFromComparison({
+    owner: "conz20", repository: "Brightdesk-Pages", defaultBranch: "main",
+    branch: "docs/squash-merged-but-identical", comparison: { status: "ahead", ahead_by: 1, behind_by: 0, files: [] }
   }), null);
   assert.equal(initialProjectStatus({ type: "Branch", hasChanges: false }), "Backlog");
   assert.throws(() => branchWorkItemFromComparison({
     owner: "conz20", repository: "Brightdesk-Pages", defaultBranch: "main",
-    branch: "docs/unknown", comparison: { status: "ahead", ahead_by: null, behind_by: 0 }
+    branch: "docs/unknown", comparison: { status: "ahead", ahead_by: null, behind_by: 0, files: [] }
   }), /incomplete branch comparison evidence/);
 });
 

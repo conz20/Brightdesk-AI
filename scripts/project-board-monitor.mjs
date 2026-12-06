@@ -155,7 +155,7 @@ export function buildSafeSummary({ checkedAt, result, error, projectTokenCapabil
     }
   }
   if (error) lines.push("- Diagnostic: " + safePublicError(error));
-  lines.push("", "Card names, issue/PR numbers, board contents, tokens and detailed diagnostics are not included in this public summary.", "");
+  lines.push("", "Card names, issue/PR numbers, item contents, tokens and detailed diagnostics are not included. Only the approved Workstream and Priority choice labels are shown.", "");
   return lines.join("\n");
 }
 

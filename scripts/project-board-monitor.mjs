@@ -143,12 +143,19 @@ export function buildSafeSummary({ checkedAt, result, error, projectTokenCapabil
       "- Failed operations: " + safeCount(Array.isArray(result.errors) ? result.errors.length : null),
       "- Missing Workstream/Priority metadata: " + safeCount(Array.isArray(result.missingMetadata) ? result.missingMetadata.length : null)
     );
+    const fieldOptions = result.fieldOptions || {};
+    for (const name of ["Workstream", "Priority"]) {
+      const choices = Array.isArray(fieldOptions[name])
+        ? fieldOptions[name].filter((choice) => typeof choice === "string").slice(0, 30)
+        : [];
+      lines.push("- " + name + " field choices: " + (choices.length ? choices.join(", ") : "not available"));
+    }
     if (Array.isArray(result.errors) && result.errors.length) {
       lines.push("- Board write failure categories: " + safeUpdateFailureCategories(result.errors));
     }
   }
   if (error) lines.push("- Diagnostic: " + safePublicError(error));
-  lines.push("", "Card names, issue/PR numbers, board contents, tokens and detailed diagnostics are not included in this public summary.", "");
+  lines.push("", "Card names, issue/PR numbers, item contents, tokens and detailed diagnostics are not included. Only the approved Workstream and Priority choice labels are shown.", "");
   return lines.join("\n");
 }
 
@@ -612,10 +619,13 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
       }
     }
   }
+  const fieldOptions = Object.fromEntries((project.fields?.nodes || [])
+    .filter((field) => ["Workstream", "Priority"].includes(field.name) && Array.isArray(field.options))
+    .map((field) => [field.name, field.options.map((option) => option.name)]));
   return {
     projectTitle: project.title, projectUrl: project.url, dryRun, repositories: repos.length,
     issueAndPullRequestCount: source.items.length, boardItemCountBefore: boardItems.length,
-    missingBefore, statusCountsBefore: counts, missingMetadata, changes, errors, needsReview, mutations, plannedMutations, deferred
+    missingBefore, statusCountsBefore: counts, missingMetadata, fieldOptions, changes, errors, needsReview, mutations, plannedMutations, deferred
   };
 }
 

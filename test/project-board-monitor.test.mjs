@@ -447,3 +447,31 @@ test("Project #4 creates draft cards rather than linking repository issues or pu
   assert.doesNotMatch(source, /addProjectV2ItemById/);
   assert.ok(source.includes("!projectTokenCapabilities.classicToken || !projectTokenCapabilities.projectScope"));
 });
+
+test("safe Project summary exposes only Workstream and Priority choice labels", () => {
+  const summary = buildSafeSummary({
+    checkedAt: "2026-12-07T00:00:00.000Z",
+    result: {
+      dryRun: true,
+      repositories: 29,
+      issueAndPullRequestCount: 429,
+      boardItemCountBefore: 496,
+      missingBefore: 0,
+      changes: [],
+      plannedMutations: 0,
+      mutations: 0,
+      deferred: 0,
+      errors: [],
+      missingMetadata: [],
+      fieldOptions: {
+        Workstream: ["Product", "Platform"],
+        Priority: ["High", "Medium", "Low"],
+        PrivateField: ["do not expose"]
+      }
+    },
+    error: null
+  });
+  assert.match(summary, /Workstream field choices: Product, Platform/);
+  assert.match(summary, /Priority field choices: High, Medium, Low/);
+  assert.doesNotMatch(summary, /PrivateField|do not expose|Issue title|PR title|ghp_/);
+});

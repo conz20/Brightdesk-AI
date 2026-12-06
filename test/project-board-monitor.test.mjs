@@ -598,6 +598,33 @@ test("branch work items are created only for unlinked branches ahead of the defa
   }), /incomplete branch comparison evidence/);
 });
 
+test("a branch draft card becomes the existing pull-request card when a PR later opens from that branch", () => {
+  const branch = "feature/offline-dictionary-delivery";
+  const branchId = "branch:conz20/Brightdesk-Pages:" + branch;
+  const index = buildStatusIndex([{
+    id: "PVTI_branch_draft",
+    type: "DRAFT_ISSUE",
+    content: {
+      __typename: "DraftIssue",
+      id: "DI_branch_draft",
+      title: "[Brightdesk] Brightdesk-Pages branch: " + branch,
+      body: [
+        "Source: https://github.com/conz20/Brightdesk-Pages/tree/" + branch,
+        "",
+        "<!-- brightdesk-project4-source-id: " + branchId + " -->"
+      ].join("\\n")
+    },
+    fieldValues: { nodes: [{ name: "Backlog", field: { name: "Status" } }] }
+  }], [{
+    id: "PR_node_123",
+    type: "PullRequest",
+    repository: "Brightdesk-Pages",
+    headRefName: branch
+  }]);
+  assert.equal(index.byContent.get("PR_node_123").itemId, "PVTI_branch_draft");
+  assert.equal(index.byContent.has(branchId), false);
+});
+
 test("Project branch draft markers are recoverable from a direct tree URL", () => {
   const source = "Source: https://github.com/conz20/Brightdesk-Pages/tree/docs/pages/dictation/spec";
   const body = [source, "", "<!-- brightdesk-project4-source-id: branch:conz20/Brightdesk-Pages:docs/pages/dictation/spec -->"].join("\n");

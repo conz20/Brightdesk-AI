@@ -360,7 +360,7 @@ test("safe error classification never includes raw API paths, private names or r
 test("permission diagnostics separate check-rollup access from repository inventory access", async () => {
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
   assert.match(source, /query\.includes\("statusCheckRollup"\)/);
-  assert.match(source, /query\\.includes\\("addProjectV2DraftIssue"\\)/);
+  assert.ok(source.includes('query.includes("addProjectV2DraftIssue")'));
   assert.match(source, /query\.includes\("updateProjectV2ItemFieldValue"\)/);
   assert.match(source, /GitHub GraphQL permission denied during /);
   assert.match(source, /pull-request check rollup/);
@@ -400,7 +400,7 @@ test("Project #4 draft cards carry a stable hidden source marker and reconcile b
     "Source: https://github.com/conz20/Brightdesk-Pages/issues/123",
     "",
     "<!-- brightdesk-project4-source-id: " + sourceId + " -->"
-  ].join("\\n");
+  ].join("\n");
   assert.equal(draftSourceIdFromBody(body), sourceId);
   assert.equal(draftSourceIdFromBody("manual note without a marker"), null);
 

@@ -44,11 +44,34 @@ export function projectWorkstreamForRepository(repository) {
 
 export function draftSourceRepositoryFromBody(body, owner = "conz20") {
   if (typeof body !== "string") return null;
-  const match = body.match(/^Source:\s*https:\/\/github\.com\/([^/]+)\/(Brightdesk-[^/]+)\/(?:issues|pull)\/\d+\s*$/im);
+  const match = body.match(/^Source:\s*https:\/\/github\.com\/([^/]+)\/(Brightdesk-[^/]+)\/(?:issues\/\d+|pull\/\d+|tree\/.+)\s*$/im);
   if (!match || match[1].toLowerCase() !== owner.toLowerCase()) return null;
   return match[2];
 }
 
+export function branchWorkItemFromComparison({ owner, repository, defaultBranch, branch, comparison }) {
+  if (typeof owner !== "string" || !owner.trim()
+      || typeof repository !== "string" || !/^Brightdesk-[^/]+$/.test(repository)
+      || typeof defaultBranch !== "string" || !defaultBranch.trim()
+      || typeof branch !== "string" || !branch.trim()
+      || !comparison || !["ahead", "behind", "identical", "diverged"].includes(comparison.status)
+      || !Number.isSafeInteger(comparison.ahead_by) || comparison.ahead_by < 0
+      || !Number.isSafeInteger(comparison.behind_by) || comparison.behind_by < 0) {
+    throw new TypeError("GitHub returned incomplete branch comparison evidence");
+  }
+  if (branch === defaultBranch || comparison.ahead_by === 0) return null;
+  return {
+    id: "branch:" + owner + "/" + repository + ":" + branch,
+    type: "Branch",
+    repository,
+    branch,
+    state: "OPEN",
+    title: "Unlinked branch: " + branch,
+    url: "https://github.com/" + owner + "/" + repository + "/tree/" + branch,
+    aheadBy: comparison.ahead_by,
+    behindBy: comparison.behind_by
+  };
+}
 export function missingProjectTokenScopes(scopes) {
   const available = new Set(String(scopes ?? "").split(",").map((scope) => scope.trim().toLowerCase()).filter(Boolean));
   return ["project"].filter((scope) => !available.has(scope));
@@ -72,6 +95,9 @@ export function safePublicError(error) {
   }
   if (/GitHub REST 403 during installation repository inventory/i.test(message)) {
     return "the GitHub App could not list its installed Brightdesk repositories";
+  if (/Branch inventory incomplete|branch inventory exceeded|pull-request history exceeded|branch comparison evidence/i.test(message)) {
+    return "the 29-repository branch inventory could not be completed safely";
+  }
   }
   if (/GitHub GraphQL permission denied during Project #4 board read/i.test(message)) {
     return "the Project #4 board credential was denied access";
@@ -182,6 +208,7 @@ export function buildSafeSummary({ checkedAt, result, error, projectTokenCapabil
     lines.push(
       "- Brightdesk repositories checked: " + safeCount(result.repositories),
       "- Open issues and pull requests: " + safeCount(result.issueAndPullRequestCount),
+      "- Unlinked branches ahead of the default branch: " + safeCount(result.branchWorkItemCount),
       "- Existing Project cards before sync: " + safeCount(result.boardItemCountBefore),
       "- Missing cards found: " + safeCount(result.missingBefore),
       "- Planned changes: " + safeCount(Array.isArray(result.changes) ? result.changes.length : null),
@@ -467,6 +494,72 @@ async function readAllWorkItems(owner, repos, token) {
   return { items, failures };
 }
 
+async function readAllUnlinkedBranchWorkItems(owner, repos, token) {
+  const items = [];
+  const failures = [];
+  for (const repo of repos) {
+    try {
+      const repositoryFullName = owner + "/" + repo.name;
+      if (typeof repo.default_branch !== "string" || !repo.default_branch) {
+        throw new Error("default branch metadata is unavailable");
+      }
+      const pullRequestHeads = new Set();
+      let pullRequestsComplete = false;
+      for (let page = 1; page <= 20; page += 1) {
+        const pullRequests = await restJson(
+          "/repos/" + owner + "/" + repo.name + "/pulls?state=all&per_page=100&page=" + page,
+          token
+        );
+        if (!Array.isArray(pullRequests)) throw new Error("pull-request history returned an invalid response");
+        for (const pullRequest of pullRequests) {
+          if (pullRequest.head?.repo?.full_name?.toLowerCase() === repositoryFullName.toLowerCase()
+              && typeof pullRequest.head.ref === "string") {
+            pullRequestHeads.add(pullRequest.head.ref);
+          }
+        }
+        if (pullRequests.length < 100) {
+          pullRequestsComplete = true;
+          break;
+        }
+      }
+      if (!pullRequestsComplete) throw new Error("pull-request history exceeded the safe pagination limit");
+
+      const branches = [];
+      let branchesComplete = false;
+      for (let page = 1; page <= 20; page += 1) {
+        const pageItems = await restJson(
+          "/repos/" + owner + "/" + repo.name + "/branches?per_page=100&page=" + page,
+          token
+        );
+        if (!Array.isArray(pageItems)) throw new Error("branch inventory returned an invalid response");
+        branches.push(...pageItems);
+        if (pageItems.length < 100) {
+          branchesComplete = true;
+          break;
+        }
+      }
+      if (!branchesComplete) throw new Error("branch inventory exceeded the safe pagination limit");
+
+      for (const branch of branches) {
+        if (branch.name === repo.default_branch || pullRequestHeads.has(branch.name)) continue;
+        const comparePath = "/repos/" + owner + "/" + repo.name + "/compare/" +
+          encodeURIComponent(repo.default_branch) + "..." + encodeURIComponent(branch.name);
+        const comparison = await restJson(comparePath, token);
+        const item = branchWorkItemFromComparison({
+          owner,
+          repository: repo.name,
+          defaultBranch: repo.default_branch,
+          branch: branch.name,
+          comparison
+        });
+        if (item) items.push(item);
+      }
+    } catch (error) {
+      failures.push(repo.name + ": " + (error instanceof Error ? error.message : "unknown branch inventory error"));
+    }
+  }
+  return { items, failures };
+}
 async function addProjectDraftItem(projectId, title, body, token) {
   const mutation = "mutation($project:ID!,$title:String!,$body:String){addProjectV2DraftIssue(input:{projectId:$project,title:$title,body:$body}){projectItem{id}}}";
   const data = await graphql(mutation, { project: projectId, title, body }, token);
@@ -561,8 +654,15 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
       (missingStatuses.join(", ") || "none") + ". Unexpected: " + (unexpectedStatuses.join(", ") || "none") +
       ". No board changes were made.");
   }
-  const source = await readAllWorkItems(owner, repos, repositoryToken);
-  if (source.failures.length) throw new Error("Issue/PR inventory incomplete; no Project #4 changes were made. " + source.failures.join(" | "));
+  const issueSource = await readAllWorkItems(owner, repos, repositoryToken);
+  if (issueSource.failures.length) throw new Error("Issue/PR inventory incomplete; no Project #4 changes were made. " + issueSource.failures.join(" | "));
+  const branchSource = await readAllUnlinkedBranchWorkItems(owner, repos, repositoryToken);
+  if (branchSource.failures.length) throw new Error("Branch inventory incomplete; no Project #4 changes were made. " + branchSource.failures.join(" | "));
+  const source = {
+    items: [...issueSource.items, ...branchSource.items],
+    issueAndPullRequestCount: issueSource.items.length,
+    branchWorkItemCount: branchSource.items.length
+  };
   const sourceById = new Map(source.items.map((item) => [item.id, item]));
   for (const card of boardItems) {
     const content = card.content;
@@ -735,7 +835,7 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
   const missingPriorityMetadata = missingMetadata.filter((item) => item.field === "Priority").length;
   return {
     projectTitle: project.title, projectUrl: project.url, dryRun, repositories: repos.length,
-    issueAndPullRequestCount: source.items.length, boardItemCountBefore: boardItems.length,
+    issueAndPullRequestCount: source.issueAndPullRequestCount, branchWorkItemCount: source.branchWorkItemCount, boardItemCountBefore: boardItems.length,
     missingBefore, statusCountsBefore: counts, missingMetadata, missingWorkstreamMetadata, missingPriorityMetadata,
     fieldOptions, changes, errors, needsReview, mutations, plannedMutations, deferred
   };
@@ -751,8 +851,9 @@ function buildReport({ checkedAt, result, error }) {
   lines.push("- Mode: " + (result.dryRun ? "dry-run; no board writes were attempted" : "write-enabled"));
   lines.push("- Brightdesk repositories checked: " + result.repositories);
   lines.push("- Issues and pull requests found: " + result.issueAndPullRequestCount);
+  lines.push("- Unlinked branches ahead of the default branch: " + result.branchWorkItemCount);
   lines.push("- Existing project items before sync: " + result.boardItemCountBefore);
-  lines.push("- Missing issue/PR cards found before sync: " + result.missingBefore);
+  lines.push("- Missing Project cards found before sync: " + result.missingBefore);
   lines.push("- Status counts before sync: " + JSON.stringify(result.statusCountsBefore));
   lines.push("- " + (result.dryRun ? "Board changes planned (not applied)" : "Successful board changes recorded") + ": " + result.changes.length);
   lines.push("- GraphQL mutations completed this run: " + result.mutations);
@@ -773,7 +874,7 @@ function buildReport({ checkedAt, result, error }) {
   if (result.missingMetadata.length) lines.push("", "## Missing project metadata", ...result.missingMetadata.slice(0, 50).map((item) => "- " + item.item + ": missing " + item.field),
     result.missingMetadata.length > 50 ? "- ...and " + (result.missingMetadata.length - 50) + " more missing values." : "");
   lines.push("", "## Safety", "",
-    "- Only Project #4 cards and the Status field were changed.",
+    "- Only Project #4 cards and blank Workstream values were changed; existing manual Status and Priority values are preserved.",
     "- New open issues enter Backlog. Pull requests enter In progress until the exact current head has completed successful checks; only then can a non-draft PR enter In review.",
     "- Closed issues and merged pull requests are never automatically moved to Done. An owner must verify acceptance criteria and product/release evidence before manually selecting Done.",
     "- Existing manual statuses, including Ready, are preserved unless verified lifecycle evidence requires a transition.",

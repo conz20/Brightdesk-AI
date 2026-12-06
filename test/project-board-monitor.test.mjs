@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges } from "../scripts/project-board-monitor.mjs";
+import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody } from "../scripts/project-board-monitor.mjs";
 
 test("pull-request progress requires an actual changed-file count, not merely different branch commits", () => {
   assert.equal(pullRequestHasChanges({
@@ -55,7 +55,7 @@ test("dry-run plans new cards before any Project mutation can execute", async ()
   assert.notEqual(end, -1);
   const newCardBranch = source.slice(start, end);
   const dryRunGuard = newCardBranch.indexOf("      if (dryRun) {");
-  const addMutation = newCardBranch.indexOf("addProjectItem(project.id");
+  const addMutation = newCardBranch.indexOf("addProjectDraftItem(project.id");
   assert.notEqual(dryRunGuard, -1);
   assert.notEqual(addMutation, -1);
   assert.ok(dryRunGuard < addMutation, "the dry-run branch must continue before addProjectItem can run");
@@ -360,7 +360,7 @@ test("safe error classification never includes raw API paths, private names or r
 test("permission diagnostics separate check-rollup access from repository inventory access", async () => {
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
   assert.match(source, /query\.includes\("statusCheckRollup"\)/);
-  assert.match(source, /query\.includes\("addProjectV2ItemById"\)/);
+  assert.ok(source.includes('query.includes("addProjectV2DraftIssue")'));
   assert.match(source, /query\.includes\("updateProjectV2ItemFieldValue"\)/);
   assert.match(source, /GitHub GraphQL permission denied during /);
   assert.match(source, /pull-request check rollup/);
@@ -368,19 +368,19 @@ test("permission diagnostics separate check-rollup access from repository invent
 });
 
 
-test("user-owned Project #4 requires a classic token with project and repo scopes", () => {
+test("user-owned Project #4 draft-card writes require only the classic PAT project scope", () => {
   assert.deepEqual(missingProjectTokenScopes("project, repo"), []);
-  assert.deepEqual(missingProjectTokenScopes("project"), ["repo"]);
+  assert.deepEqual(missingProjectTokenScopes("project"), []);
   assert.deepEqual(missingProjectTokenScopes("repo"), ["project"]);
-  assert.deepEqual(missingProjectTokenScopes(""), ["project", "repo"]);
-  assert.deepEqual(missingProjectTokenScopes(null), ["project", "repo"]);
+  assert.deepEqual(missingProjectTokenScopes(""), ["project"]);
+  assert.deepEqual(missingProjectTokenScopes(null), ["project"]);
 });
 
 test("Project token scope diagnostics never expose raw scope or token data", () => {
   const summary = buildSafeSummary({
     checkedAt: "2026-12-07T00:00:00.000Z",
     result: null,
-    error: new Error("The Project #4 token must be a classic PAT with the project and repo scopes"),
+    error: new Error("The Project #4 token must be a classic PAT with the project scope"),
     projectTokenCapabilities: {
       classicToken: true,
       projectScope: true,
@@ -390,7 +390,60 @@ test("Project token scope diagnostics never expose raw scope or token data", () 
   });
   assert.match(summary, /Project token type: classic PAT/);
   assert.match(summary, /Project token project scope: yes/);
-  assert.match(summary, /Project token repo scope: no/);
-  assert.match(summary, /the Project #4 token needs classic PAT project and repo scopes/);
-  assert.doesNotMatch(summary, /Bearer|gh[pousr]_[A-Za-z0-9_]+|project, repo|conz20/);
+  assert.match(summary, /the Project #4 token needs a classic PAT with project scope/);
+  assert.doesNotMatch(summary, /Project token repo scope|Bearer|gh[pousr]_[A-Za-z0-9_]+|project, repo|conz20/);
+});
+
+test("Project #4 draft cards carry a stable hidden source marker and reconcile by source node ID", () => {
+  const sourceId = "I_kwDOExample_123";
+  const body = [
+    "Source: https://github.com/conz20/Brightdesk-Pages/issues/123",
+    "",
+    "<!-- brightdesk-project4-source-id: " + sourceId + " -->"
+  ].join("\n");
+  assert.equal(draftSourceIdFromBody(body), sourceId);
+  assert.equal(draftSourceIdFromBody("manual note without a marker"), null);
+
+  const index = buildStatusIndex([{
+    id: "PVTI_example",
+    content: { __typename: "DraftIssue", id: "DI_example", title: "[Brightdesk] Brightdesk-Pages #123: sample", body },
+    fieldValues: { nodes: [{ name: "Backlog", field: { name: "Status" } }] }
+  }]);
+  assert.equal(index.byContent.get(sourceId).itemId, "PVTI_example");
+  assert.equal(index.byContent.get(sourceId).status, "Backlog");
+  assert.equal(index.byContent.get(sourceId).draftItem, true);
+});
+
+test("Project #4 stops rather than duplicating a Brightdesk draft card if its source marker is removed", () => {
+  assert.throws(() => buildStatusIndex([{
+    id: "PVTI_missing_marker",
+    content: { __typename: "DraftIssue", id: "DI_missing_marker", title: "[Brightdesk] Brightdesk-Pages #123: sample", body: "Source link only" },
+    fieldValues: { nodes: [] }
+  }]), /without its source marker/);
+});
+
+test("Project #4 stops before writes when a board item is redacted or its content is incomplete", () => {
+  assert.throws(() => buildStatusIndex([{
+    id: "PVTI_redacted",
+    type: "REDACTED",
+    content: null,
+    fieldValues: { nodes: [] }
+  }]), /redacted card/);
+
+  assert.throws(() => buildStatusIndex([{
+    id: "PVTI_incomplete",
+    type: "ISSUE",
+    content: null,
+    fieldValues: { nodes: [] }
+  }]), /issue\/PR card details were unavailable/);
+});
+
+test("Project #4 creates draft cards rather than linking repository issues or pull requests", async () => {
+  const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
+  assert.match(source, /addProjectV2DraftIssue/);
+  assert.ok(source.includes("... on DraftIssue { id title body }"));
+  assert.ok(source.includes("nodes { id type content {"));
+  assert.ok(source.includes("nodes{id number title url state stateReason}"));
+  assert.doesNotMatch(source, /addProjectV2ItemById/);
+  assert.ok(source.includes("!projectTokenCapabilities.classicToken || !projectTokenCapabilities.projectScope"));
 });

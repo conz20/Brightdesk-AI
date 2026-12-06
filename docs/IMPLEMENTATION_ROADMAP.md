@@ -241,6 +241,6 @@ No external provider, paid service, automatic repair, merge, release, or custome
 
 - No published GitHub releases are present for the Suite and ten customer products. Therefore, none of the 66 required release assets is verified as published.
 - Brightdesk-Archives has 29 manifest entries, all `not_started`; its 28-source version register is `not_configured` with no recorded history. No backup or restore is verified.
-- Project #4's last recorded protected-main dry-run checked 29 repositories but made zero board mutations. The classic personal token has the `project` scope but lacks the broad `repo` scope. Board writes remain disabled; the owner must decide whether to grant that scope and reconcile the board before any future write attempt.
+- Project #4's last recorded protected-main dry-run checked 29 repositories but made zero board mutations. The Project #4 monitor now supports project-scope-only draft cards using the classic PAT's `project` scope; the broad `repo` scope is not required for new draft cards. The earlier rejected-write attempt still requires owner reconciliation before another write-enabled run. Scheduled runs remain dry-run and read-only.
 
 No release, backup, restore, project-board mutation, or direct-main change is authorised by this audit.

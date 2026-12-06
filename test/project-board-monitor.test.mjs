@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody } from "../scripts/project-board-monitor.mjs";
+import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody, draftSourceRepositoryFromBody, projectWorkstreamForRepository, REQUIRED_WORKSTREAMS } from "../scripts/project-board-monitor.mjs";
 
 test("pull-request progress requires an actual changed-file count, not merely different branch commits", () => {
   assert.equal(pullRequestHasChanges({
@@ -50,7 +50,7 @@ test("new cards do not claim work has started without a real PR diff", () => {
 test("dry-run plans new cards before any Project mutation can execute", async () => {
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
   const start = source.indexOf("    if (!current) {");
-  const end = source.indexOf("    } else if (desired && desired !== current.status) {", start);
+  const end = source.indexOf("    if (current && desired && desired !== current.status) {", start);
   assert.notEqual(start, -1);
   assert.notEqual(end, -1);
   const newCardBranch = source.slice(start, end);
@@ -58,8 +58,9 @@ test("dry-run plans new cards before any Project mutation can execute", async ()
   const addMutation = newCardBranch.indexOf("addProjectDraftItem(project.id");
   assert.notEqual(dryRunGuard, -1);
   assert.notEqual(addMutation, -1);
-  assert.ok(dryRunGuard < addMutation, "the dry-run branch must continue before addProjectItem can run");
-  assert.match(newCardBranch, /plannedMutations \+ 2 > MAX_BOARD_MUTATIONS_PER_RUN/);
+  assert.ok(dryRunGuard < addMutation, "the dry-run branch must continue before addProjectDraftItem can run");
+  assert.match(newCardBranch, /plannedMutations \+ \(desiredWorkstream \? 3 : 2\) > MAX_BOARD_MUTATIONS_PER_RUN/);
+  assert.match(newCardBranch, /updateProjectStatus\(project\.id, itemId, workstreamField\.id/);
 });
 
 test("closed issues and merged PRs never become Done without separately verified acceptance", () => {
@@ -475,3 +476,80 @@ test("safe Project summary exposes only Workstream and Priority choice labels", 
   assert.match(summary, /Priority field choices: High, Medium, Low/);
   assert.doesNotMatch(summary, /PrivateField|do not expose|Issue title|PR title|ghp_/);
 });
+
+test("the 29 Brightdesk repositories map to the seven approved Project Workstreams", () => {
+  const expected = {
+    "Customer products": [
+      "Brightdesk-Pages", "Brightdesk-Sheets", "Brightdesk-Decks", "Brightdesk-Notes",
+      "Brightdesk-Database", "Brightdesk-Forms", "Brightdesk-Lists", "Brightdesk-Planner",
+      "Brightdesk-To-Do", "Brightdesk-Workspace"
+    ],
+    "Suite": ["Brightdesk-suite"],
+    "Shared foundations": [
+      "Brightdesk-Fonts", "Brightdesk-Localization", "Brightdesk-Engine",
+      "Brightdesk-Design-System", "Brightdesk-Common-Libs", "Brightdesk-Common-Actions",
+      "Brightdesk-Extensions", "Brightdesk-Type-Preview", "Brightdesk-Assets",
+      "Brightdesk-Printing", "Brightdesk-Voice", "Brightdesk-Services",
+      "Brightdesk-Archives", "Brightdesk-Resource-Delivery"
+    ],
+    "Release and distribution": ["Brightdesk-Release-Tools"],
+    "Quality and security": ["Brightdesk-Developer-Tools"],
+    "Help and documentation": ["Brightdesk-Wiki"],
+    "Internal engineering": ["Brightdesk-AI"]
+  };
+  assert.deepEqual(Object.keys(expected), [...REQUIRED_WORKSTREAMS]);
+  const allRepositories = Object.values(expected).flat();
+  assert.equal(allRepositories.length, 29);
+  assert.equal(new Set(allRepositories.map(name => name.toLowerCase())).size, 29);
+  for (const [workstream, repositories] of Object.entries(expected)) {
+    for (const repository of repositories) {
+      assert.equal(projectWorkstreamForRepository(repository), workstream, repository);
+    }
+  }
+  assert.equal(projectWorkstreamForRepository("BRIGHTDESK-SUITE"), "Suite");
+  assert.equal(projectWorkstreamForRepository("Brightdesk-unknown"), null);
+  assert.equal(projectWorkstreamForRepository(null), null);
+});
+
+test("draft cards reveal their repository only from a valid Brightdesk source URL", () => {
+  assert.equal(
+    draftSourceRepositoryFromBody("Source: https://github.com/conz20/Brightdesk-Pages/issues/123"),
+    "Brightdesk-Pages"
+  );
+  assert.equal(
+    draftSourceRepositoryFromBody("Source: https://github.com/conz20/Brightdesk-AI/pull/54"),
+    "Brightdesk-AI"
+  );
+  assert.equal(
+    draftSourceRepositoryFromBody("Source: https://github.com/someone-else/Brightdesk-Pages/issues/123"),
+    null
+  );
+  assert.equal(
+    draftSourceRepositoryFromBody("Source: https://github.com/conz20/Other-Repository/issues/123"),
+    null
+  );
+  assert.equal(draftSourceRepositoryFromBody("no source link"), null);
+});
+
+test("missing Workstream is filled from repository ownership without changing manual Priority", async () => {
+  const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
+  assert.match(source, /const desiredWorkstream = projectWorkstreamForRepository\(item\.repository\)/);
+  assert.match(source, /if \(current && !current\.workstream && desiredWorkstream\)/);
+  assert.match(source, /workstreamField\.id, workstreamOptions\.get\(desiredWorkstream\)/);
+  assert.doesNotMatch(source, /updateProjectPriority|priorityOptions\.get|Priority field update/);
+  const item = {
+    id: "PVTI_workstream_priority",
+    type: "ISSUE",
+    content: { __typename: "Issue", id: "I_workstream_priority", number: 12, state: "OPEN", repository: { nameWithOwner: "conz20/Brightdesk-Pages" } },
+    fieldValues: {
+      nodes: [
+        { name: "Backlog", field: { name: "Status" } },
+        { name: "P1", field: { name: "Priority" } }
+      ]
+    }
+  };
+  const index = buildStatusIndex([item]);
+  assert.equal(index.byContent.get("I_workstream_priority").workstream, null);
+  assert.equal(index.byContent.get("I_workstream_priority").priority, "P1");
+});
+

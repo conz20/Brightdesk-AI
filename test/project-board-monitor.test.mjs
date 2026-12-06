@@ -435,7 +435,7 @@ test("Project #4 stops before writes when a board item is redacted or its conten
     type: "ISSUE",
     content: null,
     fieldValues: { nodes: [] }
-  }]), /issue\\/PR card details were unavailable/);
+  }]), /issue\/PR card details were unavailable/);
 });
 
 test("Project #4 creates draft cards rather than linking repository issues or pull requests", async () => {

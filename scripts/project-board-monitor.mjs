@@ -82,8 +82,6 @@ export function safePublicError(error) {
   if (/GitHub did not return the newly added (draft )?Project item ID/i.test(message)) {
     return "GitHub did not confirm adding a Project card";
   }
-    return "GitHub did not confirm adding a Project card";
-  }
   if (/GitHub did not confirm the Project Status update/i.test(message)) {
     return "GitHub did not confirm a Project Status update";
   }

@@ -183,7 +183,8 @@ export function buildSafeSummary({ checkedAt, result, error, projectTokenCapabil
       "- Completed Project mutations: " + safeCount(result.mutations),
       "- Deferred items: " + safeCount(result.deferred),
       "- Failed operations: " + safeCount(Array.isArray(result.errors) ? result.errors.length : null),
-      "- Missing Workstream/Priority metadata: " + safeCount(Array.isArray(result.missingMetadata) ? result.missingMetadata.length : null)
+      "- Missing Workstream metadata: " + safeCount(result.missingWorkstreamMetadata),
+      "- Missing Priority metadata: " + safeCount(result.missingPriorityMetadata)
     );
     const fieldOptions = result.fieldOptions || {};
     for (const name of ["Workstream", "Priority"]) {
@@ -650,7 +651,10 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
       }
       plannedMutations += desiredWorkstream ? 3 : 2;
       if (dryRun) {
-        changes.push({ action: "would add", repository: item.repository, number: item.number, type: item.type, status: initialStatus });
+        changes.push({
+          action: "would add", repository: item.repository, number: item.number, type: item.type,
+          status: initialStatus, workstream: desiredWorkstream || null
+        });
         continue;
       }
       const sourceTitle = typeof item.title === "string" && item.title.trim() ? item.title.trim() : item.type;
@@ -749,9 +753,14 @@ function buildReport({ checkedAt, result, error }) {
   lines.push("- Mutation budget allocated: " + result.plannedMutations + "/50");
   lines.push("- Items deferred to the next daily reconciliation: " + result.deferred);
   lines.push("- Failed board changes: " + result.errors.length);
-  lines.push("- Missing Workstream/Priority values on existing cards: " + result.missingMetadata.length);
+  lines.push("- Missing Workstream values: " + result.missingWorkstreamMetadata);
+  lines.push("- Missing Priority values: " + result.missingPriorityMetadata);
   if (result.changes.length) {
-    lines.push("", result.dryRun ? "## Planned changes (not applied)" : "## Changes made", ...result.changes.map((item) => "- " + item.action + ": " + item.repository + " #" + item.number + " (" + item.type + ") — " + (item.to ? item.from + " → " + item.to : item.status)));
+    lines.push("", result.dryRun ? "## Planned changes (not applied)" : "## Changes made", ...result.changes.map((item) =>
+    "- " + item.action + ": " + item.repository + " #" + item.number + " (" + item.type + ") — " +
+    (item.to ? item.from + " → " + item.to : item.status || "") +
+    (item.workstream ? "; Workstream: " + item.workstream : "")
+  ));
   }
   if (result.errors.length) lines.push("", "## Changes needing attention", ...result.errors.map((item) => "- " + item));
   if (result.needsReview.length) lines.push("", "## Manual review needed", ...result.needsReview.map((item) => "- " + item));

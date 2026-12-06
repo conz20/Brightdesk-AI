@@ -612,7 +612,7 @@ test("a branch draft card becomes the existing pull-request card when a PR later
         "Source: https://github.com/conz20/Brightdesk-Pages/tree/" + branch,
         "",
         "<!-- brightdesk-project4-source-id: " + branchId + " -->"
-      ].join("\\n")
+      ].join("\n")
     },
     fieldValues: { nodes: [{ name: "Backlog", field: { name: "Status" } }] }
   }], [{

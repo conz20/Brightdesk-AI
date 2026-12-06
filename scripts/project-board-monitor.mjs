@@ -98,9 +98,9 @@ export function safePublicError(error) {
   }
   if (/GitHub REST 403 during installation repository inventory/i.test(message)) {
     return "the GitHub App could not list its installed Brightdesk repositories";
+  }
   if (/Branch inventory incomplete|branch inventory exceeded|pull-request history exceeded|branch comparison evidence/i.test(message)) {
     return "the 29-repository branch inventory could not be completed safely";
-  }
   }
   if (/GitHub GraphQL permission denied during Project #4 board read/i.test(message)) {
     return "the Project #4 board credential was denied access";

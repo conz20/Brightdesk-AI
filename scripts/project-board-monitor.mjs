@@ -9,12 +9,12 @@ export const REQUIRED_STATUSES = Object.freeze(["Backlog", "Ready", "In progress
 
 export function missingProjectTokenScopes(scopes) {
   const available = new Set(String(scopes ?? "").split(",").map((scope) => scope.trim().toLowerCase()).filter(Boolean));
-  return ["project", "repo"].filter((scope) => !available.has(scope));
+  return ["project"].filter((scope) => !available.has(scope));
 }
 export function safePublicError(error) {
   const message = error instanceof Error ? error.message : typeof error === "string" ? error : "";
-  if (/Project #4 token must be a classic PAT with the project and repo scopes/i.test(message)) {
-    return "the Project #4 token needs classic PAT project and repo scopes";
+  if (/Project #4 token must be a classic PAT with the project scope/i.test(message)) {
+    return "the Project #4 token needs a classic PAT with project scope";
   }
   if (/Project token account does not match the configured owner/i.test(message)) {
     return "the Project #4 token belongs to a different GitHub account";
@@ -58,6 +58,9 @@ export function safePublicError(error) {
   if (/empty, duplicate or out-of-owner Brightdesk inventory/i.test(message)) {
     return "the installed Brightdesk repository inventory was incomplete or invalid";
   }
+  if (/redacted card|issue\/PR card details were unavailable|draft-card details were unavailable/i.test(message)) {
+    return "Project #4 contains cards whose source details are unavailable; refusing to add duplicates";
+  }
   if (/duplicate cards/i.test(message)) {
     return "Project #4 contains duplicate work-item cards";
   }
@@ -79,7 +82,7 @@ export function safePublicError(error) {
   if (/GitHub GraphQL request failed during Project #4 update/i.test(message)) {
     return "GitHub rejected a Project #4 board write";
   }
-  if (/GitHub did not return the newly added Project item ID/i.test(message)) {
+  if (/GitHub did not return the newly added (draft )?Project item ID/i.test(message)) {
     return "GitHub did not confirm adding a Project card";
   }
   if (/GitHub did not confirm the Project Status update/i.test(message)) {
@@ -124,8 +127,7 @@ export function buildSafeSummary({ checkedAt, result, error, projectTokenCapabil
   if (projectTokenCapabilities) {
     lines.push(
       "- Project token type: " + (projectTokenCapabilities.classicToken ? "classic PAT" : "classic PAT not confirmed"),
-      "- Project token project scope: " + (projectTokenCapabilities.projectScope ? "yes" : "no"),
-      "- Project token repo scope: " + (projectTokenCapabilities.repoScope ? "yes" : "no")
+      "- Project token project scope: " + (projectTokenCapabilities.projectScope ? "yes" : "no")
     );
   }
   if (result) {
@@ -312,7 +314,7 @@ function graphqlOperation(query, variables) {
   if (variables && typeof variables.login === "string" && variables.number === 4) return "Project #4 board read";
   if (typeof query === "string" && query.includes("statusCheckRollup")) return "pull-request check rollup";
   if (variables && typeof variables.name === "string") return "repository issue/PR inventory";
-  if (typeof query === "string" && query.includes("addProjectV2ItemById")) return "Project #4 card add";
+  if (typeof query === "string" && query.includes("addProjectV2DraftIssue")) return "Project #4 card add";
   if (typeof query === "string" && query.includes("updateProjectV2ItemFieldValue")) return "Project #4 Status update";
   return "Project #4 update";
 }
@@ -355,13 +357,13 @@ const PROJECT_QUERY = [
   "query($login:String!,$number:Int!,$cursor:String) {",
   "  user(login:$login) { projectV2(number:$number) { id title url",
   "    fields(first:100) { nodes { ... on ProjectV2Field { id name } ... on ProjectV2SingleSelectField { id name options { id name } } } }",
-  "    items(first:100,after:$cursor) { pageInfo { hasNextPage endCursor } nodes { id content { __typename ... on Issue { id number state stateReason repository { nameWithOwner } } ... on PullRequest { id number state isDraft merged headRefOid baseRefOid commits(last:1) { totalCount nodes { commit { oid } } } repository { nameWithOwner } } } fieldValues(first:30) { nodes { ... on ProjectV2ItemFieldSingleSelectValue { name field { ... on ProjectV2SingleSelectField { name } } } } } } }",
+  "    items(first:100,after:$cursor) { pageInfo { hasNextPage endCursor } nodes { id type content { __typename ... on DraftIssue { id title body } ... on Issue { id number title url state stateReason repository { nameWithOwner } } ... on PullRequest { id number title url state isDraft merged headRefOid baseRefOid commits(last:1) { totalCount nodes { commit { oid } } } repository { nameWithOwner } } } fieldValues(first:30) { nodes { ... on ProjectV2ItemFieldSingleSelectValue { name field { ... on ProjectV2SingleSelectField { name } } } } } } }",
   "  } }",
   "}"
 ].join("\n");
 
-const ISSUE_QUERY = "query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){issues(first:100,after:$cursor,states:[OPEN]){pageInfo{hasNextPage endCursor}nodes{id number state stateReason}}}}";
-const PULL_REQUEST_QUERY = `query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){pullRequests(first:100,after:$cursor,states:[OPEN]){pageInfo{hasNextPage endCursor}nodes{id number state isDraft merged changedFiles headRefOid baseRefOid commits(last:1){totalCount nodes{commit{oid statusCheckRollup{state contexts(first:1){totalCount checkRunCount checkRunCountsByState{state count} statusContextCount statusContextCountsByState{state count}}}}}}}}}}`;
+const ISSUE_QUERY = "query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){issues(first:100,after:$cursor,states:[OPEN]){pageInfo{hasNextPage endCursor}nodes{id number title url state stateReason}}}}";
+const PULL_REQUEST_QUERY = `query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){pullRequests(first:100,after:$cursor,states:[OPEN]){pageInfo{hasNextPage endCursor}nodes{id number title url state isDraft merged changedFiles headRefOid baseRefOid commits(last:1){totalCount nodes{commit{oid statusCheckRollup{state contexts(first:1){totalCount checkRunCount checkRunCountsByState{state count} statusContextCount statusContextCountsByState{state count}}}}}}}}}}`;
 
 async function readProjectBoard(owner, token) {
   let cursor = null;
@@ -409,11 +411,11 @@ async function readAllWorkItems(owner, repos, token) {
   return { items, failures };
 }
 
-async function addProjectItem(projectId, contentId, token) {
-  const mutation = "mutation($project:ID!,$content:ID!){addProjectV2ItemById(input:{projectId:$project,contentId:$content}){item{id}}}";
-  const data = await graphql(mutation, { project: projectId, content: contentId }, token);
-  const itemId = data?.addProjectV2ItemById?.item?.id;
-  if (!itemId) throw new Error("GitHub did not return the newly added Project item ID");
+async function addProjectDraftItem(projectId, title, body, token) {
+  const mutation = "mutation($project:ID!,$title:String!,$body:String){addProjectV2DraftIssue(input:{projectId:$project,title:$title,body:$body}){projectItem{id}}}";
+  const data = await graphql(mutation, { project: projectId, title, body }, token);
+  const itemId = data?.addProjectV2DraftIssue?.projectItem?.id;
+  if (!itemId) throw new Error("GitHub did not return the newly added draft Project item ID");
   return itemId;
 }
 
@@ -425,20 +427,47 @@ async function updateProjectStatus(projectId, itemId, fieldId, optionId, token) 
   }
 }
 
-function buildStatusIndex(items) {
+export function draftSourceIdFromBody(body) {
+  if (typeof body !== "string") return null;
+  const match = body.match(/<!--\s*brightdesk-project4-source-id:\s*([^\s]+)\s*-->/);
+  return match?.[1] || null;
+}
+
+export function buildStatusIndex(items) {
   const byContent = new Map();
   const counts = new Map();
   for (const item of items) {
     const content = item.content;
-    if (!content?.id || !["Issue", "PullRequest"].includes(content.__typename)) continue;
-    if (byContent.has(content.id)) {
-      throw new Error("Project #4 contains duplicate cards for " + content.repository?.nameWithOwner + " #" + content.number + "; no board changes were made");
+    if (item.type === "REDACTED" || content?.__typename === "REDACTED") {
+      throw new Error("Project #4 contains a redacted card; refusing to add potentially duplicate work items");
+    }
+    if (["ISSUE", "PULL_REQUEST"].includes(item.type) && !["Issue", "PullRequest"].includes(content?.__typename)) {
+      throw new Error("Project #4 issue/PR card details were unavailable; refusing to add potentially duplicate work items");
+    }
+    if (item.type === "DRAFT_ISSUE" && content?.__typename !== "DraftIssue") {
+      throw new Error("Project #4 draft-card details were unavailable; refusing to add potentially duplicate work items");
+    }
+    const isDraft = content?.__typename === "DraftIssue";
+    const sourceId = isDraft
+      ? draftSourceIdFromBody(content.body)
+      : (["Issue", "PullRequest"].includes(content?.__typename) ? content.id : null);
+    if (!sourceId) {
+      if (isDraft && typeof content.title === "string" && content.title.startsWith("[Brightdesk]")) {
+        throw new Error("Project #4 contains a Brightdesk draft card without its source marker; no board changes were made");
+      }
+      continue;
+    }
+    if (byContent.has(sourceId)) {
+      const label = content.repository?.nameWithOwner
+        ? content.repository.nameWithOwner + " #" + content.number
+        : (content.title || "a draft work item");
+      throw new Error("Project #4 contains duplicate cards for " + label + "; no board changes were made");
     }
     const status = (item.fieldValues?.nodes || []).find((value) => value.field?.name === "Status")?.name || null;
     const fieldValues = item.fieldValues?.nodes || [];
     const workstream = fieldValues.find((value) => value.field?.name === "Workstream")?.name || null;
     const priority = fieldValues.find((value) => value.field?.name === "Priority")?.name || null;
-    byContent.set(content.id, { itemId: item.id, status, workstream, priority, content });
+    byContent.set(sourceId, { itemId: item.id, status, workstream, priority, content, draftItem: isDraft });
     const key = status || "No status";
     counts.set(key, (counts.get(key) || 0) + 1);
   }
@@ -530,15 +559,29 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
         changes.push({ action: "would add", repository: item.repository, number: item.number, type: item.type, status: initialStatus });
         continue;
       }
-      let itemId;
-      try {
-        itemId = await addProjectItem(project.id, item.id, projectToken);
-        mutations += 1;
-      } catch (error) {
-        errors.push("Could not add " + item.repository + " #" + item.number + ": " + (error instanceof Error ? error.message : "unknown error"));
+      const sourceTitle = typeof item.title === "string" && item.title.trim() ? item.title.trim() : item.type;
+      const draftTitle = ("[Brightdesk] " + item.repository + " #" + item.number + ": " + sourceTitle).slice(0, 250);
+      if (typeof item.url !== "string" || !/^https:\/\/github\.com\//.test(item.url)) {
+        errors.push("Could not add " + item.repository + " #" + item.number + ": GitHub source URL was unavailable");
         continue;
       }
-      const change = { action: "added", repository: item.repository, number: item.number, type: item.type, status: "Status pending" };
+      const draftBody = [
+        "Source: " + item.url,
+        "",
+        "This Project #4 draft card tracks the linked Brightdesk repository item.",
+        "Keep the tracking marker below when editing this card so the monitor can match it safely.",
+        "",
+        "<!-- brightdesk-project4-source-id: " + item.id + " -->"
+      ].join("\n");
+      let itemId;
+      try {
+        itemId = await addProjectDraftItem(project.id, draftTitle, draftBody, projectToken);
+        mutations += 1;
+      } catch (error) {
+        errors.push("Could not add a draft card for " + item.repository + " #" + item.number + ": " + (error instanceof Error ? error.message : "unknown error"));
+        continue;
+      }
+      const change = { action: "added draft card", repository: item.repository, number: item.number, type: item.type, status: "Status pending" };
       changes.push(change);
       byContent.set(item.id, { itemId, status: null });
       try {
@@ -624,8 +667,8 @@ export async function runProjectBoardMonitor({ env = process.env, log = console.
     if (!projectToken) throw new Error("The owner-scoped GitHub Project token was not provided to the Project #4 monitor");
     if (!repositoryToken) throw new Error("The short-lived Brightdesk repository-read token was not provided to the Project #4 monitor");
     projectTokenCapabilities = await inspectProjectToken(owner, projectToken);
-    if (!dryRun && (!projectTokenCapabilities.classicToken || !projectTokenCapabilities.projectScope || !projectTokenCapabilities.repoScope)) {
-      throw new Error("The Project #4 token must be a classic PAT with the project and repo scopes");
+    if (!dryRun && (!projectTokenCapabilities.classicToken || !projectTokenCapabilities.projectScope)) {
+      throw new Error("The Project #4 token must be a classic PAT with the project scope");
     }
     result = await reconcileBoard(owner, projectToken, repositoryToken, { dryRun });
     result.projectTokenCapabilities = projectTokenCapabilities;

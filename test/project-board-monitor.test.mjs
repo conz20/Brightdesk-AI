@@ -765,8 +765,8 @@ test("open and closed issue/PR history uses separate bounded GraphQL connections
   ];
   for (const query of queries) {
     assert.ok(query.length > 0);
-    assert.equal((query.match(/\\{/g) || []).length, (query.match(/\\}/g) || []).length, "GraphQL object braces must be balanced");
-    assert.equal((query.match(/\\(/g) || []).length, (query.match(/\\)/g) || []).length, "GraphQL argument parentheses must be balanced");
+    assert.equal((query.match(/\{/g) || []).length, (query.match(/\}/g) || []).length, "GraphQL object braces must be balanced");
+    assert.equal((query.match(/\(/g) || []).length, (query.match(/\)/g) || []).length, "GraphQL argument parentheses must be balanced");
   }
   assert.match(source, /readConnection\\(owner, repo\\.name, token, CLOSED_ISSUE_QUERY/);
   assert.match(source, /readConnection\\(owner, repo\\.name, token, CLOSED_PULL_REQUEST_QUERY/);

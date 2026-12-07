@@ -53,7 +53,7 @@ Brightdesk-AI PR [#52](https://github.com/conz20/Brightdesk-AI/pull/52) merged t
 
 The Assets public GitHub-hosted runner validated exact PR #52 head [`d05f752`](https://github.com/conz20/Brightdesk-AI/commit/d05f7520aa8ff51c4fce6c28e681970c7bcfeddc) in [run 47696322400](https://github.com/conz20/Brightdesk-Assets/actions/runs/47696322400): **25 focused Project #4 monitor tests passed**, **189 full Brightdesk-AI Node tests passed**, README freshness passed, and the wider workflow completed with **41 successful steps, 4 skipped, 0 failed**. This feature-branch validation did not receive the Project-board token and did not read or change Project #4.
 
-Brightdesk-Assets PR [#39](https://github.com/conz20/Brightdesk-Assets/pull/39) merged to `main` on 6 December at 19:33 UTC (merge commit [`bcee235`](https://github.com/conz20/Brightdesk-Assets/commit/bcee235a745e846851cc55a068af1816b79170d5)). The one daily **8:00 a.m. Australia/Sydney** monitor schedule is active on the existing workflow. Scheduled occurrences are always dry-run and cannot write board cards or Status values.
+Brightdesk-Assets PR [#39](https://github.com/conz20/Brightdesk-Assets/pull/39) merged to `main` on 6 December at 19:33 UTC (merge commit [`bcee235`](https://github.com/conz20/Brightdesk-Assets/commit/bcee235a745e846851cc55a068af1816b79170d5)). The one daily **8:00 a.m. Australia/Sydney** monitor schedule is active on protected `main`. Scheduled occurrences use the capped board-sync path and can apply the reviewed Project #4 reconciliation when the configured classic PAT passes the existing `project`-scope preflight.
 
 The latest protected-main owner-triggered dry-run [47696505330](https://github.com/conz20/Brightdesk-Assets/actions/runs/47696505330) confirmed the current secret's capabilities without exposing its value:
 - Credential type: **classic PAT**.
@@ -70,6 +70,20 @@ GitHub's [Projects API guide](https://docs.github.com/en/issues/planning-and-tra
 A read-only assessment of [storytold/AutoCraft](https://github.com/storytold/autocraft) was completed against its inspected `main` commit `2260dd1059190ad4b95806204b4bcc0f0c6fec22` and the Brightdesk-AI architecture on `main` commit `cceb593a7f76cfeb3d90498688867c2a0d2131ad`. The decision is to develop selected concepts independently inside Brightdesk-AI: a read-only work-item index, explainable classification and priority, duplicate candidates, explicit resumable states, and evidence-backed reporting.
 
 The architecture and rollout proposal is in [AutoCraft-informed engineering intelligence](docs/design/AUTOCRAFT_INSPIRED_ENGINEERING_INTELLIGENCE.md). This is **design documentation only**, not an implemented feature. No AutoCraft source, dependencies, brand assets, hosted services, credentials, GitHub permissions, customer application code, or Project #4 operations were added or changed. The first implementation phase must remain read-only; future writes require separate task-specific owner approval and a central audit gate.
+
+### 7 December 2026 — Project #4 automatic lifecycle and daily discovery
+
+The Project #4 lifecycle extension is being developed in [Brightdesk-AI PR #57](https://github.com/conz20/Brightdesk-AI/pull/57). It builds on the existing daily monitor rather than creating another schedule or another board. Every scheduled run checks the full 29-repository Brightdesk inventory, even when no repository has changed since the previous run. It discovers open issues and pull requests, reads closed history so existing cards can be completed, fully inventories repository branches, and compares unlinked branches with their default branches. Only new open work and genuine unlinked branches with changed files are added; stable source markers prevent duplicate cards. Closed historical items are used only to update existing cards, not to create new historical cards.
+
+All five Status values are calculated automatically from repository evidence:
+
+- **Backlog:** an open issue has no recorded acceptance criteria and no evidence that work has started.
+- **Ready:** an issue contains a non-empty Acceptance Criteria or Definition of Done section and has no active development evidence.
+- **In progress:** an issue is assigned, has a matching active branch, or is linked to active development; draft pull requests, incomplete checks, and unlinked branches with real changes also stay here.
+- **In review:** a non-draft pull request has a real diff and every check on its exact current head succeeds. A linked issue follows the pull request's status.
+- **Done:** an issue is closed as completed, or a pull request is merged. A linked issue also moves to Done when its referenced pull request is merged. Reopened work is recalculated from current evidence.
+
+The monitor updates existing cards as well as adding new ones. It does not rely on the owner manually moving cards between columns. The existing 50-mutation limit remains in place; any excess work is safely deferred to a later daily run. Blank Workstream values are filled from the approved repository map. Priority values and repository contents are not changed by this lifecycle update.
 
 ### 3 December 2026 — Project #4 monitor safeguards and current verification
 

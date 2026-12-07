@@ -755,6 +755,7 @@ test("open and closed issue/PR history uses separate bounded GraphQL connections
   assert.match(source, /const PULL_REQUEST_QUERY = .*states:\\[OPEN\\]/);
   assert.match(source, /const CLOSED_PULL_REQUEST_QUERY = .*states:\\[CLOSED\\]/);
   assert.match(source, /closingIssuesReferences\\(first:20\\)\\{nodes\\{id number\\}\\}/);
+  const openPrQuery = source.match(/const PULL_REQUEST_QUERY = ([^;]+);/)?.[1] || "";
   const closedPrQuery = source.match(/const CLOSED_PULL_REQUEST_QUERY = ([^;]+);/)?.[1] || "";
   assert.doesNotMatch(closedPrQuery, /statusCheckRollup/);
   const queries = [

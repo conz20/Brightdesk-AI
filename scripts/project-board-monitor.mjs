@@ -377,7 +377,6 @@ export function mapProjectStatus({
   linkedPullRequestStatus = null
 }) {
   if (type === "Issue") {
-    if (linkedPullRequestStatus === "Done") return "Done";
     if (state === "CLOSED") return String(stateReason || "").toUpperCase() === "COMPLETED" ? "Done" : null;
     if (state !== "OPEN") return null;
     if (linkedPullRequestStatus === "In review") return "In review";

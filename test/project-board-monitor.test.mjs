@@ -453,7 +453,7 @@ test("Project #4 creates draft cards rather than linking repository issues or pu
   assert.match(source, /addProjectV2DraftIssue/);
   assert.ok(source.includes("... on DraftIssue { id title body }"));
   assert.ok(source.includes("nodes { id type content {"));
-  assert.ok(source.includes("nodes{id number title url state stateReason}"));
+  assert.ok(source.includes("nodes{id number title body url state stateReason assignees(first:1){totalCount}}"));
   assert.doesNotMatch(source, /addProjectV2ItemById/);
   assert.ok(source.includes("!projectTokenCapabilities.classicToken || !projectTokenCapabilities.projectScope"));
 });
@@ -716,13 +716,13 @@ test("verified unlinked branches start in In progress because they contain work 
 
 test("issue readiness requires a non-empty Acceptance Criteria or Definition of Done section", () => {
   assert.equal(issueHasReadinessEvidence({
-    body: "## Goal\\nA short description.\\n\\n## Acceptance Criteria\\n- [ ] The feature works offline\\n- [ ] Errors are handled"
+    body: "## Goal\nA short description.\n\n## Acceptance Criteria\n- [ ] The feature works offline\n- [ ] Errors are handled"
   }), true);
   assert.equal(issueHasReadinessEvidence({
     body: "We should add acceptance criteria to this issue later."
   }), false);
   assert.equal(issueHasReadinessEvidence({
-    body: "## Acceptance Criteria\\n\\n## Notes\\nNothing defined yet."
+    body: "## Acceptance Criteria\n\n## Notes\nNothing defined yet."
   }), false);
   assert.equal(issueHasReadinessEvidence({ body: null }), false);
 });
@@ -734,4 +734,22 @@ test("branch names can associate active repository work with an issue without fa
   assert.equal(branchBelongsToIssue("feature/1234-dictation", 123), false);
   assert.equal(branchBelongsToIssue("feature/dictation-1234", 123), false);
   assert.equal(branchBelongsToIssue("feature/dictation", 123), false);
+});
+
+
+test("the monitor reads closed history for existing cards but never adds closed source items", async () => {
+  const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
+  assert.match(source, /issues\(first:100,after:\$cursor,states:\[OPEN,CLOSED\]\)/);
+  assert.match(source, /pullRequests\(first:100,after:\$cursor,states:\[OPEN,CLOSED\]\)/);
+  assert.match(source, /closingIssuesReferences\(first:100\)\{nodes\{id number\}\}/);
+  assert.match(source, /const missingBefore = source\.items\.filter\(\(item\) => item\.state === "OPEN"/);
+  assert.match(source, /if \(item\.state !== "OPEN"\) continue;/);
+});
+
+test("daily reconciliation discovers fresh issue, pull-request and unlinked-branch work without requiring repository activity on Assets", async () => {
+  const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
+  assert.match(source, /readAllWorkItems\(owner, repos, repositoryToken\)/);
+  assert.match(source, /readAllUnlinkedBranchWorkItems\(owner, repos, repositoryToken\)/);
+  assert.match(source, /addProjectDraftItem\(project\.id, draftTitle, draftBody, projectToken\)/);
+  assert.match(source, /MAX_BOARD_MUTATIONS_PER_RUN = 50/);
 });

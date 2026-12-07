@@ -108,7 +108,7 @@ export function safePublicError(error) {
   if (/GitHub GraphQL permission denied during pull-request check rollup/i.test(message)) {
     return "the GitHub App needs Checks: read and Commit statuses: read to inspect exact-head check rollups";
   }
-  if (/GitHub GraphQL permission denied during (?:open issue\/PR inventory|closed issue history|closed pull-request history)/i.test(message)) {
+  if (/GitHub GraphQL permission denied during (?:open issue\/PR inventory|repository issue\/PR inventory|closed issue history|closed pull-request history)/i.test(message)) {
     return "the GitHub App was denied issue or pull-request read access";
   }
   if (/GitHub REST 403|GitHub GraphQL 403|Resource not accessible by integration|FORBIDDEN/i.test(message)) {
@@ -130,7 +130,7 @@ export function safePublicError(error) {
     return "a Project #4 draft card source could not be matched safely";
   }
   if (/Issue\/PR inventory incomplete/i.test(message)) {
-    if (/open pull-request check rollup|closed pull-request history/i.test(message)) {
+    if (/pull-request check rollup|closed pull-request history/i.test(message)) {
       return "a pull-request inventory query could not be read completely";
     }
     if (/closed issue history|open issue\/PR inventory/i.test(message)) {

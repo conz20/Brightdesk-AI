@@ -681,3 +681,25 @@ test("safe public summary reports unlinked branch count separately from issue an
   assert.ok(!summary.includes("docs/pages/dictation") && !summary.includes("branch:conz20"));
 });
 
+
+
+test("assigned open issues move from Backlog into In progress while unassigned issues stay in Backlog", () => {
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN" }), "Backlog");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", hasAssignees: true }), "In progress");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "Backlog", hasAssignees: true }), "In progress");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "Ready", hasAssignees: true }), null);
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "In progress", hasAssignees: false }), null);
+});
+
+test("completed issues and merged pull requests move to Done, but abandoned work does not", () => {
+  assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", stateReason: "COMPLETED", currentStatus: "In progress" }), "Done");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", stateReason: "NOT_PLANNED", currentStatus: "In progress" }), null);
+  assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", stateReason: "DUPLICATE", currentStatus: "Backlog" }), null);
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: true, currentStatus: "In review" }), "Done");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: false, currentStatus: "In review" }), null);
+});
+
+test("verified unlinked branches start in In progress because they contain work ahead of main", () => {
+  assert.equal(initialProjectStatus({ type: "Branch", hasChanges: true }), "In progress");
+  assert.equal(initialProjectStatus({ type: "Branch", hasChanges: false }), "In progress");
+});

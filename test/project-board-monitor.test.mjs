@@ -213,6 +213,10 @@ test("public monitor errors are actionable but never echo private API diagnostic
     "a pull-request inventory query could not be read completely"
   );
   assert.equal(
+    safePublicError(new Error("Issue/PR inventory incomplete; no Project #4 changes were made. Brightdesk-Private: GitHub GraphQL request failed during closed issue history")),
+    "an issue inventory query could not be read completely"
+  );
+  assert.equal(
     safePublicError(new Error("Issue/PR inventory incomplete; no Project #4 changes were made. Brightdesk-Private: GitHub GraphQL permission denied during repository issue/PR inventory")),
     "the GitHub App was denied issue or pull-request read access"
   );
@@ -753,6 +757,17 @@ test("open and closed issue/PR history uses separate bounded GraphQL connections
   assert.match(source, /closingIssuesReferences\\(first:20\\)\\{nodes\\{id number\\}\\}/);
   const closedPrQuery = source.match(/const CLOSED_PULL_REQUEST_QUERY = ([^;]+);/)?.[1] || "";
   assert.doesNotMatch(closedPrQuery, /statusCheckRollup/);
+  const queries = [
+    source.match(/const ISSUE_QUERY = "([^"]+)";/)?.[1] || "",
+    source.match(/const CLOSED_ISSUE_QUERY = "([^"]+)";/)?.[1] || "",
+    openPrQuery,
+    closedPrQuery
+  ];
+  for (const query of queries) {
+    assert.ok(query.length > 0);
+    assert.equal((query.match(/\\{/g) || []).length, (query.match(/\\}/g) || []).length, "GraphQL object braces must be balanced");
+    assert.equal((query.match(/\\(/g) || []).length, (query.match(/\\)/g) || []).length, "GraphQL argument parentheses must be balanced");
+  }
   assert.match(source, /readConnection\\(owner, repo\\.name, token, CLOSED_ISSUE_QUERY/);
   assert.match(source, /readConnection\\(owner, repo\\.name, token, CLOSED_PULL_REQUEST_QUERY/);
   assert.match(source, /const missingBefore = source\\.items\\.filter\\(\\(item\\) => item\\.state === "OPEN"/);

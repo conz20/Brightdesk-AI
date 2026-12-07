@@ -73,11 +73,12 @@ test("dry-run plans new cards before any Project mutation can execute", async ()
   assert.match(newCardBranch, /updateProjectStatus\(project\.id, itemId, workstreamField\.id/);
 });
 
-test("completed issues and merged pull requests automatically move to Done", () => {
+test("completed issues move to Done but merged pull requests do not", () => {
   assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", stateReason: "COMPLETED", currentStatus: "Backlog" }), "Done");
   assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", stateReason: "NOT_PLANNED", currentStatus: "In progress" }), null);
   assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", stateReason: "DUPLICATE", currentStatus: "Backlog" }), null);
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: true, currentStatus: "In review" }), "Done");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: true, currentStatus: "In review" }), null);
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: true, currentStatus: "In progress" }), null);
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: false, currentStatus: "In review" }), null);
 });
 
@@ -762,11 +763,12 @@ test("assigned open issues move from Backlog into In progress while unassigned i
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "In progress", hasAssignees: false, hasReadinessEvidence: true }), "Ready");
 });
 
-test("completed issues and merged pull requests move to Done, but abandoned work does not", () => {
+test("completed issues move to Done but merged and abandoned pull requests do not", () => {
   assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", stateReason: "COMPLETED", currentStatus: "In progress" }), "Done");
   assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", stateReason: "NOT_PLANNED", currentStatus: "In progress" }), null);
   assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", stateReason: "DUPLICATE", currentStatus: "Backlog" }), null);
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: true, currentStatus: "In review" }), "Done");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: true, currentStatus: "In review" }), null);
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: true, currentStatus: "In progress" }), null);
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: false, currentStatus: "In review" }), null);
 });
 

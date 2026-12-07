@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody, draftSourceRepositoryFromBody, projectWorkstreamForRepository, branchWorkItemFromComparison, issueHasReadinessEvidence, branchBelongsToIssue, REQUIRED_WORKSTREAMS } from "../scripts/project-board-monitor.mjs";
+import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody, draftSourceRepositoryFromBody, projectWorkstreamForRepository, branchWorkItemFromComparison, issueHasReadinessEvidence, branchBelongsToIssue, preferLinkedPullRequestStatus, REQUIRED_WORKSTREAMS } from "../scripts/project-board-monitor.mjs";
 
 test("pull-request progress requires an actual changed-file count, not merely different branch commits", () => {
   assert.equal(pullRequestHasChanges({
@@ -643,6 +643,54 @@ test("a branch draft card becomes the existing pull-request card when a PR later
   }]);
   assert.equal(index.byContent.get("PR_node_123").itemId, "PVTI_branch_draft");
   assert.equal(index.byContent.has(branchId), false);
+});
+
+test("a branch draft card maps to the open pull request rather than an older closed pull request from the same branch", () => {
+  const branch = "feature/retry-offline-delivery";
+  const branchId = "branch:conz20/Brightdesk-Pages:" + branch;
+  const draftCard = {
+    id: "PVTI_branch_active",
+    type: "DRAFT_ISSUE",
+    content: {
+      __typename: "DraftIssue",
+      id: "DI_branch_active",
+      title: "[Brightdesk] Brightdesk-Pages branch: " + branch,
+      body: [
+        "Source: https://github.com/conz20/Brightdesk-Pages/tree/" + branch,
+        "",
+        "<!-- brightdesk-project4-source-id: " + branchId + " -->"
+      ].join("\\n")
+    },
+    fieldValues: { nodes: [{ name: "In progress", field: { name: "Status" } }] }
+  };
+  const index = buildStatusIndex([draftCard], [
+    {
+      id: "PR_open",
+      type: "PullRequest",
+      repository: "Brightdesk-Pages",
+      headRefName: branch,
+      state: "OPEN"
+    },
+    {
+      id: "PR_old_closed",
+      type: "PullRequest",
+      repository: "Brightdesk-Pages",
+      headRefName: branch,
+      state: "CLOSED"
+    }
+  ]);
+  assert.equal(index.byContent.get("PR_open").itemId, "PVTI_branch_active");
+  assert.equal(index.byContent.has("PR_old_closed"), false);
+});
+
+test("linked issues prefer current open pull requests over historical merged pull requests", () => {
+  const merged = { status: "Done", isOpen: false };
+  const active = { status: "In progress", isOpen: true };
+  const inReview = { status: "In review", isOpen: true };
+  assert.deepEqual(preferLinkedPullRequestStatus(merged, active), active);
+  assert.deepEqual(preferLinkedPullRequestStatus(active, merged), active);
+  assert.deepEqual(preferLinkedPullRequestStatus(active, inReview), inReview);
+  assert.deepEqual(preferLinkedPullRequestStatus(null, merged), merged);
 });
 
 test("Project branch draft markers are recoverable from a direct tree URL", () => {

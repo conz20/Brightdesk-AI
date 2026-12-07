@@ -85,6 +85,14 @@ All five Status values are calculated automatically from repository evidence:
 
 The monitor updates existing cards as well as adding new ones. It does not rely on the owner manually moving cards between columns. The existing 50-mutation limit remains in place; any excess work is safely deferred to a later daily run. Blank Workstream values are filled from the approved repository map. Priority values and repository contents are not changed by this lifecycle update.
 
+### 7 December 2026 — prefer active pull requests when matching branch cards
+
+The closed-history query extension exposed an edge case in the branch-to-pull-request card matcher: a historical closed pull request could be encountered after an active pull request from the same branch and replace it in the lookup map. The monitor could then treat the active pull request as a missing card even though its existing branch draft card was already tracking that work.
+
+The matcher now explicitly prefers an open pull request over any closed pull request for the same repository and branch. When more than one pull request closes the same issue, the linked issue follows an active open pull request before considering a historical merged pull request. Existing historical records remain available for completion tracking, and the monitor still uses stable source markers to avoid creating duplicate cards.
+
+Regression tests cover an active and historical closed pull request sharing a branch, as well as linked issues with both merged historical work and newer active work. This change is being independently validated on a GitHub-hosted runner and does not itself write to Project #4.
+
 ### 7 December 2026 — bounded Project #4 history queries and diagnostics
 
 After the automatic lifecycle was merged, the first protected-main reconciliation failed closed during repository issue/PR inventory. It stopped before any Project #4 board mutation; the previously verified 503-card board remained unchanged. The cause was an extra closing brace in the closed-issue GraphQL query.

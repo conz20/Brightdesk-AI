@@ -360,6 +360,16 @@ export async function fetchWithRetry(fetchImpl, url, init, { attempts = 4, sleep
   throw lastError || new Error("GitHub request retry limit reached");
 }
 
+export function preferLinkedPullRequestStatus(previous, candidate) {
+  if (!candidate || typeof candidate.status !== "string") return previous || null;
+  if (!previous || typeof previous.status !== "string") return candidate;
+  const previousIsOpen = previous.isOpen === true;
+  const candidateIsOpen = candidate.isOpen === true;
+  if (previousIsOpen !== candidateIsOpen) return candidateIsOpen ? candidate : previous;
+  const rank = new Map([["Backlog", 1], ["Ready", 2], ["In progress", 3], ["In review", 4], ["Done", 5]]);
+  return (rank.get(candidate.status) || 0) > (rank.get(previous.status) || 0) ? candidate : previous;
+}
+
 export function mapProjectStatus({
   type, state, stateReason, isDraft = false, merged = false,
   currentStatus = null, checksPassed = false, hasChanges = false,
@@ -637,7 +647,11 @@ export function buildStatusIndex(items, sourceItems = []) {
   const pullRequestsByBranch = new Map();
   for (const source of sourceItems) {
     if (source?.type === "PullRequest" && typeof source.repository === "string" && typeof source.headRefName === "string") {
-      pullRequestsByBranch.set(source.repository + "|" + source.headRefName, source);
+      const key = source.repository + "|" + source.headRefName;
+      const previous = pullRequestsByBranch.get(key);
+      if (!previous || (source.state === "OPEN" && previous.state !== "OPEN")) {
+        pullRequestsByBranch.set(key, source);
+      }
     }
   }
   for (const item of items) {
@@ -764,7 +778,6 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
   const MAX_BOARD_MUTATIONS_PER_RUN = 50;
   const branchNamesByRepository = new Map();
   const linkedPullRequestStatusByIssue = new Map();
-  const statusRank = new Map([["Backlog", 1], ["Ready", 2], ["In progress", 3], ["In review", 4], ["Done", 5]]);
   for (const item of workItems) {
     if (item.type === "Branch" && typeof item.branch === "string") {
       const names = branchNamesByRepository.get(item.repository) || [];
@@ -778,10 +791,9 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
     });
     for (const issue of item.closingIssuesReferences?.nodes || []) {
       if (!issue?.id || !status) continue;
-      const previous = linkedPullRequestStatusByIssue.get(issue.id);
-      if (!previous || (statusRank.get(status) || 0) > (statusRank.get(previous) || 0)) {
-        linkedPullRequestStatusByIssue.set(issue.id, status);
-      }
+      const previous = linkedPullRequestStatusByIssue.get(issue.id) || null;
+      const candidate = { status, isOpen: item.state === "OPEN" && !item.merged };
+      linkedPullRequestStatusByIssue.set(issue.id, preferLinkedPullRequestStatus(previous, candidate));
     }
   }
   let mutations = 0;
@@ -793,7 +805,7 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
     const hasChanges = pullRequestHasChanges(item);
     const hasActiveBranch = item.type === "Issue" &&
       (branchNamesByRepository.get(item.repository) || []).some((name) => branchBelongsToIssue(name, item.number));
-    const linkedPullRequestStatus = item.type === "Issue" ? linkedPullRequestStatusByIssue.get(item.id) || null : null;
+    const linkedPullRequestStatus = item.type === "Issue" ? linkedPullRequestStatusByIssue.get(item.id)?.status || null : null;
     const desired = mapProjectStatus({
       type: item.type,
       state: item.state,

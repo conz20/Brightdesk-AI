@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody, draftSourceRepositoryFromBody, projectWorkstreamForRepository, branchWorkItemFromComparison, REQUIRED_WORKSTREAMS } from "../scripts/project-board-monitor.mjs";
+import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody, draftSourceRepositoryFromBody, projectWorkstreamForRepository, branchWorkItemFromComparison, issueHasReadinessEvidence, branchBelongsToIssue, REQUIRED_WORKSTREAMS } from "../scripts/project-board-monitor.mjs";
 
 test("pull-request progress requires an actual changed-file count, not merely different branch commits", () => {
   assert.equal(pullRequestHasChanges({
@@ -28,20 +28,27 @@ test("pull-request progress requires an actual changed-file count, not merely di
   assert.equal(pullRequestHasChanges({ type: "Issue", changedFiles: 10 }), false);
 });
 
-test("new open issues and pull requests require real work and exact-head passing checks", () => {
+test("open issues and pull requests move automatically from evidence", () => {
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN" }), "Backlog");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", hasReadinessEvidence: true }), "Ready");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", hasReadinessEvidence: true, hasAssignees: true }), "In progress");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", hasActiveBranch: true }), "In progress");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", linkedPullRequestStatus: "In progress" }), "In progress");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", linkedPullRequestStatus: "In review" }), "In review");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", linkedPullRequestStatus: "Done" }), "Done");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true }), "In progress");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: false }), "In progress");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true }), "In review");
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: false, checksPassed: true }), null);
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "Ready" }), null);
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, currentStatus: "In progress" }), "In review");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: false, checksPassed: true }), "Backlog");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "Ready" }), "In progress");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, currentStatus: "Ready" }), "In review");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: false, currentStatus: "In review" }), "In progress");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: false, currentStatus: "In progress" }), "Backlog");
 });
 
 test("new cards do not claim work has started without a real PR diff", () => {
   assert.equal(initialProjectStatus({ type: "Issue" }), "Backlog");
+  assert.equal(initialProjectStatus({ type: "Issue", desiredStatus: "Ready" }), "Ready");
   assert.equal(initialProjectStatus({ type: "PullRequest", hasChanges: false }), "Backlog");
   assert.equal(initialProjectStatus({ type: "PullRequest", hasChanges: true }), "In progress");
   assert.equal(initialProjectStatus({ type: "PullRequest", desiredStatus: "In review", hasChanges: true }), "In review");
@@ -63,12 +70,12 @@ test("dry-run plans new cards before any Project mutation can execute", async ()
   assert.match(newCardBranch, /updateProjectStatus\(project\.id, itemId, workstreamField\.id/);
 });
 
-test("closed issues and merged PRs never become Done without separately verified acceptance", () => {
-  assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", stateReason: "COMPLETED", currentStatus: "Backlog" }), null);
+test("completed issues and merged pull requests automatically move to Done", () => {
+  assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", stateReason: "COMPLETED", currentStatus: "Backlog" }), "Done");
   assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", stateReason: "NOT_PLANNED", currentStatus: "In progress" }), null);
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: true, checksPassed: true, currentStatus: "In review" }), null);
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: true, checksPassed: false, currentStatus: "In progress" }), null);
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: false, currentStatus: "Done" }), null);
+  assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", stateReason: "DUPLICATE", currentStatus: "Backlog" }), null);
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: true, currentStatus: "In review" }), "Done");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: false, currentStatus: "In review" }), null);
 });
 
 test("reopened work moves back from Done to an active Status", () => {
@@ -78,11 +85,12 @@ test("reopened work moves back from Done to an active Status", () => {
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", hasChanges: false, currentStatus: "Done" }), "Backlog");
 });
 
-test("active manual Status selections are preserved", () => {
-  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "Ready" }), null);
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "Ready" }), null);
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, currentStatus: "Ready" }), null);
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "In progress" }), null);
+test("board statuses are recalculated from repository evidence instead of manual selections", () => {
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "Ready" }), "Backlog");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "In progress", hasReadinessEvidence: true }), "Ready");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "Ready" }), "In progress");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, currentStatus: "Ready" }), "In review");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "In progress" }), "In progress");
   assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", currentStatus: "Done" }), null);
 });
 
@@ -183,10 +191,11 @@ test("pull-request GraphQL query requests and correctly balances the changed-fil
   assert.equal((query.match(/\(/g) || []).length, (query.match(/\)/g) || []).length, "GraphQL argument parentheses must balance");
 });
 
-test("the Ready status is preserved as an owner-selected queue state", () => {
-  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "Ready" }), null);
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", currentStatus: "Ready", isDraft: true, hasChanges: true }), null);
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", currentStatus: "Ready", isDraft: false, hasChanges: true, checksPassed: true }), null);
+test("Ready is assigned automatically only when issue acceptance criteria are present", () => {
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", hasReadinessEvidence: true }), "Ready");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", hasReadinessEvidence: false }), "Backlog");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", hasReadinessEvidence: true, hasActiveBranch: true }), "In progress");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", hasReadinessEvidence: true, hasAssignees: true }), "In progress");
 });
 
 
@@ -591,7 +600,7 @@ test("branch work items are created only for unlinked branches ahead of the defa
     owner: "conz20", repository: "Brightdesk-Pages", defaultBranch: "main",
     branch: "docs/squash-merged-but-identical", comparison: { status: "ahead", ahead_by: 1, behind_by: 0, files: [] }
   }), null);
-  assert.equal(initialProjectStatus({ type: "Branch", hasChanges: false }), "Backlog");
+  assert.equal(initialProjectStatus({ type: "Branch", hasChanges: false }), "In progress");
   assert.throws(() => branchWorkItemFromComparison({
     owner: "conz20", repository: "Brightdesk-Pages", defaultBranch: "main",
     branch: "docs/unknown", comparison: { status: "ahead", ahead_by: null, behind_by: 0, files: [] }
@@ -687,8 +696,8 @@ test("assigned open issues move from Backlog into In progress while unassigned i
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN" }), "Backlog");
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", hasAssignees: true }), "In progress");
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "Backlog", hasAssignees: true }), "In progress");
-  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "Ready", hasAssignees: true }), null);
-  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "In progress", hasAssignees: false }), null);
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "Ready", hasAssignees: true }), "In progress");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "In progress", hasAssignees: false, hasReadinessEvidence: true }), "Ready");
 });
 
 test("completed issues and merged pull requests move to Done, but abandoned work does not", () => {
@@ -702,4 +711,27 @@ test("completed issues and merged pull requests move to Done, but abandoned work
 test("verified unlinked branches start in In progress because they contain work ahead of main", () => {
   assert.equal(initialProjectStatus({ type: "Branch", hasChanges: true }), "In progress");
   assert.equal(initialProjectStatus({ type: "Branch", hasChanges: false }), "In progress");
+});
+
+
+test("issue readiness requires a non-empty Acceptance Criteria or Definition of Done section", () => {
+  assert.equal(issueHasReadinessEvidence({
+    body: "## Goal\\nA short description.\\n\\n## Acceptance Criteria\\n- [ ] The feature works offline\\n- [ ] Errors are handled"
+  }), true);
+  assert.equal(issueHasReadinessEvidence({
+    body: "We should add acceptance criteria to this issue later."
+  }), false);
+  assert.equal(issueHasReadinessEvidence({
+    body: "## Acceptance Criteria\\n\\n## Notes\\nNothing defined yet."
+  }), false);
+  assert.equal(issueHasReadinessEvidence({ body: null }), false);
+});
+
+test("branch names can associate active repository work with an issue without false number matches", () => {
+  assert.equal(branchBelongsToIssue("feature/123-dictation", 123), true);
+  assert.equal(branchBelongsToIssue("fix-123-rendering", 123), true);
+  assert.equal(branchBelongsToIssue("123-add-offline-mode", 123), true);
+  assert.equal(branchBelongsToIssue("feature/1234-dictation", 123), false);
+  assert.equal(branchBelongsToIssue("feature/dictation-1234", 123), false);
+  assert.equal(branchBelongsToIssue("feature/dictation", 123), false);
 });

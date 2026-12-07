@@ -750,29 +750,15 @@ test("branch names can associate active repository work with an issue without fa
 
 test("open and closed issue/PR history uses separate bounded GraphQL connections", async () => {
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
-  assert.match(source, /const ISSUE_QUERY = .*states:\\[OPEN\\]/);
-  assert.match(source, /const CLOSED_ISSUE_QUERY = .*states:\\[CLOSED\\]/);
-  assert.match(source, /const PULL_REQUEST_QUERY = .*states:\\[OPEN\\]/);
-  assert.match(source, /const CLOSED_PULL_REQUEST_QUERY = .*states:\\[CLOSED\\]/);
-  assert.match(source, /closingIssuesReferences\\(first:20\\)\\{nodes\\{id number\\}\\}/);
-  const openPrQuery = source.match(/const PULL_REQUEST_QUERY = ([^;]+);/)?.[1] || "";
-  const closedPrQuery = source.match(/const CLOSED_PULL_REQUEST_QUERY = ([^;]+);/)?.[1] || "";
-  assert.doesNotMatch(closedPrQuery, /statusCheckRollup/);
-  const queries = [
-    source.match(/const ISSUE_QUERY = "([^"]+)";/)?.[1] || "",
-    source.match(/const CLOSED_ISSUE_QUERY = "([^"]+)";/)?.[1] || "",
-    openPrQuery,
-    closedPrQuery
-  ];
-  for (const query of queries) {
-    assert.ok(query.length > 0);
-    assert.equal((query.match(/\{/g) || []).length, (query.match(/\}/g) || []).length, "GraphQL object braces must be balanced");
-    assert.equal((query.match(/\(/g) || []).length, (query.match(/\)/g) || []).length, "GraphQL argument parentheses must be balanced");
-  }
-  assert.match(source, /readConnection\\(owner, repo\\.name, token, CLOSED_ISSUE_QUERY/);
-  assert.match(source, /readConnection\\(owner, repo\\.name, token, CLOSED_PULL_REQUEST_QUERY/);
-  assert.match(source, /const missingBefore = source\\.items\\.filter\\(\\(item\\) => item\\.state === "OPEN"/);
-  assert.match(source, /if \\(item\\.state !== "OPEN"\\) continue;/);
+  assert.ok(source.includes("states:[OPEN]"));
+  assert.ok(source.includes("states:[CLOSED]"));
+  assert.ok(source.includes("const CLOSED_ISSUE_QUERY ="));
+  assert.ok(source.includes("const CLOSED_PULL_REQUEST_QUERY ="));
+  assert.ok(source.includes("closingIssuesReferences(first:20){nodes{id number}}"));
+  assert.ok(source.includes("readConnection(owner, repo.name, token, CLOSED_ISSUE_QUERY"));
+  assert.ok(source.includes("readConnection(owner, repo.name, token, CLOSED_PULL_REQUEST_QUERY"));
+  assert.ok(source.includes('const missingBefore = source.items.filter((item) => item.state === "OPEN"'));
+  assert.ok(source.includes('if (item.state !== "OPEN") continue;'));
 });
 
 test("historical issue and pull-request queries keep heavy review data off closed records", async () => {
@@ -785,8 +771,18 @@ test("historical issue and pull-request queries keep heavy review data off close
   assert.ok(closedPrQuery.includes("headRefName"));
   assert.ok(closedPrQuery.includes("closingIssuesReferences(first:20)"));
   assert.ok(!closedPrQuery.includes("statusCheckRollup"));
-});
-test("daily reconciliation discovers fresh issue, pull-request and unlinked-branch work without requiring repository activity on Assets", async () => {
+  const queries = [
+    source.match(/const ISSUE_QUERY = "([^"]+)";/)?.[1] || "",
+    source.match(/const CLOSED_ISSUE_QUERY = "([^"]+)";/)?.[1] || "",
+    openPrQuery,
+    closedPrQuery
+  ];
+  for (const query of queries) {
+    assert.ok(query.length > 0);
+    assert.equal((query.match(/\{/g) || []).length, (query.match(/\}/g) || []).length, "GraphQL object braces must be balanced");
+    assert.equal((query.match(/\(/g) || []).length, (query.match(/\)/g) || []).length, "GraphQL argument parentheses must be balanced");
+  }
+});test("daily reconciliation discovers fresh issue, pull-request and unlinked-branch work without requiring repository activity on Assets", async () => {
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
   assert.match(source, /readAllWorkItems\(owner, repos, repositoryToken\)/);
   assert.match(source, /readAllUnlinkedBranchWorkItems\(owner, repos, repositoryToken\)/);

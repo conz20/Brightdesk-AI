@@ -293,7 +293,7 @@ Owner setup for the current read-only token flow is complete:
 - The **Brightdesk Private Agent Reader** installation selects all **29 approved repositories**.
 - The owner-managed Actions secrets `BRIGHTDESK_GITHUB_APP_CLIENT_ID` and `BRIGHTDESK_GITHUB_APP_PRIVATE_KEY` are configured.
 - Short-lived installation-token creation has succeeded in the ecosystem-audit and portfolio workflows.
-- The ecosystem audit requests **Contents: read, Issues: read, and Pull requests: read** for its 26-repository allow-list. The separate source-validation checkout token requests **Contents: read** only; neither token receives write access.
+- The ecosystem audit uses a short-lived GitHub App token requesting **Contents: read, Issues: read, and Pull requests: read** for its 26-repository allow-list. The `GITHUB_TOKEN` used for Brightdesk-AI requests the same read-only permissions for the current repository only. The separate source-validation checkout token requests **Contents: read** only; none of these tokens receives write access.
 - The owner reduced the App's **Issues** permission to **Read-only**. Contents was left unchanged; no other App permissions were changed.
 - The old stored `BRIGHTDESK_ECOSYSTEM_READ` secret is not used by the current token workflows. That name is populated as a temporary runtime environment variable from the new token output.
 

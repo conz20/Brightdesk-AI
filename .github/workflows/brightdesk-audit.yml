@@ -108,6 +108,8 @@ jobs:
             Brightdesk-Printing
             Brightdesk-Voice
           permission-contents: read
+          permission-issues: read
+          permission-pull-requests: read
       - name: Inspect approved Brightdesk repositories
         env:
           GITHUB_OWNER: conz20

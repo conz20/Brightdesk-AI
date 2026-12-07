@@ -1754,6 +1754,11 @@ test("ecosystem read token excludes the two currently unavailable repositories b
   const allowlist = workflow.split("          repositories: |")[1]?.split("          permission-contents: read")[0] ?? "";
   assert.ok(allowlist.length > 0);
   assert.doesNotMatch(allowlist, /Brightdesk-Archives|Brightdesk-Resource-Delivery/);
+  assert.ok(workflow.includes("          permission-contents: read"));
+  assert.ok(workflow.includes("          permission-issues: read"));
+  assert.ok(workflow.includes("          permission-pull-requests: read"));
+  const tokenPermissions = workflow.slice(workflow.indexOf("Create short-lived read-only GitHub App token"), workflow.indexOf("Inspect approved Brightdesk repositories"));
+  assert.doesNotMatch(tokenPermissions, /permission-(contents|issues|pull-requests): write/);
   assert.ok(REPOSITORIES.some(repository => repository.name === "Brightdesk-Archives"));
   assert.ok(REPOSITORIES.some(repository => repository.name === "Brightdesk-Resource-Delivery"));
   assert.equal(REPOSITORIES.length, 29);

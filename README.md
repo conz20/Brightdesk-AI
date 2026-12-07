@@ -252,7 +252,7 @@ Security controls are part of the implementation, not optional setup advice.
 
 - Brightdesk-AI remains private and owner-controlled.
 - GitHub Actions use read-only repository permissions.
-- Cross-repository workflows create short-lived GitHub App installation tokens with **Contents: read** and explicit repository allowlists. Tokens are revoked when the job finishes.
+- Cross-repository audit workflows create short-lived GitHub App installation tokens with **Contents: read, Issues: read, and Pull requests: read** plus explicit repository allow-lists. The validation-only checkout token requests Contents: read only. Tokens are revoked when the job finishes.
 - The workflow-scoped `GITHUB_TOKEN` is used only for Brightdesk-AI itself.
 - No broad personal access token or generic credential fallback is used.
 - Private audit output is written to the private workflow summary, not a public artifact.
@@ -293,7 +293,7 @@ Owner setup for the current read-only token flow is complete:
 - The **Brightdesk Private Agent Reader** installation selects all **29 approved repositories**.
 - The owner-managed Actions secrets `BRIGHTDESK_GITHUB_APP_CLIENT_ID` and `BRIGHTDESK_GITHUB_APP_PRIVATE_KEY` are configured.
 - Short-lived installation-token creation has succeeded in the ecosystem-audit and portfolio workflows.
-- Both workflows request **Contents: read** and use explicit repository allowlists.
+- The ecosystem audit requests **Contents: read, Issues: read, and Pull requests: read** for its 26-repository allow-list. The separate source-validation checkout token requests **Contents: read** only; neither token receives write access.
 - The owner reduced the App's **Issues** permission to **Read-only**. Contents was left unchanged; no other App permissions were changed.
 - The old stored `BRIGHTDESK_ECOSYSTEM_READ` secret is not used by the current token workflows. That name is populated as a temporary runtime environment variable from the new token output.
 
@@ -451,7 +451,7 @@ Brightdesk AI is complete only when its approved capabilities are implemented, i
 
 The Project #4 monitor uses two separate credentials for two separate purposes:
 
-- `BRIGHTDESK_ECOSYSTEM_READ` is a short-lived GitHub App installation token restricted to the approved Brightdesk repository allowlist and read-only access to repository contents, issues, and pull requests.
+- `BRIGHTDESK_ECOSYSTEM_READ` is a short-lived GitHub App installation token restricted to the approved Brightdesk repository allow-list. The ecosystem audit requests repository Contents: read, Issues: read, and Pull requests: read; the Project #4 monitor separately requests only the read-only permissions defined by its own workflow.
 - `BRIGHTDESK_PROJECT_TOKEN` is an owner-managed classic personal access token with only the `project` scope. It reads and, only when explicitly enabled, updates the existing personal Project #4 board. It does not need repository contents, issue, pull-request, administration, or Actions permissions.
 
 For pull-request lifecycle decisions, the monitor verifies that the queried commit SHA equals the PR's current head SHA and reads GitHub's aggregate `StatusCheckRollup` state counts. The App's repository token must have Checks: read and Commit statuses: read in addition to Contents, Issues and Pull Requests: read; these permissions cover only the two aggregate check/status types. It requires the overall rollup to be `SUCCESS`, at least one context, and every check-run and legacy status-context count to be `SUCCESS`. `SKIPPED`, `NEUTRAL`, queued, pending, cancelled, failed, missing, or inconsistent evidence is treated as not passed. It reads aggregate count fields rather than individual CheckRun details.
@@ -477,3 +477,8 @@ The monitor still does not yet collect review threads, standalone commit activit
 The monitor fills a missing **Workstream** from the source repository's approved portfolio role. The mapping covers all 29 Brightdesk repositories and uses only the existing Project #4 choices: Customer products, Suite, Shared foundations, Release and distribution, Quality and security, Help and documentation, and Internal engineering. Existing manually selected Workstream values are preserved.
 
 The monitor does **not** invent a Priority. The current repository label sets use general labels such as `bug`, `enhancement`, and `documentation`; they do not provide explicit `P0`, `P1`, or `P2` values. Existing Priority choices are preserved, and blank Priority values remain blank until an owner-approved source label or other explicit priority evidence is available. The status and Workstream updates share the existing maximum of 50 Project field/card mutations per run.
+
+
+### 7 December 2026 — exact-head public validation
+
+Brightdesk-Assets GitHub-hosted validation run [#47762775095](https://github.com/conz20/Brightdesk-Assets/actions/runs/47762775095) checked out this pull request at exact head `6d39ed8f3644d9f3cf1c37cb1dc8d67e81eab5ca`. Using Node.js 26.14.0, the focused Project #4 monitor tests passed **46/46** and the complete Brightdesk-AI Node test suite passed **262/262**. Developer Tools PR #18 passed **251/251** Node tests; PR #19 passed **254/254** Node tests and **32/32** Python tests; PR #21 passed **253/253** Node tests; AI PR #28 passed **320/320** Node tests. The exact-head checkout and README freshness checks also passed. This was public GitHub-hosted source validation only; it did not read or mutate Project #4.

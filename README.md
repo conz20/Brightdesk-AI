@@ -489,3 +489,8 @@ The monitor still does not yet collect review threads, standalone commit activit
 The monitor fills a missing **Workstream** from the source repository's approved portfolio role. The mapping covers all 29 Brightdesk repositories and uses only the existing Project #4 choices: Customer products, Suite, Shared foundations, Release and distribution, Quality and security, Help and documentation, and Internal engineering. Existing manually selected Workstream values are preserved.
 
 The monitor does **not** invent a Priority. The current repository label sets use general labels such as `bug`, `enhancement`, and `documentation`; they do not provide explicit `P0`, `P1`, or `P2` values. Existing Priority choices are preserved, and blank Priority values remain blank until an owner-approved source label or other explicit priority evidence is available. The status and Workstream updates share the existing maximum of 50 Project field/card mutations per run.
+
+
+### Project #4 reopened-issue lifecycle safeguard
+
+The Project #4 monitor recalculates reopened issues from their current repository evidence. A previously merged linked pull request does not force an issue back to **Done** after the issue has been reopened; only a currently closed issue with GitHub's completed state reason is automatically marked Done.

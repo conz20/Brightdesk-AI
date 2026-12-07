@@ -35,7 +35,10 @@ test("open issues and pull requests move automatically from evidence", () => {
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", hasActiveBranch: true }), "In progress");
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", linkedPullRequestStatus: "In progress" }), "In progress");
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", linkedPullRequestStatus: "In review" }), "In review");
-  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", linkedPullRequestStatus: "Done" }), "Done");
+  // A merged historical PR must not re-close an issue that has since been reopened.
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", linkedPullRequestStatus: "Done" }), "Backlog");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", linkedPullRequestStatus: "Done", hasReadinessEvidence: true }), "Ready");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", linkedPullRequestStatus: "Done", hasAssignees: true }), "In progress");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true }), "In progress");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: false }), "In progress");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true }), "In review");

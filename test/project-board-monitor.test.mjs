@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody, draftSourceRepositoryFromBody, projectWorkstreamForRepository, branchWorkItemFromComparison, issueHasReadinessEvidence, branchBelongsToIssue, REQUIRED_WORKSTREAMS } from "../scripts/project-board-monitor.mjs";
+import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody, draftSourceRepositoryFromBody, projectWorkstreamForRepository, branchWorkItemFromComparison, issueHasReadinessEvidence, branchBelongsToIssue, preferLinkedPullRequestStatus, REQUIRED_WORKSTREAMS } from "../scripts/project-board-monitor.mjs";
 
 test("pull-request progress requires an actual changed-file count, not merely different branch commits", () => {
   assert.equal(pullRequestHasChanges({
@@ -35,7 +35,10 @@ test("open issues and pull requests move automatically from evidence", () => {
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", hasActiveBranch: true }), "In progress");
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", linkedPullRequestStatus: "In progress" }), "In progress");
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", linkedPullRequestStatus: "In review" }), "In review");
-  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", linkedPullRequestStatus: "Done" }), "Done");
+  // A merged historical PR must not re-close an issue that has since been reopened.
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", linkedPullRequestStatus: "Done" }), "Backlog");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", linkedPullRequestStatus: "Done", hasReadinessEvidence: true }), "Ready");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", linkedPullRequestStatus: "Done", hasAssignees: true }), "In progress");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true }), "In progress");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: false }), "In progress");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true }), "In review");
@@ -209,11 +212,22 @@ test("public monitor errors are actionable but never echo private API diagnostic
     "GitHub denied a permission required by the monitor"
   );
   assert.equal(
+    safePublicError(new Error("Issue/PR inventory incomplete; no Project #4 changes were made. Brightdesk-Private: GitHub GraphQL request failed during pull-request check rollup")),
+    "a pull-request inventory query could not be read completely"
+  );
+  assert.equal(
+    safePublicError(new Error("Issue/PR inventory incomplete; no Project #4 changes were made. Brightdesk-Private: GitHub GraphQL request failed during closed issue history")),
+    "an issue inventory query could not be read completely"
+  );
+  assert.equal(
+    safePublicError(new Error("Issue/PR inventory incomplete; no Project #4 changes were made. Brightdesk-Private: GitHub GraphQL permission denied during repository issue/PR inventory")),
+    "the GitHub App was denied issue or pull-request read access"
+  );
+  assert.equal(
     safePublicError(new Error("Unexpected response containing private item title and token-like content")),
     "an unexpected monitor error occurred"
   );
 });
-
 test("public Project #4 run summary contains aggregate counts but no card identifiers", () => {
   const summary = buildSafeSummary({
     checkedAt: "2026-12-04T00:00:00.000Z",
@@ -634,6 +648,54 @@ test("a branch draft card becomes the existing pull-request card when a PR later
   assert.equal(index.byContent.has(branchId), false);
 });
 
+test("a branch draft card maps to the open pull request rather than an older closed pull request from the same branch", () => {
+  const branch = "feature/retry-offline-delivery";
+  const branchId = "branch:conz20/Brightdesk-Pages:" + branch;
+  const draftCard = {
+    id: "PVTI_branch_active",
+    type: "DRAFT_ISSUE",
+    content: {
+      __typename: "DraftIssue",
+      id: "DI_branch_active",
+      title: "[Brightdesk] Brightdesk-Pages branch: " + branch,
+      body: [
+        "Source: https://github.com/conz20/Brightdesk-Pages/tree/" + branch,
+        "",
+        "<!-- brightdesk-project4-source-id: " + branchId + " -->"
+      ].join("\\n")
+    },
+    fieldValues: { nodes: [{ name: "In progress", field: { name: "Status" } }] }
+  };
+  const index = buildStatusIndex([draftCard], [
+    {
+      id: "PR_open",
+      type: "PullRequest",
+      repository: "Brightdesk-Pages",
+      headRefName: branch,
+      state: "OPEN"
+    },
+    {
+      id: "PR_old_closed",
+      type: "PullRequest",
+      repository: "Brightdesk-Pages",
+      headRefName: branch,
+      state: "CLOSED"
+    }
+  ]);
+  assert.equal(index.byContent.get("PR_open").itemId, "PVTI_branch_active");
+  assert.equal(index.byContent.has("PR_old_closed"), false);
+});
+
+test("linked issues prefer current open pull requests over historical merged pull requests", () => {
+  const merged = { status: "Done", isOpen: false };
+  const active = { status: "In progress", isOpen: true };
+  const inReview = { status: "In review", isOpen: true };
+  assert.deepEqual(preferLinkedPullRequestStatus(merged, active), active);
+  assert.deepEqual(preferLinkedPullRequestStatus(active, merged), active);
+  assert.deepEqual(preferLinkedPullRequestStatus(active, inReview), inReview);
+  assert.deepEqual(preferLinkedPullRequestStatus(null, merged), merged);
+});
+
 test("Project branch draft markers are recoverable from a direct tree URL", () => {
   const source = "Source: https://github.com/conz20/Brightdesk-Pages/tree/docs/pages/dictation/spec";
   const body = [source, "", "<!-- brightdesk-project4-source-id: branch:conz20/Brightdesk-Pages:docs/pages/dictation/spec -->"].join("\n");
@@ -737,16 +799,41 @@ test("branch names can associate active repository work with an issue without fa
 });
 
 
-test("the monitor reads closed history for existing cards but never adds closed source items", async () => {
+test("open and closed issue/PR history uses separate bounded GraphQL connections", async () => {
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
-  assert.match(source, /issues\(first:100,after:\$cursor,states:\[OPEN,CLOSED\]\)/);
-  assert.match(source, /pullRequests\(first:100,after:\$cursor,states:\[OPEN,CLOSED\]\)/);
-  assert.match(source, /closingIssuesReferences\(first:100\)\{nodes\{id number\}\}/);
-  assert.match(source, /const missingBefore = source\.items\.filter\(\(item\) => item\.state === "OPEN"/);
-  assert.match(source, /if \(item\.state !== "OPEN"\) continue;/);
+  assert.ok(source.includes("states:[OPEN]"));
+  assert.ok(source.includes("states:[CLOSED]"));
+  assert.ok(source.includes("const CLOSED_ISSUE_QUERY ="));
+  assert.ok(source.includes("const CLOSED_PULL_REQUEST_QUERY ="));
+  assert.ok(source.includes("closingIssuesReferences(first:20){nodes{id number}}"));
+  assert.ok(source.includes("readConnection(owner, repo.name, token, CLOSED_ISSUE_QUERY"));
+  assert.ok(source.includes("readConnection(owner, repo.name, token, CLOSED_PULL_REQUEST_QUERY"));
+  assert.ok(source.includes('const missingBefore = source.items.filter((item) => item.state === "OPEN"'));
+  assert.ok(source.includes('if (item.state !== "OPEN") continue;'));
 });
 
-test("daily reconciliation discovers fresh issue, pull-request and unlinked-branch work without requiring repository activity on Assets", async () => {
+test("historical issue and pull-request queries keep heavy review data off closed records", async () => {
+  const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
+  const closedPrQuery = source.match(/const CLOSED_PULL_REQUEST_QUERY = ([^;]+);/)?.[1] || "";
+  const openPrQuery = source.match(/const PULL_REQUEST_QUERY = ([^;]+);/)?.[1] || "";
+  assert.ok(openPrQuery.includes("statusCheckRollup"));
+  assert.ok(openPrQuery.includes("closingIssuesReferences(first:20)"));
+  assert.ok(closedPrQuery.includes("merged"));
+  assert.ok(closedPrQuery.includes("headRefName"));
+  assert.ok(closedPrQuery.includes("closingIssuesReferences(first:20)"));
+  assert.ok(!closedPrQuery.includes("statusCheckRollup"));
+  const queries = [
+    source.match(/const ISSUE_QUERY = "([^"]+)";/)?.[1] || "",
+    source.match(/const CLOSED_ISSUE_QUERY = "([^"]+)";/)?.[1] || "",
+    openPrQuery,
+    closedPrQuery
+  ];
+  for (const query of queries) {
+    assert.ok(query.length > 0);
+    assert.equal((query.match(/\{/g) || []).length, (query.match(/\}/g) || []).length, "GraphQL object braces must be balanced");
+    assert.equal((query.match(/\(/g) || []).length, (query.match(/\)/g) || []).length, "GraphQL argument parentheses must be balanced");
+  }
+});test("daily reconciliation discovers fresh issue, pull-request and unlinked-branch work without requiring repository activity on Assets", async () => {
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
   assert.match(source, /readAllWorkItems\(owner, repos, repositoryToken\)/);
   assert.match(source, /readAllUnlinkedBranchWorkItems\(owner, repos, repositoryToken\)/);

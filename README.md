@@ -85,6 +85,22 @@ All five Status values are calculated automatically from repository evidence:
 
 The monitor updates existing cards as well as adding new ones. It does not rely on the owner manually moving cards between columns. The existing 50-mutation limit remains in place; any excess work is safely deferred to a later daily run. Blank Workstream values are filled from the approved repository map. Priority values and repository contents are not changed by this lifecycle update.
 
+### 7 December 2026 — prefer active pull requests when matching branch cards
+
+The closed-history query extension exposed an edge case in the branch-to-pull-request card matcher: a historical closed pull request could be encountered after an active pull request from the same branch and replace it in the lookup map. The monitor could then treat the active pull request as a missing card even though its existing branch draft card was already tracking that work.
+
+The matcher now explicitly prefers an open pull request over any closed pull request for the same repository and branch. When more than one pull request closes the same issue, the linked issue follows an active open pull request before considering a historical merged pull request. Existing historical records remain available for completion tracking, and the monitor still uses stable source markers to avoid creating duplicate cards.
+
+Regression tests cover an active and historical closed pull request sharing a branch, as well as linked issues with both merged historical work and newer active work. This change is being independently validated on a GitHub-hosted runner and does not itself write to Project #4.
+
+### 7 December 2026 — bounded Project #4 history queries and diagnostics
+
+After the automatic lifecycle was merged, the first protected-main reconciliation failed closed during repository issue/PR inventory. It stopped before any Project #4 board mutation; the previously verified 503-card board remained unchanged. The cause was an extra closing brace in the closed-issue GraphQL query.
+
+The follow-up fix separates open and closed issue/PR inventory into four paginated GraphQL connections. Open issues retain their description and assignee evidence; closed issues return only the fields needed to determine completion. Open pull requests retain exact-head check rollups, while closed pull requests return only merge, branch and linked-issue information. Linked-issue lookups are bounded to the first 20 referenced issues per pull request. The monitor continues to read closed source history only to update existing cards; it never creates cards for historical closed work.
+
+The focused regression tests now verify that all four query definitions have balanced GraphQL braces and parentheses, that closed pull-request history does not request expensive check-rollup data, and that safe error categories distinguish issue and pull-request inventory failures without exposing private repository names or raw API diagnostics. The corrected revision is being revalidated on the GitHub-hosted runner before another protected-main reconciliation.
+
 ### 3 December 2026 — Project #4 monitor safeguards and current verification
 
 Brightdesk-AI PR #45 adds a private, read-only-source / owner-board reconciliation engine for the existing personal Brightdesk Portfolio Project #4. The monitor discovers the installed Brightdesk repository set, checks that every repository's open issue and pull-request inventory is readable, verifies the exact Project #4 identity and its five approved Status options, and refuses to reconcile if any source inventory is incomplete.
@@ -252,7 +268,7 @@ Security controls are part of the implementation, not optional setup advice.
 
 - Brightdesk-AI remains private and owner-controlled.
 - GitHub Actions use read-only repository permissions.
-- Cross-repository audit workflows create short-lived GitHub App installation tokens with **Contents: read** and explicit repository allow-lists. The Search API is used for pull-request discovery, and `GET /pulls/{number}` is hydrated with the Contents: read permission. The validation-only checkout token also requests Contents: read only. Tokens are revoked when the job finishes.
+- Cross-repository workflows create short-lived GitHub App installation tokens with **Contents: read** and explicit repository allowlists. Tokens are revoked when the job finishes.
 - The workflow-scoped `GITHUB_TOKEN` is used only for Brightdesk-AI itself.
 - No broad personal access token or generic credential fallback is used.
 - Private audit output is written to the private workflow summary, not a public artifact.
@@ -293,7 +309,7 @@ Owner setup for the current read-only token flow is complete:
 - The **Brightdesk Private Agent Reader** installation selects all **29 approved repositories**.
 - The owner-managed Actions secrets `BRIGHTDESK_GITHUB_APP_CLIENT_ID` and `BRIGHTDESK_GITHUB_APP_PRIVATE_KEY` are configured.
 - Short-lived installation-token creation has succeeded in the ecosystem-audit and portfolio workflows.
-- The ecosystem audit uses a short-lived GitHub App token requesting **Contents: read** for its 26-repository allow-list. Brightdesk-AI uses its own workflow-scoped token with Contents: read only. The separate source-validation checkout token requests **Contents: read** only; none of these tokens receives write access.
+- Both workflows request **Contents: read** and use explicit repository allowlists.
 - The owner reduced the App's **Issues** permission to **Read-only**. Contents was left unchanged; no other App permissions were changed.
 - The old stored `BRIGHTDESK_ECOSYSTEM_READ` secret is not used by the current token workflows. That name is populated as a temporary runtime environment variable from the new token output.
 
@@ -451,14 +467,14 @@ Brightdesk AI is complete only when its approved capabilities are implemented, i
 
 The Project #4 monitor uses two separate credentials for two separate purposes:
 
-- `BRIGHTDESK_ECOSYSTEM_READ` is a short-lived GitHub App installation token restricted to the approved Brightdesk repository allow-list. The ecosystem audit requests repository Contents: read only. Search API discovery does not require an extra Issues or Pull requests permission; pull-request details are hydrated through `GET /pulls/{number}`, which accepts Contents: read. The Project #4 monitor uses its separate workflow permissions.
+- `BRIGHTDESK_ECOSYSTEM_READ` is a short-lived GitHub App installation token restricted to the approved Brightdesk repository allowlist and read-only access to repository contents, issues, and pull requests.
 - `BRIGHTDESK_PROJECT_TOKEN` is an owner-managed classic personal access token with only the `project` scope. It reads and, only when explicitly enabled, updates the existing personal Project #4 board. It does not need repository contents, issue, pull-request, administration, or Actions permissions.
 
 For pull-request lifecycle decisions, the monitor verifies that the queried commit SHA equals the PR's current head SHA and reads GitHub's aggregate `StatusCheckRollup` state counts. The App's repository token must have Checks: read and Commit statuses: read in addition to Contents, Issues and Pull Requests: read; these permissions cover only the two aggregate check/status types. It requires the overall rollup to be `SUCCESS`, at least one context, and every check-run and legacy status-context count to be `SUCCESS`. `SKIPPED`, `NEUTRAL`, queued, pending, cancelled, failed, missing, or inconsistent evidence is treated as not passed. It reads aggregate count fields rather than individual CheckRun details.
 
 The write-capable Project token must never be passed to pull-request or feature-branch validation. The public runner checks out the private monitor source on protected `main` before the live Project query can run. Manual dispatch defaults to dry-run. The single daily 8:00 a.m. Australia/Sydney schedule on protected `main` is configured for the capped reconciliation; the first scheduled event still needs to be verified. No monitor report, private board contents, token, or raw test diagnostics may be uploaded to a public artifact or emitted to public logs.
 
-The live Project #4 board has already been reconciled by protected-main runs. The latest verified state contains 496 cards for 429 open issues and pull requests, with no missing cards and no blank Workstream values. The first daily scheduled event remains pending verification.
+A 7 December protected-main write-enabled run [#47765963933](https://github.com/conz20/Brightdesk-Assets/actions/runs/47765963933) inspected all **29 repositories**. Before that sync, the Project #4 board had **568 existing cards** and the monitor found **17 missing cards**. It planned 16 changes and 48 mutations; all **48 mutations completed**, with **0 failed operations** and 1 deferred item. No Workstream values were missing. The report identified **568 blank Priority values**; Priority remains owner-managed and the monitor did not invent or assign priorities. This was an owner-commanded write-enabled run, separate from the daily schedule.
 
 For failed write-enabled runs, the public job summary may include aggregate completed-mutation and failed-operation counts, plus counts grouped into safe operation categories such as card-add and Status-update failures. It must not include item titles, repository names, issue or pull-request numbers, GraphQL response bodies, IDs, or credentials. Detailed diagnostics remain on the ephemeral runner and are never uploaded as artifacts. A failed run may have completed some mutations, so the completed-mutation count must be reported separately and a fresh read must reconcile the board before any retry. The safe public run summary may also show only the approved Workstream and Priority choice labels, so a later mapping can be designed against the board's real options. It must never show the values assigned to individual cards.
 
@@ -479,6 +495,11 @@ The monitor fills a missing **Workstream** from the source repository's approved
 The monitor does **not** invent a Priority. The current repository label sets use general labels such as `bug`, `enhancement`, and `documentation`; they do not provide explicit `P0`, `P1`, or `P2` values. Existing Priority choices are preserved, and blank Priority values remain blank until an owner-approved source label or other explicit priority evidence is available. The status and Workstream updates share the existing maximum of 50 Project field/card mutations per run.
 
 
-### 7 December 2026 — exact-head public validation
+### Project #4 reopened-issue lifecycle safeguard
 
-Brightdesk-Assets GitHub-hosted validation run [#47762775095](https://github.com/conz20/Brightdesk-Assets/actions/runs/47762775095) checked out this pull request at exact head `6d39ed8f3644d9f3cf1c37cb1dc8d67e81eab5ca`. Using Node.js 26.14.0, the focused Project #4 monitor tests passed **46/46** and the complete Brightdesk-AI Node test suite passed **262/262**. Developer Tools PR #18 passed **251/251** Node tests; PR #19 passed **254/254** Node tests and **32/32** Python tests; PR #21 passed **253/253** Node tests; AI PR #28 passed **320/320** Node tests. The exact-head checkout and README freshness checks also passed. This was public GitHub-hosted source validation only; it did not read or mutate Project #4.
+The Project #4 monitor recalculates reopened issues from their current repository evidence. A previously merged linked pull request does not force an issue back to **Done** after the issue has been reopened; only a currently closed issue with GitHub's completed state reason is automatically marked Done.
+
+
+### 7 December 2026 — exact-head auditor and Rust validation
+
+Brightdesk-AI PR #39 exact head `971cfd420107b79399d35c3ad5c1829ba15d2edc` passed public GitHub-hosted validation on Assets run [#47767010147](https://github.com/conz20/Brightdesk-Assets/actions/runs/47767010147). The separate PR #39 checkout passed Rust formatting, Clippy with warnings denied, locked Rust workspace tests, the Linux Node-API addon build, and **262/262 native-required Node tests**. The reopened-issue lifecycle branch at `3fc83dae04e70503899edf3f6c2583a0950b9bba` passed **49/49 focused Project #4 tests** and **213/213 AI Node tests** in that same run. Developer Tools PR #18 passed 251 Node tests; PR #19 passed 254 Node tests and 32 Python tests; PR #21 passed 253 Node tests; AI PR #28 passed 320 Node tests. The overall public runner completed 45 successful steps, 4 skipped and 0 failed. It did not access or mutate Project #4.

@@ -108,7 +108,7 @@ export function safePublicError(error) {
   if (/GitHub GraphQL permission denied during pull-request check rollup/i.test(message)) {
     return "the GitHub App needs Checks: read and Commit statuses: read to inspect exact-head check rollups";
   }
-  if (/GitHub GraphQL permission denied during repository issue\/PR inventory/i.test(message)) {
+  if (/GitHub GraphQL permission denied during (?:open issue\/PR inventory|repository issue\/PR inventory|closed issue history|closed pull-request history)/i.test(message)) {
     return "the GitHub App was denied issue or pull-request read access";
   }
   if (/GitHub REST 403|GitHub GraphQL 403|Resource not accessible by integration|FORBIDDEN/i.test(message)) {
@@ -130,6 +130,15 @@ export function safePublicError(error) {
     return "a Project #4 draft card source could not be matched safely";
   }
   if (/Issue\/PR inventory incomplete/i.test(message)) {
+    if (/pull-request check rollup|closed pull-request history/i.test(message)) {
+      return "a pull-request inventory query could not be read completely";
+    }
+    if (/closed issue history|open issue\/PR inventory/i.test(message)) {
+      return "an issue inventory query could not be read completely";
+    }
+    if (/GitHub GraphQL permission denied/i.test(message)) {
+      return "the GitHub App was denied issue or pull-request read access";
+    }
     return "a repository issue/PR inventory could not be read completely";
   }
   if (/empty, duplicate or out-of-owner Brightdesk inventory/i.test(message)) {
@@ -351,6 +360,16 @@ export async function fetchWithRetry(fetchImpl, url, init, { attempts = 4, sleep
   throw lastError || new Error("GitHub request retry limit reached");
 }
 
+export function preferLinkedPullRequestStatus(previous, candidate) {
+  if (!candidate || typeof candidate.status !== "string") return previous || null;
+  if (!previous || typeof previous.status !== "string") return candidate;
+  const previousIsOpen = previous.isOpen === true;
+  const candidateIsOpen = candidate.isOpen === true;
+  if (previousIsOpen !== candidateIsOpen) return candidateIsOpen ? candidate : previous;
+  const rank = new Map([["Backlog", 1], ["Ready", 2], ["In progress", 3], ["In review", 4], ["Done", 5]]);
+  return (rank.get(candidate.status) || 0) > (rank.get(previous.status) || 0) ? candidate : previous;
+}
+
 export function mapProjectStatus({
   type, state, stateReason, isDraft = false, merged = false,
   currentStatus = null, checksPassed = false, hasChanges = false,
@@ -358,7 +377,6 @@ export function mapProjectStatus({
   linkedPullRequestStatus = null
 }) {
   if (type === "Issue") {
-    if (linkedPullRequestStatus === "Done") return "Done";
     if (state === "CLOSED") return String(stateReason || "").toUpperCase() === "COMPLETED" ? "Done" : null;
     if (state !== "OPEN") return null;
     if (linkedPullRequestStatus === "In review") return "In review";
@@ -429,8 +447,10 @@ async function restJson(path, token) {
 
 function graphqlOperation(query, variables) {
   if (variables && typeof variables.login === "string" && variables.number === 4) return "Project #4 board read";
-  if (typeof query === "string" && query.includes("statusCheckRollup")) return "pull-request check rollup";
-  if (variables && typeof variables.name === "string") return "repository issue/PR inventory";
+  if (typeof query === "string" && query.includes("pullRequests(") && query.includes("states:[CLOSED]")) return "closed pull-request history";
+  if (typeof query === "string" && query.includes("issues(") && query.includes("states:[CLOSED]")) return "closed issue history";
+  if (typeof query === "string" && query.includes("statusCheckRollup")) return "open pull-request check rollup";
+  if (variables && typeof variables.name === "string") return "open issue/PR inventory";
   if (typeof query === "string" && query.includes("addProjectV2DraftIssue")) return "Project #4 card add";
   if (typeof query === "string" && query.includes("updateProjectV2ItemFieldValue")) return "Project #4 field update";
   return "Project #4 update";
@@ -479,8 +499,10 @@ const PROJECT_QUERY = [
   "}"
 ].join("\n");
 
-const ISSUE_QUERY = "query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){issues(first:100,after:$cursor,states:[OPEN,CLOSED]){pageInfo{hasNextPage endCursor}nodes{id number title body url state stateReason assignees(first:1){totalCount}}}}}";
-const PULL_REQUEST_QUERY = `query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){pullRequests(first:100,after:$cursor,states:[OPEN,CLOSED]){pageInfo{hasNextPage endCursor}nodes{id number title url state isDraft merged changedFiles headRefName headRefOid baseRefOid closingIssuesReferences(first:100){nodes{id number}} commits(last:1){totalCount nodes{commit{oid statusCheckRollup{state contexts(first:1){totalCount checkRunCount checkRunCountsByState{state count} statusContextCount statusContextCountsByState{state count}}}}}}}}}}`;
+const ISSUE_QUERY = "query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){issues(first:100,after:$cursor,states:[OPEN]){pageInfo{hasNextPage endCursor}nodes{id number title body url state stateReason assignees(first:1){totalCount}}}}}";
+const CLOSED_ISSUE_QUERY = "query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){issues(first:100,after:$cursor,states:[CLOSED]){pageInfo{hasNextPage endCursor}nodes{id number title url state stateReason}}}}";
+const PULL_REQUEST_QUERY = `query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){pullRequests(first:100,after:$cursor,states:[OPEN]){pageInfo{hasNextPage endCursor}nodes{id number title url state isDraft merged changedFiles headRefName headRefOid baseRefOid closingIssuesReferences(first:20){nodes{id number}} commits(last:1){totalCount nodes{commit{oid statusCheckRollup{state contexts(first:1){totalCount checkRunCount checkRunCountsByState{state count} statusContextCount statusContextCountsByState{state count}}}}}}}}}}`;
+const CLOSED_PULL_REQUEST_QUERY = `query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){pullRequests(first:100,after:$cursor,states:[CLOSED]){pageInfo{hasNextPage endCursor}nodes{id number title url state merged headRefName closingIssuesReferences(first:20){nodes{id number}}}}}}`;
 
 async function readProjectBoard(owner, token) {
   let cursor = null;
@@ -520,7 +542,9 @@ async function readAllWorkItems(owner, repos, token) {
   for (const repo of repos) {
     try {
       items.push(...await readConnection(owner, repo.name, token, ISSUE_QUERY, "issues", "Issue"));
+      items.push(...await readConnection(owner, repo.name, token, CLOSED_ISSUE_QUERY, "issues", "Issue"));
       items.push(...await readConnection(owner, repo.name, token, PULL_REQUEST_QUERY, "pullRequests", "PullRequest"));
+      items.push(...await readConnection(owner, repo.name, token, CLOSED_PULL_REQUEST_QUERY, "pullRequests", "PullRequest"));
     } catch (error) {
       failures.push(repo.name + ": " + (error instanceof Error ? error.message : "unknown issue/PR access error"));
     }
@@ -622,7 +646,11 @@ export function buildStatusIndex(items, sourceItems = []) {
   const pullRequestsByBranch = new Map();
   for (const source of sourceItems) {
     if (source?.type === "PullRequest" && typeof source.repository === "string" && typeof source.headRefName === "string") {
-      pullRequestsByBranch.set(source.repository + "|" + source.headRefName, source);
+      const key = source.repository + "|" + source.headRefName;
+      const previous = pullRequestsByBranch.get(key);
+      if (!previous || (source.state === "OPEN" && previous.state !== "OPEN")) {
+        pullRequestsByBranch.set(key, source);
+      }
     }
   }
   for (const item of items) {
@@ -749,7 +777,6 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
   const MAX_BOARD_MUTATIONS_PER_RUN = 50;
   const branchNamesByRepository = new Map();
   const linkedPullRequestStatusByIssue = new Map();
-  const statusRank = new Map([["Backlog", 1], ["Ready", 2], ["In progress", 3], ["In review", 4], ["Done", 5]]);
   for (const item of workItems) {
     if (item.type === "Branch" && typeof item.branch === "string") {
       const names = branchNamesByRepository.get(item.repository) || [];
@@ -763,10 +790,9 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
     });
     for (const issue of item.closingIssuesReferences?.nodes || []) {
       if (!issue?.id || !status) continue;
-      const previous = linkedPullRequestStatusByIssue.get(issue.id);
-      if (!previous || (statusRank.get(status) || 0) > (statusRank.get(previous) || 0)) {
-        linkedPullRequestStatusByIssue.set(issue.id, status);
-      }
+      const previous = linkedPullRequestStatusByIssue.get(issue.id) || null;
+      const candidate = { status, isOpen: item.state === "OPEN" && !item.merged };
+      linkedPullRequestStatusByIssue.set(issue.id, preferLinkedPullRequestStatus(previous, candidate));
     }
   }
   let mutations = 0;
@@ -778,7 +804,7 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
     const hasChanges = pullRequestHasChanges(item);
     const hasActiveBranch = item.type === "Issue" &&
       (branchNamesByRepository.get(item.repository) || []).some((name) => branchBelongsToIssue(name, item.number));
-    const linkedPullRequestStatus = item.type === "Issue" ? linkedPullRequestStatusByIssue.get(item.id) || null : null;
+    const linkedPullRequestStatus = item.type === "Issue" ? linkedPullRequestStatusByIssue.get(item.id)?.status || null : null;
     const desired = mapProjectStatus({
       type: item.type,
       state: item.state,

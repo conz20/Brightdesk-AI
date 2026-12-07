@@ -85,6 +85,14 @@ All five Status values are calculated automatically from repository evidence:
 
 The monitor updates existing cards as well as adding new ones. It does not rely on the owner manually moving cards between columns. The existing 50-mutation limit remains in place; any excess work is safely deferred to a later daily run. Blank Workstream values are filled from the approved repository map. Priority values and repository contents are not changed by this lifecycle update.
 
+### 7 December 2026 — bounded Project #4 history queries and diagnostics
+
+After the automatic lifecycle was merged, the first protected-main reconciliation failed closed during repository issue/PR inventory. It stopped before any Project #4 board mutation; the previously verified 503-card board remained unchanged. The cause was an extra closing brace in the closed-issue GraphQL query.
+
+The follow-up fix separates open and closed issue/PR inventory into four paginated GraphQL connections. Open issues retain their description and assignee evidence; closed issues return only the fields needed to determine completion. Open pull requests retain exact-head check rollups, while closed pull requests return only merge, branch and linked-issue information. Linked-issue lookups are bounded to the first 20 referenced issues per pull request. The monitor continues to read closed source history only to update existing cards; it never creates cards for historical closed work.
+
+The focused regression tests now verify that all four query definitions have balanced GraphQL braces and parentheses, that closed pull-request history does not request expensive check-rollup data, and that safe error categories distinguish issue and pull-request inventory failures without exposing private repository names or raw API diagnostics. The corrected revision is being revalidated on the GitHub-hosted runner before another protected-main reconciliation.
+
 ### 3 December 2026 — Project #4 monitor safeguards and current verification
 
 Brightdesk-AI PR #45 adds a private, read-only-source / owner-board reconciliation engine for the existing personal Brightdesk Portfolio Project #4. The monitor discovers the installed Brightdesk repository set, checks that every repository's open issue and pull-request inventory is readable, verifies the exact Project #4 identity and its five approved Status options, and refuses to reconcile if any source inventory is incomplete.

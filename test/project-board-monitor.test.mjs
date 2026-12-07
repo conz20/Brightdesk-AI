@@ -209,11 +209,22 @@ test("public monitor errors are actionable but never echo private API diagnostic
     "GitHub denied a permission required by the monitor"
   );
   assert.equal(
+    safePublicError(new Error("Issue/PR inventory incomplete; no Project #4 changes were made. Brightdesk-Private: GitHub GraphQL request failed during pull-request check rollup")),
+    "a pull-request inventory query could not be read completely"
+  );
+  assert.equal(
+    safePublicError(new Error("Issue/PR inventory incomplete; no Project #4 changes were made. Brightdesk-Private: GitHub GraphQL request failed during closed issue history")),
+    "an issue inventory query could not be read completely"
+  );
+  assert.equal(
+    safePublicError(new Error("Issue/PR inventory incomplete; no Project #4 changes were made. Brightdesk-Private: GitHub GraphQL permission denied during repository issue/PR inventory")),
+    "the GitHub App was denied issue or pull-request read access"
+  );
+  assert.equal(
     safePublicError(new Error("Unexpected response containing private item title and token-like content")),
     "an unexpected monitor error occurred"
   );
 });
-
 test("public Project #4 run summary contains aggregate counts but no card identifiers", () => {
   const summary = buildSafeSummary({
     checkedAt: "2026-12-04T00:00:00.000Z",
@@ -737,16 +748,41 @@ test("branch names can associate active repository work with an issue without fa
 });
 
 
-test("the monitor reads closed history for existing cards but never adds closed source items", async () => {
+test("open and closed issue/PR history uses separate bounded GraphQL connections", async () => {
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
-  assert.match(source, /issues\(first:100,after:\$cursor,states:\[OPEN,CLOSED\]\)/);
-  assert.match(source, /pullRequests\(first:100,after:\$cursor,states:\[OPEN,CLOSED\]\)/);
-  assert.match(source, /closingIssuesReferences\(first:100\)\{nodes\{id number\}\}/);
-  assert.match(source, /const missingBefore = source\.items\.filter\(\(item\) => item\.state === "OPEN"/);
-  assert.match(source, /if \(item\.state !== "OPEN"\) continue;/);
+  assert.ok(source.includes("states:[OPEN]"));
+  assert.ok(source.includes("states:[CLOSED]"));
+  assert.ok(source.includes("const CLOSED_ISSUE_QUERY ="));
+  assert.ok(source.includes("const CLOSED_PULL_REQUEST_QUERY ="));
+  assert.ok(source.includes("closingIssuesReferences(first:20){nodes{id number}}"));
+  assert.ok(source.includes("readConnection(owner, repo.name, token, CLOSED_ISSUE_QUERY"));
+  assert.ok(source.includes("readConnection(owner, repo.name, token, CLOSED_PULL_REQUEST_QUERY"));
+  assert.ok(source.includes('const missingBefore = source.items.filter((item) => item.state === "OPEN"'));
+  assert.ok(source.includes('if (item.state !== "OPEN") continue;'));
 });
 
-test("daily reconciliation discovers fresh issue, pull-request and unlinked-branch work without requiring repository activity on Assets", async () => {
+test("historical issue and pull-request queries keep heavy review data off closed records", async () => {
+  const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
+  const closedPrQuery = source.match(/const CLOSED_PULL_REQUEST_QUERY = ([^;]+);/)?.[1] || "";
+  const openPrQuery = source.match(/const PULL_REQUEST_QUERY = ([^;]+);/)?.[1] || "";
+  assert.ok(openPrQuery.includes("statusCheckRollup"));
+  assert.ok(openPrQuery.includes("closingIssuesReferences(first:20)"));
+  assert.ok(closedPrQuery.includes("merged"));
+  assert.ok(closedPrQuery.includes("headRefName"));
+  assert.ok(closedPrQuery.includes("closingIssuesReferences(first:20)"));
+  assert.ok(!closedPrQuery.includes("statusCheckRollup"));
+  const queries = [
+    source.match(/const ISSUE_QUERY = "([^"]+)";/)?.[1] || "",
+    source.match(/const CLOSED_ISSUE_QUERY = "([^"]+)";/)?.[1] || "",
+    openPrQuery,
+    closedPrQuery
+  ];
+  for (const query of queries) {
+    assert.ok(query.length > 0);
+    assert.equal((query.match(/\{/g) || []).length, (query.match(/\}/g) || []).length, "GraphQL object braces must be balanced");
+    assert.equal((query.match(/\(/g) || []).length, (query.match(/\)/g) || []).length, "GraphQL argument parentheses must be balanced");
+  }
+});test("daily reconciliation discovers fresh issue, pull-request and unlinked-branch work without requiring repository activity on Assets", async () => {
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
   assert.match(source, /readAllWorkItems\(owner, repos, repositoryToken\)/);
   assert.match(source, /readAllUnlinkedBranchWorkItems\(owner, repos, repositoryToken\)/);

@@ -384,7 +384,8 @@ export function mapProjectStatus({
     return hasReadinessEvidence ? "Ready" : "Backlog";
   }
   if (type === "PullRequest") {
-    if (merged) return "Done";
+    // A merged PR is not product acceptance; leave its existing Status unchanged.
+    if (merged) return null;
     if (state === "CLOSED") return null;
     if (state !== "OPEN") return null;
     if (!hasChanges) return "Backlog";

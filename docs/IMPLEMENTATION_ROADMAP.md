@@ -227,20 +227,12 @@ The Suite-side Qwen adapter is proposed in [Brightdesk Suite PR #41](https://git
 No external provider, paid service, automatic repair, merge, release, or customer-app dependency is introduced. The Office Suite customer applications continue to work independently of Brightdesk-AI.
 
 
-## Live portfolio audit update — 7 December 2026
+## Read-only portfolio pull-request audit — 7 December 2026
 
-### Confirmed portfolio state
+The current PR #39 proposal adds a read-only pull-request inventory to the 29-repository auditor. It discovers all open pull requests with Search API pagination, captures exact head/base SHAs and samples up to five recently updated closed pull requests per repository. Incomplete search, inaccessible repositories, rate limits and failed detail hydration are reported as partial/inaccessible; they are never treated as zero.
 
-- The live repository inventory contains all 29 expected repositories: 13 public and 16 private, all using `main`, with none archived.
-- The audit implementation records repository metadata, immutable default-branch snapshots, test and language inventories, Adobe-boundary evidence, Archive manifest/ref state, and read-only pull-request inventory.
-- Open pull requests are paginated and hydrated to exact head/base SHAs. Up to five recently updated closed pull requests are sampled per repository. Incomplete search, inaccessible repositories, rate limits, or failed hydration are reported as incomplete rather than as zero.
-- The GitHub App audit token is limited to Contents: read on the 28 repositories outside Brightdesk-AI. It is not a board-write credential and is not passed to pull-request code.
-- The Brightdesk-AI pull-request branch carries the Node.js 26.14.0 and Rust 1.100.1 toolchain update and moves the Rust Node-API validation job to GitHub-hosted Ubuntu. This remains proposed until exact-head checks are complete and the PR is owner-reviewed.
+The audit App token is limited to Contents: read for the 28 repositories outside Brightdesk-AI. Brightdesk-AI uses a separate workflow-scoped read-only token. This credential is separate from Project #4 board access and is never passed to pull-request code.
 
-### Current release and recovery blockers
+The portfolio Rust validation matrix has been refreshed to the current exact revisions of the six integration candidates, four current toolchain candidates and Brightdesk-suite main. The AI native Rust Node-API workflow is proposed to run on GitHub-hosted Ubuntu with Node.js 26.14.0 and Rust 1.100.1. These proposed changes remain subject to exact-head test evidence and owner review; no merge or release is implied.
 
-- No published GitHub releases are present for the Suite and ten customer products. Therefore, none of the 66 required release assets is verified as published.
-- Brightdesk-Archives has 29 manifest entries, all `not_started`; its 28-source version register is `not_configured` with no recorded history. No backup or restore is verified.
-- Project #4's last recorded protected-main dry-run checked 29 repositories but made zero board mutations. The Project #4 monitor now supports project-scope-only draft cards using the classic PAT's `project` scope; the broad `repo` scope is not required for new draft cards. The earlier rejected-write attempt still requires owner reconciliation before another write-enabled run. Scheduled runs remain dry-run and read-only.
-
-No release, backup, restore, project-board mutation, or direct-main change is authorised by this audit.
+No repository backup, restore, customer release or Project #4 board mutation is performed by this audit proposal.

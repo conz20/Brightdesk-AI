@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody } from "../scripts/project-board-monitor.mjs";
+import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody, draftSourceRepositoryFromBody, projectWorkstreamForRepository, branchWorkItemFromComparison, issueHasReadinessEvidence, branchBelongsToIssue, REQUIRED_WORKSTREAMS } from "../scripts/project-board-monitor.mjs";
 
 test("pull-request progress requires an actual changed-file count, not merely different branch commits", () => {
   assert.equal(pullRequestHasChanges({
@@ -28,20 +28,27 @@ test("pull-request progress requires an actual changed-file count, not merely di
   assert.equal(pullRequestHasChanges({ type: "Issue", changedFiles: 10 }), false);
 });
 
-test("new open issues and pull requests require real work and exact-head passing checks", () => {
+test("open issues and pull requests move automatically from evidence", () => {
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN" }), "Backlog");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", hasReadinessEvidence: true }), "Ready");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", hasReadinessEvidence: true, hasAssignees: true }), "In progress");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", hasActiveBranch: true }), "In progress");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", linkedPullRequestStatus: "In progress" }), "In progress");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", linkedPullRequestStatus: "In review" }), "In review");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", linkedPullRequestStatus: "Done" }), "Done");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true }), "In progress");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: false }), "In progress");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true }), "In review");
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: false, checksPassed: true }), null);
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "Ready" }), null);
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, currentStatus: "In progress" }), "In review");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: false, checksPassed: true }), "Backlog");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "Ready" }), "In progress");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, currentStatus: "Ready" }), "In review");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: false, currentStatus: "In review" }), "In progress");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: false, currentStatus: "In progress" }), "Backlog");
 });
 
 test("new cards do not claim work has started without a real PR diff", () => {
   assert.equal(initialProjectStatus({ type: "Issue" }), "Backlog");
+  assert.equal(initialProjectStatus({ type: "Issue", desiredStatus: "Ready" }), "Ready");
   assert.equal(initialProjectStatus({ type: "PullRequest", hasChanges: false }), "Backlog");
   assert.equal(initialProjectStatus({ type: "PullRequest", hasChanges: true }), "In progress");
   assert.equal(initialProjectStatus({ type: "PullRequest", desiredStatus: "In review", hasChanges: true }), "In review");
@@ -50,7 +57,7 @@ test("new cards do not claim work has started without a real PR diff", () => {
 test("dry-run plans new cards before any Project mutation can execute", async () => {
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
   const start = source.indexOf("    if (!current) {");
-  const end = source.indexOf("    } else if (desired && desired !== current.status) {", start);
+  const end = source.indexOf("    if (current && desired && desired !== current.status) {", start);
   assert.notEqual(start, -1);
   assert.notEqual(end, -1);
   const newCardBranch = source.slice(start, end);
@@ -58,16 +65,17 @@ test("dry-run plans new cards before any Project mutation can execute", async ()
   const addMutation = newCardBranch.indexOf("addProjectDraftItem(project.id");
   assert.notEqual(dryRunGuard, -1);
   assert.notEqual(addMutation, -1);
-  assert.ok(dryRunGuard < addMutation, "the dry-run branch must continue before addProjectItem can run");
-  assert.match(newCardBranch, /plannedMutations \+ 2 > MAX_BOARD_MUTATIONS_PER_RUN/);
+  assert.ok(dryRunGuard < addMutation, "the dry-run branch must continue before addProjectDraftItem can run");
+  assert.match(newCardBranch, /plannedMutations \+ \(desiredWorkstream \? 3 : 2\) > MAX_BOARD_MUTATIONS_PER_RUN/);
+  assert.match(newCardBranch, /updateProjectStatus\(project\.id, itemId, workstreamField\.id/);
 });
 
-test("closed issues and merged PRs never become Done without separately verified acceptance", () => {
-  assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", stateReason: "COMPLETED", currentStatus: "Backlog" }), null);
+test("completed issues and merged pull requests automatically move to Done", () => {
+  assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", stateReason: "COMPLETED", currentStatus: "Backlog" }), "Done");
   assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", stateReason: "NOT_PLANNED", currentStatus: "In progress" }), null);
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: true, checksPassed: true, currentStatus: "In review" }), null);
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: true, checksPassed: false, currentStatus: "In progress" }), null);
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: false, currentStatus: "Done" }), null);
+  assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", stateReason: "DUPLICATE", currentStatus: "Backlog" }), null);
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: true, currentStatus: "In review" }), "Done");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: false, currentStatus: "In review" }), null);
 });
 
 test("reopened work moves back from Done to an active Status", () => {
@@ -77,11 +85,12 @@ test("reopened work moves back from Done to an active Status", () => {
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", hasChanges: false, currentStatus: "Done" }), "Backlog");
 });
 
-test("active manual Status selections are preserved", () => {
-  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "Ready" }), null);
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "Ready" }), null);
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, currentStatus: "Ready" }), null);
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "In progress" }), null);
+test("board statuses are recalculated from repository evidence instead of manual selections", () => {
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "Ready" }), "Backlog");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "In progress", hasReadinessEvidence: true }), "Ready");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "Ready" }), "In progress");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, currentStatus: "Ready" }), "In review");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "In progress" }), "In progress");
   assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", currentStatus: "Done" }), null);
 });
 
@@ -182,10 +191,11 @@ test("pull-request GraphQL query requests and correctly balances the changed-fil
   assert.equal((query.match(/\(/g) || []).length, (query.match(/\)/g) || []).length, "GraphQL argument parentheses must balance");
 });
 
-test("the Ready status is preserved as an owner-selected queue state", () => {
-  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "Ready" }), null);
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", currentStatus: "Ready", isDraft: true, hasChanges: true }), null);
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", currentStatus: "Ready", isDraft: false, hasChanges: true, checksPassed: true }), null);
+test("Ready is assigned automatically only when issue acceptance criteria are present", () => {
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", hasReadinessEvidence: true }), "Ready");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", hasReadinessEvidence: false }), "Backlog");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", hasReadinessEvidence: true, hasActiveBranch: true }), "In progress");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", hasReadinessEvidence: true, hasAssignees: true }), "In progress");
 });
 
 
@@ -264,8 +274,8 @@ test("safe public diagnostics identify which read credential boundary was denied
     "the Project #4 token was denied a card-add operation"
   );
   assert.equal(
-    safePublicError(new Error("GitHub GraphQL permission denied during Project #4 Status update")),
-    "the Project #4 token was denied a Status-update operation"
+    safePublicError(new Error("GitHub GraphQL permission denied during Project #4 field update")),
+    "the Project #4 token was denied a board-field update operation"
   );
   assert.equal(
     safePublicError(new Error("GitHub GraphQL permission denied during Project #4 update")),
@@ -280,8 +290,8 @@ test("safe public diagnostics identify which read credential boundary was denied
     "GitHub did not confirm adding a Project card"
   );
   assert.equal(
-    safePublicError(new Error("GitHub did not confirm the Project Status update")),
-    "GitHub did not confirm a Project Status update"
+    safePublicError(new Error("GitHub did not confirm the Project field update")),
+    "GitHub did not confirm a Project field update"
   );
   assert.equal(
     safePublicError(new Error("3 Project #4 update(s) could not be completed")),
@@ -443,7 +453,303 @@ test("Project #4 creates draft cards rather than linking repository issues or pu
   assert.match(source, /addProjectV2DraftIssue/);
   assert.ok(source.includes("... on DraftIssue { id title body }"));
   assert.ok(source.includes("nodes { id type content {"));
-  assert.ok(source.includes("nodes{id number title url state stateReason}"));
+  assert.ok(source.includes("nodes{id number title body url state stateReason assignees(first:1){totalCount}}"));
   assert.doesNotMatch(source, /addProjectV2ItemById/);
   assert.ok(source.includes("!projectTokenCapabilities.classicToken || !projectTokenCapabilities.projectScope"));
+});
+
+test("safe Project summary exposes only Workstream and Priority choice labels", () => {
+  const summary = buildSafeSummary({
+    checkedAt: "2026-12-07T00:00:00.000Z",
+    result: {
+      dryRun: true,
+      repositories: 29,
+      issueAndPullRequestCount: 429,
+      boardItemCountBefore: 496,
+      missingBefore: 0,
+      changes: [],
+      plannedMutations: 0,
+      mutations: 0,
+      deferred: 0,
+      errors: [],
+      missingMetadata: [],
+      missingWorkstreamMetadata: 0,
+      missingPriorityMetadata: 0,
+      fieldOptions: {
+        Workstream: ["Product", "Platform"],
+        Priority: ["High", "Medium", "Low"],
+        PrivateField: ["do not expose"]
+      }
+    },
+    error: null
+  });
+  assert.match(summary, /Missing Workstream metadata: 0/);
+  assert.match(summary, /Missing Priority metadata: 0/);
+  assert.match(summary, /Workstream field choices: Product, Platform/);
+  assert.match(summary, /Priority field choices: High, Medium, Low/);
+  assert.doesNotMatch(summary, /PrivateField|do not expose|Issue title|PR title|ghp_/);
+});
+
+test("the 29 Brightdesk repositories map to the seven approved Project Workstreams", () => {
+  const expected = {
+    "Customer products": [
+      "Brightdesk-Pages", "Brightdesk-Sheets", "Brightdesk-Decks", "Brightdesk-Notes",
+      "Brightdesk-Database", "Brightdesk-Forms", "Brightdesk-Lists", "Brightdesk-Planner",
+      "Brightdesk-To-Do", "Brightdesk-Workspace"
+    ],
+    "Suite": ["Brightdesk-suite"],
+    "Shared foundations": [
+      "Brightdesk-Fonts", "Brightdesk-Localization", "Brightdesk-Engine",
+      "Brightdesk-Design-System", "Brightdesk-Common-Libs", "Brightdesk-Common-Actions",
+      "Brightdesk-Extensions", "Brightdesk-Type-Preview", "Brightdesk-Assets",
+      "Brightdesk-Printing", "Brightdesk-Voice", "Brightdesk-Services",
+      "Brightdesk-Archives", "Brightdesk-Resource-Delivery"
+    ],
+    "Release and distribution": ["Brightdesk-Release-Tools"],
+    "Quality and security": ["Brightdesk-Developer-Tools"],
+    "Help and documentation": ["Brightdesk-Wiki"],
+    "Internal engineering": ["Brightdesk-AI"]
+  };
+  assert.deepEqual(Object.keys(expected), [...REQUIRED_WORKSTREAMS]);
+  const allRepositories = Object.values(expected).flat();
+  assert.equal(allRepositories.length, 29);
+  assert.equal(new Set(allRepositories.map(name => name.toLowerCase())).size, 29);
+  for (const [workstream, repositories] of Object.entries(expected)) {
+    for (const repository of repositories) {
+      assert.equal(projectWorkstreamForRepository(repository), workstream, repository);
+    }
+  }
+  assert.equal(projectWorkstreamForRepository("BRIGHTDESK-SUITE"), "Suite");
+  assert.equal(projectWorkstreamForRepository("Brightdesk-unknown"), null);
+  assert.equal(projectWorkstreamForRepository(null), null);
+});
+
+test("draft cards reveal their repository only from a valid Brightdesk source URL", () => {
+  assert.equal(
+    draftSourceRepositoryFromBody("Source: https://github.com/conz20/Brightdesk-Pages/issues/123"),
+    "Brightdesk-Pages"
+  );
+  assert.equal(
+    draftSourceRepositoryFromBody("Source: https://github.com/conz20/Brightdesk-AI/pull/54"),
+    "Brightdesk-AI"
+  );
+  assert.equal(
+    draftSourceRepositoryFromBody("Source: https://github.com/someone-else/Brightdesk-Pages/issues/123"),
+    null
+  );
+  assert.equal(
+    draftSourceRepositoryFromBody("Source: https://github.com/conz20/Other-Repository/issues/123"),
+    null
+  );
+  assert.equal(draftSourceRepositoryFromBody("no source link"), null);
+});
+
+test("missing Workstream is filled from repository ownership without changing manual Priority", async () => {
+  const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
+  assert.match(source, /const desiredWorkstream = projectWorkstreamForRepository\(item\.repository\)/);
+  assert.match(source, /if \(current && !current\.workstream && desiredWorkstream\)/);
+  assert.match(source, /workstreamField\.id, workstreamOptions\.get\(desiredWorkstream\)/);
+  assert.doesNotMatch(source, /updateProjectPriority|priorityOptions\.get|Priority field update/);
+  const item = {
+    id: "PVTI_workstream_priority",
+    type: "ISSUE",
+    content: { __typename: "Issue", id: "I_workstream_priority", number: 12, state: "OPEN", repository: { nameWithOwner: "conz20/Brightdesk-Pages" } },
+    fieldValues: {
+      nodes: [
+        { name: "Backlog", field: { name: "Status" } },
+        { name: "P1", field: { name: "Priority" } }
+      ]
+    }
+  };
+  const index = buildStatusIndex([item]);
+  assert.equal(index.byContent.get("I_workstream_priority").workstream, null);
+  assert.equal(index.byContent.get("I_workstream_priority").priority, "P1");
+});
+
+
+test("branch work items are created only for unlinked branches ahead of the default branch", () => {
+  const branch = branchWorkItemFromComparison({
+    owner: "conz20",
+    repository: "Brightdesk-Pages",
+    defaultBranch: "main",
+    branch: "docs/pages-dictation-implementation-spec-2026-12-07",
+    comparison: { status: "ahead", ahead_by: 2, behind_by: 0, files: [{ filename: "docs/dictation.md" }] }
+  });
+  assert.deepEqual(branch, {
+    id: "branch:conz20/Brightdesk-Pages:docs/pages-dictation-implementation-spec-2026-12-07",
+    type: "Branch",
+    repository: "Brightdesk-Pages",
+    branch: "docs/pages-dictation-implementation-spec-2026-12-07",
+    number: "docs/pages-dictation-implementation-spec-2026-12-07",
+    state: "OPEN",
+    title: "Unlinked branch: docs/pages-dictation-implementation-spec-2026-12-07",
+    url: "https://github.com/conz20/Brightdesk-Pages/tree/docs/pages-dictation-implementation-spec-2026-12-07",
+    aheadBy: 2,
+    behindBy: 0,
+    changedFiles: 1
+  });
+  assert.equal(branchWorkItemFromComparison({
+    owner: "conz20", repository: "Brightdesk-Pages", defaultBranch: "main",
+    branch: "docs/already-contained", comparison: { status: "identical", ahead_by: 0, behind_by: 0, files: [] }
+  }), null);
+  assert.equal(branchWorkItemFromComparison({
+    owner: "conz20", repository: "Brightdesk-Pages", defaultBranch: "main",
+    branch: "docs/behind-main", comparison: { status: "behind", ahead_by: 0, behind_by: 8, files: [] }
+  }), null);
+  assert.equal(branchWorkItemFromComparison({
+    owner: "conz20", repository: "Brightdesk-Pages", defaultBranch: "main",
+    branch: "docs/squash-merged-but-identical", comparison: { status: "ahead", ahead_by: 1, behind_by: 0, files: [] }
+  }), null);
+  assert.equal(initialProjectStatus({ type: "Branch", hasChanges: false }), "In progress");
+  assert.throws(() => branchWorkItemFromComparison({
+    owner: "conz20", repository: "Brightdesk-Pages", defaultBranch: "main",
+    branch: "docs/unknown", comparison: { status: "ahead", ahead_by: null, behind_by: 0, files: [] }
+  }), /incomplete branch comparison evidence/);
+});
+
+test("a branch draft card becomes the existing pull-request card when a PR later opens from that branch", () => {
+  const branch = "feature/offline-dictionary-delivery";
+  const branchId = "branch:conz20/Brightdesk-Pages:" + branch;
+  const index = buildStatusIndex([{
+    id: "PVTI_branch_draft",
+    type: "DRAFT_ISSUE",
+    content: {
+      __typename: "DraftIssue",
+      id: "DI_branch_draft",
+      title: "[Brightdesk] Brightdesk-Pages branch: " + branch,
+      body: [
+        "Source: https://github.com/conz20/Brightdesk-Pages/tree/" + branch,
+        "",
+        "<!-- brightdesk-project4-source-id: " + branchId + " -->"
+      ].join("\n")
+    },
+    fieldValues: { nodes: [{ name: "Backlog", field: { name: "Status" } }] }
+  }], [{
+    id: "PR_node_123",
+    type: "PullRequest",
+    repository: "Brightdesk-Pages",
+    headRefName: branch
+  }]);
+  assert.equal(index.byContent.get("PR_node_123").itemId, "PVTI_branch_draft");
+  assert.equal(index.byContent.has(branchId), false);
+});
+
+test("Project branch draft markers are recoverable from a direct tree URL", () => {
+  const source = "Source: https://github.com/conz20/Brightdesk-Pages/tree/docs/pages/dictation/spec";
+  const body = [source, "", "<!-- brightdesk-project4-source-id: branch:conz20/Brightdesk-Pages:docs/pages/dictation/spec -->"].join("\n");
+  assert.equal(draftSourceRepositoryFromBody(body), "Brightdesk-Pages");
+  assert.equal(draftSourceIdFromBody(body), "branch:conz20/Brightdesk-Pages:docs/pages/dictation/spec");
+  assert.equal(draftSourceRepositoryFromBody(source.replace("conz20", "someone-else")), null);
+});
+
+test("branch inventory failures receive a safe public diagnostic", () => {
+  assert.equal(
+    safePublicError(new Error("Branch inventory incomplete; no Project #4 changes were made")),
+    "the 29-repository branch inventory could not be completed safely"
+  );
+  assert.equal(
+    safePublicError(new Error("Brightdesk-Pages: GitHub returned incomplete branch comparison evidence")),
+    "the 29-repository branch inventory could not be completed safely"
+  );
+});
+
+test("unlinked branch inventory fully paginates branches and all historical pull requests before comparison", async () => {
+  const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
+  assert.ok(source.includes("/pulls?state=all&per_page=100&page="));
+  assert.ok(source.includes("/branches?per_page=100&page="));
+  assert.ok(source.includes("/compare/"));
+  assert.ok(source.includes("pullRequest.head?.repo?.full_name"));
+  assert.ok(source.includes("branchWorkItemFromComparison"));
+  assert.ok(source.includes("Branch inventory incomplete; no Project #4 changes were made"));
+});
+
+test("safe public summary reports unlinked branch count separately from issue and pull-request count", () => {
+  const summary = buildSafeSummary({
+    checkedAt: "2026-12-07T00:00:00.000Z",
+    result: {
+      dryRun: true,
+      repositories: 29,
+      issueAndPullRequestCount: 429,
+      branchWorkItemCount: 17,
+      boardItemCountBefore: 496,
+      missingBefore: 0,
+      changes: [],
+      plannedMutations: 0,
+      mutations: 0,
+      deferred: 0,
+      errors: [],
+      missingMetadata: [],
+      missingWorkstreamMetadata: 0,
+      missingPriorityMetadata: 496,
+      fieldOptions: { Workstream: [], Priority: [] }
+    },
+    error: null
+  });
+  assert.match(summary, /Open issues and pull requests: 429/);
+  assert.match(summary, /Unlinked branches ahead of the default branch: 17/);
+  assert.ok(!summary.includes("docs/pages/dictation") && !summary.includes("branch:conz20"));
+});
+
+
+
+test("assigned open issues move from Backlog into In progress while unassigned issues stay in Backlog", () => {
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN" }), "Backlog");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", hasAssignees: true }), "In progress");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "Backlog", hasAssignees: true }), "In progress");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "Ready", hasAssignees: true }), "In progress");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "In progress", hasAssignees: false, hasReadinessEvidence: true }), "Ready");
+});
+
+test("completed issues and merged pull requests move to Done, but abandoned work does not", () => {
+  assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", stateReason: "COMPLETED", currentStatus: "In progress" }), "Done");
+  assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", stateReason: "NOT_PLANNED", currentStatus: "In progress" }), null);
+  assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", stateReason: "DUPLICATE", currentStatus: "Backlog" }), null);
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: true, currentStatus: "In review" }), "Done");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "CLOSED", merged: false, currentStatus: "In review" }), null);
+});
+
+test("verified unlinked branches start in In progress because they contain work ahead of main", () => {
+  assert.equal(initialProjectStatus({ type: "Branch", hasChanges: true }), "In progress");
+  assert.equal(initialProjectStatus({ type: "Branch", hasChanges: false }), "In progress");
+});
+
+
+test("issue readiness requires a non-empty Acceptance Criteria or Definition of Done section", () => {
+  assert.equal(issueHasReadinessEvidence({
+    body: "## Goal\nA short description.\n\n## Acceptance Criteria\n- [ ] The feature works offline\n- [ ] Errors are handled"
+  }), true);
+  assert.equal(issueHasReadinessEvidence({
+    body: "We should add acceptance criteria to this issue later."
+  }), false);
+  assert.equal(issueHasReadinessEvidence({
+    body: "## Acceptance Criteria\n\n## Notes\nNothing defined yet."
+  }), false);
+  assert.equal(issueHasReadinessEvidence({ body: null }), false);
+});
+
+test("branch names can associate active repository work with an issue without false number matches", () => {
+  assert.equal(branchBelongsToIssue("feature/123-dictation", 123), true);
+  assert.equal(branchBelongsToIssue("fix-123-rendering", 123), true);
+  assert.equal(branchBelongsToIssue("123-add-offline-mode", 123), true);
+  assert.equal(branchBelongsToIssue("feature/1234-dictation", 123), false);
+  assert.equal(branchBelongsToIssue("feature/dictation-1234", 123), false);
+  assert.equal(branchBelongsToIssue("feature/dictation", 123), false);
+});
+
+
+test("the monitor reads closed history for existing cards but never adds closed source items", async () => {
+  const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
+  assert.match(source, /issues\(first:100,after:\$cursor,states:\[OPEN,CLOSED\]\)/);
+  assert.match(source, /pullRequests\(first:100,after:\$cursor,states:\[OPEN,CLOSED\]\)/);
+  assert.match(source, /closingIssuesReferences\(first:100\)\{nodes\{id number\}\}/);
+  assert.match(source, /const missingBefore = source\.items\.filter\(\(item\) => item\.state === "OPEN"/);
+  assert.match(source, /if \(item\.state !== "OPEN"\) continue;/);
+});
+
+test("daily reconciliation discovers fresh issue, pull-request and unlinked-branch work without requiring repository activity on Assets", async () => {
+  const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
+  assert.match(source, /readAllWorkItems\(owner, repos, repositoryToken\)/);
+  assert.match(source, /readAllUnlinkedBranchWorkItems\(owner, repos, repositoryToken\)/);
+  assert.match(source, /addProjectDraftItem\(project\.id, draftTitle, draftBody, projectToken\)/);
+  assert.match(source, /MAX_BOARD_MUTATIONS_PER_RUN = 50/);
 });

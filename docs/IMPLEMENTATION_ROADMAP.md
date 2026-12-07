@@ -231,7 +231,7 @@ No external provider, paid service, automatic repair, merge, release, or custome
 
 The current PR #39 proposal adds a read-only pull-request inventory to the 29-repository auditor. It discovers all open pull requests with Search API pagination, captures exact head/base SHAs and samples up to five recently updated closed pull requests per repository. Incomplete search, inaccessible repositories, rate limits and failed detail hydration are reported as partial/inaccessible; they are never treated as zero.
 
-The audit App token is limited to Contents: read for the 28 repositories outside Brightdesk-AI. Brightdesk-AI uses a separate workflow-scoped read-only token. This credential is separate from Project #4 board access and is never passed to pull-request code.
+The audit App token is limited to Contents: read for the 26 repositories in the explicit allow-list. Brightdesk-Archives and Brightdesk-Resource-Delivery remain in the 29-row inventory but are excluded from the current token allow-list; they must be reported as inaccessible/partial when unreadable. A run that cannot inspect them is incomplete, never a zero-count result. Brightdesk-AI uses a separate workflow-scoped read-only token. These credentials are separate from Project #4 board access and are never passed to pull-request code.
 
 The portfolio Rust validation matrix has been refreshed to the current exact revisions of the six integration candidates, four current toolchain candidates and Brightdesk-suite main. The AI native Rust Node-API workflow is proposed to run on GitHub-hosted Ubuntu with Node.js 26.14.0 and Rust 1.100.1. These proposed changes remain subject to exact-head test evidence and owner review; no merge or release is implied.
 

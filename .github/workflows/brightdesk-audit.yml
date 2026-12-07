@@ -81,7 +81,6 @@ jobs:
           private-key: ${{ secrets.BRIGHTDESK_GITHUB_APP_PRIVATE_KEY }}
           owner: conz20
           repositories: |
-            Brightdesk-Archives
             Brightdesk-suite
             Brightdesk-Pages
             Brightdesk-Sheets
@@ -103,7 +102,6 @@ jobs:
             Brightdesk-Extensions
             Brightdesk-Wiki
             Brightdesk-Release-Tools
-            Brightdesk-Resource-Delivery
             Brightdesk-Services
             Brightdesk-Type-Preview
             Brightdesk-Assets

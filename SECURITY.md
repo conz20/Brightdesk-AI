@@ -27,7 +27,7 @@ A report, issue, pull request, fork, or contribution does not grant repository a
 
 ## Read-only portfolio audit credentials
 
-The scheduled Brightdesk ecosystem audit creates a short-lived GitHub App installation token limited to **Contents: read** on the 28 Brightdesk repositories outside Brightdesk-AI. Brightdesk-AI uses its own workflow-scoped read-only token. The App token is never given write permissions and is not the Project #4 board token.
+The scheduled Brightdesk ecosystem audit creates a short-lived GitHub App installation token limited to **Contents: read** on the 26 repositories in its current explicit allow-list. Brightdesk-AI uses its own workflow-scoped read-only token. **Brightdesk-Archives and Brightdesk-Resource-Delivery are currently excluded from that allow-list**; both must remain in the 29-row inventory and be reported as inaccessible/partial if the token cannot read them. The audit must fail its completeness gate rather than report either source as empty or as zero pull requests. The App token is never given write permissions and is not the Project #4 board token.
 
 The audit discovers pull requests through GitHub's Search API and retrieves each exact pull-request record through the read-only repository pull-request endpoint. GitHub documents that retrieving a pull request accepts either **Pull requests: read** or **Contents: read**; the current audit uses Contents: read. <https://docs.github.com/en/rest/pulls/pulls>
 

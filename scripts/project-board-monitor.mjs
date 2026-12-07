@@ -297,6 +297,33 @@ export function pullRequestHasChanges(item) {
   return item?.type === "PullRequest" && Number.isInteger(item.changedFiles) && item.changedFiles > 0;
 }
 
+export function issueHasReadinessEvidence(issue) {
+  const body = typeof issue?.body === "string" ? issue.body : "";
+  const match = body.match(/(?:^|\n)#{1,6}\s*(?:acceptance criteria|definition of done|completion criteria|success criteria)\s*:?\s*\n([\s\S]*?)(?=\n#{1,6}\s|$)/i);
+  if (!match) return false;
+  return match[1].split(/\r?\n/).some((line) =>
+    /^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s*)?\S/.test(line)
+  );
+}
+
+export function branchBelongsToIssue(branchName, issueNumber) {
+  if (typeof branchName !== "string" || !Number.isSafeInteger(issueNumber) || issueNumber < 1) return false;
+  return new RegExp("(?:^|[/_-])#?" + String(issueNumber) + "(?=$|[/_-])").test(branchName);
+}
+
+function pullRequestChecksPassed(item) {
+  const lastCommit = item?.type === "PullRequest" ? item.commits?.nodes?.at(-1)?.commit : null;
+  const rollup = lastCommit?.statusCheckRollup;
+  return lastCommit?.oid === item?.headRefOid && exactHeadChecksPassed({
+    state: rollup?.state,
+    totalCount: rollup?.contexts?.totalCount,
+    checkRunCount: rollup?.contexts?.checkRunCount,
+    checkRunCountsByState: rollup?.contexts?.checkRunCountsByState,
+    statusContextCount: rollup?.contexts?.statusContextCount,
+    statusContextCountsByState: rollup?.contexts?.statusContextCountsByState
+  });
+}
+
 export async function fetchWithRetry(fetchImpl, url, init, { attempts = 4, sleep = (ms) => new Promise((resolveSleep) => setTimeout(resolveSleep, ms)), now = Date.now } = {}) {
   let lastError;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
@@ -324,31 +351,35 @@ export async function fetchWithRetry(fetchImpl, url, init, { attempts = 4, sleep
   throw lastError || new Error("GitHub request retry limit reached");
 }
 
-export function mapProjectStatus({ type, state, isDraft = false,
-  currentStatus = null, checksPassed = false, hasChanges = false }) {
-  // Closing an issue or merging a PR is not acceptance evidence. Never assign Done
-  // automatically; an owner must verify the task's acceptance and release evidence.
-  if (state !== "OPEN") return null;
-  if (currentStatus === "Done") {
-    if (type === "Issue") return "Backlog";
-    if (type === "PullRequest") return hasChanges ? (isDraft || !checksPassed ? "In progress" : "In review") : "Backlog";
-    return null;
+export function mapProjectStatus({
+  type, state, stateReason, isDraft = false, merged = false,
+  currentStatus = null, checksPassed = false, hasChanges = false,
+  hasAssignees = false, hasReadinessEvidence = false, hasActiveBranch = false,
+  linkedPullRequestStatus = null
+}) {
+  if (type === "Issue") {
+    if (linkedPullRequestStatus === "Done") return "Done";
+    if (state === "CLOSED") return String(stateReason || "").toUpperCase() === "COMPLETED" ? "Done" : null;
+    if (state !== "OPEN") return null;
+    if (linkedPullRequestStatus === "In review") return "In review";
+    if (hasAssignees || hasActiveBranch || linkedPullRequestStatus === "In progress") return "In progress";
+    return hasReadinessEvidence ? "Ready" : "Backlog";
   }
-  // Ready is an owner-selected queue state, not a PR lifecycle state. Do not
-  // replace it with automated progress or review labels.
-  if (currentStatus === "Ready") return null;
-  if (type === "Issue") return currentStatus === null ? "Backlog" : null;
   if (type === "PullRequest") {
-    if (currentStatus === "In review" && !checksPassed) return "In progress";
-    if (!hasChanges) return ["In progress", "In review"].includes(currentStatus) ? "Backlog" : null;
-    if (isDraft || !checksPassed) return currentStatus === "In progress" ? null : "In progress";
-    return currentStatus === "In review" ? null : "In review";
+    if (merged) return "Done";
+    if (state === "CLOSED") return null;
+    if (state !== "OPEN") return null;
+    if (!hasChanges) return "Backlog";
+    if (isDraft || !checksPassed) return "In progress";
+    return "In review";
   }
+  if (type === "Branch") return state === "OPEN" ? "In progress" : null;
   return null;
 }
 
 export function initialProjectStatus({ type, desiredStatus, hasChanges = false }) {
   if (desiredStatus) return desiredStatus;
+  if (type === "Branch") return "In progress";
   if (type === "Issue") return "Backlog";
   return hasChanges ? "In progress" : "Backlog";
 }
@@ -448,8 +479,8 @@ const PROJECT_QUERY = [
   "}"
 ].join("\n");
 
-const ISSUE_QUERY = "query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){issues(first:100,after:$cursor,states:[OPEN]){pageInfo{hasNextPage endCursor}nodes{id number title url state stateReason}}}}";
-const PULL_REQUEST_QUERY = `query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){pullRequests(first:100,after:$cursor,states:[OPEN]){pageInfo{hasNextPage endCursor}nodes{id number title url state isDraft merged changedFiles headRefName headRefOid baseRefOid commits(last:1){totalCount nodes{commit{oid statusCheckRollup{state contexts(first:1){totalCount checkRunCount checkRunCountsByState{state count} statusContextCount statusContextCountsByState{state count}}}}}}}}}}`;
+const ISSUE_QUERY = "query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){issues(first:100,after:$cursor,states:[OPEN,CLOSED]){pageInfo{hasNextPage endCursor}nodes{id number title body url state stateReason assignees(first:1){totalCount}}}}}";
+const PULL_REQUEST_QUERY = `query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){pullRequests(first:100,after:$cursor,states:[OPEN,CLOSED]){pageInfo{hasNextPage endCursor}nodes{id number title url state isDraft merged changedFiles headRefName headRefOid baseRefOid closingIssuesReferences(first:100){nodes{id number}} commits(last:1){totalCount nodes{commit{oid statusCheckRollup{state contexts(first:1){totalCount checkRunCount checkRunCountsByState{state count} statusContextCount statusContextCountsByState{state count}}}}}}}}}}`;
 
 async function readProjectBoard(owner, token) {
   let cursor = null;
@@ -676,7 +707,7 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
   if (branchSource.failures.length) throw new Error("Branch inventory incomplete; no Project #4 changes were made. " + branchSource.failures.join(" | "));
   const source = {
     items: [...issueSource.items, ...branchSource.items],
-    issueAndPullRequestCount: issueSource.items.length,
+    issueAndPullRequestCount: issueSource.items.filter((item) => item.state === "OPEN").length,
     branchWorkItemCount: branchSource.items.length
   };
   const sourceById = new Map(source.items.map((item) => [item.id, item]));
@@ -711,34 +742,55 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
     if (!indexed.workstream) missingMetadata.push({ item: label, field: "Workstream" });
     if (!indexed.priority) missingMetadata.push({ item: label, field: "Priority" });
   }
-  const missingBefore = source.items.filter((item) => !byContent.has(item.id)).length;
+  const missingBefore = source.items.filter((item) => item.state === "OPEN" && !byContent.has(item.id)).length;
   const changes = [];
   const errors = [];
   const needsReview = [];
   const MAX_BOARD_MUTATIONS_PER_RUN = 50;
+  const branchNamesByRepository = new Map();
+  const linkedPullRequestStatusByIssue = new Map();
+  const statusRank = new Map([["Backlog", 1], ["Ready", 2], ["In progress", 3], ["In review", 4], ["Done", 5]]);
+  for (const item of workItems) {
+    if (item.type === "Branch" && typeof item.branch === "string") {
+      const names = branchNamesByRepository.get(item.repository) || [];
+      names.push(item.branch);
+      branchNamesByRepository.set(item.repository, names);
+    }
+    if (item.type !== "PullRequest") continue;
+    const status = mapProjectStatus({
+      type: "PullRequest", state: item.state, merged: item.merged, isDraft: item.isDraft,
+      hasChanges: pullRequestHasChanges(item), checksPassed: pullRequestChecksPassed(item)
+    });
+    for (const issue of item.closingIssuesReferences?.nodes || []) {
+      if (!issue?.id || !status) continue;
+      const previous = linkedPullRequestStatusByIssue.get(issue.id);
+      if (!previous || (statusRank.get(status) || 0) > (statusRank.get(previous) || 0)) {
+        linkedPullRequestStatusByIssue.set(issue.id, status);
+      }
+    }
+  }
   let mutations = 0;
   let plannedMutations = 0;
   let deferred = 0;
   for (const item of workItems) {
     const current = byContent.get(item.id);
-    const lastCommit = item.type === "PullRequest" ? item.commits?.nodes?.at(-1)?.commit : null;
-    const rollup = lastCommit?.statusCheckRollup;
-    const checksPassed = lastCommit?.oid === item.headRefOid && exactHeadChecksPassed({
-      state: rollup?.state,
-      totalCount: rollup?.contexts?.totalCount,
-      checkRunCount: rollup?.contexts?.checkRunCount,
-      checkRunCountsByState: rollup?.contexts?.checkRunCountsByState,
-      statusContextCount: rollup?.contexts?.statusContextCount,
-      statusContextCountsByState: rollup?.contexts?.statusContextCountsByState
-    });
+    const checksPassed = item.type === "PullRequest" && pullRequestChecksPassed(item);
     const hasChanges = pullRequestHasChanges(item);
-    if (current && item.state !== "OPEN" && current.status !== "Done") {
-      const kind = item.type === "PullRequest" && item.merged ? "merged" : "closed";
-      needsReview.push(item.repository + " #" + item.number + " is " + kind + "; its Status was preserved. Verify acceptance criteria and product/release evidence before manually moving it to Done.");
-    }
+    const hasActiveBranch = item.type === "Issue" &&
+      (branchNamesByRepository.get(item.repository) || []).some((name) => branchBelongsToIssue(name, item.number));
+    const linkedPullRequestStatus = item.type === "Issue" ? linkedPullRequestStatusByIssue.get(item.id) || null : null;
     const desired = mapProjectStatus({
-      type: item.type, state: item.state, stateReason: item.stateReason,
-      isDraft: item.isDraft, merged: item.merged, hasChanges, checksPassed,
+      type: item.type,
+      state: item.state,
+      stateReason: item.stateReason,
+      isDraft: item.isDraft,
+      merged: item.merged,
+      hasChanges,
+      checksPassed,
+      hasAssignees: item.type === "Issue" && (item.assignees?.totalCount || 0) > 0,
+      hasReadinessEvidence: item.type === "Issue" && issueHasReadinessEvidence(item),
+      hasActiveBranch,
+      linkedPullRequestStatus,
       currentStatus: current?.status ?? null
     });
     const desiredWorkstream = projectWorkstreamForRepository(item.repository);
@@ -894,10 +946,11 @@ function buildReport({ checkedAt, result, error }) {
   if (result.missingMetadata.length) lines.push("", "## Missing project metadata", ...result.missingMetadata.slice(0, 50).map((item) => "- " + item.item + ": missing " + item.field),
     result.missingMetadata.length > 50 ? "- ...and " + (result.missingMetadata.length - 50) + " more missing values." : "");
   lines.push("", "## Safety", "",
-    "- Only Project #4 cards and blank Workstream values were changed; existing manual Status and Priority values are preserved.",
-    "- New open issues enter Backlog. Pull requests enter In progress until the exact current head has completed successful checks; only then can a non-draft PR enter In review.",
-    "- Closed issues and merged pull requests are never automatically moved to Done. An owner must verify acceptance criteria and product/release evidence before manually selecting Done.",
-    "- Existing manual statuses, including Ready, are preserved unless verified lifecycle evidence requires a transition.",
+    "- Project #4 Status is recalculated from repository evidence on every run; the monitor does not require manual Status changes.",
+    "- New issues enter Backlog, clearly specified issues can enter Ready, and assigned issues or issues with active branches/linked pull requests move into In progress.",
+    "- Pull requests move to In progress until the exact current head has successful checks and the PR is ready for review; then they move to In review.",
+    "- Issues closed as completed and pull requests merged move automatically to Done. Reopened work is recalculated from its current evidence.",
+    "- Historical closed issues and pull requests are read to update existing cards, but closed items are never added as new cards.",
     "- No repository source, settings, labels, branches, pull-request merges, or releases are changed."
   );
   return lines.join("\n") + "\n";

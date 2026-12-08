@@ -107,6 +107,12 @@ export function safePublicError(error) {
   if (/GitHub REST 403 during installation repository inventory/i.test(message)) {
     return "the GitHub App could not list its installed Brightdesk repositories";
   }
+  if (/Portfolio activity evidence is incomplete/i.test(message)) {
+    return "one or more portfolio activity sources were incomplete; no board writes are allowed";
+  }
+  if (/Actions: read permission was not provided|workflow-run read token is unavailable/i.test(message)) {
+    return "Actions: read access is required to complete workflow and artifact inventory";
+  }
   if (/Branch inventory incomplete|branch inventory exceeded|pull-request history exceeded|branch comparison evidence/i.test(message)) {
     return "the 29-repository branch inventory could not be completed safely";
   }

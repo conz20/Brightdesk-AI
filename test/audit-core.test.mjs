@@ -2005,7 +2005,7 @@ test("aggregate audit summary reports counts only and never exposes repository i
     testInventoryStatus: "ok",
     languageInventoryStatus: "ok",
     adobeBoundaryStatus: "targeted",
-    adobeBoundary: { overall: "no-matches-in-scanned-files" },
+    adobeBoundary: { overall: "no-matches-in-scanned-files", candidateFiles: 0, omittedFiles: 0 },
     pullRequestInventory: { status: "ok", openCount: 0, recentlyClosedCount: 0 },
     readmeEvidence: { status: "captured" }
   }));
@@ -2081,16 +2081,56 @@ test("aggregate audit summary classifies PR inventory failures without exposing 
         reason: "GitHub returned an unexpected Search API response for state=open pull requests"
       }
     };
+    if (index === 5) return {
+      ...item,
+      pullRequestInventory: {
+        status: "error",
+        reason: "Pull request response validation failed: duplicate pull request number"
+      }
+    };
+    if (index === 6) return {
+      ...item,
+      pullRequestInventory: {
+        status: "error",
+        reason: "Pull request response validation failed: pull request must have state open"
+      }
+    };
+    if (index === 7) return {
+      ...item,
+      pullRequestInventory: {
+        status: "error",
+        reason: "Pull request response validation failed: pull request must have a title"
+      }
+    };
+    if (index === 8) return {
+      ...item,
+      pullRequestInventory: {
+        status: "error",
+        reason: "Pull request response validation failed: exact 40-character head and base commit SHAs are required"
+      }
+    };
+    if (index === 9) return {
+      ...item,
+      pullRequestInventory: {
+        status: "error",
+        reason: "Pull request response validation failed: pull request must be an object"
+      }
+    };
     return item;
   });
 
   const summary = summarizeAuditRun(incomplete);
   assert.equal(summary.auditStatus, "incomplete");
   assert.deepEqual(summary.pullRequestInventoryFailureCategories, {
+    "duplicate-number": 1,
+    "invalid-record-shape": 1,
+    "missing-head-base-sha": 1,
+    "missing-title": 1,
     "not-found-or-hidden": 1,
     "rate-limited": 1,
     "request-rejected": 1,
     "search-incomplete": 1,
+    "state-mismatch": 1,
     "unexpected-response": 1
   });
 
@@ -2116,7 +2156,9 @@ test("aggregate audit summary classifies Adobe scan gaps without exposing file o
       adobeBoundaryStatus: "partial",
       adobeBoundary: {
         overall: "not-scanned",
-        reason: "The bounded Adobe evidence-file limit was reached in Brightdesk-Private-Example."
+        reason: "The bounded Adobe evidence-file limit was reached in Brightdesk-Private-Example.",
+        candidateFiles: 24,
+        omittedFiles: 8
       }
     };
     if (index === 1) return {
@@ -2124,7 +2166,9 @@ test("aggregate audit summary classifies Adobe scan gaps without exposing file o
       adobeBoundaryStatus: "partial",
       adobeBoundary: {
         overall: "not-scanned",
-        reason: "A candidate evidence blob returned HTTP 403 for src/private/config.json in Brightdesk-Private-Example."
+        reason: "A candidate evidence blob returned HTTP 403 for src/private/config.json in Brightdesk-Private-Example.",
+        candidateFiles: 48,
+        omittedFiles: 32
       }
     };
     if (index === 2) return {
@@ -2132,7 +2176,9 @@ test("aggregate audit summary classifies Adobe scan gaps without exposing file o
       adobeBoundaryStatus: "partial",
       adobeBoundary: {
         overall: "not-scanned",
-        reason: "GitHub truncated the recursive tree response for Brightdesk-Private-Example."
+        reason: "GitHub truncated the recursive tree response for Brightdesk-Private-Example.",
+        candidateFiles: 70,
+        omittedFiles: 50
       }
     };
     return item;
@@ -2144,6 +2190,22 @@ test("aggregate audit summary classifies Adobe scan gaps without exposing file o
     "blob-permission-denied": 1,
     "candidate-file-limit": 1,
     "tree-truncated": 1
+  });
+  assert.deepEqual(summary.adobeCandidateFileBands, {
+    "0": 26,
+    "1-16": 0,
+    "17-32": 1,
+    "33-64": 1,
+    "65-plus": 1,
+    "not-reported": 0
+  });
+  assert.deepEqual(summary.adobeOmittedFileBands, {
+    "0": 26,
+    "1-8": 1,
+    "9-16": 0,
+    "17-32": 1,
+    "33-plus": 1,
+    "not-reported": 0
   });
 
   const serialized = JSON.stringify(summary);

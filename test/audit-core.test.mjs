@@ -1245,6 +1245,23 @@ test("GitHub retry delay honours the primary rate-limit reset timestamp", () => 
     "x-ratelimit-reset": "110"
   }), 10_000), 100_000);
 });
+
+test("GitHub retry delay preserves primary reset periods longer than 50 minutes", () => {
+  const now = 1_000_000;
+  const reset = Math.floor(now / 1_000) + 60 * 60;
+  assert.equal(getGitHubRetryDelayMs(new Headers({
+    "x-ratelimit-remaining": "0",
+    "x-ratelimit-reset": String(reset)
+  }), now), 60 * 60 * 1_000);
+});
+
+test("GitHub Retry-After values are not shortened to the old 50-minute cap", () => {
+  assert.equal(getGitHubRetryDelayMs(new Headers({ "retry-after": "9999" }), 0), 9_999_000);
+  assert.equal(
+    getGitHubRetryDelayMs(new Headers({ "retry-after": "999999999" }), 0),
+    2_147_483_647
+  );
+});
 test("GitHub primary reset waits are honoured up to the safe installation-token window", () => {
   assert.equal(getGitHubRetryDelayMs(new Headers({
     "x-ratelimit-remaining": "0",

@@ -674,7 +674,7 @@ export function summarizeAuditRun(results) {
     const counts = Object.create(null);
     for (const repository of repositories) {
       const status = readStatus(repository);
-      if (status === "ok") continue;
+      if (status === "ok" || status === "delegated") continue;
       const category = status === "not-checked"
         ? "not-checked-after-prior-failure"
         : failureCategory(readReason(repository));
@@ -698,7 +698,8 @@ export function summarizeAuditRun(results) {
   const summarizeUnclassifiedFailurePatterns = (readReason, readStatus) => {
     const counts = Object.create(null);
     for (const repository of repositories) {
-      if (readStatus(repository) === "ok") continue;
+      const status = readStatus(repository);
+      if (status === "ok" || status === "delegated") continue;
       const reason = readReason(repository);
       if (failureCategory(reason) !== "other") continue;
       const pattern = sanitizedFailurePattern(reason);
@@ -710,6 +711,7 @@ export function summarizeAuditRun(results) {
     if (typeof reason !== "string" || !reason.trim()) return "not-reported";
     const value = reason.toLowerCase();
     if (value.includes("bounded adobe evidence-file limit")) return "candidate-file-limit";
+    if (value.includes("bounded adobe evidence-byte limit")) return "evidence-byte-limit";
     if (value.includes("truncated the recursive tree")) return "tree-truncated";
     if (value.includes("rate-limit or abuse protection")) return "rate-limited";
     if (value.includes("too large or lacked a git blob sha")) return "candidate-blob-metadata";
@@ -771,7 +773,7 @@ export function summarizeAuditRun(results) {
     testInventory: new Set(["ok", "partial", "inaccessible", "rate-limited", "error", "incomplete", "not-checked", "not-applicable", "manual-review-required"]),
     languageInventory: new Set(["ok", "partial", "inaccessible", "rate-limited", "error", "incomplete", "not-scanned", "not-checked", "not-applicable"]),
     adobeBoundary: new Set(["targeted", "partial", "inaccessible", "rate-limited", "error", "incomplete", "not-scanned", "not-checked", "not-applicable"]),
-    pullRequestInventory: new Set(["ok", "partial", "inaccessible", "rate-limited", "error", "incomplete", "not-checked"]),
+    pullRequestInventory: new Set(["ok", "partial", "inaccessible", "rate-limited", "error", "incomplete", "not-checked", "delegated"]),
     readmeEvidence: new Set(["captured", "partial", "inaccessible", "rate-limited", "error", "incomplete", "not-captured", "not-checked"])
   };
   const summarize = (readStatus, allowed) => {
@@ -792,7 +794,7 @@ export function summarizeAuditRun(results) {
     testInventoryStatuses: summarize(repository => repository.testInventoryStatus, statusSets.testInventory),
     languageInventoryStatuses: summarize(repository => repository.languageInventoryStatus, statusSets.languageInventory),
     adobeBoundaryStatuses: summarize(repository => repository.adobeBoundaryStatus, statusSets.adobeBoundary),
-    pullRequestInventoryStatuses: summarize(repository => repository.pullRequestInventory?.status, statusSets.pullRequestInventory),
+    pullRequestInventoryStatuses: summarize(repository => repository.pullRequestInventory?.status ?? "delegated", statusSets.pullRequestInventory),
     readmeEvidenceStatuses: summarize(repository => repository.readmeEvidence?.status, statusSets.readmeEvidence),
     repositoryFailureCategories: summarizeFailureCategories(
       repository => repository.reason,
@@ -816,11 +818,11 @@ export function summarizeAuditRun(results) {
     })(),
     pullRequestInventoryFailureCategories: summarizeFailureCategories(
       repository => repository.pullRequestInventory?.reason,
-      repository => repository.pullRequestInventory?.status
+      repository => repository.pullRequestInventory?.status ?? "delegated"
     ),
     pullRequestInventoryUnclassifiedPatterns: summarizeUnclassifiedFailurePatterns(
       repository => repository.pullRequestInventory?.reason,
-      repository => repository.pullRequestInventory?.status
+      repository => repository.pullRequestInventory?.status ?? "delegated"
     ),
     adobeBoundaryFailureCategories: summarizeAdobeFailureCategories(),
     adobeCandidateFileBands: summarizeAdobeCandidateFileBands(),
@@ -1128,6 +1130,7 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
     "Workflow runs, jobs, steps and logs: not collected (Actions: read not requested)",
     "Commit check-runs: not collected (Checks: read not requested)",
     "Legacy commit-status contexts: not collected (Commit statuses: read not requested)",
+    "Pull request inventory: delegated to the existing Project #4 daily monitor; not collected by this source audit",
     "Evidence note: A PR head/base SHA is not evidence that its CI checks passed",
     "",
     "## Approved applications (exactly ten)",

@@ -783,7 +783,7 @@ async function readAllWorkItems(owner, repos, token) {
       failures.push(repo.name + ": " + (error instanceof Error ? error.message : "unknown issue/PR access error"));
     }
   }
-  const reviewFailures = await attachPullRequestReviewEvidence(owner, items.filter((item) => item.type === "PullRequest"), token);
+  const reviewFailures = await attachPullRequestReviewEvidence(owner, items.filter((item) => item.type === "PullRequest" && item.state === "OPEN"), token);
   failures.push(...reviewFailures);
   return { items, failures };
 }

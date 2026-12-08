@@ -131,8 +131,11 @@ export function classifyCommitActivity({
     const message = String(entry.commit?.message || entry.message || "").trim();
     const subject = (message.split(/\r?\n/, 1)[0] || "Untitled commit").slice(0, 180);
     const committerLogin = entry.author?.login || entry.committer?.login || null;
+    // Link only explicit GitHub issue-closing syntax; a bare #number can be a PR,
+    // release, external ticket or ordinary prose and must not create a false link.
     const referencedIssueNumbers = [...new Set(
-      [...message.matchAll(/(?:^|[^A-Za-z0-9_])#(\d+)\b/g)].map((match) => Number(match[1]))
+      [...message.matchAll(/\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)\s+#(\d+)\b/gi)]
+        .map((match) => Number(match[1]))
     )];
     const relatedIssues = knownIssues
       .filter((issue) => issue && issue.type === "Issue" && issue.repository === repository &&

@@ -914,7 +914,7 @@ const report = baseReport + (localRustStats.length
 await writeFile("brightdesk-audit-report.md", report, "utf8");
 // This one-line marker contains only allowlisted aggregate status labels and counts.
 // The hosted workflow may publish this marker; the private report remains local.
-process.stdout.write("BRIGHTDESK_AUDIT_SUMMARY " + JSON.stringify(safeAuditSummary) + \n");
+process.stdout.write("BRIGHTDESK_AUDIT_SUMMARY " + JSON.stringify(safeAuditSummary) + "\n");
 console.log(report);
 
 if (hasAuditFailures(results)) {

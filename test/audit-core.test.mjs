@@ -1782,19 +1782,46 @@ test("a successfully retrieved empty PR inventory is not itself an audit failure
 });
 
 
-test("ecosystem read token excludes the two currently unavailable repositories but keeps them in the 29-row audit inventory", async () => {
+test("ecosystem read token covers all 28 non-AI repositories with Contents read only", async () => {
   const workflow = await readFile(new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url), "utf8");
   const allowlist = workflow.split("          repositories: |")[1]?.split("          permission-contents: read")[0] ?? "";
-  assert.ok(allowlist.length > 0);
-  assert.doesNotMatch(allowlist, /Brightdesk-Archives|Brightdesk-Resource-Delivery/);
+  const requestedRepositories = allowlist.split("\n").slice(1).map(line => line.trim()).filter(Boolean);
+  const expectedRepositories = REPOSITORIES
+    .filter(repository => repository.name !== "Brightdesk-AI")
+    .map(repository => repository.name);
+
+  assert.deepEqual(requestedRepositories, expectedRepositories);
+  assert.equal(requestedRepositories.length, 28);
+  assert.ok(requestedRepositories.includes("Brightdesk-Archives"));
+  assert.ok(requestedRepositories.includes("Brightdesk-Resource-Delivery"));
   assert.ok(workflow.includes("          permission-contents: read"));
-  const tokenPermissions = workflow.slice(workflow.indexOf("Create short-lived read-only GitHub App token"), workflow.indexOf("Inspect approved Brightdesk repositories"));
+
+  const tokenPermissions = workflow.slice(
+    workflow.indexOf("Create short-lived read-only GitHub App token"),
+    workflow.indexOf("Inspect approved Brightdesk repositories")
+  );
   assert.doesNotMatch(tokenPermissions, /permission-(issues|pull-requests|contents): write/);
   assert.doesNotMatch(tokenPermissions, /permission-(issues|pull-requests): read/);
-  const auditJob = workflow.slice(workflow.indexOf("  audit:"), workflow.indexOf("      - name: Check out private auditor", workflow.indexOf("  audit:")));
+
+  const auditJob = workflow.slice(workflow.indexOf("  audit:"));
   assert.ok(auditJob.includes("      contents: read"));
   assert.doesNotMatch(auditJob, /      (issues|pull-requests):/);
-  assert.ok(REPOSITORIES.some(repository => repository.name === "Brightdesk-Archives"));
-  assert.ok(REPOSITORIES.some(repository => repository.name === "Brightdesk-Resource-Delivery"));
   assert.equal(REPOSITORIES.length, 29);
+});
+
+test("optional Qwen macOS smoke tests are manual-only and require explicit cost acknowledgement", async () => {
+  for (const filename of ["qwen-embedding-smoke.yml", "qwen-live-smoke.yml"]) {
+    const workflow = await readFile(
+      new URL("../.github/workflows/" + filename, import.meta.url),
+      "utf8"
+    );
+    assert.match(workflow, /workflow_dispatch:/, filename);
+    assert.match(workflow, /confirm_paid_macos_runner:/, filename);
+    assert.match(workflow, /default: false/, filename);
+    assert.match(workflow, /if: \$\{\{ inputs\.confirm_paid_macos_runner \}\}/, filename);
+    assert.match(workflow, /runs-on: macos-26/, filename);
+    assert.match(workflow, /node-version: ["']?26\.14\.0["']?/, filename);
+    assert.match(workflow, /toolchain: 1\.100\.1/, filename);
+    assert.doesNotMatch(workflow, /self-hosted|^  push:|^  pull_request:/m, filename);
+  }
 });

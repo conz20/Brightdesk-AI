@@ -17,12 +17,8 @@ let lastGitHubRequestAt = 0;
 
 function scheduleGitHubRequest(url, requestHeaders) {
   const pending = githubRequestQueue.then(async () => {
-    // Search endpoints have a lower secondary rate limit. Use a conservative
-    // shared queue across Search, PR hydration and Contents calls so a full
-    // portfolio sweep does not exhaust the installation's secondary budget.
-    const minimumIntervalMs = url.includes("/search/issues?")
-      ? 5_000
-      : 1_500;
+    // Keep a conservative shared interval across read-only Contents and Git-data requests.
+    const minimumIntervalMs = 1_500;
     const waitMs = Math.max(0, minimumIntervalMs - (Date.now() - lastGitHubRequestAt));
     if (waitMs > 0) await new Promise(resolve => setTimeout(resolve, waitMs));
     lastGitHubRequestAt = Date.now();
@@ -36,9 +32,8 @@ function scheduleGitHubRequest(url, requestHeaders) {
 }
 
 async function request(path, repositoryName) {
-  // The Search API itself does not require fine-grained repository permissions.
-  // Full PR hydration uses GET /pulls/{number}, so the token requests only
-  // Pull requests: read alongside Contents: read; no Issues or write scope.
+  // This source audit uses the short-lived Contents-read credential only.
+  // Pull-request inventory stays with the existing Project #4 daily monitor.
   const credential = selectAuditCredential(repositoryName, {
     currentRepositoryToken,
     ecosystemToken: token
@@ -487,7 +482,7 @@ async function inspectRepository(repo) {
       return {
         name: repo.name,
         status: "error",
-          reason: error instanceof Error ? error.message : "GitHub returned an invalid commit snapshot"
+        reason: error instanceof Error ? error.message : "GitHub returned an invalid commit snapshot"
       };
     }
 
@@ -504,7 +499,6 @@ async function inspectRepository(repo) {
         visibility: metadata.private ? "private" : "public",
         visibilityPrivate: Boolean(metadata.private),
         defaultBranch: metadata.default_branch,
-        pullRequestInventory,
         reason: classification === "rate-limited"
           ? "GitHub API rate-limit or abuse protection blocked root contents (HTTP " + contentsResponse.status + ")"
           : "Repository metadata was readable, but root contents returned HTTP " + contentsResponse.status
@@ -534,7 +528,6 @@ async function inspectRepository(repo) {
       archived: Boolean(metadata.archived),
       updatedAt: metadata.updated_at ?? null,
       rootEntries,
-      pullRequestInventory,
       readmeEvidence,
       ...portfolioScan.summary
     };

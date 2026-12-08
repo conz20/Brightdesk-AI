@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { analyzeSource } from "./rust-engine.mjs";
-import { APPLICATIONS, buildAuditReport, classifyAdobeBoundaryEvidence, classifyGitHubResponse, getGitHubRetryDelayMs, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, resolveAuditSnapshot, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage, selectAuditCredential, shouldScanRepositoryTree, summarizeArchiveState, summarizeArchiveRefCoverage, classifyArchiveAuditStatus, classifyArchiveReadinessResponses, nextGitHubApiPage, summarizeLanguageInventory, summarizeRepositoryScaffold, summarizePullRequestInventory, summarizeReadmeEvidence, summarizeAuditRun } from "./audit-core.mjs";
+import { APPLICATIONS, buildAuditReport, classifyAdobeBoundaryEvidence, classifyGitHubResponse, getGitHubRetryDelayMs, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, resolveAuditSnapshot, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage, selectAuditCredential, shouldScanRepositoryTree, summarizeArchiveState, summarizeArchiveRefCoverage, classifyArchiveAuditStatus, classifyArchiveReadinessResponses, nextGitHubApiPage, summarizeLanguageInventory, summarizeRepositoryScaffold, summarizePullRequestInventory, summarizeReadmeEvidence, summarizeAuditRun, summarizeGitHubRequestFailure } from "./audit-core.mjs";
 
 const owner = process.env.GITHUB_OWNER ?? "conz20";
 const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || "";
@@ -570,12 +570,19 @@ async function inspectRepository(repo) {
     const metadataStatus = await classifyResponse(metadataResponse);
 
     if (metadataStatus !== "ok") {
+      const requestFailureEvidence = summarizeGitHubRequestFailure(
+        metadataResponse,
+        metadataStatus,
+        "repository-metadata"
+      );
       return {
         name: repo.name,
         status: metadataStatus,
+        requestFailureEvidence,
         pullRequestInventory: {
           status: metadataStatus,
-          reason: "Repository metadata was not accessible, so pull requests could not be listed"
+          reason: "Repository metadata was not accessible, so pull requests could not be listed (HTTP " +
+            metadataResponse.status + ")"
         },
         reason: metadataStatus === "rate-limited"
           ? "GitHub API rate-limit or abuse protection blocked the request (HTTP " + metadataResponse.status + ")"

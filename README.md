@@ -311,7 +311,7 @@ See [SECURITY.md](SECURITY.md) and [Integration and Trust Boundaries](docs/INTEG
 - **PR #39 head:** `fb9eaca39b18c805ba7bb8a19fd938876cf2110b` — open, draft, mergeable, and unmerged.
 - **Base:** `main` at `62b6d55ccaf41610afd48ae6fa7b2e85ee220c32`.
 - **Latest validated executable source:** `b413056a51abbdf5c9b4bec0763df960ceb9ab3e`.
-- A GitHub compare of the executable source revision to the current PR head shows 5 later documentation commits touching only `README.md`, `SECURITY.md`, `docs/IMPLEMENTATION_ROADMAP.md`; no application or workflow source files changed in that interval.
+- A GitHub compare of the executable source revision to the current PR head shows later documentation-only commits touching only `README.md`, `SECURITY.md`, `docs/IMPLEMENTATION_ROADMAP.md`; no application or workflow source files changed in that interval.
 
 ### Hosted source-test evidence — passed
 

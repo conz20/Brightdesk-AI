@@ -1847,7 +1847,7 @@ test("AI audit workflow has no duplicate daily schedule", async () => {
   assert.doesNotMatch(workflow, /^\\s*schedule:/m);
 });
 
-test("audit workflow uses only the existing read-only Contents App token", async () => {
+test("audit workflow uses only read-only Contents and Pull Requests App permissions", async () => {
   const workflow = await readFile(new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url), "utf8");
   const testJob = workflow.slice(workflow.indexOf("  test:"), workflow.indexOf("  audit:"));
   const auditJob = workflow.slice(workflow.indexOf("  audit:"));
@@ -2100,7 +2100,7 @@ test("direct pull-request list pages reject malformed payloads without leaking d
     const result = summarizePullRequestPage(payload, "open");
     assert.equal(result.status, "error");
     assert.equal(typeof result.reason, "string");
-    assert.doesNotMatch(result.reason, /https?:\\/\\/|private|Brightdesk|/i);
+    assert.doesNotMatch(result.reason, /https?:\/\/|private|Brightdesk/i);
   }
 });
 

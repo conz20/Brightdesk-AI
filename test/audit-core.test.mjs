@@ -2238,13 +2238,13 @@ test("aggregate audit summary exposes only scrubbed signatures for unclassified 
     ...item,
     pullRequestInventory: {
       status: "error",
-      reason: "Unexpected response from Brightdesk-Private-Example pull request #123 at https://api.github.com/repos/conz20/Brightdesk-Private-Example/pulls/123 using src/private/worker.mjs:44"
+      reason: "A transient edge case was received from Brightdesk-Private-Example pull request #123 at https://api.github.com/repos/conz20/Brightdesk-Private-Example/pulls/123 using src/private/worker.mjs:44"
     }
   } : item);
 
   const summary = summarizeAuditRun(incomplete);
   assert.deepEqual(summary.pullRequestInventoryUnclassifiedPatterns, {
-    "unexpected response from [repository] pull request # at [url] using [path]": 1
+    "a transient edge case was received from [repository] pull request # at [url] using [path]": 1
   });
   const serialized = JSON.stringify(summary);
   assert.doesNotMatch(serialized, /Brightdesk-|Private-Example|#123|pulls\\/123|worker\\.mjs|https?:/i);

@@ -682,13 +682,13 @@ export function summarizeAuditRun(results) {
   const sanitizedFailurePattern = (reason) => {
     if (typeof reason !== "string" || !reason.trim()) return "not-reported";
     return reason.toLowerCase()
-      .replace(/https?:\\/\\/[^\\s)]+/g, "[url]")
-      .replace(/\\bbrightdesk-[a-z0-9_-]+\\b/gi, "[repository]")
-      .replace(/\\bconz20\\b/gi, "[owner]")
-      .replace(/#[0-9]+\\b/g, "#")
-      .replace(/\\b[a-f0-9]{40}\\b/gi, "[sha]")
-      .replace(/\\b(?:[a-z0-9._-]+\\/)+[a-z0-9._-]+(?::[0-9]+(?::[0-9]+)?)?/gi, "[path]")
-      .replace(/\\s+/g, " ")
+      .replace(/https?:\/\/[^\s)]+/g, "[url]")
+      .replace(/\bbrightdesk-[a-z0-9_-]+\b/gi, "[repository]")
+      .replace(/\bconz20\b/gi, "[owner]")
+      .replace(/#[0-9]+\b/g, "#")
+      .replace(/\b[a-f0-9]{40}\b/gi, "[sha]")
+      .replace(/\b(?:[a-z0-9._-]+\/)+[a-z0-9._-]+(?::[0-9]+(?::[0-9]+)?)?/gi, "[path]")
+      .replace(/\s+/g, " ")
       .trim()
       .slice(0, 160);
   };

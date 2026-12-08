@@ -848,9 +848,10 @@ export function nextGitHubApiPage(linkHeader) {
 }
 
 export function getGitHubRetryDelayMs(headers, now = Date.now(), fallbackMs = 5_000) {
-  // GitHub's primary rate-limit window can reset up to one hour later.
-  // Never cap a primary reset or Retry-After below the server's instruction.
-  const maximumDelayMs = 3_600_000;
+  // Preserve GitHub's full reset/Retry-After delay. The upper bound is only
+  // Node's maximum supported setTimeout delay; the hosted audit has a shorter
+  // job timeout and will fail closed rather than retrying before a longer reset.
+  const maximumDelayMs = 2_147_483_647;
   const bounded = value => Math.min(maximumDelayMs, Math.max(0, value));
   const retryAfter = headers?.get?.("retry-after");
 

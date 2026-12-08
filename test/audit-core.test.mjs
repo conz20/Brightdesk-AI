@@ -2106,7 +2106,7 @@ test("aggregate audit summary classifies PR inventory failures without exposing 
       ...item,
       pullRequestInventory: {
         status: "error",
-        reason: "Pull request response validation failed: exact 40-character head and base commit SHAs are required"
+        reason: "Pull request response validation failed: pull request must include exact 40-character head and base commit SHAs"
       }
     };
     if (index === 9) return {

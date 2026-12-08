@@ -2076,6 +2076,58 @@ test("aggregate audit summary classifies PR inventory failures without exposing 
   assert.doesNotMatch(serialized, /Brightdesk-|Private-Example|HTTP 404|incomplete_results|rate limit exceeded|reason|url|sha|path/i);
 });
 
+test("aggregate audit summary classifies Adobe scan gaps without exposing file or repository details", () => {
+  const complete = REPOSITORIES.map(repository => ({
+    name: repository.name,
+    status: "ok",
+    manifestStatus: "ok",
+    testInventoryStatus: "ok",
+    languageInventoryStatus: "ok",
+    adobeBoundaryStatus: "targeted",
+    adobeBoundary: { overall: "no-matches-in-scanned-files" },
+    pullRequestInventory: { status: "ok", openCount: 0, recentlyClosedCount: 0 },
+    readmeEvidence: { status: "captured" }
+  }));
+  const incomplete = complete.map((item, index) => {
+    if (index === 0) return {
+      ...item,
+      adobeBoundaryStatus: "partial",
+      adobeBoundary: {
+        overall: "not-scanned",
+        reason: "The bounded Adobe evidence-file limit was reached in Brightdesk-Private-Example."
+      }
+    };
+    if (index === 1) return {
+      ...item,
+      adobeBoundaryStatus: "partial",
+      adobeBoundary: {
+        overall: "not-scanned",
+        reason: "A candidate evidence blob returned HTTP 403 for src/private/config.json in Brightdesk-Private-Example."
+      }
+    };
+    if (index === 2) return {
+      ...item,
+      adobeBoundaryStatus: "partial",
+      adobeBoundary: {
+        overall: "not-scanned",
+        reason: "GitHub truncated the recursive tree response for Brightdesk-Private-Example."
+      }
+    };
+    return item;
+  });
+
+  const summary = summarizeAuditRun(incomplete);
+  assert.equal(summary.auditStatus, "incomplete");
+  assert.deepEqual(summary.adobeBoundaryFailureCategories, {
+    "blob-permission-denied": 1,
+    "candidate-file-limit": 1,
+    "tree-truncated": 1
+  });
+
+  const serialized = JSON.stringify(summary);
+  assert.doesNotMatch(serialized, /Brightdesk-|Private-Example|src\/private|config\.json|HTTP 403|reason|url|sha|path/i);
+});
+
 test("live audit emits only a names-free aggregate summary marker for hosted diagnostics", async () => {
   const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
   assert.match(source, /summarizeAuditRun\(results\)/);

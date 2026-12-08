@@ -42,6 +42,7 @@ test("open issues and pull requests move automatically from evidence", () => {
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true }), "In progress");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: false }), "In progress");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true }), "In review");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, hasBlockingReview: true }), "In progress");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: false, checksPassed: true }), "Backlog");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "Ready" }), "In progress");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, currentStatus: "Ready" }), "In review");
@@ -51,6 +52,7 @@ test("open issues and pull requests move automatically from evidence", () => {
 
 test("new cards do not claim work has started without a real PR diff", () => {
   assert.equal(initialProjectStatus({ type: "Issue" }), "Backlog");
+  assert.equal(initialProjectStatus({ type: "Commit" }), "Backlog");
   assert.equal(initialProjectStatus({ type: "Issue", desiredStatus: "Ready" }), "Ready");
   assert.equal(initialProjectStatus({ type: "PullRequest", hasChanges: false }), "Backlog");
   assert.equal(initialProjectStatus({ type: "PullRequest", hasChanges: true }), "In progress");
@@ -223,6 +225,14 @@ test("public monitor errors are actionable but never echo private API diagnostic
   assert.equal(
     safePublicError(new Error("Issue/PR inventory incomplete; no Project #4 changes were made. Brightdesk-Private: GitHub GraphQL permission denied during repository issue/PR inventory")),
     "the GitHub App was denied issue or pull-request read access"
+  );
+  assert.equal(
+    safePublicError(new Error("Portfolio activity evidence is incomplete; Project #4 writes are blocked")),
+    "one or more portfolio activity sources were incomplete; no board writes are allowed"
+  );
+  assert.equal(
+    safePublicError(new Error("Brightdesk-Private: Actions: read permission was not provided to the portfolio reader")),
+    "Actions: read access is required to complete workflow and artifact inventory"
   );
   assert.equal(
     safePublicError(new Error("Unexpected response containing private item title and token-like content")),
@@ -549,6 +559,10 @@ test("draft cards reveal their repository only from a valid Brightdesk source UR
     "Brightdesk-AI"
   );
   assert.equal(
+    draftSourceRepositoryFromBody("Source: https://github.com/conz20/Brightdesk-Pages/commit/" + "a".repeat(40)),
+    "Brightdesk-Pages"
+  );
+  assert.equal(
     draftSourceRepositoryFromBody("Source: https://github.com/someone-else/Brightdesk-Pages/issues/123"),
     null
   );
@@ -820,9 +834,13 @@ test("historical issue and pull-request queries keep heavy review data off close
   const openPrQuery = source.match(/const PULL_REQUEST_QUERY = ([^;]+);/)?.[1] || "";
   assert.ok(openPrQuery.includes("statusCheckRollup"));
   assert.ok(openPrQuery.includes("closingIssuesReferences(first:20)"));
+  assert.ok(openPrQuery.includes("reviewThreads(first:100)"));
+  assert.ok(openPrQuery.includes("reviews(last:100)"));
   assert.ok(closedPrQuery.includes("merged"));
   assert.ok(closedPrQuery.includes("headRefName"));
   assert.ok(closedPrQuery.includes("closingIssuesReferences(first:20)"));
+  assert.ok(!closedPrQuery.includes("reviewThreads("));
+  assert.ok(!closedPrQuery.includes("reviews("));
   assert.ok(!closedPrQuery.includes("statusCheckRollup"));
   const queries = [
     source.match(/const ISSUE_QUERY = "([^"]+)";/)?.[1] || "",

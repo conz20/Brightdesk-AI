@@ -2386,9 +2386,10 @@ test("unclassified PR inventory patterns contain no repository, PR, URL or path 
 });
 
 
-test("live portfolio inventory spaces Search and REST calls conservatively", async () => {
+test("live portfolio inventory uses conservative REST pacing without PR search requests", async () => {
   const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
-  assert.match(source, /const minimumIntervalMs = url\\.includes\\("\\/search\\/issues\\?"\\)\\s*\\?\\s*5_000\\s*:\\s*1_500/);
+  assert.match(source, /const minimumIntervalMs = 1_500/);
+  assert.doesNotMatch(source, /search\/issues|\/pulls\?/);
   assert.match(source, /let githubRequestQueue = Promise\.resolve\(\)/);
   assert.match(source, /githubRequestQueue = pending\.then\(\(\) => undefined, \(\) => undefined\)/);
 });

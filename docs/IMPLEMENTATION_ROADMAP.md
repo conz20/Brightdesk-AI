@@ -6,6 +6,8 @@ This is a staged plan. A capability is not operational until implemented and tes
 
 The current executable proposal is Brightdesk-AI PR [#39](https://github.com/conz20/Brightdesk-AI/pull/39), based on main at 62b6d55ccaf41610afd48ae6fa7b2e85ee220c32. Its latest validated executable source revision is b413056a51abbdf5c9b4bec0763df960ceb9ab3e. The PR remains **open, draft and unmerged**; no change to protected main or the live Project #4 board is claimed.
 
+Brightdesk-AI `main` still uses a self-hosted runner and a UTC-only `17 7 * * *` schedule, with no timezone field. Its latest scheduled run [#47916118168](https://github.com/conz20/Brightdesk-AI/actions/runs/47916118168) is queued with `runner_id: 0` and zero steps. PR #39 proposes GitHub-hosted Ubuntu and `08:13 Australia/Sydney` using GitHub's supported IANA timezone field, but that schedule is not active until the draft PR is reviewed and merged. No runner, billing or permission setting was changed.
+
 The exact source revision passed public GitHub-hosted Ubuntu validation in [Brightdesk-Assets run #47968200922](https://github.com/conz20/Brightdesk-Assets/actions/runs/47968200922):
 
 - Rust formatting, Clippy with warnings denied, locked Rust workspace tests and Linux Node-API native build passed.

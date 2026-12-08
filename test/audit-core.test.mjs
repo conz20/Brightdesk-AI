@@ -1852,8 +1852,11 @@ test("audit workflow uses only read-only Contents and Pull Requests App permissi
   const testJob = workflow.slice(workflow.indexOf("  test:"), workflow.indexOf("  audit:"));
   const auditJob = workflow.slice(workflow.indexOf("  audit:"));
   assert.match(auditJob, /permissions:[\s\S]*?contents: read/);
-  assert.doesNotMatch(auditJob, /pull-requests: read/);
-  assert.doesNotMatch(workflow, /permission-pull-requests: read/);
+  assert.match(auditJob, /permissions:[\s\S]*?pull-requests: read/);
+  assert.match(workflow, /permission-contents: read/);
+  assert.match(workflow, /permission-pull-requests: read/);
+  assert.doesNotMatch(workflow, /permission-[a-z-]+: write/);
+  assert.doesNotMatch(workflow, /permission-(issues|checks|statuses|actions):/);
   assert.doesNotMatch(workflow, /BRIGHTDESK_PULL_REQUESTS_READ/);
   assert.match(auditJob, /BRIGHTDESK_ECOSYSTEM_READ:/);
   assert.match(testJob, /contents: read/);

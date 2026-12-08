@@ -120,9 +120,11 @@ test("Adobe-controlled package source URLs in Yarn and pnpm lockfiles are depend
 });
 
 
-test("Adobe boundary file selection includes Electron runtime entry points", async () => {
+test("Adobe boundary file selection includes Electron runtime entry points and bounded scan limits", async () => {
   const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
   assert.match(source, /main\|preload\|native-engine/);
+  assert.match(source, /ADOBE_AUDIT_FILE_LIMIT = 128/);
+  assert.match(source, /MAX_ADOBE_TOTAL_EVIDENCE_BYTES = 32 \* 1_000_000/);
 });
 
 test("the live portfolio scan is wired to the immutable commit tree and reads candidate blobs", async () => {
@@ -380,6 +382,7 @@ test("audit report explicitly leaves Actions, Checks and commit-status evidence 
   assert.match(report, /Commit check-runs: not collected \(Checks: read not requested\)/);
   assert.match(report, /Legacy commit-status contexts: not collected \(Commit statuses: read not requested\)/);
   assert.match(report, /Evidence note: A PR head\/base SHA is not evidence that its CI checks passed/);
+  assert.match(report, /Pull request inventory: delegated to the existing Project #4 daily monitor; not collected by this source audit/);
 });
 
 test("audit report includes manifest capabilities and identifies publishing release scripts", () => {
@@ -1834,18 +1837,12 @@ test("audit report distinguishes blocked PR retrieval from a genuine zero-PR res
   assert.doesNotMatch(report, /Brightdesk-Archives.*open=0/);
 });
 
-test("auditor uses Search API for complete open PR discovery and Pull-requests-read hydration", async () => {
+test("source audit delegates PR inventory to the existing Project #4 monitor", async () => {
   const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
-  assert.match(source, /\/search\/issues\?q=/);
-  assert.match(source, /is:pr is:/);
-  assert.match(source, /apiPath \+ "\/pulls\/" \+ item\.number/);
-  assert.match(source, /per_page=/);
-  assert.match(source, /nextGitHubApiPage/);
-  assert.match(source, /perPage: 100/);
-  assert.match(source, /perPage: 5/);
-  assert.match(source, /request\(nextPath, repositoryName\)/);
-  assert.match(source, /Pull requests: read alongside Contents: read/);
-  assert.doesNotMatch(source, /BRIGHTDESK_PULL_REQUESTS_READ/);
+  assert.match(source, /existing Project #4 daily monitor/);
+  assert.doesNotMatch(source, /inspectPullRequestInventory|readPullRequestPage|pullRequestInventory/);
+  assert.doesNotMatch(source, /\/pulls\?/);
+  assert.doesNotMatch(source, /\/search\/issues\?/);
 });
 
 test("AI audit workflow has no duplicate daily schedule", async () => {
@@ -1854,17 +1851,15 @@ test("AI audit workflow has no duplicate daily schedule", async () => {
   assert.doesNotMatch(workflow, /^\\s*schedule:/m);
 });
 
-test("audit workflow uses only read-only Contents and Pull Requests App permissions", async () => {
+test("AI source audit workflow requests only read-only Contents access", async () => {
   const workflow = await readFile(new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url), "utf8");
   const testJob = workflow.slice(workflow.indexOf("  test:"), workflow.indexOf("  audit:"));
   const auditJob = workflow.slice(workflow.indexOf("  audit:"));
   assert.match(auditJob, /permissions:[\s\S]*?contents: read/);
-  assert.match(auditJob, /permissions:[\s\S]*?pull-requests: read/);
   assert.match(workflow, /permission-contents: read/);
-  assert.match(workflow, /permission-pull-requests: read/);
+  assert.doesNotMatch(workflow, /pull-requests:\s*read|permission-pull-requests:/);
   assert.doesNotMatch(workflow, /permission-[a-z-]+: write/);
   assert.doesNotMatch(workflow, /permission-(issues|checks|statuses|actions):/);
-  assert.doesNotMatch(workflow, /BRIGHTDESK_PULL_REQUESTS_READ/);
   assert.match(auditJob, /BRIGHTDESK_ECOSYSTEM_READ:/);
   assert.match(testJob, /contents: read/);
 });
@@ -2043,6 +2038,24 @@ test("aggregate audit summary reports counts only and never exposes repository i
   const serialized = JSON.stringify(incompleteSummary);
   assert.doesNotMatch(serialized, /Brightdesk-|https?:\/\/|[a-f0-9]{40}|"repositoryName"\s*:|"repoName"\s*:|"title"\s*:|"url"\s*:|"sha"\s*:|"reason"\s*:|"path"\s*:/i);
   assert.equal(Object.keys(incompleteSummary).includes("repositories"), false);
+});
+
+test("the AI audit marks pull-request inventory as delegated rather than a missing result", () => {
+  const complete = REPOSITORIES.map(repository => ({
+    name: repository.name,
+    status: "ok",
+    manifestStatus: "ok",
+    testInventoryStatus: "ok",
+    languageInventoryStatus: "ok",
+    adobeBoundaryStatus: "targeted",
+    adobeBoundary: { overall: "no-matches-in-scanned-files", candidateFiles: 0, omittedFiles: 0 },
+    readmeEvidence: { status: "captured" }
+  }));
+  const summary = summarizeAuditRun(complete);
+  assert.equal(summary.auditStatus, "complete");
+  assert.deepEqual(summary.pullRequestInventoryStatuses, { delegated: 29 });
+  assert.deepEqual(summary.pullRequestInventoryFailureCategories, {});
+  assert.deepEqual(summary.pullRequestInventoryUnclassifiedPatterns, {});
 });
 
 test("not-checked repositories are not counted as additional rate-limit failures", () => {

@@ -600,7 +600,9 @@ export function hasAuditFailures(results) {
     repository.adobeBoundary?.overall === "review-required" ||
     repository.testSummary?.discovery === "unknown" ||
     (repository.pullRequestInventory !== undefined &&
-      repository.pullRequestInventory.status !== "ok")
+      repository.pullRequestInventory.status !== "ok") ||
+    (repository.readmeEvidence !== undefined &&
+      repository.readmeEvidence.status !== "captured")
   );
 }
 export function nextGitHubApiPage(linkHeader) {
@@ -698,6 +700,38 @@ export function normalizeInventory(results) {
     planned: PLANNED_REPOSITORIES.map((repo) => ({ ...repo, status: "planned-not-created" })),
     notCreated: [...NOT_CREATED]
   };
+}
+
+/**
+ * Capture structural metadata for the exact root README blob from a pinned
+ * repository commit. This does not assess whether the document is compliant.
+ */
+export function summarizeReadmeEvidence({ path, sha, content } = {}) {
+  if (path !== "README.md") {
+    throw new TypeError("README evidence must reference the root README.md");
+  }
+  if (typeof sha !== "string" || !/^[a-f0-9]{40}$/i.test(sha)) {
+    throw new TypeError("README evidence requires an exact 40-character Git blob SHA");
+  }
+  if (typeof content !== "string" || !content.trim()) {
+    throw new TypeError("README evidence requires non-empty text");
+  }
+
+  const lines = content.split(/\\r?\\n/);
+  const titleLine = lines.find(line => /^#\\s+/.test(line));
+  const title = titleLine ? titleLine.replace(/^#\\s+/, "").replace(/\\s+#+\\s*$/, "").trim() : null;
+  const headingCount = lines.filter(line => /^#{1,6}\\s+/.test(line)).length;
+
+  return Object.freeze({
+    status: "captured",
+    path,
+    blobSha: sha,
+    byteLength: new TextEncoder().encode(content).length,
+    lineCount: lines.length,
+    title,
+    headingCount,
+    semanticReviewStatus: "manual-review-required"
+  });
 }
 
 function repositoryDetail(item) {
@@ -798,6 +832,24 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
   lines.push("", "## Portfolio repositories (28 working repositories plus Brightdesk-Archives)", "");
   for (const item of inventory.known) {
     lines.push("- **" + item.name + "** — " + item.status + ": " + repositoryDetail(item));
+
+    if (item.readmeEvidence?.status === "captured") {
+      const readme = item.readmeEvidence;
+      lines.push(
+        "  - root README blob=" + readme.path + "@" + readme.blobSha +
+        "; README bytes=" + readme.byteLength +
+        "; README lines=" + readme.lineCount +
+        "; README title=" + (readme.title ?? "missing H1") +
+        "; README headings=" + readme.headingCount +
+        "; README semantic review=" + readme.semanticReviewStatus
+      );
+    } else {
+      const evidence = item.readmeEvidence;
+      lines.push(
+        "  - root README evidence=" + (evidence?.status ?? "not-captured") +
+        (evidence?.reason ? "; " + evidence.reason : "; pinned README content was not retrieved")
+      );
+    }
 
     if (item.pullRequestInventory?.status === "ok") {
       const pullRequests = item.pullRequestInventory;

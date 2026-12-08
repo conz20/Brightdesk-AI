@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { analyzeSource } from "./rust-engine.mjs";
-import { APPLICATIONS, buildAuditReport, classifyAdobeBoundaryEvidence, classifyGitHubResponse, getGitHubRetryDelayMs, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, resolveAuditSnapshot, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage, selectAuditCredential, shouldScanRepositoryTree, summarizeArchiveState, summarizeArchiveRefCoverage, classifyArchiveAuditStatus, nextGitHubApiPage, summarizeLanguageInventory, summarizeRepositoryScaffold, summarizePullRequestInventory } from "./audit-core.mjs";
+import { APPLICATIONS, buildAuditReport, classifyAdobeBoundaryEvidence, classifyGitHubResponse, getGitHubRetryDelayMs, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, resolveAuditSnapshot, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage, selectAuditCredential, shouldScanRepositoryTree, summarizeArchiveState, summarizeArchiveRefCoverage, classifyArchiveAuditStatus, nextGitHubApiPage, summarizeLanguageInventory, summarizeRepositoryScaffold, summarizePullRequestInventory, summarizeReadmeEvidence } from "./audit-core.mjs";
 
 const owner = process.env.GITHUB_OWNER ?? "conz20";
 const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || "";
@@ -503,8 +503,66 @@ async function inspectArchiveRefCoverage() {
   };
 }
 
+async function inspectRootReadme(apiPath, repositoryName, auditSnapshot, rootEntries) {
+  if (!rootEntries.includes("README.md")) {
+    return {
+      status: "missing",
+      reason: "The pinned repository root does not contain README.md."
+    };
+  }
+
+  const response = await request(
+    apiPath + "/contents/README.md?ref=" + encodeURIComponent(auditSnapshot.commitSha),
+    repositoryName
+  );
+  const responseStatus = await classifyResponse(response);
+  if (responseStatus !== "ok") {
+    return {
+      status: responseStatus,
+      reason: "Pinned root README lookup returned HTTP " + response.status
+    };
+  }
+
+  const payload = await response.json();
+  if (!payload || payload.type !== "file" || payload.path !== "README.md" ||
+      payload.encoding !== "base64" || typeof payload.content !== "string" ||
+      typeof payload.sha !== "string" || !/^[a-f0-9]{40}$/i.test(payload.sha)) {
+    return {
+      status: "error",
+      reason: "GitHub returned an unexpected root README contents response."
+    };
+  }
+
+  try {
+    const content = Buffer.from(payload.content, "base64").toString("utf8");
+    return summarizeReadmeEvidence({
+      path: payload.path,
+      sha: payload.sha,
+      content
+    });
+  } catch {
+    return {
+      status: "error",
+      reason: "The pinned root README could not be summarized safely."
+    };
+  }
+}
+
+function applyReadmeEvidenceStatus(result, readmeEvidence) {
+  if (readmeEvidence?.status === "captured") return result;
+  const detail = "Root README evidence " + (readmeEvidence?.status ?? "not-captured") +
+    ": " + (readmeEvidence?.reason ?? "No pinned README content was retrieved.");
+  return {
+    ...result,
+    status: result.status === "ok" ? "partial" : result.status,
+    readmeEvidence,
+    reason: [result.reason, detail].filter(Boolean).join("; ")
+  };
+}
+
 async function inspectRepository(repo) {
   const apiPath = "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo.name);
+  let readmeEvidence = null;
 
   try {
     const metadataResponse = await request(apiPath, repo.name);
@@ -598,6 +656,7 @@ async function inspectRepository(repo) {
     }
 
     const rootEntries = contents.map((entry) => entry.name);
+    readmeEvidence = await inspectRootReadme(apiPath, repo.name, auditSnapshot, rootEntries);
     const portfolioScan = shouldScanRepositoryTree(repo.name)
       ? await inspectPinnedPortfolioTree(apiPath, repo.name, auditSnapshot)
       : { summary: {} };
@@ -611,16 +670,17 @@ async function inspectRepository(repo) {
       updatedAt: metadata.updated_at ?? null,
       rootEntries,
       pullRequestInventory,
+      readmeEvidence,
       ...portfolioScan.summary
     };
 
     if (contents.length >= 1000) {
-      return {
+      return applyReadmeEvidenceStatus({
         ...baseResult,
         status: "partial",
         manifestStatus: "incomplete",
         reason: "Root directory listing reached GitHub's 1,000-entry Contents API limit; completeness cannot be confirmed"
-      };
+      }, readmeEvidence);
     }
 
     if (repo.name === "Brightdesk-Archives") {
@@ -667,7 +727,7 @@ async function inspectRepository(repo) {
         Buffer.from(statusPayload.content, "base64").toString("utf8")
       );
       const liveRefCoverage = await inspectArchiveRefCoverage();
-      return {
+      return applyReadmeEvidenceStatus({
         ...baseResult,
         status: classifyArchiveAuditStatus(archiveSummary, liveRefCoverage),
         ...summarizeNonNodeRepository(rootEntries),
@@ -675,15 +735,15 @@ async function inspectRepository(repo) {
           ...archiveSummary,
           liveRefCoverage
         }
-      };
+      }, readmeEvidence);
     }
 
     if (!rootEntries.includes("package.json")) {
-      return {
+      return applyReadmeEvidenceStatus({
         ...baseResult,
         status: "ok",
         ...summarizeNonNodeRepository(rootEntries)
-      };
+      }, readmeEvidence);
     }
 
     const manifestResponse = await request(
@@ -692,23 +752,23 @@ async function inspectRepository(repo) {
     );
 
     if (!manifestResponse.ok) {
-      return {
+      return applyReadmeEvidenceStatus({
         ...baseResult,
         status: "partial",
         manifestStatus: await classifyResponse(manifestResponse),
         reason: "Repository metadata and root listing were readable, but package.json returned HTTP " +
           manifestResponse.status
-      };
+      }, readmeEvidence);
     }
 
     const manifestPayload = await manifestResponse.json();
     if (!manifestPayload || manifestPayload.encoding !== "base64" || typeof manifestPayload.content !== "string") {
-      return {
+      return applyReadmeEvidenceStatus({
         ...baseResult,
         status: "error",
         manifestStatus: "error",
         reason: "GitHub returned an unexpected package.json contents response"
-      };
+      }, readmeEvidence);
     }
 
     const manifestText = Buffer.from(manifestPayload.content, "base64").toString("utf8");
@@ -792,18 +852,19 @@ async function inspectRepository(repo) {
       testSummary = summarizeTestCoverage(testCommand, treeInventory.testFiles);
     }
 
-    return {
+    return applyReadmeEvidenceStatus({
       ...baseResult,
       status: "ok",
       manifestStatus: "ok",
       manifestSummary,
       testInventoryStatus: "ok",
       testSummary
-    };
+    }, readmeEvidence);
   } catch (error) {
     return {
       name: repo.name,
       status: "error",
+      ...(readmeEvidence ? { readmeEvidence } : {}),
       reason: error instanceof Error ? error.name + ": " + error.message : "Unknown request error"
     };
   }

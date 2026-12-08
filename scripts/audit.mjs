@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { analyzeSource } from "./rust-engine.mjs";
-import { APPLICATIONS, buildAuditReport, classifyAdobeBoundaryEvidence, classifyGitHubResponse, getGitHubRetryDelayMs, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, resolveAuditSnapshot, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage, selectAuditCredential, shouldScanRepositoryTree, summarizeArchiveState, summarizeArchiveRefCoverage, classifyArchiveAuditStatus, classifyArchiveReadinessResponses, nextGitHubApiPage, summarizeLanguageInventory, summarizeRepositoryScaffold, summarizePullRequestInventory, summarizeReadmeEvidence, summarizeAuditRun, summarizeGitHubRequestFailure } from "./audit-core.mjs";
+import { APPLICATIONS, buildAuditReport, classifyAdobeBoundaryEvidence, classifyGitHubResponse, getGitHubRetryDelayMs, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, resolveAuditSnapshot, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage, selectAuditCredential, shouldScanRepositoryTree, summarizeArchiveState, summarizeArchiveRefCoverage, classifyArchiveAuditStatus, classifyArchiveReadinessResponses, nextGitHubApiPage, summarizeLanguageInventory, summarizeRepositoryScaffold, summarizePullRequestPage, summarizePullRequestInventory, summarizeReadmeEvidence, summarizeAuditRun, summarizeGitHubRequestFailure } from "./audit-core.mjs";
 
 const owner = process.env.GITHUB_OWNER ?? "conz20";
 const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || "";
@@ -106,22 +106,20 @@ async function readPullRequestPage(apiPath, repositoryName, state, {
 }) {
   const pullRequests = [];
   const visited = new Set();
-  const query = "repo:" + owner + "/" + repositoryName + " is:pr is:" + state;
-  let nextPath = "/search/issues?q=" + encodeURIComponent(query) +
-    "&sort=updated&order=desc&per_page=" + perPage;
-  let expectedTotalCount = null;
+  let nextPath = apiPath + "/pulls?state=" + encodeURIComponent(state) +
+    "&sort=updated&direction=desc&per_page=" + perPage;
 
   while (nextPath) {
     if (visited.has(nextPath)) {
       return {
         status: "error",
-        reason: "GitHub returned a repeated pagination link while searching " + state + " pull requests"
+        reason: "GitHub returned a repeated pagination link while listing " + state + " pull requests"
       };
     }
-    if (visited.size >= 10 && followPages) {
+    if (visited.size >= 100 && followPages) {
       return {
         status: "partial",
-        reason: "GitHub Search API reached its 1,000-result pagination ceiling for " + state + " pull requests"
+        reason: "GitHub pull-request listing exceeded the bounded pagination limit for " + state
       };
     }
     visited.add(nextPath);
@@ -131,82 +129,27 @@ async function readPullRequestPage(apiPath, repositoryName, state, {
     if (status !== "ok") {
       return {
         status,
-        reason: "GitHub Search API returned HTTP " + response.status +
+        reason: "GitHub Pull Requests API returned HTTP " + response.status +
           " for state=" + state
       };
     }
 
     const page = await response.json();
-    if (!page || !Array.isArray(page.items) ||
-        !Number.isInteger(page.total_count) ||
-        typeof page.incomplete_results !== "boolean") {
-      return {
-        status: "error",
-        reason: "GitHub returned an unexpected Search API response for state=" + state
-      };
-    }
-    if (page.incomplete_results) {
-      return {
-        status: "partial",
-        reason: "GitHub marked the Search API result as incomplete for state=" + state
-      };
-    }
-    if (expectedTotalCount === null) expectedTotalCount = page.total_count;
-
-    for (const item of page.items) {
-      if (!Number.isInteger(item?.number) || !item.pull_request) {
-        return {
-          status: "error",
-          reason: "Search API returned a result that was not a pull request"
-        };
-      }
-
-      // Pull-request listing is discovered by Search API. Hydration uses the
-      // existing Contents: read token, avoiding a separate Pull requests scope.
-      const detailResponse = await request(
-        apiPath + "/pulls/" + item.number,
-        repositoryName,
-      );
-      const detailStatus = await classifyResponse(detailResponse);
-      if (detailStatus !== "ok") {
-        return {
-          status: detailStatus,
-          reason: "Could not hydrate pull request #" + item.number +
-            " through the Contents: read endpoint (HTTP " + detailResponse.status + ")"
-        };
-      }
-
-      const detail = await detailResponse.json();
-      if (!detail || detail.number !== item.number ||
-          detail.state !== state ||
-          typeof detail.title !== "string" ||
-          !detail.head || !detail.base) {
-        return {
-          status: "error",
-          reason: "GitHub returned incomplete pull request detail for #" + item.number
-        };
-      }
-      pullRequests.push(detail);
-    }
+    const validated = summarizePullRequestPage(page, state);
+    if (validated.status !== "ok") return validated;
+    pullRequests.push(...validated.pullRequests);
 
     nextPath = followPages
       ? nextGitHubApiPage(response.headers?.get?.("link"))
       : null;
   }
 
-  if (followPages && expectedTotalCount !== pullRequests.length) {
-    return {
-      status: "partial",
-      reason: "Open pull request search returned " + pullRequests.length +
-        " hydrated records, but GitHub reported " + expectedTotalCount
-    };
-  }
-
   return {
     status: "ok",
     pullRequests,
-    totalCount: expectedTotalCount ?? pullRequests.length,
-    sampled: !followPages && (expectedTotalCount ?? 0) > pullRequests.length
+    totalCount: pullRequests.length,
+    sampled: !followPages && pullRequests.length >= perPage,
+    retrievalMethod: "GitHub Pull Requests API with pagination"
   };
 }
 

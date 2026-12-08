@@ -21,10 +21,23 @@ The exact source revision passed public GitHub-hosted Ubuntu validation in [Brig
 
 The Archive audit now classifies failed manifest and backup-status responses before starting ref comparisons. A detected rate limit is returned as rate-limited and prevents further Archive-ref requests; permission failures remain incomplete rather than being mislabelled as rate limits. The new regression tests passed in the exact-source run.
 
-**What this evidence does not establish:** the latest private Brightdesk-AI Actions jobs have not been proven to allocate their own runners; previous attempts ended before the first step. The complete live 29-repository audit has not yet completed on the reviewed main branch. Workflow runs, jobs, check-runs and commit-status contexts remain outside the current Contents: read-only audit token. Archive backup/object integrity and a fresh restore remain unverified. Live Qwen/Gemini operation, autonomous source repair, product/Suite installers, actual application runtime acceptance and accessibility acceptance are also separate open gates.
+**What this evidence does not establish:** the latest private Brightdesk-AI Actions jobs have not been proven to allocate their own runners; previous attempts ended before the first step. The complete live 29-repository audit has not yet completed on the reviewed main branch. Workflow runs, jobs, check-runs and commit-status contexts remain outside the current Contents: read-only audit token. Archive backup/object integrity and a fresh restore remain unverified. Local Qwen chat and embedding inference have now passed a zero-spend Linux smoke test on the public hosted runner; Gemini operation, autonomous source repair, product/Suite installers, actual application runtime acceptance and accessibility acceptance remain separate open gates.
 
 Keep PR #39 draft until owner review. Do not mark the AI complete from source tests alone: the live portfolio audit, operational model evidence, controlled development-assistance scope and owner-approved release/acceptance evidence remain required.
 
+
+## Live local Qwen validation — 8 December 2026
+
+Brightdesk-AI local chat and embedding providers passed a live end-to-end smoke test on Brightdesk-Assets public GitHub-hosted Ubuntu run [#47977795325](https://github.com/conz20/Brightdesk-Assets/actions/runs/47977795325).
+
+- The private AI repository was checked out with a short-lived Contents: read-only token. The repository, validation branch and exact checkout SHA were masked before checkout logs.
+- The Linux native Rust Node-API bridge built successfully.
+- Local Qwen chat returned a real response through the Brightdesk-AI model coordinator with `zeroSpend: true`; a synthetic private-class input was blocked by policy.
+- Local Qwen embeddings returned **1,024 dimensions**. The native Rust bridge normalised the result to unit length.
+- llama.cpp and both Qwen model files were pinned to exact revisions and verified by SHA-256 before use. The servers used CPU-only inference and loopback-only endpoints.
+- The job completed successfully, revoked the temporary token, and removed model files and private logs. No paid model API, API key, macOS runner, private-data prompt or public artifact was used.
+
+**Scope:** Linux local-Qwen proof only. It does not verify Gemini, Windows/macOS operation, customer-machine performance, model quality on real engineering work, or a completed live 29-repository audit. Gemini remains disabled and unverified.
 
 ## Latest PR #39 follow-up — 8 December 2026
 

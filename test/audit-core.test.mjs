@@ -27,7 +27,8 @@ import {
   summarizePullRequestInventory,
   classifyAdobeBoundaryEvidence,
   summarizeReadmeEvidence,
-  summarizeAuditRun
+  summarizeAuditRun,
+  summarizeGitHubRequestFailure
 } from "../scripts/audit-core.mjs";
 
 test("language inventory covers repository source files while excluding generated trees", () => {
@@ -2279,4 +2280,41 @@ test("live portfolio inventory spaces Search and REST calls conservatively", asy
   assert.match(source, /const minimumIntervalMs = url\.includes\("\/search\/issues\?"\)\s*\?\s*3_500\s*:\s*750/);
   assert.match(source, /let githubRequestQueue = Promise\.resolve\(\)/);
   assert.match(source, /githubRequestQueue = pending\.then\(\(\) => undefined, \(\) => undefined\)/);
+});
+
+
+test("GitHub rate-limit diagnostics expose only endpoint stage and safe response metadata", async () => {
+  const core = await import("../scripts/audit-core.mjs");
+  assert.equal(typeof core.summarizeGitHubRequestFailure, "function");
+
+  const primary = core.summarizeGitHubRequestFailure(
+    new Response("{}", { status: 403, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": "1796700000" } }),
+    "rate-limited",
+    "repository-metadata"
+  );
+  assert.deepEqual(primary, {
+    stage: "repository-metadata",
+    classification: "rate-limited",
+    httpStatus: 403,
+    rateLimitCause: "primary-rate-limit",
+    remainingRequests: 0,
+    retryAfterPresent: false
+  });
+
+  const secondary = core.summarizeGitHubRequestFailure(
+    new Response("{}", { status: 403, headers: { "retry-after": "60", "x-ratelimit-remaining": "37" } }),
+    "rate-limited",
+    "pull-request-search"
+  );
+  assert.deepEqual(secondary, {
+    stage: "pull-request-search",
+    classification: "rate-limited",
+    httpStatus: 403,
+    rateLimitCause: "retry-after",
+    remainingRequests: 37,
+    retryAfterPresent: true
+  });
+
+  const serialized = JSON.stringify({ primary, secondary });
+  assert.doesNotMatch(serialized, /conz20|Brightdesk-|Private-Example|1796700000|https?:/i);
 });

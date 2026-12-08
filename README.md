@@ -303,26 +303,65 @@ See [SECURITY.md](SECURITY.md) and [Integration and Trust Boundaries](docs/INTEG
 
 ## Current implementation and verification status
 
-**Last reviewed: Wednesday, 2 December 2026.**  
-**Overall status: in development and not finished.** Brightdesk-AI is internal engineering infrastructure. It is not a customer product and is not release-ready.
+**Last reviewed: Tuesday, 8 December 2026.**  
+**Overall status: NOT COMPLETE.** Brightdesk-AI remains private internal engineering software, not a customer product. Passing source tests do not mean the full AI, live portfolio automation, or release/acceptance work is finished.
 
-### Latest exact-head checks
+### Current repository and exact validation revisions
 
-The latest available PR #39 check cycle reviewed here is for commit `746b6001ce041a2f574482e2fd16906451a01088`. The results below belong to that exact PR branch revision, not to the main branch:
+- **PR #39 head:** `fb9eaca39b18c805ba7bb8a19fd938876cf2110b` — open, draft, mergeable, and unmerged.
+- **Base:** `main` at `62b6d55ccaf41610afd48ae6fa7b2e85ee220c32`.
+- **Latest validated executable source:** `b413056a51abbdf5c9b4bec0763df960ceb9ab3e`.
+- A GitHub compare of the executable source revision to the current PR head shows three later commits touching only `README.md`, `SECURITY.md`, and `docs/IMPLEMENTATION_ROADMAP.md`; no application or workflow source files changed in that interval.
 
-| Workflow | Result | Evidence |
+### Hosted source-test evidence — passed
+
+Brightdesk-Assets GitHub-hosted Ubuntu run [#47968200922](https://github.com/conz20/Brightdesk-Assets/actions/runs/47968200922) checked out exact executable source revision `b413056a51abbdf5c9b4bec0763df960ceb9ab3e` and passed:
+
+- Rust formatting, Clippy with warnings denied, locked Rust workspace tests, and Linux Node-API native build.
+- All 14 isolated Node test-file buckets.
+- Native-required Brightdesk-AI Node suite: **274 passed, 0 failed**.
+- README freshness.
+
+The same workflow separately passed 49 focused Project #4 monitor tests and 213 tests for a different pinned monitor-source checkout. Those are separate results, not part of Brightdesk-AI's 274 tests. The protected-main portfolio token and Project #4 monitor step were skipped. **No live 29-repository audit and no Project #4 board read or write occurred.**
+
+### Brightdesk-AI's own Actions — blocked before execution
+
+The latest private workflow attempts for the current PR head `fb9eaca` were:
+
+| Workflow | Run | Result |
 | --- | --- | --- |
-| Documentation and security freshness | **Passed** | [Run 46672569267](https://github.com/conz20/Brightdesk-AI/actions/runs/46672569267) |
-| Rust Node-API engine | **Passed** | [Run 46672569244](https://github.com/conz20/Brightdesk-AI/actions/runs/46672569244) |
-| Brightdesk-AI unit tests | **209 passed, 0 failed** | [Run 46672569223](https://github.com/conz20/Brightdesk-AI/actions/runs/46672569223) |
-| Read-only portfolio inventory | **Incomplete; failed closed** | [Run 46668453707](https://github.com/conz20/Brightdesk-AI/actions/runs/46668453707) |
-| Portfolio Rust validation | **7 targets completed successfully; 4 still queued** | [Run 46672569168](https://github.com/conz20/Brightdesk-AI/actions/runs/46672569168) |
+| Ecosystem audit | [47968518584](https://github.com/conz20/Brightdesk-AI/actions/runs/47968518584) | Failed before a runner was assigned; unit-test job had zero steps; inventory skipped |
+| Rust Node-API engine | [47968518641](https://github.com/conz20/Brightdesk-AI/actions/runs/47968518641) | Failed before a runner was assigned; zero steps |
+| Documentation/security freshness | [47968518667](https://github.com/conz20/Brightdesk-AI/actions/runs/47968518667) | Failed before a runner was assigned; zero steps |
 
-The latest audit job for this PR revision was still running when this README was updated, so a final 29-repository inventory result is not yet available. The previous completed audit snapshot on commit `7edceb09d4806204b720e2e40a9471eab4eb237e` created its short-lived GitHub App token but was stopped by GitHub API rate-limit/abuse protection after partial inspection. Unchecked repositories must remain marked **not checked**; that is not evidence that they are missing or inaccessible.
+Each failed job reported `runner_id: 0` and an empty runner name. These are runner-start failures, **not failed source tests**. No unit test, inventory request, Rust build, or documentation check ran in those private jobs. The successful public Assets run is the executable-source test evidence; it does not prove that the private Brightdesk-AI Actions workflows can run.
 
-The seven successful portfolio Rust targets were **Pages, Sheets, Decks, Notes, Database, Forms, and Lists**. **Planner, To Do, Workspace, and Suite** stopped at source-toolchain preflight. Their inspected source revisions declare Node.js **24.22.3** and Rust **1.100.1**, rather than the approved Node.js **24.22.2** and Rust **1.99.1**. The workflow correctly stopped before compilation. Align those source declarations through their own reviewed repository changes; do not silently override them.
+### Capability and completion checklist
 
-The Node-API, documentation freshness, and 209 unit tests passed on this exact PR head. Seven portfolio targets have completed successfully and four remain queued; the audit inventory is still running. A successful unit-test job does not prove that the whole portfolio is verified.
+| Area | Verified position |
+| --- | --- |
+| Read-only auditor and regression tests | Implemented; source tests passed. A complete live 29-repository audit is **not yet verified**. |
+| Root README structural inspection | Implemented in the PR source; live all-repository completion is **not yet verified**. Structural checks do not replace semantic review. |
+| Rust code-intelligence engine and Node-API bridge | Linux format, lint, workspace tests, native build and native-required Node tests passed on the exact executable source revision. Windows and macOS runtime acceptance remain unverified. |
+| Qwen and Gemini model collaboration | Adapters and safeguards exist; live end-to-end model operation is **not verified**. Qwen smoke tests are manual and cost-gated; no paid runner was dispatched. |
+| Bounded development assistance | Analysis and proposal boundaries exist. The current implementation is read-only: it does not edit repositories, execute generated commands, create branches or pull requests, or merge changes. |
+| Autonomous repair and delivery | **Not implemented or accepted.** No self-writing, self-approval, self-merge, release publishing or unattended source repair is claimed. |
+| Project #4 integration | Monitor tests have passed on their pinned source checkout. This validation did not read or write the live board; scheduled reconciliation and live writes are not verified here. |
+| Product and suite release acceptance | Not an AI source-test result. Installer, cross-platform application, accessibility, upgrade/uninstall and customer release acceptance remain separate portfolio gates. |
+
+### Remaining work before Brightdesk-AI can be called complete
+
+1. Obtain a successful private GitHub-hosted run on the current exact PR head, or an approved equivalent that tests the same source without requiring paid overage or a personal computer.
+2. Complete and retain a live, exact-head read-only audit of all 29 approved repositories; record inaccessible, rate-limited and incomplete results as gaps, never as passes.
+3. Verify the intended model workflows end to end using an owner-approved zero-spend/local route or an explicitly approved cost-controlled test. Do not dispatch a paid model runner by default.
+4. Decide and implement the required level of development assistance. The existing read-only proposal workflow is not an autonomous repair system; any future write capability needs a separately tested approval gate.
+5. Keep Windows/macOS runtime checks, Project #4 live operation, Archive backup/restore and owner acceptance as distinct gates, with evidence attached to exact revisions.
+
+**Safety boundary:** routine validation must remain on GitHub-hosted runners. Do not increase billing limits, use personal/self-hosted hardware, expose secrets, broaden App permissions, activate Project #4 writes, start Archive backups/restores, merge PRs or publish releases as a workaround. PR #39 remains draft and unmerged.
+
+The dated sections that follow are retained as historical engineering records. Where an older status note conflicts with this current checkpoint, use this 8 December checkpoint; historical run results apply only to the exact revisions and dates named in those notes.
+
+---
 
 ### GitHub App and permission update — 2 December 2026
 

@@ -41,7 +41,7 @@ test("open issues and pull requests move automatically from evidence", () => {
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", linkedPullRequestStatus: "Done", hasAssignees: true }), "In progress");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true }), "In progress");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: false }), "In progress");
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true }), "In review");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, mergeable: "MERGEABLE" }), "In review");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: false, checksPassed: true }), "Backlog");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "Ready" }), "In progress");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, mergeable: "MERGEABLE", currentStatus: "Ready" }), "In review");
@@ -49,7 +49,7 @@ test("open issues and pull requests move automatically from evidence", () => {
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: false, currentStatus: "In progress" }), "Backlog");
 });
 
-  test("pull requests enter In review only when GitHub confirms mergeability", () => {
+test("pull requests enter In review only when GitHub confirms mergeability", () => {
     const reviewCandidate = {
       type: "PullRequest",
       state: "OPEN",
@@ -63,11 +63,6 @@ test("open issues and pull requests move automatically from evidence", () => {
     assert.equal(mapProjectStatus({ ...reviewCandidate, mergeable: "UNKNOWN" }), "In progress");
     assert.equal(mapProjectStatus(reviewCandidate), "In progress");
     assert.equal(mapProjectStatus({ ...reviewCandidate, mergeable: null }), "In progress");
-  });
-
-  test("the pull-request inventory requests GitHub mergeability", async () => {
-    const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
-    assert.match(source, /const PULL_REQUEST_QUERY = `[^\`]*\\bmergeable\\b/);
   });
 
 
@@ -841,6 +836,7 @@ test("historical issue and pull-request queries keep heavy review data off close
   const closedPrQuery = source.match(/const CLOSED_PULL_REQUEST_QUERY = ([^;]+);/)?.[1] || "";
   const openPrQuery = source.match(/const PULL_REQUEST_QUERY = ([^;]+);/)?.[1] || "";
   assert.ok(openPrQuery.includes("statusCheckRollup"));
+  assert.ok(openPrQuery.includes("mergeable"), "the open pull-request query must fetch mergeability");
   assert.ok(openPrQuery.includes("closingIssuesReferences(first:20)"));
   assert.ok(closedPrQuery.includes("merged"));
   assert.ok(closedPrQuery.includes("headRefName"));

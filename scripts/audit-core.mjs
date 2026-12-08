@@ -645,6 +645,28 @@ export function hasAuditFailures(results) {
  */
 export function summarizeAuditRun(results) {
   const repositories = normalizeInventory(results).known;
+  const failureCategory = (reason) => {
+    if (typeof reason !== "string" || !reason.trim()) return "not-reported";
+    const value = reason.toLowerCase();
+    if (/\\b429\\b|rate.?limit|abuse detection/.test(value)) return "rate-limited";
+    if (/\\b401\\b|bad credentials|requires authentication/.test(value)) return "authentication";
+    if (/\\b403\\b|forbidden|resource not accessible|permission/.test(value)) return "permission-denied";
+    if (/\\b404\\b|not found/.test(value)) return "not-found-or-hidden";
+    if (/\\b5\\d\\d\\b|internal server error|service unavailable/.test(value)) return "server-error";
+    if (/incomplete_results|search api.*incomplete|marked.*incomplete/.test(value)) return "search-incomplete";
+    if (/pagination|1000-result|repeated.*link/.test(value)) return "pagination-incomplete";
+    if (/timeout|timed out|abort|network|fetch failed/.test(value)) return "network-or-timeout";
+    return "other";
+  };
+  const summarizeFailureCategories = (readReason, readStatus) => {
+    const counts = Object.create(null);
+    for (const repository of repositories) {
+      if (readStatus(repository) === "ok") continue;
+      const category = failureCategory(readReason(repository));
+      counts[category] = (counts[category] ?? 0) + 1;
+    }
+    return Object.fromEntries(Object.entries(counts).sort(([left], [right]) => left.localeCompare(right)));
+  };
   const statusSets = {
     repository: new Set(["ok", "partial", "inaccessible", "rate-limited", "error", "incomplete", "not-checked"]),
     manifest: new Set(["ok", "missing", "partial", "inaccessible", "rate-limited", "error", "incomplete", "not-applicable", "manual-review-required"]),
@@ -673,7 +695,15 @@ export function summarizeAuditRun(results) {
     languageInventoryStatuses: summarize(repository => repository.languageInventoryStatus, statusSets.languageInventory),
     adobeBoundaryStatuses: summarize(repository => repository.adobeBoundaryStatus, statusSets.adobeBoundary),
     pullRequestInventoryStatuses: summarize(repository => repository.pullRequestInventory?.status, statusSets.pullRequestInventory),
-    readmeEvidenceStatuses: summarize(repository => repository.readmeEvidence?.status, statusSets.readmeEvidence)
+    readmeEvidenceStatuses: summarize(repository => repository.readmeEvidence?.status, statusSets.readmeEvidence),
+    repositoryFailureCategories: summarizeFailureCategories(
+      repository => repository.reason,
+      repository => repository.status
+    ),
+    pullRequestInventoryFailureCategories: summarizeFailureCategories(
+      repository => repository.pullRequestInventory?.reason,
+      repository => repository.pullRequestInventory?.status
+    )
   });
 }
 

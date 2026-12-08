@@ -2027,6 +2027,55 @@ test("aggregate audit summary reports counts only and never exposes repository i
   assert.equal(Object.keys(incompleteSummary).includes("repositories"), false);
 });
 
+test("aggregate audit summary classifies PR inventory failures without exposing private reasons", () => {
+  const complete = REPOSITORIES.map(repository => ({
+    name: repository.name,
+    status: "ok",
+    manifestStatus: "ok",
+    testInventoryStatus: "ok",
+    languageInventoryStatus: "ok",
+    adobeBoundaryStatus: "targeted",
+    adobeBoundary: { overall: "no-matches-in-scanned-files" },
+    pullRequestInventory: { status: "ok", openCount: 0, recentlyClosedCount: 0 },
+    readmeEvidence: { status: "captured" }
+  }));
+  const incomplete = complete.map((item, index) => {
+    if (index === 0) return {
+      ...item,
+      pullRequestInventory: {
+        status: "inaccessible",
+        reason: "GitHub returned HTTP 404 while loading pull requests for Brightdesk-Private-Example"
+      }
+    };
+    if (index === 1) return {
+      ...item,
+      pullRequestInventory: {
+        status: "partial",
+        reason: "GitHub Search API returned incomplete_results for Brightdesk-Private-Example"
+      }
+    };
+    if (index === 2) return {
+      ...item,
+      pullRequestInventory: {
+        status: "rate-limited",
+        reason: "GitHub API rate limit exceeded for Brightdesk-Private-Example"
+      }
+    };
+    return item;
+  });
+
+  const summary = summarizeAuditRun(incomplete);
+  assert.equal(summary.auditStatus, "incomplete");
+  assert.deepEqual(summary.pullRequestInventoryFailureCategories, {
+    "not-found-or-hidden": 1,
+    "rate-limited": 1,
+    "search-incomplete": 1
+  });
+
+  const serialized = JSON.stringify(summary);
+  assert.doesNotMatch(serialized, /Brightdesk-|Private-Example|HTTP 404|incomplete_results|rate limit exceeded|reason|url|sha|path/i);
+});
+
 test("live audit emits only a names-free aggregate summary marker for hosted diagnostics", async () => {
   const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
   assert.match(source, /summarizeAuditRun\(results\)/);

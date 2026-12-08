@@ -2598,3 +2598,11 @@ test("Git blob failures keep a dedicated names-free rate-limit signature", () =>
     /Resource not accessible|1796700000|600|https?:|Brightdesk-|conz20/i
   );
 });
+
+
+test("failed Git blob reads attach only safe request evidence to the audit result", async () => {
+  const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
+  assert.match(source, /requestFailureEvidence ??= summarizeGitHubRequestFailure\(/);
+  assert.match(source, /blobResponse,\s*blobStatus,\s*"git-blob"/);
+  assert.match(source, /\.\.\.\(requestFailureEvidence \? \{ requestFailureEvidence \} : \{\}\)/);
+});

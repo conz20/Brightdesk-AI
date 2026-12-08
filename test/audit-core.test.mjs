@@ -360,6 +360,25 @@ test("audit report records README blob identity without treating semantic review
   assert.match(report, /README semantic review=manual-review-required/);
 });
  
+test("audit report explicitly leaves Actions, Checks and commit-status evidence uncollected", () => {
+  const report = buildAuditReport({
+    checkedAt: "2026-12-08T00:00:00.000Z",
+    tokenConfigured: true,
+    results: [{
+      name: "Brightdesk-Pages",
+      status: "ok",
+      visibility: "public",
+      defaultBranch: "main",
+      rootEntries: ["README.md"]
+    }]
+  });
+
+  assert.match(report, /Workflow runs, jobs, steps and logs: not collected \(Actions: read not requested\)/);
+  assert.match(report, /Commit check-runs: not collected \(Checks: read not requested\)/);
+  assert.match(report, /Legacy commit-status contexts: not collected \(Commit statuses: read not requested\)/);
+  assert.match(report, /A PR head\/base SHA is not evidence that its CI checks passed/);
+});
+
 test("audit report includes manifest capabilities and identifies publishing release scripts", () => {
   const report = buildAuditReport({
     checkedAt: "2026-11-03T00:00:00.000Z",

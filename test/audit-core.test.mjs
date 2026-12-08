@@ -8,7 +8,8 @@ import {
   classifyGitHubResponse,
   getGitHubRetryDelayMs,
   isGitHubRetryDelaySafeForInstallationToken,
-  MAX_SAFE_GITHUB_RETRY_DELAY_MS,
+  GITHUB_INSTALLATION_TOKEN_LIFETIME_MS,
+  GITHUB_INSTALLATION_TOKEN_SAFETY_BUFFER_MS,
   buildAuditReport,
   normalizeInventory,
   summarizeManifest,
@@ -1221,6 +1222,7 @@ test("audit workflows run on hosted runners and keep cross-repository access own
   assert.ok(auditJob.includes("github.actor == github.repository_owner"));
   assert.ok(auditJob.includes("BRIGHTDESK_ECOSYSTEM_READ:"));
   assert.ok(auditJob.includes("GITHUB_TOKEN: ${{ github.token }}"));
+  assert.ok(workflow.includes("BRIGHTDESK_ECOSYSTEM_TOKEN_ISSUED_AT_MS"));
   assert.ok(auditJob.includes("persist-credentials: false"));
   assert.ok(auditJob.includes("GITHUB_STEP_SUMMARY"));
   assert.ok(!auditJob.includes("actions/upload-artifact@"));
@@ -1284,12 +1286,19 @@ test("GitHub retry delay uses a bounded fallback when headers are missing or inv
   assert.equal(getGitHubRetryDelayMs(new Headers({ "retry-after": "not-a-delay" }), 0, 12_000), 12_000);
   assert.equal(getGitHubRetryDelayMs(new Headers({ "x-ratelimit-remaining": "0", "x-ratelimit-reset": "not-a-time" }), 0), 60_000);
 });
-test("GitHub retry waits fail closed before a short-lived installation token can expire", () => {
-  assert.equal(isGitHubRetryDelaySafeForInstallationToken(MAX_SAFE_GITHUB_RETRY_DELAY_MS), true);
-  assert.equal(isGitHubRetryDelaySafeForInstallationToken(MAX_SAFE_GITHUB_RETRY_DELAY_MS + 1), false);
-  assert.equal(isGitHubRetryDelaySafeForInstallationToken(60 * 60 * 1_000), false);
-  assert.equal(isGitHubRetryDelaySafeForInstallationToken(-1), false);
-  assert.equal(isGitHubRetryDelaySafeForInstallationToken(Number.POSITIVE_INFINITY), false);
+test("GitHub retry waits stay inside the remaining installation-token lifetime", () => {
+  const issuedAt = 1_000_000;
+  const now = issuedAt + 10 * 60 * 1_000;
+  const remainingSafeWindow = GITHUB_INSTALLATION_TOKEN_LIFETIME_MS -
+    GITHUB_INSTALLATION_TOKEN_SAFETY_BUFFER_MS - (now - issuedAt);
+
+  assert.equal(remainingSafeWindow, 40 * 60 * 1_000);
+  assert.equal(isGitHubRetryDelaySafeForInstallationToken(remainingSafeWindow, issuedAt, now), true);
+  assert.equal(isGitHubRetryDelaySafeForInstallationToken(remainingSafeWindow + 1, issuedAt, now), false);
+  assert.equal(isGitHubRetryDelaySafeForInstallationToken(50 * 60 * 1_000, issuedAt, now), false);
+  assert.equal(isGitHubRetryDelaySafeForInstallationToken(1, Number.NaN, now), false);
+  assert.equal(isGitHubRetryDelaySafeForInstallationToken(-1, issuedAt, now), false);
+  assert.equal(isGitHubRetryDelaySafeForInstallationToken(1, issuedAt, issuedAt - 1), false);
 });
 
 test("live audit rejects unsafe installation-token waits before sleeping or retrying", async () => {

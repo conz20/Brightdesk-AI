@@ -220,7 +220,7 @@ test("standalone commit references resolve to existing issues in the same reposi
     defaultBranch: "main",
     commits: [{
       sha: headSha,
-      commit: { message: "fix(editor): restore selection; fixes #42 and #43", author: { date: "2026-12-08T01:00:00Z" } },
+      commit: { message: "fix(editor): restore selection; fixes #42 and closes #43", author: { date: "2026-12-08T01:00:00Z" } },
       files: [{ filename: "src/editor.ts" }]
     }],
     knownIssues: [

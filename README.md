@@ -15,7 +15,7 @@ It is an internal engineering tool. It is **not a customer product**, is not bun
 
 ## 8 December 2026 — audit coverage and runner-safety update
 
-The current PR #39 head is `984630924c8e23c8d5ad0f90d924b3e20927c8cf`. The audit token allow-list now contains all 28 repositories other than Brightdesk-AI, with Contents: read only. The auditor checks repository metadata, PR inventory and pinned source evidence across the 29-row inventory. Archives is handled as a recovery destination: the audit reads its manifest, backup status and ref evidence but skips recursive scanning of archived contents. The source-to-Archive ref comparison covers the other 28 repositories only.
+The current PR #39 head is `71605f2e8c8851c32e063c796d3659b9cd7d42a2`. The audit token allow-list now contains all 28 repositories other than Brightdesk-AI, with Contents: read only. The auditor checks repository metadata, PR inventory and pinned source evidence across the 29-row inventory. Archives is handled as a recovery destination: the audit reads its manifest, backup status and ref evidence but skips recursive scanning of archived contents. The source-to-Archive ref comparison covers the other 28 repositories only.
 
 The repository's own pull-request Actions jobs on this head have again failed before any runner step was recorded. No AI unit tests, README freshness checks, Rust formatting, Clippy, Rust tests or native build ran in those jobs. This is a runner-startup blocker, not a source-test result. Exact-head public validation is still needed before this PR can be considered verified.
 

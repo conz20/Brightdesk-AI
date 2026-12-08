@@ -1216,6 +1216,9 @@ test("audit workflows run on hosted runners and keep cross-repository access own
   assert.ok(!auditJob.includes("actions/upload-artifact@"));
 
   const repositoriesStart = auditJob.indexOf("          repositories: |");
+  assert.ok(auditJob.includes("permission-contents: read"));
+  assert.ok(!auditJob.includes("permission-pull-requests: read"));
+  assert.ok(!auditJob.includes("permission-issues: read"));
   const permissionsStart = auditJob.indexOf("          permission-contents: read", repositoriesStart);
   assert.ok(repositoriesStart >= 0 && permissionsStart > repositoriesStart);
   const requestedRepositories = auditJob

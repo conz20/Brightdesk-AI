@@ -36,9 +36,9 @@ function scheduleGitHubRequest(url, requestHeaders) {
 }
 
 async function request(path, repositoryName) {
-  // The Search API does not require Pull requests permission. Search is
-  // performed with the existing repository-scoped read token; each result is
-  // hydrated through GET /pulls/{number}, which accepts Contents: read.
+  // The Search API itself does not require fine-grained repository permissions.
+  // Full PR hydration uses GET /pulls/{number}, so the token requests only
+  // Pull requests: read alongside Contents: read; no Issues or write scope.
   const credential = selectAuditCredential(repositoryName, {
     currentRepositoryToken,
     ecosystemToken: token
@@ -177,7 +177,7 @@ async function inspectPullRequestInventory(apiPath, repositoryName) {
       searchReportedOpenCount: open.totalCount,
       searchReportedClosedCount: recentlyClosed.totalCount,
       closedSampled: recentlyClosed.sampled,
-      retrievalMethod: "GitHub Search API plus Contents: read PR-detail endpoint"
+      retrievalMethod: "GitHub Search API plus Pull requests: read PR-detail endpoint"
     };
   } catch (error) {
     return {

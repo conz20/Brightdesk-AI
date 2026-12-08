@@ -62,6 +62,19 @@ The permitted validation/daily job has these boundaries:
 
 This design has been reviewed against the public-runner boundary. **The security review is not merge approval.** Keep the workflow draft until the exact-head hosted tests, the names-free audit result, and the owner review have passed. Any change to the runner, token scope, trigger, report output, or data handling requires a renewed security review.
 
+## Zero-spend local Qwen smoke-test boundary
+
+A separate local-model smoke test was completed from the public Brightdesk-Assets GitHub-hosted Ubuntu runner in [run #47977795325](https://github.com/conz20/Brightdesk-Assets/actions/runs/47977795325). This workflow is distinct from the read-only portfolio audit and does not use the Project #4 board credential.
+
+- Brightdesk-AI source is checked out with a temporary GitHub App token scoped to **Contents: read for Brightdesk-AI only**. The token is revoked by action cleanup. The private repository name, validation branch and exact checkout SHA are masked before checkout logs.
+- The native Rust Node-API bridge is built on the ephemeral Linux runner. The model server is downloaded from a pinned llama.cpp release and both public Qwen model files are verified against fixed SHA-256 digests before execution.
+- Qwen chat and embedding servers bind to **127.0.0.1 only** and use CPU-only inference. No API key, remote inference endpoint, Gemini call, or metered provider is configured.
+- The chat prompt is synthetic public test text and is passed through the zero-spend model coordinator. A separate synthetic private-class input is confirmed blocked by coordinator policy; private repository content is not submitted to a model.
+- The embedding test submits synthetic code text to the local embedding provider and checks that the native Rust bridge returns a unit-normalised 1,024-dimensional vector.
+- Server logs, model files, temporary source logs and private checkout files remain on the ephemeral runner and are removed during cleanup. No model, log or report artifact is uploaded.
+
+This is **Linux local-Qwen smoke-test evidence only**. It does not establish Gemini operation, Windows/macOS operation, model quality for engineering tasks, all-machine performance, or customer-product readiness. Keep Gemini disabled unless its separately approved policy and zero-spend requirement can be satisfied. Do not enable paid macOS runners or paid APIs to extend this test. The hosted workflow and its owner-only trigger must remain under review; the successful run is evidence, not merge approval.
+
 ## Project #4 monitor credentials and board writes
 
 The Project #4 monitor has two independent credential boundaries:

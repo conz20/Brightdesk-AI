@@ -821,7 +821,7 @@ export function buildAuditReport({ checkedAt, results, tokenConfigured }) {
     "Workflow runs, jobs, steps and logs: not collected (Actions: read not requested)",
     "Commit check-runs: not collected (Checks: read not requested)",
     "Legacy commit-status contexts: not collected (Commit statuses: read not requested)",
-    "Evidence note: a PR head/base SHA is not evidence that its CI checks passed",
+    "Evidence note: A PR head/base SHA is not evidence that its CI checks passed",
     "",
     "## Approved applications (exactly ten)",
     "",

@@ -484,7 +484,8 @@ test("Project #4 links native issue/PR items and retains draft cards only for br
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
   assert.match(source, /addProjectV2ItemById/);
   assert.match(source, /addProjectV2DraftIssue/);
-  assert.ok(source.includes("projectItemCreationForSource(item)"));
+  assert.ok(source.includes("projectItemCreationForSource(item, { repositoryIsPublic: repositoryVisibility.get(item.repository) === \"public\" })"));
+  assert.match(source, /repository\.private === false \? \"public\" : repository\.private === true \? \"private\" : \"unknown\"/);
   assert.ok(source.includes("... on DraftIssue { id title body }"));
   assert.ok(source.includes("nodes { id type content {"));
   assert.ok(source.includes("nodes{id number title body url state stateReason assignees(first:1){totalCount}}"));
@@ -492,20 +493,37 @@ test("Project #4 links native issue/PR items and retains draft cards only for br
   assert.doesNotMatch(source, /projectTokenCapabilities\.repoScope/);
 });
 
-test("Project #4 source item creation separates native GitHub work items from branch drafts", () => {
-  assert.deepEqual(projectItemCreationForSource({ type: "Issue", id: "I_issue_123" }), {
+test("Project #4 native source linking is limited to public repositories without repo scope", () => {
+  assert.deepEqual(projectItemCreationForSource(
+    { type: "Issue", id: "I_public_issue_123" },
+    { repositoryIsPublic: true }
+  ), {
     kind: "linked",
-    contentId: "I_issue_123"
+    contentId: "I_public_issue_123"
   });
-  assert.deepEqual(projectItemCreationForSource({ type: "PullRequest", id: "PR_pr_456" }), {
+  assert.deepEqual(projectItemCreationForSource(
+    { type: "PullRequest", id: "PR_public_pr_456" },
+    { repositoryIsPublic: true }
+  ), {
     kind: "linked",
-    contentId: "PR_pr_456"
+    contentId: "PR_public_pr_456"
   });
-  assert.deepEqual(projectItemCreationForSource({ type: "Branch", id: "branch:conz20/Brightdesk-Pages:feature/example" }), {
-    kind: "draft"
-  });
-  assert.throws(() => projectItemCreationForSource({ type: "Issue" }), /source node ID/);
-  assert.throws(() => projectItemCreationForSource({ type: "PullRequest", id: " " }), /source node ID/);
+  assert.deepEqual(projectItemCreationForSource(
+    { type: "Issue", id: "I_private_issue_123" },
+    { repositoryIsPublic: false }
+  ), { kind: "source-draft" });
+  assert.deepEqual(projectItemCreationForSource(
+    { type: "PullRequest", id: "PR_private_pr_456" },
+    { repositoryIsPublic: false }
+  ), { kind: "source-draft" });
+  assert.deepEqual(projectItemCreationForSource(
+    { type: "Issue", id: "I_unknown_visibility_123" }
+  ), { kind: "source-draft" });
+  assert.deepEqual(projectItemCreationForSource(
+    { type: "Branch", id: "branch:conz20/Brightdesk-Pages:feature/example" }
+  ), { kind: "branch-draft" });
+  assert.throws(() => projectItemCreationForSource({ type: "Issue" }, { repositoryIsPublic: true }), /source node ID/);
+  assert.throws(() => projectItemCreationForSource({ type: "PullRequest", id: " " }, { repositoryIsPublic: true }), /source node ID/);
 });
 
 test("safe Project summary exposes only Workstream and Priority choice labels", () => {

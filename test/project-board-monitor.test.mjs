@@ -227,6 +227,14 @@ test("public monitor errors are actionable but never echo private API diagnostic
     "the GitHub App was denied issue or pull-request read access"
   );
   assert.equal(
+    safePublicError(new Error("Portfolio activity evidence is incomplete; Project #4 writes are blocked")),
+    "one or more portfolio activity sources were incomplete; no board writes are allowed"
+  );
+  assert.equal(
+    safePublicError(new Error("Brightdesk-Private: Actions: read permission was not provided to the portfolio reader")),
+    "Actions: read access is required to complete workflow and artifact inventory"
+  );
+  assert.equal(
     safePublicError(new Error("Unexpected response containing private item title and token-like content")),
     "an unexpected monitor error occurred"
   );

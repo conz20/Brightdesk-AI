@@ -2167,7 +2167,7 @@ test("aggregate audit summary classifies Adobe scan gaps without exposing file o
       adobeBoundaryStatus: "partial",
       adobeBoundary: {
         overall: "not-scanned",
-  assert.doesNotMatch(serialized, /Brightdesk-|Private-Example|src\/private|config\.json|HTTP 403|https?:\/\/|[a-f0-9]{40}|"reason"\s*:|"url"\s*:|"sha"\s*:|"path"\s*:/i);
+        reason: "Candidate evidence blob returned HTTP 403 for Brightdesk-Private-Example at src/private/config.json",
         candidateFiles: 48,
         omittedFiles: 32
       }
@@ -2210,7 +2210,7 @@ test("aggregate audit summary classifies Adobe scan gaps without exposing file o
   });
 
   const serialized = JSON.stringify(summary);
-  assert.doesNotMatch(serialized, /Brightdesk-|Private-Example|src\/private|config\.json|HTTP 403|reason|url|sha|path/i);
+  assert.doesNotMatch(serialized, /Brightdesk-|Private-Example|src\/private|config\.json|HTTP 403|https?:\/\/|[a-f0-9]{40}|"reason"\s*:|"url"\s*:|"sha"\s*:|"path"\s*:/i);
 });
 
 test("live audit emits only a names-free aggregate summary marker for hosted diagnostics", async () => {

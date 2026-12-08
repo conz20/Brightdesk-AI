@@ -2521,3 +2521,80 @@ test("aggregate summary records a safe metadata-stage rate-limit signature", asy
   });
   assert.doesNotMatch(JSON.stringify(summary), /Brightdesk-|Private-Example|conz20|https?:/i);
 });
+
+
+test("Git blob failures keep a dedicated names-free rate-limit signature", () => {
+  const denied = summarizeGitHubRequestFailure(
+    new Response(JSON.stringify({ message: "Resource not accessible by integration" }), { status: 403 }),
+    "inaccessible",
+    "git-blob"
+  );
+  const primary = summarizeGitHubRequestFailure(
+    new Response("{}", { status: 403, headers: {
+      "x-ratelimit-remaining": "0",
+      "x-ratelimit-reset": "1796700000"
+    } }),
+    "rate-limited",
+    "git-blob"
+  );
+  const secondary = summarizeGitHubRequestFailure(
+    new Response("{}", { status: 403, headers: {
+      "retry-after": "600",
+      "x-ratelimit-remaining": "37"
+    } }),
+    "rate-limited",
+    "git-blob"
+  );
+
+  assert.deepEqual(denied, {
+    stage: "git-blob",
+    classification: "inaccessible",
+    httpStatus: 403,
+    rateLimitCause: "not-rate-limited",
+    remainingRequests: null,
+    retryAfterPresent: false
+  });
+  assert.deepEqual(primary, {
+    stage: "git-blob",
+    classification: "rate-limited",
+    httpStatus: 403,
+    rateLimitCause: "primary-rate-limit",
+    remainingRequests: 0,
+    retryAfterPresent: false
+  });
+  assert.deepEqual(secondary, {
+    stage: "git-blob",
+    classification: "rate-limited",
+    httpStatus: 403,
+    rateLimitCause: "retry-after",
+    remainingRequests: 37,
+    retryAfterPresent: true
+  });
+
+  const complete = REPOSITORIES.map(repository => ({
+    name: repository.name,
+    status: "ok",
+    manifestStatus: "ok",
+    testInventoryStatus: "ok",
+    languageInventoryStatus: "ok",
+    adobeBoundaryStatus: "targeted",
+    adobeBoundary: { overall: "no-matches-in-scanned-files", candidateFiles: 0, omittedFiles: 0 },
+    pullRequestInventory: { status: "delegated" },
+    readmeEvidence: { status: "captured" }
+  }));
+  const evidence = [denied, primary, secondary];
+  const incomplete = complete.map((item, index) => index < evidence.length
+    ? { ...item, status: "partial", requestFailureEvidence: evidence[index] }
+    : item);
+  const summary = summarizeAuditRun(incomplete);
+
+  assert.deepEqual(summary.requestFailureEvidence, {
+    "git-blob:http-403:not-rate-limited:remaining-unknown:no-retry-after": 1,
+    "git-blob:http-403:primary-rate-limit:remaining-0:no-retry-after": 1,
+    "git-blob:http-403:retry-after:remaining-37:retry-after-present": 1
+  });
+  assert.doesNotMatch(
+    JSON.stringify(summary),
+    /Resource not accessible|1796700000|600|https?:|Brightdesk-|conz20/i
+  );
+});

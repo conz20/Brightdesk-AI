@@ -717,10 +717,10 @@ export function summarizeReadmeEvidence({ path, sha, content } = {}) {
     throw new TypeError("README evidence requires non-empty text");
   }
 
-  const lines = content.split(/\\r?\\n/);
-  const titleLine = lines.find(line => /^#\\s+/.test(line));
-  const title = titleLine ? titleLine.replace(/^#\\s+/, "").replace(/\\s+#+\\s*$/, "").trim() : null;
-  const headingCount = lines.filter(line => /^#{1,6}\\s+/.test(line)).length;
+  const lines = content.split(/\r?\n/);
+  const titleLine = lines.find(line => /^#\s+/.test(line));
+  const title = titleLine ? titleLine.replace(/^#\s+/, "").replace(/\s+#+\s*$/, "").trim() : null;
+  const headingCount = lines.filter(line => /^#{1,6}\s+/.test(line)).length;
 
   return Object.freeze({
     status: "captured",

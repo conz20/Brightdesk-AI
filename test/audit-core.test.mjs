@@ -2249,3 +2249,11 @@ test("aggregate audit summary exposes only scrubbed signatures for unclassified 
   const serialized = JSON.stringify(summary);
   assert.doesNotMatch(serialized, /Brightdesk-|Private-Example|#123|pulls\\/123|worker\\.mjs|https?:/i);
 });
+
+
+test("live portfolio inventory spaces Search and REST calls conservatively", async () => {
+  const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
+  assert.match(source, /const minimumIntervalMs = url\.includes\("\/search\/issues\?"\)\s*\?\s*3_500\s*:\s*750/);
+  assert.match(source, /let githubRequestQueue = Promise\.resolve\(\)/);
+  assert.match(source, /githubRequestQueue = pending\.then\(\(\) => undefined, \(\) => undefined\)/);
+});

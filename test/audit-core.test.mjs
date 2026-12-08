@@ -2067,6 +2067,20 @@ test("aggregate audit summary classifies PR inventory failures without exposing 
         reason: "GitHub API rate limit exceeded for Brightdesk-Private-Example"
       }
     };
+    if (index === 3) return {
+      ...item,
+      pullRequestInventory: {
+        status: "error",
+        reason: "GitHub Search API returned HTTP 422 for state=open pull requests"
+      }
+    };
+    if (index === 4) return {
+      ...item,
+      pullRequestInventory: {
+        status: "error",
+        reason: "GitHub returned an unexpected Search API response for state=open pull requests"
+      }
+    };
     return item;
   });
 
@@ -2075,7 +2089,9 @@ test("aggregate audit summary classifies PR inventory failures without exposing 
   assert.deepEqual(summary.pullRequestInventoryFailureCategories, {
     "not-found-or-hidden": 1,
     "rate-limited": 1,
-    "search-incomplete": 1
+    "request-rejected": 1,
+    "search-incomplete": 1,
+    "unexpected-response": 1
   });
 
   const serialized = JSON.stringify(summary);

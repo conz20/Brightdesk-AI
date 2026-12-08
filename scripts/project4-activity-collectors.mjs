@@ -185,11 +185,13 @@ export function summarizeArtifactInventory(artifacts, checkedAt = new Date().toI
     if (expiration === null && artifact.expired !== true) expiredUnknownCount += 1;
     return {
       id: Number.isSafeInteger(artifact.id) ? artifact.id : null,
+      repository: typeof artifact.repository === "string" ? artifact.repository : null,
       name: typeof artifact.name === "string" ? artifact.name : null,
       sizeInBytes: Number.isSafeInteger(artifact.size_in_bytes) ? artifact.size_in_bytes : null,
       expired,
       expiresAt: typeof artifact.expires_at === "string" ? artifact.expires_at : null,
-      workflowRunId: Number.isSafeInteger(artifact.workflow_run?.id) ? artifact.workflow_run.id : null
+      workflowRunId: Number.isSafeInteger(artifact.workflow_run?.id) ? artifact.workflow_run.id : null,
+      workflowRunHeadSha: typeof artifact.workflow_run?.head_sha === "string" ? artifact.workflow_run.head_sha : null
     };
   });
   return Object.freeze({

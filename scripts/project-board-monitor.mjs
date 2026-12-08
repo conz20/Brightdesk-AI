@@ -371,7 +371,7 @@ export function preferLinkedPullRequestStatus(previous, candidate) {
 }
 
 export function mapProjectStatus({
-  type, state, stateReason, isDraft = false, merged = false,
+  type, state, stateReason, isDraft = false, merged = false, mergeable = "UNKNOWN",
   currentStatus = null, checksPassed = false, hasChanges = false,
   hasAssignees = false, hasReadinessEvidence = false, hasActiveBranch = false,
   linkedPullRequestStatus = null
@@ -389,7 +389,7 @@ export function mapProjectStatus({
     if (state === "CLOSED") return null;
     if (state !== "OPEN") return null;
     if (!hasChanges) return "Backlog";
-    if (isDraft || !checksPassed) return "In progress";
+    if (isDraft || !checksPassed || mergeable !== "MERGEABLE") return "In progress";
     return "In review";
   }
   if (type === "Branch") return state === "OPEN" ? "In progress" : null;
@@ -502,7 +502,7 @@ const PROJECT_QUERY = [
 
 const ISSUE_QUERY = "query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){issues(first:100,after:$cursor,states:[OPEN]){pageInfo{hasNextPage endCursor}nodes{id number title body url state stateReason assignees(first:1){totalCount}}}}}";
 const CLOSED_ISSUE_QUERY = "query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){issues(first:100,after:$cursor,states:[CLOSED]){pageInfo{hasNextPage endCursor}nodes{id number title url state stateReason}}}}";
-const PULL_REQUEST_QUERY = `query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){pullRequests(first:100,after:$cursor,states:[OPEN]){pageInfo{hasNextPage endCursor}nodes{id number title url state isDraft merged changedFiles headRefName headRefOid baseRefOid closingIssuesReferences(first:20){nodes{id number}} commits(last:1){totalCount nodes{commit{oid statusCheckRollup{state contexts(first:1){totalCount checkRunCount checkRunCountsByState{state count} statusContextCount statusContextCountsByState{state count}}}}}}}}}}`;
+const PULL_REQUEST_QUERY = `query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){pullRequests(first:100,after:$cursor,states:[OPEN]){pageInfo{hasNextPage endCursor}nodes{id number title url state isDraft merged mergeable changedFiles headRefName headRefOid baseRefOid closingIssuesReferences(first:20){nodes{id number}} commits(last:1){totalCount nodes{commit{oid statusCheckRollup{state contexts(first:1){totalCount checkRunCount checkRunCountsByState{state count} statusContextCount statusContextCountsByState{state count}}}}}}}}}}`;
 const CLOSED_PULL_REQUEST_QUERY = `query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){pullRequests(first:100,after:$cursor,states:[CLOSED]){pageInfo{hasNextPage endCursor}nodes{id number title url state merged headRefName closingIssuesReferences(first:20){nodes{id number}}}}}}`;
 
 async function readProjectBoard(owner, token) {
@@ -786,7 +786,7 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
     }
     if (item.type !== "PullRequest") continue;
     const status = mapProjectStatus({
-      type: "PullRequest", state: item.state, merged: item.merged, isDraft: item.isDraft,
+      type: "PullRequest", state: item.state, merged: item.merged, isDraft: item.isDraft, mergeable: item.mergeable,
       hasChanges: pullRequestHasChanges(item), checksPassed: pullRequestChecksPassed(item)
     });
     for (const issue of item.closingIssuesReferences?.nodes || []) {
@@ -812,6 +812,7 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
       stateReason: item.stateReason,
       isDraft: item.isDraft,
       merged: item.merged,
+      mergeable: item.mergeable,
       hasChanges,
       checksPassed,
       hasAssignees: item.type === "Issue" && (item.assignees?.totalCount || 0) > 0,

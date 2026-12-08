@@ -654,7 +654,16 @@ export function summarizeAuditRun(results) {
     if (/\b404\b|not found/.test(value)) return "not-found-or-hidden";
     if (/\b5\d\d\b|internal server error|service unavailable/.test(value)) return "server-error";
     if (/\b400\b|\b422\b|validation failed/.test(value)) return "request-rejected";
-    if (/unexpected|not a pull request|incomplete pull request detail|response validation failed|hydrated records/.test(value)) return "unexpected-response";
+    if (/duplicate pull request number/.test(value)) return "duplicate-number";
+    if (/must have state/.test(value)) return "state-mismatch";
+    if (/must have a title/.test(value)) return "missing-title";
+    if (/must include exact 40-character head and base commit shas/.test(value)) return "missing-head-base-sha";
+    if (/pull request must be an object|open and recentlyclosed pull requests must be arrays/.test(value)) return "invalid-record-shape";
+    if (/open pull request search returned/.test(value)) return "search-count-mismatch";
+    if (/search api returned a result that was not a pull request/.test(value)) return "search-result-type";
+    if (/could not hydrate pull request/.test(value)) return "detail-hydration-failed";
+    if (/incomplete pull request detail/.test(value)) return "incomplete-pr-detail";
+    if (/unexpected|not a pull request|response validation failed|hydrated records/.test(value)) return "unexpected-response";
     if (/incomplete_results|search api.*incomplete|marked.*incomplete/.test(value)) return "search-incomplete";
     if (/pagination|1000-result|repeated.*link/.test(value)) return "pagination-incomplete";
     if (/timeout|timed out|abort|network|fetch failed/.test(value)) return "network-or-timeout";
@@ -702,6 +711,32 @@ export function summarizeAuditRun(results) {
     }
     return Object.fromEntries(Object.entries(counts).sort(([left], [right]) => left.localeCompare(right)));
   };
+  const summarizeAdobeCandidateFileBands = () => {
+    const bands = { "0": 0, "1-16": 0, "17-32": 0, "33-64": 0, "65-plus": 0, "not-reported": 0 };
+    for (const repository of repositories) {
+      const count = repository.adobeBoundary?.candidateFiles;
+      if (!Number.isInteger(count) || count < 0) bands["not-reported"] += 1;
+      else if (count === 0) bands["0"] += 1;
+      else if (count <= 16) bands["1-16"] += 1;
+      else if (count <= 32) bands["17-32"] += 1;
+      else if (count <= 64) bands["33-64"] += 1;
+      else bands["65-plus"] += 1;
+    }
+    return bands;
+  };
+  const summarizeAdobeOmittedFileBands = () => {
+    const bands = { "0": 0, "1-8": 0, "9-16": 0, "17-32": 0, "33-plus": 0, "not-reported": 0 };
+    for (const repository of repositories) {
+      const count = repository.adobeBoundary?.omittedFiles;
+      if (!Number.isInteger(count) || count < 0) bands["not-reported"] += 1;
+      else if (count === 0) bands["0"] += 1;
+      else if (count <= 8) bands["1-8"] += 1;
+      else if (count <= 16) bands["9-16"] += 1;
+      else if (count <= 32) bands["17-32"] += 1;
+      else bands["33-plus"] += 1;
+    }
+    return bands;
+  };
   const statusSets = {
     repository: new Set(["ok", "partial", "inaccessible", "rate-limited", "error", "incomplete", "not-checked"]),
     manifest: new Set(["ok", "missing", "partial", "inaccessible", "rate-limited", "error", "incomplete", "not-applicable", "manual-review-required"]),
@@ -739,7 +774,9 @@ export function summarizeAuditRun(results) {
       repository => repository.pullRequestInventory?.reason,
       repository => repository.pullRequestInventory?.status
     ),
-    adobeBoundaryFailureCategories: summarizeAdobeFailureCategories()
+    adobeBoundaryFailureCategories: summarizeAdobeFailureCategories(),
+    adobeCandidateFileBands: summarizeAdobeCandidateFileBands(),
+    adobeOmittedFileBands: summarizeAdobeOmittedFileBands()
   });
 }
 

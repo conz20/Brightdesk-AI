@@ -308,7 +308,7 @@ See [SECURITY.md](SECURITY.md) and [Integration and Trust Boundaries](docs/INTEG
 
 ### Current repository and validation revisions
 
-- **Current PR #39 head:** `ef2ac79a7a6db7bcdce927c911cc256d5f1dfce7` — open, draft, unmerged.
+- **Current PR #39:** open, draft and unmerged; the live head SHA is shown on the [pull request page](https://github.com/conz20/Brightdesk-AI/pull/39).
 - **Base:** `main` at `62b6d55ccaf41610afd48ae6fa7b2e85ee220c32`.
 - **Last fully validated executable source revision:** `b413056a51abbdf5c9b4bec0763df960ceb9ab3e`.
 - Since that tested source revision, this PR adds an aggregate, names-free audit summary in `scripts/audit-core.mjs` and `scripts/audit.mjs`, plus regression tests in `test/audit-core.test.mjs`. These later source changes are **not yet proven on the current exact PR head**. The README, security policy and roadmap also contain documentation updates.

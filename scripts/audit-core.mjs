@@ -432,6 +432,38 @@ export function summarizeArchiveState(manifestText, statusText, expectedReposito
 }
 
 /**
+ * Classify both pinned Archive readiness document responses before attempting
+ * the more expensive per-repository ref comparison. Rate limits must propagate
+ * to the caller so the auditor stops further GitHub API requests.
+ */
+export async function classifyArchiveReadinessResponses(
+  manifestResponse,
+  backupStatusResponse,
+  classifyResponse
+) {
+  if (!manifestResponse || !backupStatusResponse || typeof classifyResponse !== "function") {
+    throw new TypeError("Archive readiness classification requires two responses and a classifier");
+  }
+
+  const classify = response => response.ok
+    ? Promise.resolve("ok")
+    : classifyResponse(response);
+
+  const [manifestStatus, statusStatus] = await Promise.all([
+    classify(manifestResponse),
+    classify(backupStatusResponse)
+  ]);
+
+  const status = manifestStatus === "rate-limited" || statusStatus === "rate-limited"
+    ? "rate-limited"
+    : manifestStatus === "ok" && statusStatus === "ok"
+      ? "ok"
+      : "partial";
+
+  return Object.freeze({ status, manifestStatus, statusStatus });
+}
+
+/**
  * Compare the current source branch/tag refs with the stable Archive namespace.
  * A matching ref name and SHA proves only live ref coverage; it is not a Git
  * object, checksum, asset-readback or restore verification.

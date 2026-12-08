@@ -1,5 +1,5 @@
 const SHA_PATTERN = /^[a-f0-9]{40}$/i;
-const DOCUMENTATION_BASENAMES = /^(readme|security|contributing|code_of_conduct|changelog|license)(?:\\..*)?$/i;
+const DOCUMENTATION_BASENAMES = /^(readme|security|contributing|code_of_conduct|changelog|license)(?:\..*)?$/i;
 
 function requireArray(value, name) {
   if (!Array.isArray(value)) throw new TypeError(name + " must be an array");
@@ -28,7 +28,7 @@ function latestByReviewer(reviews) {
 
 export function isDocumentationPath(filePath) {
   if (typeof filePath !== "string" || !filePath.trim()) return false;
-  const normalized = filePath.replace(/\\/g, "/").replace(/^\\.\\//, "");
+  const normalized = filePath.replace(/\\/g, "/").replace(/^\.\//, "");
   const segments = normalized.split("/");
   const basename = segments.at(-1) || "";
   return segments.some((segment) => /^(docs?|documentation|help|guides?)$/i.test(segment))

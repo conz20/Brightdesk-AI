@@ -133,7 +133,7 @@ export function classifyCommitActivity({ owner, repository, defaultBranch, commi
       files: paths,
       documentationOnly: paths.every(isDocumentationPath),
       author: typeof committerLogin === "string" ? committerLogin : null,
-      automated: typeof committerLogin === "string" && /\\[bot\\]$/i.test(committerLogin)
+      automated: typeof committerLogin === "string" && /\[bot\]$/i.test(committerLogin)
     });
   }
   return { workItems, associated, inspectedCommits: seen.size };
@@ -210,7 +210,7 @@ export function classifyAgentActivity({ pullRequests, commits, workflowRuns }) {
   for (const pr of pullRequests) {
     if (!pr || typeof pr !== "object") throw new TypeError("pull-request entries must be objects");
     const actor = pr.author?.login || pr.user?.login;
-    if (typeof actor === "string" && /\\[bot\\]$/i.test(actor)) actors.add(actor);
+    if (typeof actor === "string" && /\[bot\]$/i.test(actor)) actors.add(actor);
     if (pr.merged === true || pr.mergedAt) result.applied += 1;
     else if (pr.state === "OPEN" && pr.isDraft === true) result.proposed += 1;
     else if (pr.state === "OPEN") result.running += 1;
@@ -230,7 +230,7 @@ export function classifyAgentActivity({ pullRequests, commits, workflowRuns }) {
   for (const run of workflowRuns) {
     if (!run || typeof run !== "object") throw new TypeError("workflow run entries must be objects");
     const actor = run.actor?.login;
-    if (typeof actor === "string" && /\\[bot\\]$/i.test(actor)) actors.add(actor);
+    if (typeof actor === "string" && /\[bot\]$/i.test(actor)) actors.add(actor);
     const status = String(run.status || "").toLowerCase();
     if (status === "queued" || status === "in_progress" || status === "waiting" || status === "requested") result.running += 1;
     else if (status === "completed") {

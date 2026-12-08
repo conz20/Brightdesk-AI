@@ -401,6 +401,7 @@ test("safe error classification never includes raw API paths, private names or r
 test("permission diagnostics separate check-rollup access from repository inventory access", async () => {
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
   assert.match(source, /query\.includes\("statusCheckRollup"\)/);
+  assert.ok(source.includes('query.includes("addProjectV2ItemById")'));
   assert.ok(source.includes('query.includes("addProjectV2DraftIssue")'));
   assert.match(source, /query\.includes\("updateProjectV2ItemFieldValue"\)/);
   assert.match(source, /GitHub GraphQL permission denied during /);

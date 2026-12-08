@@ -52,7 +52,7 @@ export function projectWorkstreamForRepository(repository) {
 
 export function draftSourceRepositoryFromBody(body, owner = "conz20") {
   if (typeof body !== "string") return null;
-  const match = body.match(/^Source:\s*https:\/\/github\.com\/([^/]+)\/(Brightdesk-[^/]+)\/(?:issues\/\d+|pull\/\d+|tree\/.+)\s*$/im);
+  const match = body.match(/^Source:\s*https:\/\/github\.com\/([^/]+)\/(Brightdesk-[^/]+)\/(?:issues\/\d+|pull\/\d+|tree\/.+|commit\/[a-f0-9]{7,40})\s*$/im);
   if (!match || match[1].toLowerCase() !== owner.toLowerCase()) return null;
   return match[2];
 }
@@ -628,7 +628,7 @@ async function readPreviousSuccessfulMonitorRun(owner, workflowToken) {
   const currentRunId = Number(process.env.GITHUB_RUN_ID);
   for (let page = 1; page <= 20; page += 1) {
     const payload = await restJson(
-      "/repos/" + owner + "/Brightdesk-Assets/actions/workflows/brightdesk-project4-monitor.yml/runs?branch=main&status=success&per_page=100&page=" + page,
+      "/repos/" + owner + "/Brightdesk-Assets/actions/workflows/brightdesk-project4-monitor.yml/runs?branch=main&status=completed&per_page=100&page=" + page,
       workflowToken
     );
     if (!Array.isArray(payload.workflow_runs)) throw new Error("GitHub returned an invalid prior workflow-run inventory");

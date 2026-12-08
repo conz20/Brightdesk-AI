@@ -2219,3 +2219,32 @@ test("live audit emits only a names-free aggregate summary marker for hosted dia
   assert.match(source, /JSON\.stringify\(safeAuditSummary\)/);
   assert.match(source, /writeFile\("brightdesk-audit-report\.md", report, "utf8"\)/);
 });
+
+
+test("aggregate audit summary exposes only scrubbed signatures for unclassified PR inventory failures", () => {
+  const complete = REPOSITORIES.map(repository => ({
+    name: repository.name,
+    status: "ok",
+    manifestStatus: "ok",
+    testInventoryStatus: "ok",
+    languageInventoryStatus: "ok",
+    adobeBoundaryStatus: "targeted",
+    adobeBoundary: { overall: "no-matches-in-scanned-files", candidateFiles: 0, omittedFiles: 0 },
+    pullRequestInventory: { status: "ok", openCount: 0, recentlyClosedCount: 0 },
+    readmeEvidence: { status: "captured" }
+  }));
+  const incomplete = complete.map((item, index) => index === 0 ? {
+    ...item,
+    pullRequestInventory: {
+      status: "error",
+      reason: "Unexpected response from Brightdesk-Private-Example pull request #123 at https://api.github.com/repos/conz20/Brightdesk-Private-Example/pulls/123 using src/private/worker.mjs:44"
+    }
+  } : item);
+
+  const summary = summarizeAuditRun(incomplete);
+  assert.deepEqual(summary.pullRequestInventoryUnclassifiedPatterns, {
+    "unexpected response from [repository] pull request # at [url] using [path]": 1
+  });
+  const serialized = JSON.stringify(summary);
+  assert.doesNotMatch(serialized, /Brightdesk-|Private-Example|#123|pulls\\/123|worker\\.mjs|https?:/i);
+});

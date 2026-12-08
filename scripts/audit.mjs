@@ -198,7 +198,9 @@ async function inspectPinnedPortfolioTree(apiPath, repositoryName, auditSnapshot
       const blobStatus = await classifyResponse(blobResponse);
       if (blobStatus !== "ok") {
         incomplete = true;
-        failureReason ??= "A candidate evidence blob returned HTTP " + blobResponse.status;
+        failureReason ??= blobStatus === "rate-limited"
+          ? "Stopped reading evidence blobs after GitHub rate-limit or abuse protection was detected"
+          : "A candidate evidence blob returned HTTP " + blobResponse.status;
         continue;
       }
 

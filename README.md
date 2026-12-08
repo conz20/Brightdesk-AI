@@ -323,9 +323,9 @@ See [SECURITY.md](SECURITY.md) and [Integration and Trust Boundaries](docs/INTEG
 
 ### Live 29-repository audit
 
-**Not yet complete.** The older owner-only live scan [Assets run #47990315391](https://github.com/conz20/Brightdesk-Assets/actions/runs/47990315391) is still in progress. It started before the 29-repository Contents-read preflight and token-age retry guard were added, so it cannot certify those later workflow changes or the latest AI source head. Its completed private checkout, Rust checks, Linux native build and Node suite are useful evidence, but no final aggregate scan result is available.
+**Not yet complete.** The older owner-only live scan [Assets run #47990315391](https://github.com/conz20/Brightdesk-Assets/actions/runs/47990315391) remains in progress and uses a pre-merge source snapshot. A fresh current-head full audit is queued as [Assets run #47994284772](https://github.com/conz20/Brightdesk-Assets/actions/runs/47994284772) behind it; GitHub currently reports that run as pending, so it has not started. No current-head aggregate result is available yet.
 
-A successful preflight has confirmed read-only Contents access across all 29 approved repositories, including all 16 private repositories. A fresh full scan still needs to run on the current source and workflow after the older scan is reconciled. The detailed report must remain on the ephemeral runner; only the approved aggregate summary may be surfaced. Root README capture is not semantic policy approval. Archive backup/object integrity, recovery bundles and a fresh restore are separate and remain unverified.
+A successful preflight [Assets run #47993271135](https://github.com/conz20/Brightdesk-Assets/actions/runs/47993271135) confirmed read-only Contents access across all 29 approved repositories, including all 16 private repositories. A fresh full scan is queued for the current source and workflow after the older scan releases the live-audit concurrency slot. The detailed report must remain on the ephemeral runner; only the approved aggregate summary may be surfaced. Root README capture is not semantic policy approval. Archive backup/object integrity, recovery bundles and a fresh restore are separate and remain unverified.
 
 ### Daily follow-on audit and Project #4 boundaries
 

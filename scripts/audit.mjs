@@ -163,6 +163,7 @@ async function inspectPinnedPortfolioTree(apiPath, repositoryName, auditSnapshot
     const selected = candidates.slice(0, ADOBE_AUDIT_FILE_LIMIT);
     const evidenceFiles = [];
     let evidenceBytes = 0;
+    let requestFailureEvidence = null;
     let incomplete = Boolean(tree.truncated) || candidates.length > selected.length;
     let failureReason = tree.truncated
       ? "GitHub truncated the recursive tree response"
@@ -197,6 +198,11 @@ async function inspectPinnedPortfolioTree(apiPath, repositoryName, auditSnapshot
       );
       const blobStatus = await classifyResponse(blobResponse);
       if (blobStatus !== "ok") {
+        requestFailureEvidence ??= summarizeGitHubRequestFailure(
+          blobResponse,
+          blobStatus,
+          "git-blob"
+        );
         incomplete = true;
         failureReason ??= blobStatus === "rate-limited"
           ? "Stopped reading evidence blobs after GitHub rate-limit or abuse protection was detected"
@@ -235,7 +241,8 @@ async function inspectPinnedPortfolioTree(apiPath, repositoryName, auditSnapshot
           ? "GitHub truncated the recursive tree response; language counts cover only returned paths"
           : null,
         adobeBoundaryStatus: incomplete ? "partial" : "targeted",
-        adobeBoundary
+        adobeBoundary,
+        ...(requestFailureEvidence ? { requestFailureEvidence } : {})
       }
     };
   } catch (error) {

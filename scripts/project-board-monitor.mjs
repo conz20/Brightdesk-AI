@@ -403,6 +403,19 @@ export function initialProjectStatus({ type, desiredStatus, hasChanges = false }
   return hasChanges ? "In progress" : "Backlog";
 }
 
+export function projectItemCreationForSource(item, { repositoryIsPublic = false } = {}) {
+  if (item?.type === "Issue" || item?.type === "PullRequest") {
+    if (typeof item.id !== "string" || !item.id.trim()) {
+      throw new TypeError("A GitHub issue or pull request source node ID is required for Project #4 tracking");
+    }
+    return repositoryIsPublic
+      ? { kind: "linked", contentId: item.id }
+      : { kind: "source-draft" };
+  }
+  if (item?.type === "Branch") return { kind: "branch-draft" };
+  throw new TypeError("Unsupported Brightdesk Project #4 source item type");
+}
+
 function authHeaders(token) {
   return {
     accept: "application/vnd.github+json",
@@ -452,7 +465,7 @@ function graphqlOperation(query, variables) {
   if (typeof query === "string" && query.includes("issues(") && query.includes("states:[CLOSED]")) return "closed issue history";
   if (typeof query === "string" && query.includes("statusCheckRollup")) return "open pull-request check rollup";
   if (variables && typeof variables.name === "string") return "open issue/PR inventory";
-  if (typeof query === "string" && query.includes("addProjectV2DraftIssue")) return "Project #4 card add";
+  if (typeof query === "string" && (query.includes("addProjectV2ItemById") || query.includes("addProjectV2DraftIssue"))) return "Project #4 card add";
   if (typeof query === "string" && query.includes("updateProjectV2ItemFieldValue")) return "Project #4 field update";
   return "Project #4 update";
 }
@@ -619,6 +632,14 @@ async function readAllUnlinkedBranchWorkItems(owner, repos, token) {
   }
   return { items, failures };
 }
+async function addProjectSourceItem(projectId, contentId, token) {
+  const mutation = "mutation($project:ID!,$content:ID!){addProjectV2ItemById(input:{projectId:$project,contentId:$content}){item{id}}}";
+  const data = await graphql(mutation, { project: projectId, content: contentId }, token);
+  const itemId = data?.addProjectV2ItemById?.item?.id;
+  if (!itemId) throw new Error("GitHub did not return the newly added Project item ID");
+  return itemId;
+}
+
 async function addProjectDraftItem(projectId, title, body, token) {
   const mutation = "mutation($project:ID!,$title:String!,$body:String){addProjectV2DraftIssue(input:{projectId:$project,title:$title,body:$body}){projectItem{id}}}";
   const data = await graphql(mutation, { project: projectId, title, body }, token);
@@ -703,6 +724,10 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
   const installedRepositories = await listInstallationRepositories(owner, repositoryToken);
   const repos = selectBrightdeskRepositories(installedRepositories);
   const repositoryNames = repos.map((repository) => repository.name);
+  const repositoryVisibility = new Map(repos.map((repository) => [
+    repository.name,
+    repository.private === false ? "public" : repository.private === true ? "private" : "unknown"
+  ]));
   if (!repos.length || new Set(repositoryNames).size !== repositoryNames.length ||
     repos.some((repository) => repository.owner?.login?.toLowerCase() !== owner.toLowerCase())) {
     throw new Error("GitHub App returned an empty, duplicate or out-of-owner Brightdesk inventory. No Project #4 changes were made.");
@@ -859,33 +884,52 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
         });
         continue;
       }
-      const sourceTitle = typeof item.title === "string" && item.title.trim() ? item.title.trim() : item.type;
-      const draftTitle = (item.type === "Branch"
-        ? "[Brightdesk] " + item.repository + " branch: " + item.branch
-        : "[Brightdesk] " + item.repository + " #" + item.number + ": " + sourceTitle).slice(0, 250);
-      if (typeof item.url !== "string" || !/^https:\/\/github\.com\//.test(item.url)) {
-        errors.push("Could not add " + item.repository + " #" + item.number + ": GitHub source URL was unavailable");
-        continue;
-      }
-      const draftBody = [
-        "Source: " + item.url,
-        "",
-        item.type === "Branch"
-          ? "This Project #4 draft card tracks a Brightdesk branch with commits ahead of the repository default branch and no pull-request record. Review the branch, decide whether to open a pull request, retain the work, or close the branch."
-          : "This Project #4 draft card tracks the linked Brightdesk repository item.",
-        "Keep the tracking marker below when editing this card so the monitor can match it safely.",
-        "",
-        "<!-- brightdesk-project4-source-id: " + item.id + " -->"
-      ].join("\n");
+      const creation = projectItemCreationForSource(item, {
+        repositoryIsPublic: repositoryVisibility.get(item.repository) === "public"
+      });
       let itemId;
-      try {
-        itemId = await addProjectDraftItem(project.id, draftTitle, draftBody, projectToken);
-        mutations += 1;
-      } catch (error) {
-        errors.push("Could not add a draft card for " + item.repository + " #" + item.number + ": " + (error instanceof Error ? error.message : "unknown error"));
-        continue;
+      let change;
+      if (creation.kind === "linked") {
+        try {
+          itemId = await addProjectSourceItem(project.id, creation.contentId, projectToken);
+          mutations += 1;
+        } catch (error) {
+          errors.push("Could not add a linked source item for " + item.repository + " #" + item.number + ": " + (error instanceof Error ? error.message : "unknown error"));
+          continue;
+        }
+        change = { action: "added linked source item", repository: item.repository, number: item.number, type: item.type, status: "Status pending" };
+      } else {
+        const isBranchDraft = creation.kind === "branch-draft";
+        const sourceTitle = typeof item.title === "string" && item.title.trim() ? item.title.trim() : item.type;
+        const draftTitle = (isBranchDraft
+          ? "[Brightdesk] " + item.repository + " branch: " + item.branch
+          : "[Brightdesk] " + item.repository + " #" + item.number + ": " + sourceTitle).slice(0, 250);
+        if (typeof item.url !== "string" || !/^https:\/\/github\.com\//.test(item.url)) {
+          errors.push("Could not add a draft reference card for " + item.repository + ": GitHub source URL was unavailable");
+          continue;
+        }
+        const draftBody = [
+          "Source: " + item.url,
+          "",
+          isBranchDraft
+            ? "This Project #4 draft card tracks a Brightdesk branch with commits ahead of the repository default branch and no pull-request record. Review the branch, decide whether to open a pull request, retain the work, or close the branch."
+            : "This Project #4 draft card references a Brightdesk issue or pull request from a private or visibility-unverified repository. The original GitHub item remains the source of truth.",
+          "Keep the tracking marker below when editing this card so the monitor can match it safely.",
+          "",
+          "<!-- brightdesk-project4-source-id: " + item.id + " -->"
+        ].join("\n");
+        try {
+          itemId = await addProjectDraftItem(project.id, draftTitle, draftBody, projectToken);
+          mutations += 1;
+        } catch (error) {
+          errors.push("Could not add a draft reference card for " + item.repository + ": " + (error instanceof Error ? error.message : "unknown error"));
+          continue;
+        }
+        change = {
+          action: isBranchDraft ? "added draft branch card" : "added private-source reference card",
+          repository: item.repository, number: item.number, type: item.type, status: "Status pending"
+        };
       }
-      const change = { action: "added draft card", repository: item.repository, number: item.number, type: item.type, status: "Status pending" };
       changes.push(change);
       byContent.set(item.id, { itemId, status: null });
       try {

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody, draftSourceRepositoryFromBody, projectWorkstreamForRepository, branchWorkItemFromComparison, issueHasReadinessEvidence, branchBelongsToIssue, preferLinkedPullRequestStatus, REQUIRED_WORKSTREAMS } from "../scripts/project-board-monitor.mjs";
+import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody, draftSourceRepositoryFromBody, projectWorkstreamForRepository, branchWorkItemFromComparison, issueHasReadinessEvidence, branchBelongsToIssue, preferLinkedPullRequestStatus, projectItemCreationForSource, REQUIRED_WORKSTREAMS } from "../scripts/project-board-monitor.mjs";
 
 test("pull-request progress requires an actual changed-file count, not merely different branch commits", () => {
   assert.equal(pullRequestHasChanges({
@@ -401,6 +401,7 @@ test("safe error classification never includes raw API paths, private names or r
 test("permission diagnostics separate check-rollup access from repository inventory access", async () => {
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
   assert.match(source, /query\.includes\("statusCheckRollup"\)/);
+  assert.ok(source.includes('query.includes("addProjectV2ItemById")'));
   assert.ok(source.includes('query.includes("addProjectV2DraftIssue")'));
   assert.match(source, /query\.includes\("updateProjectV2ItemFieldValue"\)/);
   assert.match(source, /GitHub GraphQL permission denied during /);
@@ -479,14 +480,50 @@ test("Project #4 stops before writes when a board item is redacted or its conten
   }]), /issue\/PR card details were unavailable/);
 });
 
-test("Project #4 creates draft cards rather than linking repository issues or pull requests", async () => {
+test("Project #4 links native issue/PR items and retains draft cards only for branch-only work", async () => {
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
+  assert.match(source, /addProjectV2ItemById/);
   assert.match(source, /addProjectV2DraftIssue/);
+  assert.match(source, /projectItemCreationForSource\(item,\s*\{\s*repositoryIsPublic:\s*repositoryVisibility\.get\(item\.repository\)\s*===\s*"public"\s*\}\)/);
+  assert.match(source, /repository\.private === false \? \"public\" : repository\.private === true \? \"private\" : \"unknown\"/);
   assert.ok(source.includes("... on DraftIssue { id title body }"));
   assert.ok(source.includes("nodes { id type content {"));
   assert.ok(source.includes("nodes{id number title body url state stateReason assignees(first:1){totalCount}}"));
-  assert.doesNotMatch(source, /addProjectV2ItemById/);
   assert.ok(source.includes("!projectTokenCapabilities.classicToken || !projectTokenCapabilities.projectScope"));
+  assert.doesNotMatch(source, /projectTokenCapabilities\.repoScope/);
+});
+
+test("Project #4 native source linking is limited to public repositories without repo scope", () => {
+  assert.deepEqual(projectItemCreationForSource(
+    { type: "Issue", id: "I_public_issue_123" },
+    { repositoryIsPublic: true }
+  ), {
+    kind: "linked",
+    contentId: "I_public_issue_123"
+  });
+  assert.deepEqual(projectItemCreationForSource(
+    { type: "PullRequest", id: "PR_public_pr_456" },
+    { repositoryIsPublic: true }
+  ), {
+    kind: "linked",
+    contentId: "PR_public_pr_456"
+  });
+  assert.deepEqual(projectItemCreationForSource(
+    { type: "Issue", id: "I_private_issue_123" },
+    { repositoryIsPublic: false }
+  ), { kind: "source-draft" });
+  assert.deepEqual(projectItemCreationForSource(
+    { type: "PullRequest", id: "PR_private_pr_456" },
+    { repositoryIsPublic: false }
+  ), { kind: "source-draft" });
+  assert.deepEqual(projectItemCreationForSource(
+    { type: "Issue", id: "I_unknown_visibility_123" }
+  ), { kind: "source-draft" });
+  assert.deepEqual(projectItemCreationForSource(
+    { type: "Branch", id: "branch:conz20/Brightdesk-Pages:feature/example" }
+  ), { kind: "branch-draft" });
+  assert.throws(() => projectItemCreationForSource({ type: "Issue" }, { repositoryIsPublic: true }), /source node ID/);
+  assert.throws(() => projectItemCreationForSource({ type: "PullRequest", id: " " }, { repositoryIsPublic: true }), /source node ID/);
 });
 
 test("safe Project summary exposes only Workstream and Priority choice labels", () => {

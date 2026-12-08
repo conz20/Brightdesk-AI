@@ -848,7 +848,9 @@ export function nextGitHubApiPage(linkHeader) {
 }
 
 export function getGitHubRetryDelayMs(headers, now = Date.now(), fallbackMs = 5_000) {
-  const maximumDelayMs = 360_000;
+  // GitHub's primary rate-limit window can reset up to one hour later.
+  // Never cap a primary reset or Retry-After below the server's instruction.
+  const maximumDelayMs = 3_600_000;
   const bounded = value => Math.min(maximumDelayMs, Math.max(0, value));
   const retryAfter = headers?.get?.("retry-after");
 

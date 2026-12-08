@@ -679,6 +679,30 @@ export function summarizeAuditRun(results) {
     }
     return Object.fromEntries(Object.entries(counts).sort(([left], [right]) => left.localeCompare(right)));
   };
+  const sanitizedFailurePattern = (reason) => {
+    if (typeof reason !== "string" || !reason.trim()) return "not-reported";
+    return reason.toLowerCase()
+      .replace(/https?:\\/\\/[^\\s)]+/g, "[url]")
+      .replace(/\\bbrightdesk-[a-z0-9_-]+\\b/gi, "[repository]")
+      .replace(/\\bconz20\\b/gi, "[owner]")
+      .replace(/#[0-9]+\\b/g, "#")
+      .replace(/\\b[a-f0-9]{40}\\b/gi, "[sha]")
+      .replace(/\\b(?:[a-z0-9._-]+\\/)+[a-z0-9._-]+(?::[0-9]+(?::[0-9]+)?)?/gi, "[path]")
+      .replace(/\\s+/g, " ")
+      .trim()
+      .slice(0, 160);
+  };
+  const summarizeUnclassifiedFailurePatterns = (readReason, readStatus) => {
+    const counts = Object.create(null);
+    for (const repository of repositories) {
+      if (readStatus(repository) === "ok") continue;
+      const reason = readReason(repository);
+      if (failureCategory(reason) !== "other") continue;
+      const pattern = sanitizedFailurePattern(reason);
+      counts[pattern] = (counts[pattern] ?? 0) + 1;
+    }
+    return Object.fromEntries(Object.entries(counts).sort(([left], [right]) => left.localeCompare(right)));
+  };
   const adobeFailureCategory = (reason) => {
     if (typeof reason !== "string" || !reason.trim()) return "not-reported";
     const value = reason.toLowerCase();
@@ -772,6 +796,10 @@ export function summarizeAuditRun(results) {
       repository => repository.status
     ),
     pullRequestInventoryFailureCategories: summarizeFailureCategories(
+      repository => repository.pullRequestInventory?.reason,
+      repository => repository.pullRequestInventory?.status
+    ),
+    pullRequestInventoryUnclassifiedPatterns: summarizeUnclassifiedFailurePatterns(
       repository => repository.pullRequestInventory?.reason,
       repository => repository.pullRequestInventory?.status
     ),

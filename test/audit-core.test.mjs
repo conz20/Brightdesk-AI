@@ -1240,7 +1240,7 @@ test("GitHub retry delay honours the primary rate-limit reset timestamp", () => 
 });
 
 test("GitHub retry delay uses a bounded fallback when headers are missing or invalid", () => {
-  assert.equal(getGitHubRetryDelayMs(new Headers(), 0), 5_000);
+  assert.equal(getGitHubRetryDelayMs(new Headers(), 0), 60_000);
   assert.equal(getGitHubRetryDelayMs(new Headers({ "retry-after": "not-a-delay" }), 0, 12_000), 12_000);
   assert.equal(getGitHubRetryDelayMs(new Headers({ "retry-after": "9999" }), 0), 360_000);
 });
@@ -2032,6 +2032,27 @@ test("aggregate audit summary reports counts only and never exposes repository i
   const serialized = JSON.stringify(incompleteSummary);
   assert.doesNotMatch(serialized, /Brightdesk-|https?:\/\/|[a-f0-9]{40}|"repositoryName"\s*:|"repoName"\s*:|"title"\s*:|"url"\s*:|"sha"\s*:|"reason"\s*:|"path"\s*:/i);
   assert.equal(Object.keys(incompleteSummary).includes("repositories"), false);
+});
+
+test("not-checked repositories are not counted as additional rate-limit failures", () => {
+  const stopped = REPOSITORIES.map((repository, index) => ({
+    name: repository.name,
+    status: index === 0 ? "rate-limited" : "not-checked",
+    reason: index === 0
+      ? "GitHub API rate limit exceeded"
+      : "Skipped after GitHub API rate-limit or abuse protection was detected.",
+    manifestStatus: "not-checked",
+    testInventoryStatus: "not-checked",
+    languageInventoryStatus: "not-checked",
+    adobeBoundaryStatus: "not-checked",
+    pullRequestInventory: { status: "not-checked" },
+    readmeEvidence: { status: "not-captured" }
+  }));
+  const summary = summarizeAuditRun(stopped);
+  assert.deepEqual(summary.repositoryFailureCategories, {
+    "not-checked-after-prior-failure": REPOSITORIES.length - 1,
+    "rate-limited": 1
+  });
 });
 
 test("aggregate audit summary classifies PR inventory failures without exposing private reasons", () => {

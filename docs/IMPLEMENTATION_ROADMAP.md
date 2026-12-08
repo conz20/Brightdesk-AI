@@ -8,7 +8,7 @@ This is a staged plan. A capability is not operational until implemented and tes
 
 ### Current AI source and exact-head evidence
 
-Brightdesk-AI PR [#39](https://github.com/conz20/Brightdesk-AI/pull/39) remains open, draft and unmerged at branch head `f1f3c657499c13307a5b90a0020941624735950a`; the latest executable source revision is `35b7563248e0ab4bc0e780c8b60997da040b133d`, and the later branch commit updates only `README.md`. The branch contains merge commit `2f254c3637bdace2f3b635655eb5729ddd3e1bdd`, synchronised with protected AI `main` at `69890be321f4a17d8a7ff3d6ac713b2446a684f2` (zero commits behind).
+Brightdesk-AI PR [#39](https://github.com/conz20/Brightdesk-AI/pull/39) remains open, draft and unmerged. The latest executable source revision is `35b7563248e0ab4bc0e780c8b60997da040b133d`; subsequent commits on this branch update documentation only and do not change that validated source. The branch contains merge commit `2f254c3637bdace2f3b635655eb5729ddd3e1bdd`, synchronised with protected AI `main` at `69890be321f4a17d8a7ff3d6ac713b2446a684f2` (zero commits behind).
 
 The merge imports the Project #4 acceptance safeguard: only issues closed with GitHub's `COMPLETED` reason move automatically to Done. Merging a pull request does not automatically move either its PR card or a linked issue to Done; owner acceptance is required.
 

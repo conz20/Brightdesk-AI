@@ -494,3 +494,12 @@ The monitor does **not** invent a Priority. The current repository label sets us
 ### Project #4 reopened-issue lifecycle safeguard
 
 The Project #4 monitor recalculates reopened issues from their current repository evidence. A previously merged linked pull request does not force an issue back to **Done** after the issue has been reopened; only a currently closed issue with GitHub's completed state reason is automatically marked Done.
+
+
+## Project #4 activity collector proposal — 8 December 2026
+
+Brightdesk-AI PR #63 adds a read-only collector layer for active pull-request reviews and review threads, standalone default-branch commits since the previous successful monitor run, commit-to-PR associations, documentation-only commit classification, release/tag metadata, workflow-run and Actions artifact metadata, and bot/agent activity summaries. Artifact files are not downloaded. Collection uses complete pagination and fails closed on missing cursors, duplicate entries, incomplete source access, missing previous-run baseline, or possibly truncated commit-file details.
+
+This collector code is proposed in [PR #63](https://github.com/conz20/Brightdesk-AI/pull/63), stacked on [PR #61](https://github.com/conz20/Brightdesk-AI/pull/61), which prevents a merged pull request from automatically becoming Done. Neither PR has been merged. The code is not active on the default branch and has not yet passed a complete, uncancelled portfolio validation workflow. The exact-head public runner passed the focused Project #4 tests and full Node suite (**225 passed, 0 failed**) but its separate 29-repository ecosystem-audit step was cancelled after audit output indicated success. Do not report the overall workflow as green.
+
+The optional Actions inventory requires an existing GitHub App installation permission of Actions: read across the portfolio. The workflow only requests this permission; it does not grant or change the App installation. If token creation or any repository read fails, coverage is incomplete and a future write-enabled reconciliation must stop. Project #4 itself remains read-only until a separately reviewed and approved design is available.

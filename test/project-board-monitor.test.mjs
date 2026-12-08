@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody, draftSourceRepositoryFromBody, projectWorkstreamForRepository, branchWorkItemFromComparison, issueHasReadinessEvidence, branchBelongsToIssue, preferLinkedPullRequestStatus, REQUIRED_WORKSTREAMS } from "../scripts/project-board-monitor.mjs";
+import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody, draftSourceRepositoryFromBody, projectWorkstreamForRepository, branchWorkItemFromComparison, issueHasReadinessEvidence, branchBelongsToIssue, preferLinkedPullRequestStatus, projectItemCreationForSource, REQUIRED_WORKSTREAMS } from "../scripts/project-board-monitor.mjs";
 
 test("pull-request progress requires an actual changed-file count, not merely different branch commits", () => {
   assert.equal(pullRequestHasChanges({
@@ -479,14 +479,32 @@ test("Project #4 stops before writes when a board item is redacted or its conten
   }]), /issue\/PR card details were unavailable/);
 });
 
-test("Project #4 creates draft cards rather than linking repository issues or pull requests", async () => {
+test("Project #4 links native issue/PR items and retains draft cards only for branch-only work", async () => {
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
+  assert.match(source, /addProjectV2ItemById/);
   assert.match(source, /addProjectV2DraftIssue/);
+  assert.ok(source.includes("projectItemCreationForSource(item)"));
   assert.ok(source.includes("... on DraftIssue { id title body }"));
   assert.ok(source.includes("nodes { id type content {"));
   assert.ok(source.includes("nodes{id number title body url state stateReason assignees(first:1){totalCount}}"));
-  assert.doesNotMatch(source, /addProjectV2ItemById/);
   assert.ok(source.includes("!projectTokenCapabilities.classicToken || !projectTokenCapabilities.projectScope"));
+  assert.doesNotMatch(source, /projectTokenCapabilities\.repoScope/);
+});
+
+test("Project #4 source item creation separates native GitHub work items from branch drafts", () => {
+  assert.deepEqual(projectItemCreationForSource({ type: "Issue", id: "I_issue_123" }), {
+    kind: "linked",
+    contentId: "I_issue_123"
+  });
+  assert.deepEqual(projectItemCreationForSource({ type: "PullRequest", id: "PR_pr_456" }), {
+    kind: "linked",
+    contentId: "PR_pr_456"
+  });
+  assert.deepEqual(projectItemCreationForSource({ type: "Branch", id: "branch:conz20/Brightdesk-Pages:feature/example" }), {
+    kind: "draft"
+  });
+  assert.throws(() => projectItemCreationForSource({ type: "Issue" }), /source node ID/);
+  assert.throws(() => projectItemCreationForSource({ type: "PullRequest", id: " " }), /source node ID/);
 });
 
 test("safe Project summary exposes only Workstream and Priority choice labels", () => {

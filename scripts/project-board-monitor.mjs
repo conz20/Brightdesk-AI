@@ -891,7 +891,6 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
         }
         change = { action: "added linked source item", repository: item.repository, number: item.number, type: item.type, status: "Status pending" };
       } else {
-        const sourceTitle = typeof item.title === "string" && item.title.trim() ? item.title.trim() : item.type;
         const draftTitle = ("[Brightdesk] " + item.repository + " branch: " + item.branch).slice(0, 250);
         if (typeof item.url !== "string" || !/^https:\/\/github\.com\//.test(item.url)) {
           errors.push("Could not add " + item.repository + " branch card: GitHub source URL was unavailable");

@@ -484,7 +484,7 @@ test("Project #4 links native issue/PR items and retains draft cards only for br
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
   assert.match(source, /addProjectV2ItemById/);
   assert.match(source, /addProjectV2DraftIssue/);
-  assert.ok(source.includes("projectItemCreationForSource(item, { repositoryIsPublic: repositoryVisibility.get(item.repository) === \"public\" })"));
+  assert.match(source, /projectItemCreationForSource\(item,\s*\{\s*repositoryIsPublic:\s*repositoryVisibility\.get\(item\.repository\)\s*===\s*"public"\s*\}\)/);
   assert.match(source, /repository\.private === false \? \"public\" : repository\.private === true \? \"private\" : \"unknown\"/);
   assert.ok(source.includes("... on DraftIssue { id title body }"));
   assert.ok(source.includes("nodes { id type content {"));

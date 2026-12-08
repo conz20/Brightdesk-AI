@@ -33,7 +33,7 @@ export function isDocumentationPath(filePath) {
   const basename = segments.at(-1) || "";
   return segments.some((segment) => /^(docs?|documentation|help|guides?)$/i.test(segment))
     || DOCUMENTATION_BASENAMES.test(basename)
-    || /\\.(md|mdx|rst|adoc)$/i.test(basename);
+    || /\.(md|mdx|rst|adoc)$/i.test(basename);
 }
 
 export function summarizePullRequestReviews({ headSha, reviews, threads }) {
@@ -48,10 +48,18 @@ export function summarizePullRequestReviews({ headSha, reviews, threads }) {
   let changesRequested = 0;
   let comments = 0;
   let staleReviews = 0;
+  let unknownFreshnessReviews = 0;
   for (const { review } of latest.values()) {
     const state = String(review.state || "").toUpperCase();
     const reviewSha = review.commit?.oid || review.commit_id || review.commitSha || null;
-    if (reviewSha && reviewSha.toLowerCase() !== headSha.toLowerCase()) staleReviews += 1;
+    if (!reviewSha) {
+      unknownFreshnessReviews += 1;
+      continue;
+    }
+    if (reviewSha.toLowerCase() !== headSha.toLowerCase()) {
+      staleReviews += 1;
+      continue;
+    }
     if (state === "APPROVED") approvals += 1;
     else if (state === "CHANGES_REQUESTED") changesRequested += 1;
     else if (state === "COMMENTED") comments += 1;
@@ -63,8 +71,8 @@ export function summarizePullRequestReviews({ headSha, reviews, threads }) {
     if (!thread || typeof thread !== "object" || typeof thread.isResolved !== "boolean") {
       throw new TypeError("review thread entries must include isResolved");
     }
-    if (!thread.isResolved) unresolvedThreads += 1;
     if (thread.isOutdated === true) outdatedThreads += 1;
+    if (!thread.isResolved && thread.isOutdated !== true) unresolvedThreads += 1;
   }
 
   return Object.freeze({
@@ -74,25 +82,30 @@ export function summarizePullRequestReviews({ headSha, reviews, threads }) {
     changesRequested,
     comments,
     staleReviews,
+    unknownFreshnessReviews,
     unresolvedThreads,
     outdatedThreads,
     hasBlockingReview: changesRequested > 0 || unresolvedThreads > 0
   });
 }
 
-export function classifyCommitActivity({ owner, repository, defaultBranch, commits, associatedPullRequestsBySha = {} }) {
+export function classifyCommitActivity({
+  owner, repository, defaultBranch, commits,
+  associatedPullRequestsBySha = {}, knownIssues = []
+}) {
   if (typeof owner !== "string" || !owner.trim()) throw new TypeError("owner is required");
   if (typeof repository !== "string" || !/^Brightdesk-[^/]+$/.test(repository)) {
     throw new TypeError("a Brightdesk repository name is required");
   }
   if (typeof defaultBranch !== "string" || !defaultBranch.trim()) throw new TypeError("defaultBranch is required");
   requireArray(commits, "commits");
+  requireArray(knownIssues, "knownIssues");
   if (!associatedPullRequestsBySha || typeof associatedPullRequestsBySha !== "object" || Array.isArray(associatedPullRequestsBySha)) {
     throw new TypeError("associatedPullRequestsBySha must be an object");
   }
 
   const seen = new Set();
-  const workItems = [];
+  const activityRecords = [];
   const associated = [];
   for (const entry of commits) {
     if (!entry || typeof entry !== "object") throw new TypeError("commit entries must be objects");
@@ -116,15 +129,29 @@ export function classifyCommitActivity({ owner, repository, defaultBranch, commi
       return file.filename;
     });
     const message = String(entry.commit?.message || entry.message || "").trim();
-    const subject = (message.split(/\\r?\\n/, 1)[0] || "Untitled commit").slice(0, 180);
+    const subject = (message.split(/\r?\n/, 1)[0] || "Untitled commit").slice(0, 180);
     const committerLogin = entry.author?.login || entry.committer?.login || null;
-    workItems.push({
+    const referencedIssueNumbers = [...new Set(
+      [...message.matchAll(/(?:^|[^A-Za-z0-9_])#(\d+)\b/g)].map((match) => Number(match[1]))
+    )];
+    const relatedIssues = knownIssues
+      .filter((issue) => issue && issue.type === "Issue" && issue.repository === repository &&
+        Number.isSafeInteger(issue.number) && referencedIssueNumbers.includes(issue.number))
+      .map((issue) => ({
+        id: issue.id,
+        number: issue.number,
+        title: issue.title || null,
+        url: issue.url || null,
+        state: issue.state || null
+      }));
+
+    // A commit on the default branch is completed source activity, not new backlog work.
+    // Preserve its evidence and issue links without creating a duplicate Project card.
+    activityRecords.push({
       id: "commit:" + owner + "/" + repository + ":" + sha,
-      type: "Commit",
-      state: "OPEN",
+      type: "CommitActivity",
       repository,
       defaultBranch,
-      branch: defaultBranch,
       sha,
       title: subject,
       url: "https://github.com/" + owner + "/" + repository + "/commit/" + sha,
@@ -132,13 +159,14 @@ export function classifyCommitActivity({ owner, repository, defaultBranch, commi
       changedFiles: files.length,
       files: paths,
       documentationOnly: paths.every(isDocumentationPath),
+      referencedIssueNumbers,
+      relatedIssues,
       author: typeof committerLogin === "string" ? committerLogin : null,
       automated: typeof committerLogin === "string" && /\[bot\]$/i.test(committerLogin)
     });
   }
-  return { workItems, associated, inspectedCommits: seen.size };
+  return { workItems: [], activityRecords, associated, inspectedCommits: seen.size };
 }
-
 export function summarizeReleaseInventory(releases, tags) {
   requireArray(releases, "releases");
   requireArray(tags, "tags");

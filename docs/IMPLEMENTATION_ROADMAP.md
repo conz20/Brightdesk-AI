@@ -8,14 +8,16 @@ This is a staged plan. A capability is not operational until implemented and tes
 
 ### Current AI source and exact-head evidence
 
-The active source proposal is Brightdesk-AI PR [#39](https://github.com/conz20/Brightdesk-AI/pull/39), still open, draft and unmerged. The latest tested executable source revision is `4dd6e667a9e603a6394302ebb6de3cb03ff42bd1`. Subsequent commits in the PR update README and roadmap status only; they do not change the tested executable source. The branch is six commits behind current protected main at `69890be321f4a17d8a7ff3d6ac713b2446a684f2`. Reconcile the base and repeat exact-head checks before owner approval or merge.
+The active source proposal is Brightdesk-AI PR [#39](https://github.com/conz20/Brightdesk-AI/pull/39), still open, draft and unmerged, at current source head `06974503110e2174d24c39e389cdb900d5dae532`. Since the earlier 128-file Adobe evidence cap revision, the source raises the per-repository evidence candidate limit to **512 files**, with its regression test updated. Assets hosted run [#47990056418](https://github.com/conz20/Brightdesk-Assets/actions/runs/47990056418) verified the exact private AI checkout and passed formatting, bridge syntax, Clippy, Rust workspace tests, Linux native build and **293/293 Node tests across 14 isolated buckets**. This push-validation run skipped the live portfolio audit. The branch is six commits behind current protected main at `69890be321f4a17d8a7ff3d6ac713b2446a684f2`; reconcile the base and repeat validation before approval or merge.
 
-Brightdesk-Assets public GitHub-hosted run [#47988711425](https://github.com/conz20/Brightdesk-Assets/actions/runs/47988711425) checked out exact executable source revision `4dd6e667a9e603a6394302ebb6de3cb03ff42bd1` and passed:
+The earlier Brightdesk-Assets public GitHub-hosted run [#47988711425](https://github.com/conz20/Brightdesk-Assets/actions/runs/47988711425) checked out executable source revision `4dd6e667a9e603a6394302ebb6de3cb03ff42bd1` and passed:
 - Rust formatting, Rust bridge syntax, Clippy with warnings denied, and locked Rust workspace tests.
 - Linux Rust Node-API native build.
 - All 14 isolated Node test-file buckets: **293 passed, 0 failed**.
 
 A further hosted validation [#47989375478](https://github.com/conz20/Brightdesk-Assets/actions/runs/47989375478) passed the private AI checkout, exact-source verification, Rust checks, Linux native build and complete native-required Node suite again. Because it was an owner-branch push validation, the live 29-repository audit step was deliberately skipped. This run is not a live portfolio-audit result.
+
+The latest source follow-up [#47990056418](https://github.com/conz20/Brightdesk-Assets/actions/runs/47990056418) checked the current AI PR source at that time, including the increase in the Adobe evidence-file cap from 128 to 512 and its updated regression test. It passed Rust formatting, module syntax, Clippy, workspace tests, the Linux native build and **293/293 Node tests across 14 isolated buckets**. Its unmarked validation push skipped the live 29-repository audit.
 
 The corresponding private Brightdesk-AI Actions attempts on the tested source head — ecosystem audit [#47987623351](https://github.com/conz20/Brightdesk-AI/actions/runs/47987623351), documentation/security freshness [#47987623264](https://github.com/conz20/Brightdesk-AI/actions/runs/47987623264), and Rust Node-API [#47987623288](https://github.com/conz20/Brightdesk-AI/actions/runs/47987623288) — failed before any job steps were allocated. These runner-start failures are not source-test failures and do not count as successful private workflow execution.
 

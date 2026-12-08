@@ -2095,6 +2095,21 @@ test("direct pull-request list pages reject duplicate numbers, state mismatch an
   assert.equal(summarizePullRequestPage([missingBase], "open").status, "error");
 });
 
+test("direct closed pull-request listing preserves merged_at status", () => {
+  const summary = summarizePullRequestInventory({
+    open: [],
+    recentlyClosed: [{
+      number: 9,
+      state: "closed",
+      title: "Merged example",
+      head: { ref: "feature", sha: "a".repeat(40) },
+      base: { ref: "main", sha: "b".repeat(40) },
+      merged_at: "2026-12-08T00:00:00Z"
+    }]
+  });
+  assert.equal(summary.recentlyClosed[0].merged, true);
+});
+
 test("direct pull-request list pages reject malformed payloads without leaking details", () => {
   for (const payload of [null, {}, "private", [null], [{ number: 1 }]]) {
     const result = summarizePullRequestPage(payload, "open");

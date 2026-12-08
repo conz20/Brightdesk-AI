@@ -241,3 +241,12 @@ No repository backup, restore, customer release or Project #4 board mutation is 
 ### Exact-head test result — 7 December 2026
 
 The public Assets validation run [#47762775095](https://github.com/conz20/Brightdesk-Assets/actions/runs/47762775095) tested Brightdesk-AI PR #39 exact head `6d39ed8f3644d9f3cf1c37cb1dc8d67e81eab5ca`. Focused Project #4 tests passed 46/46, the full AI Node suite passed 262/262, Developer Tools PR #18 passed 251 Node tests, PR #19 passed 254 Node and 32 Python tests, PR #21 passed 253 Node tests, and AI PR #28 passed 320 Node tests. The public source-validation workflow did not read or change Project #4.
+
+
+## 8 December 2026 — complete read-only audit and exact-head validation
+
+The audit workflow now has an explicit Contents: read allow-list for all **28 repositories other than Brightdesk-AI**, including Brightdesk-Archives and Brightdesk-Resource-Delivery. Brightdesk-AI continues to use its own workflow-scoped Contents: read token. The Archive audit reads metadata, root entries, its manifest, backup-status document and refs; it skips recursive Archive-tree inspection. Ref parity checks cover the other 28 repositories only. No backup credential, Archive write, backup creation or restore is part of the audit.
+
+The current executable source revision `7f472261990c0c334599a0ea85b6f10dcc1de32a` was validated by the public GitHub-hosted Ubuntu run [Brightdesk-Assets #47955623062](https://github.com/conz20/Brightdesk-Assets/actions/runs/47955623062). The exact private checkout and README freshness passed. Rust formatting, Clippy with warnings denied, locked Rust workspace tests, Linux Node-API native build and native-required Node tests passed (**267 passed, 0 failed**). The public run completed successfully with no failed steps. The AI repository's own pull-request workflow jobs still failed before their first runner step; they are runner-startup failures, not test failures. The public validation is the executed source evidence for this exact AI commit.
+
+The branch-validation workflow had the main-only portfolio token and Project #4 monitor step skipped. It used short-lived repository read access only; no board read/write, workflow dispatch/rerun, secret change, permission change, release or Archive operation occurred. This validation does not certify the complete 29-repository live audit or any product/platform release.

@@ -26,7 +26,8 @@ import {
   summarizeLanguageInventory,
   summarizePullRequestInventory,
   classifyAdobeBoundaryEvidence,
-  summarizeReadmeEvidence
+  summarizeReadmeEvidence,
+  summarizeAuditRun
 } from "../scripts/audit-core.mjs";
 
 test("language inventory covers repository source files while excluding generated trees", () => {
@@ -1988,4 +1989,40 @@ test("Archive readiness permission failures stay partial rather than being label
   assert.equal(result.status, "partial");
   assert.equal(result.manifestStatus, "inaccessible");
   assert.equal(result.statusStatus, "ok");
+});
+
+test("aggregate audit summary reports counts only and never exposes repository identities", () => {
+  const complete = REPOSITORIES.map(repository => ({
+    name: repository.name,
+    status: "ok",
+    manifestStatus: "ok",
+    testInventoryStatus: "ok",
+    languageInventoryStatus: "ok",
+    adobeBoundaryStatus: "targeted",
+    adobeBoundary: { overall: "no-matches-in-scanned-files" },
+    pullRequestInventory: { status: "ok", openCount: 0, recentlyClosedCount: 0 },
+    readmeEvidence: { status: "captured" }
+  }));
+  const completeSummary = summarizeAuditRun(complete);
+  assert.equal(completeSummary.repositoryCount, 29);
+  assert.equal(completeSummary.auditStatus, "complete");
+  assert.deepEqual(completeSummary.repositoryStatuses, { ok: 29 });
+  assert.deepEqual(completeSummary.manifestStatuses, { ok: 29 });
+  assert.deepEqual(completeSummary.testInventoryStatuses, { ok: 29 });
+  assert.deepEqual(completeSummary.languageInventoryStatuses, { ok: 29 });
+  assert.deepEqual(completeSummary.adobeBoundaryStatuses, { targeted: 29 });
+  assert.deepEqual(completeSummary.pullRequestInventoryStatuses, { ok: 29 });
+  assert.deepEqual(completeSummary.readmeEvidenceStatuses, { captured: 29 });
+
+  const incomplete = complete.map((item, index) =>
+    index === 0 ? { ...item, status: "not-checked", testInventoryStatus: "partial" } : item
+  );
+  const incompleteSummary = summarizeAuditRun(incomplete);
+  assert.equal(incompleteSummary.auditStatus, "incomplete");
+  assert.deepEqual(incompleteSummary.repositoryStatuses, { "not-checked": 1, ok: 28 });
+  assert.deepEqual(incompleteSummary.testInventoryStatuses, { ok: 28, partial: 1 });
+
+  const serialized = JSON.stringify(incompleteSummary);
+  assert.doesNotMatch(serialized, /Brightdesk-|repositoryName|repoName|title|url|sha|reason|path/i);
+  assert.equal(Object.keys(incompleteSummary).includes("repositories"), false);
 });

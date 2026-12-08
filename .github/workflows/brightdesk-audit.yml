@@ -106,7 +106,6 @@ jobs:
             Brightdesk-Voice
             Brightdesk-Archives
           permission-contents: read
-          permission-pull-requests: read
       - name: Inspect approved Brightdesk repositories
         env:
           GITHUB_OWNER: conz20

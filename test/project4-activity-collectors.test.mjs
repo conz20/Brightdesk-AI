@@ -14,7 +14,7 @@ const headSha = "a".repeat(40);
 const staleSha = "b".repeat(40);
 
 test("documentation path detection identifies docs and root help files without classifying source files", () => {
-  for (const path of ["README.md", "SECURITY.md", "docs/setup.md", "documentation/API.rst", "help/guide.adoc", "src/README.mdx"]) {
+  for (const path of ["README.md", "SECURITY.md", "LICENSE", "docs/setup.md", "documentation/API.rst", "help/guide.adoc", "src/README.mdx"]) {
     assert.equal(isDocumentationPath(path), true, path);
   }
   for (const path of ["src/editor.ts", "Cargo.toml", "package.json", "src/readme_component.ts"]) {

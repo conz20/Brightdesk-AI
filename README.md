@@ -349,6 +349,12 @@ Each failed job reported `runner_id: 0` and an empty runner name. These are runn
 | Project #4 integration | Monitor tests have passed on their pinned source checkout. This validation did not read or write the live board; scheduled reconciliation and live writes are not verified here. |
 | Product and suite release acceptance | Not an AI source-test result. Installer, cross-platform application, accessibility, upgrade/uninstall and customer release acceptance remain separate portfolio gates. |
 
+### Current main-branch automation — not yet corrected
+
+Brightdesk-AI `main` still uses the older self-hosted runner, Node.js 24.22.2 and the stored `BRIGHTDESK_ECOSYSTEM_READ` secret. Its schedule is `17 7 * * *` with no timezone field, so GitHub interprets it as UTC; this is not the requested 8 a.m. Australia/Sydney schedule. The latest main scheduled run [#47916118168](https://github.com/conz20/Brightdesk-AI/actions/runs/47916118168) remains queued with `runner_id: 0` and zero steps.
+
+PR #39 proposes the replacement: GitHub-hosted Ubuntu, Node.js 26.14.0, a short-lived read-only GitHub App token, and `08:13 Australia/Sydney` using the IANA timezone field. That configuration is not active on `main` because PR #39 remains draft and unmerged. GitHub's current workflow syntax supports IANA timezone fields for scheduled workflows; this PR setting is valid, but it has not been activated on the default branch. See the [GitHub Actions workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) and the [19 March 2026 timezone-support announcement](https://github.blog/changelog/2026-03-19-github-actions-late-march-2026-updates/).
+
 ### Remaining work before Brightdesk-AI can be called complete
 
 1. Obtain a successful private GitHub-hosted run on the current exact PR head, or an approved equivalent that tests the same source without requiring paid overage or a personal computer.

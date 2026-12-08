@@ -1839,6 +1839,12 @@ test("auditor uses Search API for complete open PR discovery and Contents-read P
   assert.doesNotMatch(source, /BRIGHTDESK_PULL_REQUESTS_READ/);
 });
 
+test("AI audit workflow has no duplicate daily schedule", async () => {
+  const workflow = await readFile(new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url), "utf8");
+  assert.match(workflow, /workflow_dispatch:/);
+  assert.doesNotMatch(workflow, /^\\s*schedule:/m);
+});
+
 test("audit workflow uses only the existing read-only Contents App token", async () => {
   const workflow = await readFile(new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url), "utf8");
   const testJob = workflow.slice(workflow.indexOf("  test:"), workflow.indexOf("  audit:"));

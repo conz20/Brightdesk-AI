@@ -4,26 +4,52 @@ This is a staged plan. A capability is not operational until implemented and tes
 
 ## Latest implementation and validation checkpoint — 8 December 2026
 
-The current executable proposal is Brightdesk-AI PR [#39](https://github.com/conz20/Brightdesk-AI/pull/39), based on main at 62b6d55ccaf41610afd48ae6fa7b2e85ee220c32. Its latest validated executable source revision is b413056a51abbdf5c9b4bec0763df960ceb9ab3e. The PR remains **open, draft and unmerged**; no change to protected main or the live Project #4 board is claimed.
+**Overall status: NOT COMPLETE.** Brightdesk-AI remains private internal engineering infrastructure and is not a customer product or an eleventh Brightdesk application.
 
-Brightdesk-AI `main` still contains the older self-hosted audit workflow and UTC-only `17 7 * * *` schedule until PR #39 is approved and merged. Its latest scheduled run [#47916118168](https://github.com/conz20/Brightdesk-AI/actions/runs/47916118168) is queued with `runner_id: 0` and zero steps. PR #39 now removes the AI repository's own daily cron, retaining pull-request validation and owner-controlled manual dispatch only.
+### Current AI source and exact-head evidence
 
-The sole daily schedule remains the existing Brightdesk-Assets Project #4 monitor at 8:07 a.m. Australia/Sydney. Draft [Brightdesk-Assets PR #58](https://github.com/conz20/Brightdesk-Assets/pull/58) adds a separate `workflow_run` follow-on that executes the read-only AI audit only after that workflow completes from a scheduled event on `main`. It adds no new cron, does not alter the existing Project #4 workflow and cannot access the Project #4 board token or monitor script. The follow-on uses GitHub-hosted Ubuntu and a short-lived App token with Contents: read only for all 29 repositories. It does not request Pull requests, Issues, Checks, Actions or Commit statuses. The separate Project #4 monitor owns issue and pull-request inventory and uses its own isolated credentials. It becomes active only after PR #58 is merged. See [GitHub's workflow events documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows).
+The active source proposal is Brightdesk-AI PR [#39](https://github.com/conz20/Brightdesk-AI/pull/39), still open, draft and unmerged. The latest tested executable source revision is `4dd6e667a9e603a6394302ebb6de3cb03ff42bd1`. Subsequent commits in the PR update README and roadmap status only; they do not change the tested executable source. The branch is six commits behind current protected main at `69890be321f4a17d8a7ff3d6ac713b2446a684f2`. Reconcile the base and repeat exact-head checks before owner approval or merge.
 
-The exact source revision passed public GitHub-hosted Ubuntu validation in [Brightdesk-Assets run #47968200922](https://github.com/conz20/Brightdesk-Assets/actions/runs/47968200922):
+Brightdesk-Assets public GitHub-hosted run [#47988711425](https://github.com/conz20/Brightdesk-Assets/actions/runs/47988711425) checked out exact executable source revision `4dd6e667a9e603a6394302ebb6de3cb03ff42bd1` and passed:
+- Rust formatting, Rust bridge syntax, Clippy with warnings denied, and locked Rust workspace tests.
+- Linux Rust Node-API native build.
+- All 14 isolated Node test-file buckets: **293 passed, 0 failed**.
 
-- Rust formatting, Clippy with warnings denied, locked Rust workspace tests and Linux Node-API native build passed.
-- All 14 isolated Node test-file buckets passed.
-- Native-required Node tests: **274 passed, 0 failed**.
-- README freshness passed.
-- Separate checkouts in the same workflow passed 49 focused Project #4 monitor tests and 213 Node tests for the monitor-source revision. Those results are separate from the 274 PR #39 tests.
-- The public validator did not read or mutate Project #4 and did not run the live protected-main portfolio audit.
+A further hosted validation [#47989375478](https://github.com/conz20/Brightdesk-Assets/actions/runs/47989375478) passed the private AI checkout, exact-source verification, Rust checks, Linux native build and complete native-required Node suite again. Because it was an owner-branch push validation, the live 29-repository audit step was deliberately skipped. This run is not a live portfolio-audit result.
 
-The Archive audit now classifies failed manifest and backup-status responses before starting ref comparisons. A detected rate limit is returned as rate-limited and prevents further Archive-ref requests; permission failures remain incomplete rather than being mislabelled as rate limits. The new regression tests passed in the exact-source run.
+The corresponding private Brightdesk-AI Actions attempts on the tested source head — ecosystem audit [#47987623351](https://github.com/conz20/Brightdesk-AI/actions/runs/47987623351), documentation/security freshness [#47987623264](https://github.com/conz20/Brightdesk-AI/actions/runs/47987623264), and Rust Node-API [#47987623288](https://github.com/conz20/Brightdesk-AI/actions/runs/47987623288) — failed before any job steps were allocated. These runner-start failures are not source-test failures and do not count as successful private workflow execution.
 
-**What this evidence does not establish:** the latest private Brightdesk-AI Actions jobs have not been proven to allocate their own runners; previous attempts ended before the first step. The complete live 29-repository audit has not yet completed on the reviewed main branch. Workflow runs, jobs, check-runs and commit-status contexts remain outside the current Contents: read-only audit token. Archive backup/object integrity and a fresh restore remain unverified. Local Qwen chat and embedding inference have now passed a zero-spend Linux smoke test on the public hosted runner; Gemini operation, autonomous source repair, product/Suite installers, actual application runtime acceptance and accessibility acceptance remain separate open gates.
+### Live 29-repository audit — still outstanding
 
-Keep PR #39 draft until owner review. Do not mark the AI complete from source tests alone: the live portfolio audit, operational model evidence, controlled development-assistance scope and owner-approved release/acceptance evidence remain required.
+The current source has **not** completed a fresh live audit of all 29 repositories. The earlier attempt [#47981659501](https://github.com/conz20/Brightdesk-Assets/actions/runs/47981659501) read the 29 repository roots and captured README records, but the audit failed with incomplete evidence, including an Archives partial. Its result predates the latest audit-source corrections and cannot certify the current implementation.
+
+The current auditor is intentionally Contents: read only. It checks repository metadata, pinned source/tree evidence, manifests, test-file coverage, languages/toolchains, bounded governance evidence, root README structure, and restricted Archive manifest/backup-status/ref information. It delegates open issue and pull-request inventory to the existing Project #4 monitor. It does not collect workflow runs, jobs, check-runs or commit-status contexts. Private detailed reports remain on ephemeral runners; incomplete, rate-limited or inaccessible sources must fail the completeness gate. README structure capture is not semantic approval. Archive backup/object integrity, recovery-bundle availability and a fresh restore remain unverified.
+
+### Daily follow-on audit — Assets PR #58
+
+Brightdesk-Assets PR [#58](https://github.com/conz20/Brightdesk-Assets/pull/58) remains open, draft and unmerged; current branch head is `c52ad7d9360b2e76709a3087aa79271893b6a1e8`.
+
+The workflow now requires the existing Project #4 daily monitor to have a scheduled main-branch conclusion of `success` before the follow-on audit can run. The success-only guard has a regression test. Assets quality run [#47989382538](https://github.com/conz20/Brightdesk-Assets/actions/runs/47989382538) passed `npm test` (including the workflow regression test), the separate Project #4 safety test, manifest validation and schema validation on that PR head.
+
+Hosted AI source validation [#47989375478](https://github.com/conz20/Brightdesk-Assets/actions/runs/47989375478) also passed on the branch-push path, with the live 29-repository audit skipped as designed. PR #58 adds an owner-only, read-only manual audit path and does not add a second cron, board credential or Project #4 write. It becomes active only after review and merge to Assets `main`. Its branch is 16 commits behind current Assets main; reconcile that base and rerun exact-head validation before approval or merge.
+
+### Optional Project #4 activity collectors — AI PR #64
+
+AI PR [#64](https://github.com/conz20/Brightdesk-AI/pull/64) is a separate draft proposal for review, commit, release, workflow-run and artifact metadata. Exact-head validation passed **49 Project #4 monitor tests, 18 activity-collector tests and 231 Brightdesk-AI Node tests**. The workflow still fails at the final coverage gate because the installed GitHub App does not grant `Actions: read`; GitHub rejected that permission request with HTTP 422. Workflow-run and artifact discovery was skipped, not reported as zero. This is a separate permission decision for the optional collectors, not a blocker for the core Contents: read auditor. No write permission is needed or requested.
+
+### Model, Rust and capability status
+
+- **Local Qwen:** zero-spend Linux CPU/loopback chat and embedding smoke passed in [run #47977795325](https://github.com/conz20/Brightdesk-Assets/actions/runs/47977795325). The Rust bridge normalised 1,024-dimensional embeddings and policy blocked a synthetic private-class request. Windows/macOS and customer-machine performance are unverified.
+- **Gemini:** adapter code exists but remains disabled; live provider operation is unverified.
+- **Rust/Node-API:** formatting, Clippy, workspace tests and Linux native build passed on the named executable revision. Windows/macOS runtime acceptance remains open.
+- **Stage 1 — private foundation:** complete.
+- **Stage 2 — portfolio visibility:** auditor implemented; fresh complete live audit still outstanding.
+- **Stage 3 — quality/research engine:** partial; source tests, Linux Rust/native engine and Linux local Qwen smoke are verified, but cross-platform and live portfolio evidence remain open.
+- **Stage 4 — controlled development assistance:** not operational as a source-writing repair/PR worker. Current proposal/analysis behaviour is read-only; no unattended source repair is enabled.
+- **Stage 5 — cross-platform release readiness:** requirements are documented; this is not evidence that application installers have passed.
+- **Stage 6 — approved maintenance automation:** read-only foundations exist; the follow-on remains a draft, and automated repairs, automatic merges and release publishing remain disabled.
+
+**Completion rule:** source tests alone do not complete Brightdesk-AI. Required remaining evidence includes the fresh live portfolio audit, owner-reviewed and reconciled PRs, any separately approved activity-collector permission, verified model/platform scope, controlled development assistance decisions, and distinct Archive and product/Suite acceptance. No paid runner, broad permission, Project #4 write, merge, backup/restore or customer release is authorised as a workaround.
 
 
 ## Live local Qwen validation — 8 December 2026

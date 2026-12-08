@@ -2318,3 +2318,35 @@ test("GitHub rate-limit diagnostics expose only endpoint stage and safe response
   const serialized = JSON.stringify({ primary, secondary });
   assert.doesNotMatch(serialized, /conz20|Brightdesk-|Private-Example|1796700000|https?:/i);
 });
+
+
+test("aggregate summary records a safe metadata-stage rate-limit signature", async () => {
+  const complete = REPOSITORIES.map(repository => ({
+    name: repository.name,
+    status: "ok",
+    manifestStatus: "ok",
+    testInventoryStatus: "ok",
+    languageInventoryStatus: "ok",
+    adobeBoundaryStatus: "targeted",
+    adobeBoundary: { overall: "no-matches-in-scanned-files", candidateFiles: 0, omittedFiles: 0 },
+    pullRequestInventory: { status: "ok", openCount: 0, recentlyClosedCount: 0 },
+    readmeEvidence: { status: "captured" }
+  }));
+  const helper = (await import("../scripts/audit-core.mjs")).summarizeGitHubRequestFailure;
+  const evidence = helper(
+    new Response("{}", { status: 403, headers: { "x-ratelimit-remaining": "0" } }),
+    "rate-limited",
+    "repository-metadata"
+  );
+  const incomplete = complete.map((item, index) => index === 0 ? {
+    ...item,
+    status: "rate-limited",
+    requestFailureEvidence: evidence,
+    pullRequestInventory: { status: "rate-limited" }
+  } : item);
+  const summary = summarizeAuditRun(incomplete);
+  assert.deepEqual(summary.requestFailureEvidence, {
+    "repository-metadata:http-403:primary-rate-limit:remaining-0:no-retry-after": 1
+  });
+  assert.doesNotMatch(JSON.stringify(summary), /Brightdesk-|Private-Example|conz20|https?:/i);
+});

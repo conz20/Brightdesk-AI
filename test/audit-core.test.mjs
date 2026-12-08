@@ -2026,3 +2026,11 @@ test("aggregate audit summary reports counts only and never exposes repository i
   assert.doesNotMatch(serialized, /Brightdesk-|repositoryName|repoName|title|url|sha|reason|path/i);
   assert.equal(Object.keys(incompleteSummary).includes("repositories"), false);
 });
+
+test("live audit emits only a names-free aggregate summary marker for hosted diagnostics", async () => {
+  const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
+  assert.match(source, /summarizeAuditRun\(results\)/);
+  assert.match(source, /BRIGHTDESK_AUDIT_SUMMARY /);
+  assert.match(source, /JSON\.stringify\(safeAuditSummary\)/);
+  assert.match(source, /writeFile\("brightdesk-audit-report\.md", report, "utf8"\)/);
+});

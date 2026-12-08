@@ -126,7 +126,7 @@ test("Adobe-controlled package source URLs in Yarn and pnpm lockfiles are depend
 test("Adobe boundary file selection includes Electron runtime entry points and bounded scan limits", async () => {
   const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
   assert.match(source, /main\|preload\|native-engine/);
-  assert.match(source, /ADOBE_AUDIT_FILE_LIMIT = 512/);
+  assert.match(source, /ADOBE_AUDIT_FILE_LIMIT = 1024/);
   assert.match(source, /MAX_ADOBE_EVIDENCE_BLOB_BYTES = 1_000_000/);
   assert.match(source, /MAX_ADOBE_TOTAL_EVIDENCE_BYTES = 32 \* 1_000_000/);
 });

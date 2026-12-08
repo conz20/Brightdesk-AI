@@ -21,8 +21,8 @@ function scheduleGitHubRequest(url, requestHeaders) {
     // shared queue across Search, PR hydration and Contents calls so a full
     // portfolio sweep does not exhaust the installation's secondary budget.
     const minimumIntervalMs = url.includes("/search/issues?")
-      ? 3_500
-      : 750;
+      ? 5_000
+      : 1_500;
     const waitMs = Math.max(0, minimumIntervalMs - (Date.now() - lastGitHubRequestAt));
     if (waitMs > 0) await new Promise(resolve => setTimeout(resolve, waitMs));
     lastGitHubRequestAt = Date.now();

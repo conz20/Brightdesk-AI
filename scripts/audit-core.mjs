@@ -879,12 +879,18 @@ export function getGitHubRetryDelayMs(headers, now = Date.now(), fallbackMs = 60
   return bounded(Number.isFinite(fallbackMs) ? fallbackMs : 60_000);
 }
 
-export const MAX_SAFE_GITHUB_RETRY_DELAY_MS = 50 * 60 * 1_000;
+export const GITHUB_INSTALLATION_TOKEN_LIFETIME_MS = 60 * 60 * 1_000;
+export const GITHUB_INSTALLATION_TOKEN_SAFETY_BUFFER_MS = 10 * 60 * 1_000;
 
-export function isGitHubRetryDelaySafeForInstallationToken(delayMs) {
-  return Number.isFinite(delayMs) &&
-    delayMs >= 0 &&
-    delayMs <= MAX_SAFE_GITHUB_RETRY_DELAY_MS;
+export function isGitHubRetryDelaySafeForInstallationToken(delayMs, tokenIssuedAtMs, now = Date.now()) {
+  if (!Number.isFinite(delayMs) || delayMs < 0) return false;
+  if (!Number.isFinite(tokenIssuedAtMs) || tokenIssuedAtMs <= 0) return false;
+  if (!Number.isFinite(now) || now < tokenIssuedAtMs) return false;
+
+  const latestSafeRetryAtMs = tokenIssuedAtMs +
+    GITHUB_INSTALLATION_TOKEN_LIFETIME_MS -
+    GITHUB_INSTALLATION_TOKEN_SAFETY_BUFFER_MS;
+  return now + delayMs <= latestSafeRetryAtMs;
 }
 
 export async function classifyGitHubResponse(response) {

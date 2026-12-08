@@ -115,7 +115,7 @@ test("release inventory distinguishes published releases, drafts, prereleases an
 
 test("artifact inventory records metadata and detects expired artifacts without downloading them", () => {
   const result = summarizeArtifactInventory([
-    { id: 1, name: "current-build", size_in_bytes: 100, expired: false, expires_at: "2026-12-09T00:00:00Z", workflow_run: { id: 20 } },
+    { id: 1, repository: "Brightdesk-Pages", name: "current-build", size_in_bytes: 100, expired: false, expires_at: "2026-12-09T00:00:00Z", workflow_run: { id: 20, head_sha: headSha } },
     { id: 2, name: "old-build", size_in_bytes: 50, expired: false, expires_at: "2026-12-01T00:00:00Z", workflow_run: { id: 19 } },
     { id: 3, name: "unknown-expiry", expired: false }
   ], "2026-12-08T00:00:00Z");
@@ -123,6 +123,8 @@ test("artifact inventory records metadata and detects expired artifacts without 
   assert.equal(result.expiredCount, 1);
   assert.equal(result.expiredUnknownCount, 1);
   assert.equal(result.artifacts[0].workflowRunId, 20);
+  assert.equal(result.artifacts[0].repository, "Brightdesk-Pages");
+  assert.equal(result.artifacts[0].workflowRunHeadSha, headSha);
 });
 
 test("agent activity distinguishes proposed, running, tested, applied, failed and unverified work", () => {

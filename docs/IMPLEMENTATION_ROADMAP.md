@@ -30,13 +30,13 @@ The earlier Linux hosted source-validation run [#47993271135](https://github.com
 
 **Read-access preflight: PASS.** Assets run [#47993271135](https://github.com/conz20/Brightdesk-Assets/actions/runs/47993271135) passed the short-lived GitHub App token check against root README Contents endpoints for all **29 approved repositories**, including all **16 private repositories**. The step logs aggregate counts only and fails closed if any repository is unreadable. This confirms the read-only token scope and access, not that each repository's content audit is complete.
 
-**Full live content audit: NOT YET COMPLETE.** The owner-only branch run [#47990315391](https://github.com/conz20/Brightdesk-Assets/actions/runs/47990315391) remains in its live read-only scan step. It started before the main-sync merge, the 29/16 preflight, and the current 1,024-file AI source. No aggregate report is available, and it cannot certify the current source. A fresh full scan must run against the reviewed current head after the older run resolves; an accessible repository is not automatically a successful content audit.
+**Full live content audit: NOT YET COMPLETE.** The older owner-only branch run [#47990315391](https://github.com/conz20/Brightdesk-Assets/actions/runs/47990315391) remains in its live read-only scan step and started before the main-sync merge, the 29/16 preflight and the current 1,024-file AI source. The first fresh marker attempt [#47994284772](https://github.com/conz20/Brightdesk-Assets/actions/runs/47994284772) was cancelled before job allocation when a newer marker commit superseded it. The latest current-head audit [#47994438228](https://github.com/conz20/Brightdesk-Assets/actions/runs/47994438228) is pending with no job assigned. No aggregate report is available; an accessible repository is not automatically a successful content audit.
 
 Detailed audit reports must remain on ephemeral GitHub-hosted runners. Root README capture is structural evidence, not semantic policy approval; human review remains required. Archive backup/object integrity, recovery bundles and a fresh restore are separate and unverified.
 
 ### Daily follow-on audit — Assets PR #58
 
-Brightdesk-Assets PR [#58](https://github.com/conz20/Brightdesk-Assets/pull/58) remains open, draft and unmerged at `97b7264ae1a9cca13414a98af9339fbeb5edebd1`, synchronised with current Assets `main` at `38593b8e24d88f28a7c12e2ef7dfecc55825d14e` (zero commits behind).
+Brightdesk-Assets PR [#58](https://github.com/conz20/Brightdesk-Assets/pull/58) remains open, draft and unmerged, synchronised with current Assets `main` at `38593b8e24d88f28a7c12e2ef7dfecc55825d14e` (zero commits behind).
 
 The follow-on requires the existing Project #4 daily monitor to be a scheduled run on `main` with conclusion `success`. It adds no second cron, Project-board credential or Project #4 write. Ordinary validation pushes use a separate concurrency group and skip the full portfolio scan. The owner-only live route requires an explicit `[run-portfolio-audit]` marker on the dedicated branch.
 

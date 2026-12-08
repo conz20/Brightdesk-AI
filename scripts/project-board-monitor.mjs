@@ -384,7 +384,8 @@ export function mapProjectStatus({
     return hasReadinessEvidence ? "Ready" : "Backlog";
   }
   if (type === "PullRequest") {
-    if (merged) return "Done";
+    // A merged PR is not product acceptance; leave its existing Status unchanged.
+    if (merged) return null;
     if (state === "CLOSED") return null;
     if (state !== "OPEN") return null;
     if (!hasChanges) return "Backlog";
@@ -975,7 +976,7 @@ function buildReport({ checkedAt, result, error }) {
     "- Project #4 Status is recalculated from repository evidence on every run; the monitor does not require manual Status changes.",
     "- New issues enter Backlog, clearly specified issues can enter Ready, and assigned issues or issues with active branches/linked pull requests move into In progress.",
     "- Pull requests move to In progress until the exact current head has successful checks and the PR is ready for review; then they move to In review.",
-    "- Issues closed as completed and pull requests merged move automatically to Done. Reopened work is recalculated from its current evidence.",
+    "- Only issues closed with GitHub's completed reason move automatically to Done. A merged pull request does not automatically complete its PR card or linked issue; acceptance and release evidence require owner review.",
     "- Historical closed issues and pull requests are read to update existing cards, but closed items are never added as new cards.",
     "- No repository source, settings, labels, branches, pull-request merges, or releases are changed."
   );

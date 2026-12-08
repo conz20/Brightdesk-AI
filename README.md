@@ -81,7 +81,7 @@ All five Status values are calculated automatically from repository evidence:
 - **Ready:** an issue contains a non-empty Acceptance Criteria or Definition of Done section and has no active development evidence.
 - **In progress:** an issue is assigned, has a matching active branch, or is linked to active development; draft pull requests, incomplete checks, and unlinked branches with real changes also stay here.
 - **In review:** a non-draft pull request has a real diff and every check on its exact current head succeeds. A linked issue follows the pull request's status.
-- **Done:** an issue is closed as completed, or a pull request is merged. A linked issue also moves to Done when its referenced pull request is merged. Reopened work is recalculated from current evidence.
+- **Done:** an issue is closed with GitHub's completed reason. A merged pull request does not automatically move either its PR card or its linked issue to Done; the owner must verify acceptance and release evidence before completing the work item. Reopened work is recalculated from current evidence.
 
 The monitor updates existing cards as well as adding new ones. It does not rely on the owner manually moving cards between columns. The existing 50-mutation limit remains in place; any excess work is safely deferred to a later daily run. Blank Workstream values are filled from the approved repository map. Priority values and repository contents are not changed by this lifecycle update.
 

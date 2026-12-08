@@ -1292,6 +1292,19 @@ test("GitHub retry waits fail closed before a short-lived installation token can
   assert.equal(isGitHubRetryDelaySafeForInstallationToken(Number.POSITIVE_INFINITY), false);
 });
 
+test("live audit rejects unsafe installation-token waits before sleeping or retrying", async () => {
+  const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
+  const requestStart = source.indexOf("async function request(");
+  const requestEnd = source.indexOf("let githubRateLimitDetected", requestStart);
+  assert.ok(requestStart >= 0 && requestEnd > requestStart);
+  const requestBody = source.slice(requestStart, requestEnd);
+  const safetyGuard = requestBody.indexOf("if (!isGitHubRetryDelaySafeForInstallationToken(retryDelayMs))");
+  const wait = requestBody.indexOf("await new Promise(resolve => setTimeout(resolve, retryDelayMs))");
+  const retry = requestBody.lastIndexOf("return scheduleGitHubRequest(url, requestHeaders)");
+  assert.ok(safetyGuard >= 0 && wait > safetyGuard && retry > wait);
+  assert.match(requestBody.slice(safetyGuard, wait), /return response;/);
+});
+
 test("GitHub primary rate limits are reported distinctly from access restrictions", async () => {
   const response = new Response(
     JSON.stringify({ message: "API rate limit exceeded for this token" }),

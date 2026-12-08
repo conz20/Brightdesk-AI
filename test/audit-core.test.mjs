@@ -1193,7 +1193,7 @@ test("audit workflows run on hosted runners and keep cross-repository access own
   const workflow = (await readFile(
     new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url),
     "utf8"
-  )).replace(/\\r\\n/g, "\\n");
+  )).replace(/\r\n/g, "\n");
   const auditJobStart = workflow.indexOf("\n  audit:\n");
   assert.notEqual(auditJobStart, -1);
   const testJob = workflow.slice(workflow.indexOf("  test:\n"), auditJobStart);

@@ -905,7 +905,7 @@ export function summarizeGitHubRequestFailure(response, classification, stage) {
   ]);
   const safeStage = allowedStages.has(stage) ? stage : "other";
   const rawRemaining = response.headers?.get?.("x-ratelimit-remaining");
-  const parsedRemaining = rawRemaining !== null && rawRemaining !== undefined && /^\\d+$/.test(rawRemaining)
+  const parsedRemaining = rawRemaining !== null && rawRemaining !== undefined && /^\d+$/.test(rawRemaining)
     ? Number(rawRemaining)
     : null;
   const retryAfterPresent = Boolean(response.headers?.get?.("retry-after"));

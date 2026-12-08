@@ -304,7 +304,7 @@ See [SECURITY.md](SECURITY.md) and [Integration and Trust Boundaries](docs/INTEG
 ## Current implementation and verification status
 
 **Last reviewed: Tuesday, 8 December 2026.**  
-**Overall status: NOT COMPLETE.** Brightdesk-AI remains private internal engineering software, not a customer product. Passing source tests do not mean the full AI, live portfolio automation, or release/acceptance work is finished.
+**Overall status: NOT FINISHED — NOT COMPLETE.** Brightdesk-AI remains private internal engineering software, not a customer product. Passing source tests do not mean the full AI, live portfolio automation, or release/acceptance work is finished.
 
 ### Current repository and exact validation revisions
 

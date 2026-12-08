@@ -851,7 +851,10 @@ export function nextGitHubApiPage(linkHeader) {
 }
 
 export function getGitHubRetryDelayMs(headers, now = Date.now(), fallbackMs = 60_000) {
-  const maximumDelayMs = 360_000;
+  // Preserve GitHub's full reset/Retry-After delay. The upper bound is only
+  // Node's maximum supported setTimeout delay; the hosted audit has a shorter
+  // job timeout and will fail closed rather than retrying before a longer reset.
+  const maximumDelayMs = 2_147_483_647;
   const bounded = value => Math.min(maximumDelayMs, Math.max(0, value));
   const retryAfter = headers?.get?.("retry-after");
 

@@ -1801,8 +1801,8 @@ test("audit report distinguishes blocked PR retrieval from a genuine zero-PR res
     ]
   });
 
-  assert.match(report, /Brightdesk-Archives.*\n  - pull request inventory=inaccessible/);
-  assert.match(report, /Brightdesk-AI.*\n  - pull requests: open=0; recently closed=0/);
+  assert.match(report, /Brightdesk-Archives.*\n  - root README evidence=not-captured[^\n]*\n  - pull request inventory=inaccessible/);
+  assert.match(report, /Brightdesk-AI.*\n  - root README evidence=not-captured[^\n]*\n  - pull requests: open=0; recently closed=0/);
   assert.doesNotMatch(report, /Brightdesk-Archives.*open=0/);
 });
 

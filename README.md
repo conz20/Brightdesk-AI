@@ -355,11 +355,15 @@ Each failed job reported `runner_id: 0`. These are runner-start failures, not so
 | Project #4 integration | Monitor tests have passed on their pinned source checkout. The Brightdesk-AI audit job does not read or write the live board; scheduled board reconciliation remains a separate workflow and acceptance gate. |
 | Product and suite release acceptance | Not an AI source-test result. Installer, cross-platform application, accessibility, upgrade/uninstall and customer release acceptance remain separate portfolio gates. |
 
-### Current main-branch automation — not yet corrected
+### Daily automation — one existing schedule, AI follows it
 
-Brightdesk-AI `main` still uses the older self-hosted runner, Node.js 24.22.2 and the stored `BRIGHTDESK_ECOSYSTEM_READ` secret. Its schedule is `17 7 * * *` with no timezone field, so GitHub interprets it as UTC; this is not the requested 8 a.m. Australia/Sydney schedule. The latest main scheduled run [#47916118168](https://github.com/conz20/Brightdesk-AI/actions/runs/47916118168) remains queued with `runner_id: 0` and zero steps.
+Brightdesk-AI `main` still contains the older self-hosted audit workflow and UTC-only schedule until PR #39 is approved and merged. Its latest recorded scheduled run [#47916118168](https://github.com/conz20/Brightdesk-AI/actions/runs/47916118168) is queued with `runner_id: 0` and zero steps.
 
-PR #39 proposes the replacement: GitHub-hosted Ubuntu, Node.js 26.14.0, a short-lived read-only GitHub App token, and `08:13 Australia/Sydney` using the IANA timezone field. That configuration is not active on `main` because PR #39 remains draft and unmerged. GitHub supports IANA timezone fields in scheduled workflows ([workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax); [19 March 2026 announcement](https://github.blog/changelog/2026-03-19-github-actions-late-march-2026-updates/)).
+The intended daily schedule is the existing Brightdesk-Assets **Project #4 daily monitor** at **8:07 a.m. Australia/Sydney**. Draft [Brightdesk-Assets PR #58](https://github.com/conz20/Brightdesk-Assets/pull/58) adds a separate follow-on workflow listening for completion of that scheduled main-branch monitor. It has **no cron of its own**, and only runs the AI audit when the triggering workflow event was `schedule` on `main`. Its validation-branch push trigger is owner-only and is not a daily schedule.
+
+The follow-on audit uses GitHub-hosted Ubuntu, Node.js 26.14.0, Rust 1.100.1 and a short-lived GitHub App token limited to Contents: read for the 29 approved repositories. It checks out Brightdesk-AI `main` after activation; during validation it uses the reviewed draft branch. Its detailed report stays on the ephemeral runner, and only approved aggregate status counts and failure categories may be printed. The job cannot read or write Project #4.
+
+PR #39 removes the AI repository's separate schedule, leaving pull-request checks and owner-controlled manual dispatch only. This prevents a second daily cron. Neither PR is merged, so the follow-on workflow is not active on the default branch yet. GitHub documents that a `workflow_run` workflow runs after the named workflow completes and must exist on the default branch before that trigger is active ([workflow events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)).
 
 ### Remaining work before Brightdesk-AI can be called complete
 

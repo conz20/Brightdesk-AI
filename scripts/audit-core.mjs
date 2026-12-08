@@ -795,6 +795,22 @@ export function summarizeAuditRun(results) {
       repository => repository.reason,
       repository => repository.status
     ),
+    requestFailureEvidence: (() => {
+      const counts = Object.create(null);
+      for (const repository of repositories) {
+        const evidence = repository.requestFailureEvidence;
+        if (!evidence || typeof evidence !== "object") continue;
+        const key = [
+          evidence.stage,
+          "http-" + evidence.httpStatus,
+          evidence.rateLimitCause,
+          evidence.remainingRequests === null ? "remaining-unknown" : "remaining-" + evidence.remainingRequests,
+          evidence.retryAfterPresent ? "retry-after-present" : "no-retry-after"
+        ].join(":");
+        counts[key] = (counts[key] ?? 0) + 1;
+      }
+      return Object.fromEntries(Object.entries(counts).sort(([left], [right]) => left.localeCompare(right)));
+    })(),
     pullRequestInventoryFailureCategories: summarizeFailureCategories(
       repository => repository.pullRequestInventory?.reason,
       repository => repository.pullRequestInventory?.status
@@ -877,6 +893,39 @@ export async function classifyGitHubResponse(response) {
 
   if (/rate limit|abuse detection/i.test(message)) return "rate-limited";
   return classifyHttpResult(response.status);
+}
+
+export function summarizeGitHubRequestFailure(response, classification, stage) {
+  if (!response || !Number.isInteger(response.status)) {
+    throw new TypeError("response must be a Fetch API Response");
+  }
+  const allowedStages = new Set([
+    "repository-metadata", "pull-request-search", "pull-request-hydration",
+    "commit-lookup", "root-contents", "manifest", "readme", "git-tree", "other"
+  ]);
+  const safeStage = allowedStages.has(stage) ? stage : "other";
+  const rawRemaining = response.headers?.get?.("x-ratelimit-remaining");
+  const parsedRemaining = rawRemaining !== null && rawRemaining !== undefined && /^\\d+$/.test(rawRemaining)
+    ? Number(rawRemaining)
+    : null;
+  const retryAfterPresent = Boolean(response.headers?.get?.("retry-after"));
+  let rateLimitCause = "not-rate-limited";
+  if (classification === "rate-limited") {
+    if (response.status === 429) rateLimitCause = "http-429";
+    else if (parsedRemaining === 0) rateLimitCause = "primary-rate-limit";
+    else if (retryAfterPresent) rateLimitCause = "retry-after";
+    else rateLimitCause = "secondary-or-abuse";
+  }
+  return Object.freeze({
+    stage: safeStage,
+    classification: ["ok", "rate-limited", "inaccessible", "partial", "error"].includes(classification)
+      ? classification
+      : "error",
+    httpStatus: response.status,
+    rateLimitCause,
+    remainingRequests: parsedRemaining,
+    retryAfterPresent
+  });
 }
 
 export function normalizeInventory(results) {

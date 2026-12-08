@@ -1189,6 +1189,13 @@ test("Node automatic discovery excludes hidden files and hidden directories", ()
 });
 
 
+test("workflow text normalisation handles Windows CRLF line endings", () => {
+  const windowsWorkflow = "jobs:\r\n  test:\r\n  audit:\r\n";
+  const normalizedWorkflow = windowsWorkflow.replace(/\r\n/g, "\n");
+  assert.notEqual(normalizedWorkflow.indexOf("\n  audit:\n"), -1);
+});
+
+
 test("audit workflows run on hosted runners and keep cross-repository access owner-gated", async () => {
   const workflow = (await readFile(
     new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url),

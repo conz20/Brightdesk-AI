@@ -923,7 +923,7 @@ export function summarizeGitHubRequestFailure(response, classification, stage) {
   }
   const allowedStages = new Set([
     "repository-metadata", "pull-request-search", "pull-request-hydration",
-    "commit-lookup", "root-contents", "manifest", "readme", "git-tree", "other"
+    "commit-lookup", "root-contents", "manifest", "readme", "git-tree", "git-blob", "other"
   ]);
   const safeStage = allowedStages.has(stage) ? stage : "other";
   const rawRemaining = response.headers?.get?.("x-ratelimit-remaining");

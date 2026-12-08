@@ -1828,7 +1828,7 @@ test("audit report distinguishes blocked PR retrieval from a genuine zero-PR res
   assert.doesNotMatch(report, /Brightdesk-Archives.*open=0/);
 });
 
-test("auditor uses Search API for complete open PR discovery and Contents-read PR hydration", async () => {
+test("auditor uses Search API for complete open PR discovery and Pull-requests-read hydration", async () => {
   const source = await readFile(new URL("../scripts/audit.mjs", import.meta.url), "utf8");
   assert.match(source, /\/search\/issues\?q=/);
   assert.match(source, /is:pr is:/);
@@ -1838,6 +1838,7 @@ test("auditor uses Search API for complete open PR discovery and Contents-read P
   assert.match(source, /perPage: 100/);
   assert.match(source, /perPage: 5/);
   assert.match(source, /request\(nextPath, repositoryName\)/);
+  assert.match(source, /Pull requests: read alongside Contents: read/);
   assert.doesNotMatch(source, /BRIGHTDESK_PULL_REQUESTS_READ/);
 });
 

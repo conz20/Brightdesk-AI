@@ -17,11 +17,12 @@ let lastGitHubRequestAt = 0;
 
 function scheduleGitHubRequest(url, requestHeaders) {
   const pending = githubRequestQueue.then(async () => {
-    // GitHub Search has a lower secondary rate limit than ordinary REST reads.
-    // Keep search requests below 30/minute while retaining a single shared queue.
+    // Search endpoints have a lower secondary rate limit. Use a conservative
+    // shared queue across Search, PR hydration and Contents calls so a full
+    // portfolio sweep does not exhaust the installation's secondary budget.
     const minimumIntervalMs = url.includes("/search/issues?")
-      ? 2_100
-      : 250;
+      ? 3_500
+      : 750;
     const waitMs = Math.max(0, minimumIntervalMs - (Date.now() - lastGitHubRequestAt));
     if (waitMs > 0) await new Promise(resolve => setTimeout(resolve, waitMs));
     lastGitHubRequestAt = Date.now();

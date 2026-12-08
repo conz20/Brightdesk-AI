@@ -136,6 +136,8 @@ test("the live portfolio scan is wired to the immutable commit tree and reads ca
   assert.match(source, /inspectPinnedPortfolioTree/);
   assert.match(source, /auditSnapshot\.treeSha/);
   assert.match(source, /\/git\/blobs\//);
+  assert.match(source, /blobStatus === "rate-limited"/);
+  assert.match(source, /Stopped reading evidence blobs after GitHub rate-limit or abuse protection was detected/);
   assert.match(source, /summarizeLanguageInventory/);
   assert.match(source, /classifyAdobeBoundaryEvidence/);
 });

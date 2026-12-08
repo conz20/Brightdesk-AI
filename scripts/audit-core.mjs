@@ -653,7 +653,7 @@ export function summarizeAuditRun(results) {
     if (/\b403\b|forbidden|resource not accessible|permission/.test(value)) return "permission-denied";
     if (/\b404\b|not found/.test(value)) return "not-found-or-hidden";
     if (/\b5\d\d\b|internal server error|service unavailable/.test(value)) return "server-error";
-    if (/\b400\b|\b422\b|validation failed/.test(value)) return "request-rejected";
+    if (/\b400\b|\b422\b/.test(value)) return "request-rejected";
     if (/duplicate pull request number/.test(value)) return "duplicate-number";
     if (/must have state/.test(value)) return "state-mismatch";
     if (/must have a title/.test(value)) return "missing-title";
@@ -663,6 +663,7 @@ export function summarizeAuditRun(results) {
     if (/search api returned a result that was not a pull request/.test(value)) return "search-result-type";
     if (/could not hydrate pull request/.test(value)) return "detail-hydration-failed";
     if (/incomplete pull request detail/.test(value)) return "incomplete-pr-detail";
+    if (/validation failed/.test(value)) return "request-rejected";
     if (/unexpected|not a pull request|response validation failed|hydrated records/.test(value)) return "unexpected-response";
     if (/incomplete_results|search api.*incomplete|marked.*incomplete/.test(value)) return "search-incomplete";
     if (/pagination|1000-result|repeated.*link/.test(value)) return "pagination-incomplete";

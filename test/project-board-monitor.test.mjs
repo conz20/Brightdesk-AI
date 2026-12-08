@@ -65,7 +65,6 @@ test("pull requests enter In review only when GitHub confirms mergeability", () 
   assert.equal(mapProjectStatus({ ...reviewCandidate, mergeable: null }), "In progress");
 });
 
-
 test("new cards do not claim work has started without a real PR diff", () => {
   assert.equal(initialProjectStatus({ type: "Issue" }), "Backlog");
   assert.equal(initialProjectStatus({ type: "Issue", desiredStatus: "Ready" }), "Ready");
@@ -837,7 +836,7 @@ test("historical issue and pull-request queries keep heavy review data off close
   const openPrQuery = source.match(/const PULL_REQUEST_QUERY = ([^;]+);/)?.[1] || "";
   assert.ok(openPrQuery.includes("statusCheckRollup"));
   assert.ok(openPrQuery.includes("mergeable"), "the open pull-request query must fetch mergeability");
-  assert.equal((source.match(/mergeable: item\\.mergeable/g) || []).length, 2, "PR card and linked-issue status calculations must both use mergeability");
+  assert.equal((source.match(/mergeable: item\.mergeable/g) || []).length, 2, "PR card and linked-issue status calculations must both use mergeability");
   assert.ok(openPrQuery.includes("closingIssuesReferences(first:20)"));
   assert.ok(closedPrQuery.includes("merged"));
   assert.ok(closedPrQuery.includes("headRefName"));

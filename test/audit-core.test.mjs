@@ -1307,7 +1307,7 @@ test("live audit rejects unsafe installation-token waits before sleeping or retr
   const requestEnd = source.indexOf("let githubRateLimitDetected", requestStart);
   assert.ok(requestStart >= 0 && requestEnd > requestStart);
   const requestBody = source.slice(requestStart, requestEnd);
-  const safetyGuard = requestBody.indexOf("if (!isGitHubRetryDelaySafeForInstallationToken(retryDelayMs))");
+  const safetyGuard = requestBody.indexOf("if (!isGitHubRetryDelaySafeForInstallationToken(retryDelayMs, ecosystemTokenIssuedAtMs))");
   const wait = requestBody.indexOf("await new Promise(resolve => setTimeout(resolve, retryDelayMs))");
   const retry = requestBody.lastIndexOf("return scheduleGitHubRequest(url, requestHeaders)");
   assert.ok(safetyGuard >= 0 && wait > safetyGuard && retry > wait);

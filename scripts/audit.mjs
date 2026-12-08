@@ -68,8 +68,9 @@ async function classifyResponse(response) {
   return classification;
 }
 
-const ADOBE_AUDIT_FILE_LIMIT = 16;
+const ADOBE_AUDIT_FILE_LIMIT = 128;
 const MAX_ADOBE_EVIDENCE_BLOB_BYTES = 1_000_000;
+const MAX_ADOBE_TOTAL_EVIDENCE_BYTES = 32 * 1_000_000;
 const ADOBE_DEPENDENCY_MANIFEST_NAMES = new Set([
   "package.json", "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml",
   "yarn.lock", "cargo.toml", "cargo.lock", "gemfile", "gemfile.lock",
@@ -161,6 +162,7 @@ async function inspectPinnedPortfolioTree(apiPath, repositoryName, auditSnapshot
       );
     const selected = candidates.slice(0, ADOBE_AUDIT_FILE_LIMIT);
     const evidenceFiles = [];
+    let evidenceBytes = 0;
     let incomplete = Boolean(tree.truncated) || candidates.length > selected.length;
     let failureReason = tree.truncated
       ? "GitHub truncated the recursive tree response"
@@ -181,6 +183,12 @@ async function inspectPinnedPortfolioTree(apiPath, repositoryName, auditSnapshot
         incomplete = true;
         failureReason ??= "One or more candidate files were too large or lacked a Git blob SHA";
         continue;
+      }
+
+      if (evidenceBytes + entry.size > MAX_ADOBE_TOTAL_EVIDENCE_BYTES) {
+        incomplete = true;
+        failureReason ??= "The bounded Adobe evidence-byte limit was reached";
+        break;
       }
 
       const blobResponse = await request(
@@ -205,6 +213,7 @@ async function inspectPinnedPortfolioTree(apiPath, repositoryName, auditSnapshot
         path: entry.path,
         content: Buffer.from(blob.content, "base64").toString("utf8")
       });
+      evidenceBytes += entry.size;
     }
 
     const adobeBoundary = classifyAdobeBoundaryEvidence(evidenceFiles);

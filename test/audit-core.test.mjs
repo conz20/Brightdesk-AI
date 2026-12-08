@@ -1186,10 +1186,10 @@ test("Node automatic discovery excludes hidden files and hidden directories", ()
 
 
 test("audit workflows run on hosted runners and keep cross-repository access owner-gated", async () => {
-  const workflow = await readFile(
+  const workflow = (await readFile(
     new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url),
     "utf8"
-  );
+  )).replace(/\\r\\n/g, "\\n");
   const auditJobStart = workflow.indexOf("\n  audit:\n");
   assert.notEqual(auditJobStart, -1);
   const testJob = workflow.slice(workflow.indexOf("  test:\n"), auditJobStart);

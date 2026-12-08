@@ -1239,11 +1239,17 @@ test("GitHub retry delay honours the primary rate-limit reset timestamp", () => 
     "x-ratelimit-reset": "110"
   }), 10_000), 100_000);
 });
+test("GitHub primary reset waits are honoured up to the safe installation-token window", () => {
+  assert.equal(getGitHubRetryDelayMs(new Headers({
+    "x-ratelimit-remaining": "0",
+    "x-ratelimit-reset": "1000"
+  }), 0), 1_000_000);
+});
 
 test("GitHub retry delay uses a bounded fallback when headers are missing or invalid", () => {
   assert.equal(getGitHubRetryDelayMs(new Headers(), 0), 60_000);
   assert.equal(getGitHubRetryDelayMs(new Headers({ "retry-after": "not-a-delay" }), 0, 12_000), 12_000);
-  assert.equal(getGitHubRetryDelayMs(new Headers({ "retry-after": "9999" }), 0), 360_000);
+  assert.equal(getGitHubRetryDelayMs(new Headers({ "retry-after": "9999" }), 0), 3_000_000);
 });
 test("GitHub primary rate limits are reported distinctly from access restrictions", async () => {
   const response = new Response(

@@ -1594,7 +1594,7 @@ test("the audit gate fails closed for incomplete source scans and review-require
     status: "ok",
     languageInventoryStatus: "ok",
     adobeBoundaryStatus: "targeted",
-    adobeBoundary: { overall: "no-matches-in-scanned-files" }
+    adobeBoundary: { overall: "no-matches-in-scanned-files", candidateFiles: 0, omittedFiles: 0 }
   }));
   assert.equal(hasAuditFailures(complete), false);
   assert.equal(hasAuditFailures(complete.map(item =>
@@ -2041,7 +2041,7 @@ test("aggregate audit summary classifies PR inventory failures without exposing 
     testInventoryStatus: "ok",
     languageInventoryStatus: "ok",
     adobeBoundaryStatus: "targeted",
-    adobeBoundary: { overall: "no-matches-in-scanned-files" },
+    adobeBoundary: { overall: "no-matches-in-scanned-files", candidateFiles: 0, omittedFiles: 0 },
     pullRequestInventory: { status: "ok", openCount: 0, recentlyClosedCount: 0 },
     readmeEvidence: { status: "captured" }
   }));
@@ -2146,7 +2146,7 @@ test("aggregate audit summary classifies Adobe scan gaps without exposing file o
     testInventoryStatus: "ok",
     languageInventoryStatus: "ok",
     adobeBoundaryStatus: "targeted",
-    adobeBoundary: { overall: "no-matches-in-scanned-files" },
+    adobeBoundary: { overall: "no-matches-in-scanned-files", candidateFiles: 0, omittedFiles: 0 },
     pullRequestInventory: { status: "ok", openCount: 0, recentlyClosedCount: 0 },
     readmeEvidence: { status: "captured" }
   }));

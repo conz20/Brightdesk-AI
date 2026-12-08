@@ -879,6 +879,14 @@ export function getGitHubRetryDelayMs(headers, now = Date.now(), fallbackMs = 60
   return bounded(Number.isFinite(fallbackMs) ? fallbackMs : 60_000);
 }
 
+export const MAX_SAFE_GITHUB_RETRY_DELAY_MS = 50 * 60 * 1_000;
+
+export function isGitHubRetryDelaySafeForInstallationToken(delayMs) {
+  return Number.isFinite(delayMs) &&
+    delayMs >= 0 &&
+    delayMs <= MAX_SAFE_GITHUB_RETRY_DELAY_MS;
+}
+
 export async function classifyGitHubResponse(response) {
   if (!response || !Number.isInteger(response.status)) {
     throw new TypeError("response must be a Fetch API Response");

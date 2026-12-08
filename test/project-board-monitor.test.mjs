@@ -551,6 +551,10 @@ test("draft cards reveal their repository only from a valid Brightdesk source UR
     "Brightdesk-AI"
   );
   assert.equal(
+    draftSourceRepositoryFromBody("Source: https://github.com/conz20/Brightdesk-Pages/commit/" + "a".repeat(40)),
+    "Brightdesk-Pages"
+  );
+  assert.equal(
     draftSourceRepositoryFromBody("Source: https://github.com/someone-else/Brightdesk-Pages/issues/123"),
     null
   );
@@ -822,9 +826,13 @@ test("historical issue and pull-request queries keep heavy review data off close
   const openPrQuery = source.match(/const PULL_REQUEST_QUERY = ([^;]+);/)?.[1] || "";
   assert.ok(openPrQuery.includes("statusCheckRollup"));
   assert.ok(openPrQuery.includes("closingIssuesReferences(first:20)"));
+  assert.ok(openPrQuery.includes("reviewThreads(first:100)"));
+  assert.ok(openPrQuery.includes("reviews(last:100)"));
   assert.ok(closedPrQuery.includes("merged"));
   assert.ok(closedPrQuery.includes("headRefName"));
   assert.ok(closedPrQuery.includes("closingIssuesReferences(first:20)"));
+  assert.ok(!closedPrQuery.includes("reviewThreads("));
+  assert.ok(!closedPrQuery.includes("reviews("));
   assert.ok(!closedPrQuery.includes("statusCheckRollup"));
   const queries = [
     source.match(/const ISSUE_QUERY = "([^"]+)";/)?.[1] || "",

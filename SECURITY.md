@@ -35,6 +35,8 @@ The audit discovers open and recently closed pull requests through GitHub's Sear
 
 The auditor records exact head and base SHAs, but it does not run or approve pull-request code, change refs, add comments, merge requests, modify repository settings, or publish releases. Missing access, incomplete pagination, rate limits, and failed detail retrieval remain visible as incomplete audit results.
 
+For each readable repository, the auditor also requests the root `README.md` from the exact pinned default-branch commit SHA, validates the GitHub Contents response and 40-character blob SHA, and records only the blob SHA, UTF-8 byte length, line count, first H1 title and heading count in its private report. It does not include the README body in the report, upload it as an artifact, or send it to an AI/model provider. This structural capture is not a semantic compliance certification: `semanticReviewStatus` remains `manual-review-required`. Missing, inaccessible, malformed or rate-limited README evidence is recorded as incomplete and fails the audit completeness gate.
+
 ## AI-assisted changes and owner review
 
 Brightdesk-AI may prepare and validate proposals, but it must never approve its own changes and must never merge or publish its own work. Implementation changes must update **README.md and SECURITY.md in the same pull request** and remain subject to owner review and approval.

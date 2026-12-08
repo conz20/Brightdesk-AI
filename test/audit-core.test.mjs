@@ -7,6 +7,8 @@ import {
   classifyHttpResult,
   classifyGitHubResponse,
   getGitHubRetryDelayMs,
+  isGitHubRetryDelaySafeForInstallationToken,
+  MAX_SAFE_GITHUB_RETRY_DELAY_MS,
   buildAuditReport,
   normalizeInventory,
   summarizeManifest,
@@ -1282,6 +1284,14 @@ test("GitHub retry delay uses a bounded fallback when headers are missing or inv
   assert.equal(getGitHubRetryDelayMs(new Headers({ "retry-after": "not-a-delay" }), 0, 12_000), 12_000);
   assert.equal(getGitHubRetryDelayMs(new Headers({ "x-ratelimit-remaining": "0", "x-ratelimit-reset": "not-a-time" }), 0), 60_000);
 });
+test("GitHub retry waits fail closed before a short-lived installation token can expire", () => {
+  assert.equal(isGitHubRetryDelaySafeForInstallationToken(MAX_SAFE_GITHUB_RETRY_DELAY_MS), true);
+  assert.equal(isGitHubRetryDelaySafeForInstallationToken(MAX_SAFE_GITHUB_RETRY_DELAY_MS + 1), false);
+  assert.equal(isGitHubRetryDelaySafeForInstallationToken(60 * 60 * 1_000), false);
+  assert.equal(isGitHubRetryDelaySafeForInstallationToken(-1), false);
+  assert.equal(isGitHubRetryDelaySafeForInstallationToken(Number.POSITIVE_INFINITY), false);
+});
+
 test("GitHub primary rate limits are reported distinctly from access restrictions", async () => {
   const response = new Response(
     JSON.stringify({ message: "API rate limit exceeded for this token" }),

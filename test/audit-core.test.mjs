@@ -1251,7 +1251,8 @@ test("GitHub retry delay does not retry before a primary reset beyond six minute
 test("GitHub retry delay uses a bounded fallback when headers are missing or invalid", () => {
   assert.equal(getGitHubRetryDelayMs(new Headers(), 0), 5_000);
   assert.equal(getGitHubRetryDelayMs(new Headers({ "retry-after": "not-a-delay" }), 0, 12_000), 12_000);
-  assert.equal(getGitHubRetryDelayMs(new Headers({ "retry-after": "9999" }), 0), 3_600_000);
+  assert.equal(getGitHubRetryDelayMs(new Headers({ "retry-after": "9999" }), 0), 9_999_000);
+  assert.equal(getGitHubRetryDelayMs(new Headers({ "retry-after": "999999999" }), 0), 2_147_483_647);
 });
 test("GitHub primary rate limits are reported distinctly from access restrictions", async () => {
   const response = new Response(

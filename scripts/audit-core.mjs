@@ -637,6 +637,46 @@ export function hasAuditFailures(results) {
       repository.readmeEvidence.status !== "captured")
   );
 }
+
+/**
+ * Produce a public-safe aggregate of a private audit run.
+ * Only allowlisted status labels and counts leave the ephemeral runner; repository
+ * names, paths, titles, URLs, SHA values and failure reasons are never included.
+ */
+export function summarizeAuditRun(results) {
+  const repositories = normalizeInventory(results).known;
+  const statusSets = {
+    repository: new Set(["ok", "partial", "inaccessible", "rate-limited", "error", "incomplete", "not-checked"]),
+    manifest: new Set(["ok", "missing", "partial", "inaccessible", "rate-limited", "error", "incomplete", "not-applicable", "manual-review-required"]),
+    testInventory: new Set(["ok", "partial", "inaccessible", "rate-limited", "error", "incomplete", "not-checked", "not-applicable", "manual-review-required"]),
+    languageInventory: new Set(["ok", "partial", "inaccessible", "rate-limited", "error", "incomplete", "not-scanned", "not-checked", "not-applicable"]),
+    adobeBoundary: new Set(["targeted", "partial", "inaccessible", "rate-limited", "error", "incomplete", "not-scanned", "not-checked", "not-applicable"]),
+    pullRequestInventory: new Set(["ok", "partial", "inaccessible", "rate-limited", "error", "incomplete", "not-checked"]),
+    readmeEvidence: new Set(["captured", "partial", "inaccessible", "rate-limited", "error", "incomplete", "not-captured", "not-checked"])
+  };
+  const summarize = (readStatus, allowed) => {
+    const counts = Object.create(null);
+    for (const repository of repositories) {
+      const raw = readStatus(repository);
+      const status = typeof raw === "string" && allowed.has(raw) ? raw : "not-reported";
+      counts[status] = (counts[status] ?? 0) + 1;
+    }
+    return Object.fromEntries(Object.entries(counts).sort(([left], [right]) => left.localeCompare(right)));
+  };
+
+  return Object.freeze({
+    repositoryCount: repositories.length,
+    auditStatus: hasAuditFailures(results) ? "incomplete" : "complete",
+    repositoryStatuses: summarize(repository => repository.status, statusSets.repository),
+    manifestStatuses: summarize(repository => repository.manifestStatus, statusSets.manifest),
+    testInventoryStatuses: summarize(repository => repository.testInventoryStatus, statusSets.testInventory),
+    languageInventoryStatuses: summarize(repository => repository.languageInventoryStatus, statusSets.languageInventory),
+    adobeBoundaryStatuses: summarize(repository => repository.adobeBoundaryStatus, statusSets.adobeBoundary),
+    pullRequestInventoryStatuses: summarize(repository => repository.pullRequestInventory?.status, statusSets.pullRequestInventory),
+    readmeEvidenceStatuses: summarize(repository => repository.readmeEvidence?.status, statusSets.readmeEvidence)
+  });
+}
+
 export function nextGitHubApiPage(linkHeader) {
   if (linkHeader == null || linkHeader === "") return null;
   if (typeof linkHeader !== "string") {

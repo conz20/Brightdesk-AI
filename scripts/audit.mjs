@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { analyzeSource } from "./rust-engine.mjs";
-import { APPLICATIONS, buildAuditReport, classifyAdobeBoundaryEvidence, classifyGitHubResponse, getGitHubRetryDelayMs, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, resolveAuditSnapshot, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage, selectAuditCredential, summarizeArchiveState, summarizeArchiveRefCoverage, classifyArchiveAuditStatus, nextGitHubApiPage, summarizeLanguageInventory, summarizeRepositoryScaffold, summarizePullRequestInventory } from "./audit-core.mjs";
+import { APPLICATIONS, buildAuditReport, classifyAdobeBoundaryEvidence, classifyGitHubResponse, getGitHubRetryDelayMs, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, resolveAuditSnapshot, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage, selectAuditCredential, shouldScanRepositoryTree, summarizeArchiveState, summarizeArchiveRefCoverage, classifyArchiveAuditStatus, nextGitHubApiPage, summarizeLanguageInventory, summarizeRepositoryScaffold, summarizePullRequestInventory } from "./audit-core.mjs";
 
 const owner = process.env.GITHUB_OWNER ?? "conz20";
 const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || "";
@@ -598,7 +598,9 @@ async function inspectRepository(repo) {
     }
 
     const rootEntries = contents.map((entry) => entry.name);
-    const portfolioScan = await inspectPinnedPortfolioTree(apiPath, repo.name, auditSnapshot);
+    const portfolioScan = shouldScanRepositoryTree(repo.name)
+      ? await inspectPinnedPortfolioTree(apiPath, repo.name, auditSnapshot)
+      : { summary: {} };
     const baseResult = {
       name: repo.name,
       visibility: metadata.private ? "private" : "public",

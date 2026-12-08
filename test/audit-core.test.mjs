@@ -16,6 +16,7 @@ import {
   NOT_CREATED,
   PLANNED_REPOSITORIES,
   selectAuditCredential,
+  shouldScanRepositoryTree,
   summarizeNonNodeRepository,
   hasAuditFailures,
   summarizeArchiveState,
@@ -1089,6 +1090,21 @@ test("audit workflows run on hosted runners and keep cross-repository access own
   assert.ok(auditJob.includes("persist-credentials: false"));
   assert.ok(auditJob.includes("GITHUB_STEP_SUMMARY"));
   assert.ok(!auditJob.includes("actions/upload-artifact@"));
+
+  const repositoriesStart = auditJob.indexOf("          repositories: |");
+  const permissionsStart = auditJob.indexOf("          permission-contents: read", repositoriesStart);
+  assert.ok(repositoriesStart >= 0 && permissionsStart > repositoriesStart);
+  const requestedRepositories = auditJob
+    .slice(repositoriesStart, permissionsStart)
+    .split("\n")
+    .slice(1)
+    .map(line => line.trim())
+    .filter(Boolean);
+  assert.deepEqual(
+    requestedRepositories,
+    REPOSITORIES.filter(repository => repository.name !== "Brightdesk-AI")
+      .map(repository => repository.name)
+  );
 });
 
 
@@ -1177,6 +1193,23 @@ test("the audit inventory covers all 29 repositories and keeps the ten-product b
   assert.equal(REPOSITORIES.filter(item => item.purpose === "supporting").length, 2);
   assert.equal(REPOSITORIES.filter(item => item.purpose === "archive").length, 1);
   assert.equal(REPOSITORIES.find(item => item.name === "Brightdesk-Archives")?.purpose, "archive");
+});
+
+test("Archive is excluded from recursive tree scans while all other repositories remain inspectable", async () => {
+  for (const repository of REPOSITORIES) {
+    assert.equal(
+      shouldScanRepositoryTree(repository.name),
+      repository.name !== "Brightdesk-Archives",
+      repository.name
+    );
+  }
+  assert.throws(() => shouldScanRepositoryTree(""), /non-empty string/);
+
+  const auditSource = await readFile(
+    new URL("../scripts/audit.mjs", import.meta.url),
+    "utf8"
+  );
+  assert.match(auditSource, /shouldScanRepositoryTree\(repo\.name\)/);
 });
 
 test("Archive readiness summary verifies the 29-entry manifest and reports disabled backups honestly", () => {

@@ -37,6 +37,14 @@ The product boundary is fixed:
 - Brightdesk-Printing and Brightdesk-Voice are supporting repositories, not separate customer products.
 - Brightdesk-Archives is recovery infrastructure and is excluded from the 28-repository working-source register.
 
+## Current AI audit coverage — 8 December 2026
+
+The Brightdesk-AI read-only auditor covers the full **29-repository portfolio**. Its workflow uses the Brightdesk-AI job's own read-only `GITHUB_TOKEN` for Brightdesk-AI and a separate, short-lived GitHub App token with **Contents: read only** for the other **28 repositories**. The explicit token allow-list must match those 28 repositories exactly, including Brightdesk-Resource-Delivery and Brightdesk-Archives. No write permission is requested.
+
+Brightdesk-Archives has a narrower inspection boundary than working repositories: the auditor reads its repository metadata, root listing, `ARCHIVE-MANIFEST.json`, `BACKUP-STATUS.md`, and relevant Git refs. It deliberately does not recursively scan archived contents, read backup credentials, copy archive data, create backups, write refs, or restore anything. The archive-ref comparison covers the 28 other repositories; Archives is never a source that backs itself up.
+
+Brightdesk-Resource-Delivery remains included in the ordinary read-only repository audit. Its role is shared resource-delivery infrastructure, not a customer product. Any missing access, rate limit, incomplete pagination, or unreadable source remains an explicit incomplete result, never a zero count or a pass.
+
 For product UI and design work, follow the [Brightdesk visual and interaction standard](https://github.com/conz20/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md). Brightdesk branding, icons, fonts, and assets must remain original.
 
 ## Brightdesk-AI development history
@@ -225,7 +233,7 @@ It can:
 - Record inaccessible, partial, incomplete, truncated, and rate-limited results separately.
 - Report Archive manifest and ref-coverage evidence without treating declarations as proof of a completed backup.
 
-The auditor retains the full 29-repository inventory even when the repository-read token cannot access every source. Its current explicit App-token allow-list contains 26 repositories; **Brightdesk-Archives** and **Brightdesk-Resource-Delivery** are currently excluded. Both remain in the inventory and must be reported as inaccessible/partial when the token cannot read them. That makes the audit incomplete; it must never treat an unapproved or unavailable source as having zero pull requests.
+The earlier 26-repository App-token allow-list was incomplete. The 8 December revision expands it to all **28 repositories other than Brightdesk-AI**, including **Brightdesk-Archives** and **Brightdesk-Resource-Delivery**. Brightdesk-AI continues to use its own workflow-scoped read-only `GITHUB_TOKEN`. The audit must fail its completeness gate for any source that is inaccessible, rate-limited or incompletely read; it must never treat an unavailable source as empty or as zero pull requests.
 
 The pull-request inventory is also read-only. It attempts to discover every open pull request across the 29 repositories using complete Search API pagination (up to GitHub's 1,000-result limit per repository), and samples up to five of the most recently updated closed pull requests per repository. Each detailed record captures the PR number, title, draft/merged state, URL, head and base branches, and exact head/base commit SHAs. Incomplete search results, rate limits, inaccessible repositories, or failed detail lookups are reported as partial or inaccessible; they are never treated as zero pull requests. Pull-request metadata remains separate from the Archive Git mirror.
 

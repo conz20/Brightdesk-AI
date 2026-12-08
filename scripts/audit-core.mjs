@@ -552,6 +552,15 @@ export function summarizeArchiveRefCoverage(repositoryName, sourceRefs, archiveR
  * Keep the auditor's own repository on the workflow-scoped read token.
  * All other private repositories use the separately managed ecosystem token.
  */
+export function shouldScanRepositoryTree(repositoryName) {
+  if (typeof repositoryName !== "string" || !repositoryName.trim()) {
+    throw new TypeError("repositoryName must be a non-empty string");
+  }
+  // Archive is a recovery destination. Inspect only its metadata, manifest,
+  // backup-status document and refs; never recursively inspect archived content.
+  return repositoryName !== "Brightdesk-Archives";
+}
+
 export function selectAuditCredential(repositoryName, {
   currentRepositoryToken = "",
   ecosystemToken = ""

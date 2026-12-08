@@ -26,7 +26,7 @@ Keep PR #39 draft until owner review. Do not mark the AI complete from source te
 
 ## Latest PR #39 follow-up — 8 December 2026
 
-Current PR head after documentation reconciliation: `741a05325dcdb9bf4fa733e9620d3a95a602d56f`. The latest executable source revision in this branch is `ef2ac79a7a6db7bcdce927c911cc256d5f1dfce7`; subsequent current-head changes in this checkpoint are documentation-only.
+PR #39 remains open, draft and unmerged; its live head SHA is shown on the [pull request page](https://github.com/conz20/Brightdesk-AI/pull/39). The latest executable source revision in this branch is `ef2ac79a7a6db7bcdce927c911cc256d5f1dfce7`; later documentation updates in this checkpoint do not alter that executable source.
 
 Since the previously validated executable revision `b413056a51abbdf5c9b4bec0763df960ceb9ab3e`, the audit source adds a names-free aggregate summary of repository, manifest, test-inventory, language, Adobe-boundary, pull-request and README-evidence status counts. A regression test verifies that the summary contains no repository names, PR titles, file paths, SHAs, URLs or detailed reasons. The auditor emits the aggregate marker separately from the detailed private report. The detailed report remains intended for the ephemeral runner only. These new audit-summary source changes still require exact-head validation.
 

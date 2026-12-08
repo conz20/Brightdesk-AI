@@ -24,6 +24,7 @@ import {
   classifyArchiveAuditStatus,
   nextGitHubApiPage,
   summarizeLanguageInventory,
+  summarizePullRequestPage,
   summarizePullRequestInventory,
   classifyAdobeBoundaryEvidence,
   summarizeReadmeEvidence,
@@ -2053,6 +2054,54 @@ test("not-checked repositories are not counted as additional rate-limit failures
     "not-checked-after-prior-failure": REPOSITORIES.length - 1,
     "rate-limited": 1
   });
+});
+
+test("direct pull-request list pages validate complete immutable head and base evidence", () => {
+  const pullRequest = {
+    number: 42,
+    state: "open",
+    title: "Example private pull request",
+    draft: true,
+    head: { ref: "feature/example", sha: "a".repeat(40) },
+    base: { ref: "main", sha: "b".repeat(40) },
+    html_url: "https://github.com/example/private/pull/42"
+  };
+  const result = summarizePullRequestPage([pullRequest], "open");
+  assert.equal(result.status, "ok");
+  assert.equal(result.pullRequests.length, 1);
+  assert.equal(result.pullRequests[0].number, 42);
+  assert.equal(result.pullRequests[0].head.sha, "a".repeat(40));
+  assert.equal(result.pullRequests[0].base.sha, "b".repeat(40));
+});
+
+test("direct pull-request list pages reject duplicate numbers, state mismatch and incomplete refs", () => {
+  const makePull = (number, state = "open") => ({
+    number,
+    state,
+    title: "Example",
+    head: { ref: "feature", sha: "a".repeat(40) },
+    base: { ref: "main", sha: "b".repeat(40) }
+  });
+  assert.equal(
+    summarizePullRequestPage([makePull(1), makePull(1)], "open").status,
+    "error"
+  );
+  assert.equal(
+    summarizePullRequestPage([makePull(2, "closed")], "open").status,
+    "error"
+  );
+  const missingBase = makePull(3);
+  missingBase.base.sha = "invalid";
+  assert.equal(summarizePullRequestPage([missingBase], "open").status, "error");
+});
+
+test("direct pull-request list pages reject malformed payloads without leaking details", () => {
+  for (const payload of [null, {}, "private", [null], [{ number: 1 }]]) {
+    const result = summarizePullRequestPage(payload, "open");
+    assert.equal(result.status, "error");
+    assert.equal(typeof result.reason, "string");
+    assert.doesNotMatch(result.reason, /https?:\\/\\/|private|Brightdesk|/i);
+  }
 });
 
 test("aggregate audit summary classifies PR inventory failures without exposing private reasons", () => {

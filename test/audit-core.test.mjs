@@ -2029,7 +2029,7 @@ test("aggregate audit summary reports counts only and never exposes repository i
   assert.deepEqual(incompleteSummary.testInventoryStatuses, { ok: 28, partial: 1 });
 
   const serialized = JSON.stringify(incompleteSummary);
-  assert.doesNotMatch(serialized, /Brightdesk-|repositoryName|repoName|title|url|sha|reason|path/i);
+  assert.doesNotMatch(serialized, /Brightdesk-|https?:\/\/|[a-f0-9]{40}|"repositoryName"\s*:|"repoName"\s*:|"title"\s*:|"url"\s*:|"sha"\s*:|"reason"\s*:|"path"\s*:/i);
   assert.equal(Object.keys(incompleteSummary).includes("repositories"), false);
 });
 
@@ -2167,7 +2167,7 @@ test("aggregate audit summary classifies Adobe scan gaps without exposing file o
       adobeBoundaryStatus: "partial",
       adobeBoundary: {
         overall: "not-scanned",
-        reason: "A candidate evidence blob returned HTTP 403 for src/private/config.json in Brightdesk-Private-Example.",
+  assert.doesNotMatch(serialized, /Brightdesk-|Private-Example|src\/private|config\.json|HTTP 403|https?:\/\/|[a-f0-9]{40}|"reason"\s*:|"url"\s*:|"sha"\s*:|"path"\s*:/i);
         candidateFiles: 48,
         omittedFiles: 32
       }

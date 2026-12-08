@@ -2247,7 +2247,8 @@ test("aggregate audit summary exposes only scrubbed signatures for unclassified 
     "a transient edge case was received from [repository] pull request # at [url] using [path]": 1
   });
   const serialized = JSON.stringify(summary);
-  assert.doesNotMatch(serialized, /Brightdesk-|Private-Example|#123|pulls\\/123|worker\\.mjs|https?:/i);
+  const privatePattern = new RegExp("Brightdesk-|Private-Example|#123|pulls/123|worker\\.mjs|https?:", "i");
+  assert.doesNotMatch(serialized, privatePattern);
 });
 
 

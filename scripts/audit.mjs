@@ -63,7 +63,7 @@ async function classifyResponse(response) {
   return classification;
 }
 
-const ADOBE_AUDIT_FILE_LIMIT = 128;
+const ADOBE_AUDIT_FILE_LIMIT = 512;
 const MAX_ADOBE_EVIDENCE_BLOB_BYTES = 1_000_000;
 const MAX_ADOBE_TOTAL_EVIDENCE_BYTES = 32 * 1_000_000;
 const ADOBE_DEPENDENCY_MANIFEST_NAMES = new Set([

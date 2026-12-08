@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { analyzeSource } from "./rust-engine.mjs";
-import { APPLICATIONS, buildAuditReport, classifyAdobeBoundaryEvidence, classifyGitHubResponse, getGitHubRetryDelayMs, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, resolveAuditSnapshot, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage, selectAuditCredential, shouldScanRepositoryTree, summarizeArchiveState, summarizeArchiveRefCoverage, classifyArchiveAuditStatus, nextGitHubApiPage, summarizeLanguageInventory, summarizeRepositoryScaffold, summarizePullRequestInventory, summarizeReadmeEvidence } from "./audit-core.mjs";
+import { APPLICATIONS, buildAuditReport, classifyAdobeBoundaryEvidence, classifyGitHubResponse, getGitHubRetryDelayMs, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, resolveAuditSnapshot, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage, selectAuditCredential, shouldScanRepositoryTree, summarizeArchiveState, summarizeArchiveRefCoverage, classifyArchiveAuditStatus, classifyArchiveReadinessResponses, nextGitHubApiPage, summarizeLanguageInventory, summarizeRepositoryScaffold, summarizePullRequestInventory, summarizeReadmeEvidence } from "./audit-core.mjs";
 
 const owner = process.env.GITHUB_OWNER ?? "conz20";
 const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || "";
@@ -693,15 +693,22 @@ async function inspectRepository(repo) {
         repo.name
       );
 
-      if (!manifestResponse.ok || !statusResponse.ok) {
+      const archiveReadiness = await classifyArchiveReadinessResponses(
+        manifestResponse,
+        statusResponse,
+        classifyResponse
+      );
+      if (archiveReadiness.status !== "ok") {
         const failedResponse = !manifestResponse.ok ? manifestResponse : statusResponse;
         return {
           ...baseResult,
-          status: "partial",
-          manifestStatus: "incomplete",
+          status: archiveReadiness.status,
+          manifestStatus: archiveReadiness.status === "rate-limited" ? "rate-limited" : "incomplete",
           testInventoryStatus: "manual-review-required",
-          reason: "Archive metadata is readable, but its manifest or backup status document could not be read (HTTP " +
-            failedResponse.status + ")"
+          reason: archiveReadiness.status === "rate-limited"
+            ? "GitHub API rate-limit or abuse protection blocked the Archive manifest or backup status document (HTTP " + failedResponse.status + ")"
+            : "Archive metadata is readable, but its manifest or backup status document could not be read (HTTP " +
+              failedResponse.status + ")"
         };
       }
 

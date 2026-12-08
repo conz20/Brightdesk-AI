@@ -25,7 +25,8 @@ import {
   nextGitHubApiPage,
   summarizeLanguageInventory,
   summarizePullRequestInventory,
-  classifyAdobeBoundaryEvidence
+  classifyAdobeBoundaryEvidence,
+  summarizeReadmeEvidence
 } from "../scripts/audit-core.mjs";
 
 test("language inventory covers repository source files while excluding generated trees", () => {
@@ -261,6 +262,104 @@ test("manifest summary rejects invalid manifest values", () => {
   assert.throws(() => summarizeManifest([], []), /manifest must be an object/);
 });
 
+test("README evidence records the exact blob SHA and keeps semantic review manual", () => {
+  const content = [
+    "# Brightdesk Pages",
+    "",
+    "Create and edit documents locally.",
+    "",
+    "## Privacy",
+    "Customer documents stay on the device."
+  ].join("\n");
+  const sha = "a".repeat(40);
+  const summary = summarizeReadmeEvidence({
+    path: "README.md",
+    sha,
+    content
+  });
+
+  assert.deepEqual(summary, {
+    status: "captured",
+    path: "README.md",
+    blobSha: sha,
+    byteLength: new TextEncoder().encode(content).length,
+    lineCount: 6,
+    title: "Brightdesk Pages",
+    headingCount: 2,
+    semanticReviewStatus: "manual-review-required"
+  });
+});
+
+test("README evidence rejects a different path, invalid blob SHA and empty content", () => {
+  assert.throws(() => summarizeReadmeEvidence({
+    path: "docs/README.md",
+    sha: "a".repeat(40),
+    content: "# Not the root README"
+  }), /root README\.md/);
+  assert.throws(() => summarizeReadmeEvidence({
+    path: "README.md",
+    sha: "not-a-git-blob-sha",
+    content: "# Brightdesk"
+  }), /40-character Git blob SHA/);
+  assert.throws(() => summarizeReadmeEvidence({
+    path: "README.md",
+    sha: "a".repeat(40),
+    content: " \n "
+  }), /non-empty text/);
+});
+
+test("README evidence fetch is pinned to the inspected commit and is required in live results", async () => {
+  const auditSource = await readFile(
+    new URL("../scripts/audit.mjs", import.meta.url),
+    "utf8"
+  );
+  assert.match(auditSource, /\/contents\/README\.md\?ref=/);
+  assert.match(auditSource, /summarizeReadmeEvidence/);
+  assert.match(auditSource, /readmeEvidence/);
+
+  const complete = REPOSITORIES.map(repository => ({
+    name: repository.name,
+    status: "ok",
+    readmeEvidence: { status: "captured" }
+  }));
+  assert.equal(hasAuditFailures(complete), false);
+
+  const incomplete = structuredClone(complete);
+  incomplete[0].readmeEvidence = { status: "inaccessible" };
+  assert.equal(hasAuditFailures(incomplete), true);
+});
+
+test("audit report records README blob identity without treating semantic review as passed", () => {
+  const sha = "b".repeat(40);
+  const report = buildAuditReport({
+    checkedAt: "2026-12-08T00:00:00.000Z",
+    tokenConfigured: true,
+    results: [{
+      name: "Brightdesk-Pages",
+      status: "ok",
+      visibility: "public",
+      defaultBranch: "main",
+      rootEntries: ["README.md", "package.json"],
+      readmeEvidence: {
+        status: "captured",
+        path: "README.md",
+        blobSha: sha,
+        byteLength: 256,
+        lineCount: 18,
+        title: "Brightdesk Pages",
+        headingCount: 4,
+        semanticReviewStatus: "manual-review-required"
+      }
+    }]
+  });
+
+  assert.match(report, new RegExp("README blob=README\\.md@" + sha));
+  assert.match(report, /README bytes=256/);
+  assert.match(report, /README lines=18/);
+  assert.match(report, /README title=Brightdesk Pages/);
+  assert.match(report, /README semantic review=manual-review-required/);
+});
+ 
 test("audit report includes manifest capabilities and identifies publishing release scripts", () => {
   const report = buildAuditReport({
     checkedAt: "2026-11-03T00:00:00.000Z",

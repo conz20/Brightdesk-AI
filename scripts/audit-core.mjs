@@ -667,6 +667,39 @@ export function summarizeAuditRun(results) {
     }
     return Object.fromEntries(Object.entries(counts).sort(([left], [right]) => left.localeCompare(right)));
   };
+  const adobeFailureCategory = (reason) => {
+    if (typeof reason !== "string" || !reason.trim()) return "not-reported";
+    const value = reason.toLowerCase();
+    if (value.includes("bounded adobe evidence-file limit")) return "candidate-file-limit";
+    if (value.includes("truncated the recursive tree")) return "tree-truncated";
+    if (value.includes("rate-limit or abuse protection")) return "rate-limited";
+    if (value.includes("too large or lacked a git blob sha")) return "candidate-blob-metadata";
+    if (value.includes("unexpected candidate evidence blob")) return "blob-response-shape";
+    if (value.includes("incomplete recursive git tree response")) return "tree-response-shape";
+    if (value.includes("candidate evidence blob returned http")) {
+      return failureCategory(reason).replace("not-found-or-hidden", "blob-not-found")
+        .replace("permission-denied", "blob-permission-denied")
+        .replace("server-error", "blob-server-error")
+        .replace("other", "blob-http-other");
+    }
+    if (value.includes("recursive git tree lookup returned http")) {
+      return failureCategory(reason).replace("not-found-or-hidden", "tree-not-found")
+        .replace("permission-denied", "tree-permission-denied")
+        .replace("server-error", "tree-server-error")
+        .replace("other", "tree-http-other");
+    }
+    return failureCategory(reason);
+  };
+  const summarizeAdobeFailureCategories = () => {
+    const counts = Object.create(null);
+    const failedStatuses = new Set(["partial", "inaccessible", "rate-limited", "error", "incomplete"]);
+    for (const repository of repositories) {
+      if (!failedStatuses.has(repository.adobeBoundaryStatus)) continue;
+      const category = adobeFailureCategory(repository.adobeBoundary?.reason);
+      counts[category] = (counts[category] ?? 0) + 1;
+    }
+    return Object.fromEntries(Object.entries(counts).sort(([left], [right]) => left.localeCompare(right)));
+  };
   const statusSets = {
     repository: new Set(["ok", "partial", "inaccessible", "rate-limited", "error", "incomplete", "not-checked"]),
     manifest: new Set(["ok", "missing", "partial", "inaccessible", "rate-limited", "error", "incomplete", "not-applicable", "manual-review-required"]),
@@ -703,7 +736,8 @@ export function summarizeAuditRun(results) {
     pullRequestInventoryFailureCategories: summarizeFailureCategories(
       repository => repository.pullRequestInventory?.reason,
       repository => repository.pullRequestInventory?.status
-    )
+    ),
+    adobeBoundaryFailureCategories: summarizeAdobeFailureCategories()
   });
 }
 

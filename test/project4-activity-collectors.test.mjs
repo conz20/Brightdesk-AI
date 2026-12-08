@@ -42,14 +42,41 @@ test("pull-request review evidence uses the latest review per person and disting
   assert.deepEqual(summary, {
     reviewCount: 4,
     reviewerCount: 3,
-    approvals: 1,
+    approvals: 0,
     changesRequested: 1,
     comments: 1,
     staleReviews: 1,
-    unresolvedThreads: 2,
+    unknownFreshnessReviews: 0,
+    unresolvedThreads: 1,
     outdatedThreads: 1,
     hasBlockingReview: true
   });
+});
+
+test("stale changes-requested reviews and outdated unresolved threads do not block the current PR head", () => {
+  const summary = summarizePullRequestReviews({
+    headSha,
+    reviews: [
+      { author: { login: "reviewer-a" }, state: "CHANGES_REQUESTED", submittedAt: "2026-12-08T01:00:00Z", commit: { oid: staleSha } }
+    ],
+    threads: [{ isResolved: false, isOutdated: true }]
+  });
+  assert.equal(summary.staleReviews, 1);
+  assert.equal(summary.changesRequested, 0);
+  assert.equal(summary.unresolvedThreads, 0);
+  assert.equal(summary.outdatedThreads, 1);
+  assert.equal(summary.hasBlockingReview, false);
+});
+
+test("reviews without a commit SHA are not treated as current-head approvals or blockers", () => {
+  const summary = summarizePullRequestReviews({
+    headSha,
+    reviews: [{ author: { login: "reviewer-a" }, state: "APPROVED", submittedAt: "2026-12-08T01:00:00Z" }],
+    threads: []
+  });
+  assert.equal(summary.approvals, 0);
+  assert.equal(summary.unknownFreshnessReviews, 1);
+  assert.equal(summary.hasBlockingReview, false);
 });
 
 test("review collector rejects incomplete source data rather than treating it as zero reviews", () => {
@@ -71,10 +98,11 @@ test("standalone commit classification skips commits already associated with pul
   });
   assert.equal(result.inspectedCommits, 2);
   assert.equal(result.associated.length, 1);
-  assert.equal(result.workItems.length, 1);
-  assert.equal(result.workItems[0].id, "commit:conz20/Brightdesk-Pages:" + staleSha);
-  assert.equal(result.workItems[0].documentationOnly, false);
-  assert.equal(result.workItems[0].automated, true);
+  assert.equal(result.workItems.length, 0);
+  assert.equal(result.activityRecords.length, 1);
+  assert.equal(result.activityRecords[0].id, "commit:conz20/Brightdesk-Pages:" + staleSha);
+  assert.equal(result.activityRecords[0].documentationOnly, false);
+  assert.equal(result.activityRecords[0].automated, true);
 });
 
 test("standalone documentation commits are marked separately for help and freshness tracking", () => {
@@ -84,8 +112,9 @@ test("standalone documentation commits are marked separately for help and freshn
     defaultBranch: "main",
     commits: [{ sha: headSha, commit: { message: "docs: refresh help", author: { date: "2026-12-08T01:00:00Z" } }, files: [{ filename: "docs/help.md" }, { filename: "README.md" }] }]
   });
-  assert.equal(result.workItems.length, 1);
-  assert.equal(result.workItems[0].documentationOnly, true);
+  assert.equal(result.workItems.length, 0);
+  assert.equal(result.activityRecords.length, 1);
+  assert.equal(result.activityRecords[0].documentationOnly, true);
 });
 
 test("standalone commit classification rejects truncated or missing file evidence", () => {
@@ -164,6 +193,50 @@ test("REST pagination continues through full pages and stops only at a short pag
   }, { pageSize: 2, maxPages: 5 });
   assert.deepEqual(calls, [1, 2, 3]);
   assert.equal(result.length, 5);
+});
+
+test("default-branch commits are activity evidence and never create new Backlog work", () => {
+  const result = classifyCommitActivity({
+    owner: "conz20",
+    repository: "Brightdesk-Pages",
+    defaultBranch: "main",
+    commits: [{
+      sha: headSha,
+      commit: { message: "chore: update editor dependencies", committer: { date: "2026-12-08T01:00:00Z" } },
+      files: [{ filename: "package.json" }, { filename: "package-lock.json" }]
+    }]
+  });
+  assert.equal(result.workItems.length, 0);
+  assert.equal(result.activityRecords.length, 1);
+  assert.equal(result.activityRecords[0].type, "CommitActivity");
+  assert.equal("state" in result.activityRecords[0], false);
+  assert.equal("number" in result.activityRecords[0], false);
+});
+
+test("standalone commit references resolve to existing issues in the same repository only", () => {
+  const result = classifyCommitActivity({
+    owner: "conz20",
+    repository: "Brightdesk-Pages",
+    defaultBranch: "main",
+    commits: [{
+      sha: headSha,
+      commit: { message: "fix(editor): restore selection; fixes #42 and #43", author: { date: "2026-12-08T01:00:00Z" } },
+      files: [{ filename: "src/editor.ts" }]
+    }],
+    knownIssues: [
+      { type: "Issue", repository: "Brightdesk-Pages", number: 42, id: "pages-42", title: "Selection state", url: "https://github.com/conz20/Brightdesk-Pages/issues/42", state: "OPEN" },
+      { type: "Issue", repository: "Brightdesk-Notes", number: 43, id: "notes-43", title: "Unrelated issue", url: "https://github.com/conz20/Brightdesk-Notes/issues/43", state: "OPEN" }
+    ]
+  });
+  assert.deepEqual(result.activityRecords[0].referencedIssueNumbers, [42, 43]);
+  assert.deepEqual(result.activityRecords[0].relatedIssues.map(issue => issue.number), [42]);
+  assert.equal(result.workItems.length, 0);
+});
+
+test("documentation detection recognises markdown files outside special folders", () => {
+  assert.equal(isDocumentationPath("packages/editor/CHANGELOG.md"), true);
+  assert.equal(isDocumentationPath("packages/editor/guide.mdx"), true);
+  assert.equal(isDocumentationPath("src/editor.ts"), false);
 });
 
 test("REST pagination fails closed on duplicate items and page-limit overflow", async () => {

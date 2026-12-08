@@ -47,6 +47,21 @@ Brightdesk-AI may prepare and validate proposals, but it must never approve its 
 
 Portfolio monitoring may read the Archive manifest, backup status, and Git refs only. It must never access, disclose, or transmit Archive backup tokens. It must not write Archive refs, create backups, initiate restores, or activate recovery. Any backup or restore action requires explicit owner approval, a verified backup, and a separately checked restore plan.
 
+## Brightdesk-AI follow-on audit on a public hosted runner
+
+A separately reviewed proposal is recorded in [Brightdesk-Assets PR #58](https://github.com/conz20/Brightdesk-Assets/pull/58). It adds a follow-on workflow after the existing scheduled Brightdesk-Assets Project #4 monitor; it does not add a second daily schedule. The workflow remains inactive on the default branch until the owner reviews and merges the PR.
+
+The permitted validation/daily job has these boundaries:
+
+- It runs on a standard ephemeral GitHub-hosted Ubuntu runner. The validation-branch push is restricted to the owner account and one named branch. The daily trigger must be a completed scheduled run from the exact existing Project #4 workflow file on `main`.
+- It checks out the reviewed Brightdesk-AI source using a short-lived GitHub App installation token with **Contents: read only** for the exact 29 approved repositories. No Issues, Pull Requests, Checks, Actions, or write permission is requested by this token.
+- The token is not printed or stored. Checkout uses `persist-credentials: false`; the token action revokes the installation token during job cleanup.
+- Private source, the detailed 29-repository report, test output and diagnostics remain in the ephemeral runner workspace. They are not uploaded as artifacts or printed. The workflow emits only allowlisted repository/status counts and generic failure categories; the summary excludes repository names, PR titles, file paths, SHAs, URLs and raw error text.
+- The audit job does not receive `BRIGHTDESK_PROJECT_TOKEN`, call the Project #4 monitor, mutate any board, write repository content, change Git refs, create PRs, merge, publish, or start Archive backup/restore operations.
+- No model provider is called by the audit. Private source and audit reports are not sent to Gemini, Qwen, or another external service.
+
+This design has been reviewed against the public-runner boundary. **The security review is not merge approval.** Keep the workflow draft until the exact-head hosted tests, the names-free audit result, and the owner review have passed. Any change to the runner, token scope, trigger, report output, or data handling requires a renewed security review.
+
 ## Project #4 monitor credentials and board writes
 
 The Project #4 monitor has two independent credential boundaries:

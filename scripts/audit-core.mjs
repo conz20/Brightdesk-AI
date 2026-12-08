@@ -673,8 +673,11 @@ export function summarizeAuditRun(results) {
   const summarizeFailureCategories = (readReason, readStatus) => {
     const counts = Object.create(null);
     for (const repository of repositories) {
-      if (readStatus(repository) === "ok") continue;
-      const category = failureCategory(readReason(repository));
+      const status = readStatus(repository);
+      if (status === "ok") continue;
+      const category = status === "not-checked"
+        ? "not-checked-after-prior-failure"
+        : failureCategory(readReason(repository));
       counts[category] = (counts[category] ?? 0) + 1;
     }
     return Object.fromEntries(Object.entries(counts).sort(([left], [right]) => left.localeCompare(right)));
@@ -847,7 +850,7 @@ export function nextGitHubApiPage(linkHeader) {
   return url.pathname + url.search;
 }
 
-export function getGitHubRetryDelayMs(headers, now = Date.now(), fallbackMs = 5_000) {
+export function getGitHubRetryDelayMs(headers, now = Date.now(), fallbackMs = 60_000) {
   const maximumDelayMs = 360_000;
   const bounded = value => Math.min(maximumDelayMs, Math.max(0, value));
   const retryAfter = headers?.get?.("retry-after");
@@ -868,7 +871,7 @@ export function getGitHubRetryDelayMs(headers, now = Date.now(), fallbackMs = 5_
     }
   }
 
-  return bounded(Number.isFinite(fallbackMs) ? fallbackMs : 5_000);
+  return bounded(Number.isFinite(fallbackMs) ? fallbackMs : 60_000);
 }
 
 export async function classifyGitHubResponse(response) {

@@ -24,6 +24,20 @@ The Archive audit now classifies failed manifest and backup-status responses bef
 Keep PR #39 draft until owner review. Do not mark the AI complete from source tests alone: the live portfolio audit, operational model evidence, controlled development-assistance scope and owner-approved release/acceptance evidence remain required.
 
 
+## Latest PR #39 follow-up — 8 December 2026
+
+Current PR head after documentation reconciliation: `741a05325dcdb9bf4fa733e9620d3a95a602d56f`. The latest executable source revision in this branch is `ef2ac79a7a6db7bcdce927c911cc256d5f1dfce7`; subsequent current-head changes in this checkpoint are documentation-only.
+
+Since the previously validated executable revision `b413056a51abbdf5c9b4bec0763df960ceb9ab3e`, the audit source adds a names-free aggregate summary of repository, manifest, test-inventory, language, Adobe-boundary, pull-request and README-evidence status counts. A regression test verifies that the summary contains no repository names, PR titles, file paths, SHAs, URLs or detailed reasons. The auditor emits the aggregate marker separately from the detailed private report. The detailed report remains intended for the ephemeral runner only. These new audit-summary source changes still require exact-head validation.
+
+Private Brightdesk-AI Actions attempts on the preceding source head `68a14ae1fefe54efd2c3377108396cc30bd958c2` — Rust run [47974001982](https://github.com/conz20/Brightdesk-AI/actions/runs/47974001982), ecosystem audit run [47974001993](https://github.com/conz20/Brightdesk-AI/actions/runs/47974001993), and documentation freshness run [47974002005](https://github.com/conz20/Brightdesk-AI/actions/runs/47974002005) — all failed before runner allocation with `runner_id: 0` and zero steps. They are not source test failures.
+
+A separate Brightdesk-Assets public GitHub-hosted run [#47973889787](https://github.com/conz20/Brightdesk-Assets/actions/runs/47973889787) started before the aggregate-summary source changes. Its hosted job passed Rust formatting, module syntax, Clippy, Rust workspace tests, Linux native build and the full native-required Node suite on the source it checked out. Its live read-only 29-repository audit remained in progress at the time of this checkpoint. This run must not be used as proof that the newer aggregate-summary source was tested or that a complete live portfolio audit passed. A newer validation run is queued to check the current PR branch and updated audit workflow.
+
+The separate Assets validation change is in draft PR [#58](https://github.com/conz20/Brightdesk-Assets/pull/58). It adds the AI audit as a separate job to the existing daily hosted workflow, not a second schedule. It uses a short-lived Contents: read token for the approved 29 repositories, standard GitHub-hosted Ubuntu, private temporary logs and report cleanup. It does not read or mutate Project #4. Assets PR #56 also changes this workflow file for Project #4 reconciliation; the overlapping workflow changes must be reconciled before merge. Neither PR is merged.
+
+
+
 ## Stage 1 — Private foundation
 
 - Record the Brightdesk vision, ten-app scope, research method, security boundaries, and approval rules.

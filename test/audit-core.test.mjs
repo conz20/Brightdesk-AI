@@ -376,7 +376,7 @@ test("audit report explicitly leaves Actions, Checks and commit-status evidence 
   assert.match(report, /Workflow runs, jobs, steps and logs: not collected \(Actions: read not requested\)/);
   assert.match(report, /Commit check-runs: not collected \(Checks: read not requested\)/);
   assert.match(report, /Legacy commit-status contexts: not collected \(Commit statuses: read not requested\)/);
-  assert.match(report, /A PR head\/base SHA is not evidence that its CI checks passed/);
+  assert.match(report, /Evidence note: a PR head\/base SHA is not evidence that its CI checks passed/);
 });
 
 test("audit report includes manifest capabilities and identifies publishing release scripts", () => {

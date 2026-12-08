@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { analyzeSource } from "./rust-engine.mjs";
-import { APPLICATIONS, buildAuditReport, classifyAdobeBoundaryEvidence, classifyGitHubResponse, getGitHubRetryDelayMs, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, resolveAuditSnapshot, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage, selectAuditCredential, shouldScanRepositoryTree, summarizeArchiveState, summarizeArchiveRefCoverage, classifyArchiveAuditStatus, classifyArchiveReadinessResponses, nextGitHubApiPage, summarizeLanguageInventory, summarizeRepositoryScaffold, summarizePullRequestInventory, summarizeReadmeEvidence } from "./audit-core.mjs";
+import { APPLICATIONS, buildAuditReport, classifyAdobeBoundaryEvidence, classifyGitHubResponse, getGitHubRetryDelayMs, hasAuditFailures, REPOSITORIES, summarizeGitTreeTestFiles, summarizeCompositeTestCoverage, resolveAuditSnapshot, summarizeManifest, summarizeNonNodeRepository, summarizeTestCoverage, selectAuditCredential, shouldScanRepositoryTree, summarizeArchiveState, summarizeArchiveRefCoverage, classifyArchiveAuditStatus, classifyArchiveReadinessResponses, nextGitHubApiPage, summarizeLanguageInventory, summarizeRepositoryScaffold, summarizePullRequestInventory, summarizeReadmeEvidence, summarizeAuditRun } from "./audit-core.mjs";
 
 const owner = process.env.GITHUB_OWNER ?? "conz20";
 const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || "";
@@ -897,6 +897,7 @@ for (const repo of auditRepositories) {
   results.push(await inspectRepository(repo));
 }
 
+const safeAuditSummary = summarizeAuditRun(results);
 const baseReport = buildAuditReport({
   checkedAt: new Date().toISOString(),
   results,
@@ -911,6 +912,9 @@ const report = baseReport + (localRustStats.length
   : "");
 
 await writeFile("brightdesk-audit-report.md", report, "utf8");
+// This one-line marker contains only allowlisted aggregate status labels and counts.
+// The hosted workflow may publish this marker; the private report remains local.
+process.stdout.write("BRIGHTDESK_AUDIT_SUMMARY " + JSON.stringify(safeAuditSummary) + "\\n");
 console.log(report);
 
 if (hasAuditFailures(results)) {

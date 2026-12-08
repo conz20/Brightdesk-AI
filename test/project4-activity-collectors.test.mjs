@@ -233,6 +233,25 @@ test("standalone commit references resolve to existing issues in the same reposi
   assert.equal(result.workItems.length, 0);
 });
 
+test("plain numeric and pull-request references do not link unrelated issues", () => {
+  const result = classifyCommitActivity({
+    owner: "conz20",
+    repository: "Brightdesk-Pages",
+    defaultBranch: "main",
+    commits: [{
+      sha: staleSha,
+      commit: { message: "docs: mention issue #42 while updating PR #43", author: { date: "2026-12-08T01:00:00Z" } },
+      files: [{ filename: "README.md" }]
+    }],
+    knownIssues: [
+      { type: "Issue", repository: "Brightdesk-Pages", number: 42, id: "pages-42", title: "Unrelated issue", url: "https://github.com/conz20/Brightdesk-Pages/issues/42", state: "OPEN" },
+      { type: "Issue", repository: "Brightdesk-Pages", number: 43, id: "pages-43", title: "Unrelated PR number", url: "https://github.com/conz20/Brightdesk-Pages/issues/43", state: "OPEN" }
+    ]
+  });
+  assert.deepEqual(result.activityRecords[0].referencedIssueNumbers, []);
+  assert.deepEqual(result.activityRecords[0].relatedIssues, []);
+});
+
 test("documentation detection recognises markdown files outside special folders", () => {
   assert.equal(isDocumentationPath("packages/editor/CHANGELOG.md"), true);
   assert.equal(isDocumentationPath("packages/editor/guide.mdx"), true);

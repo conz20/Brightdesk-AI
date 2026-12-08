@@ -2135,7 +2135,8 @@ test("aggregate audit summary classifies PR inventory failures without exposing 
   });
 
   const serialized = JSON.stringify(summary);
-  assert.doesNotMatch(serialized, /Brightdesk-|Private-Example|HTTP 404|incomplete_results|rate limit exceeded|https?:\\/\\/|[a-f0-9]{40}|"reason"\\s*:|"url"\\s*:|"path"\\s*:/i);
+  assert.doesNotMatch(serialized, /Brightdesk-|Private-Example|HTTP 404|incomplete_results|rate limit exceeded|[a-f0-9]{40}|"reason"\s*:|"url"\s*:|"path"\s*:/i);
+  assert.ok(!serialized.includes("https://"));
 });
 
 test("aggregate audit summary classifies Adobe scan gaps without exposing file or repository details", () => {

@@ -249,6 +249,8 @@ The earlier 26-repository App-token allow-list was incomplete. The 8 December re
 
 The pull-request inventory is also read-only. It attempts to discover every open pull request across the 29 repositories using complete Search API pagination (up to GitHub's 1,000-result limit per repository), and samples up to five of the most recently updated closed pull requests per repository. Each detailed record captures the PR number, title, draft/merged state, URL, head and base branches, and exact head/base commit SHAs. Incomplete search results, rate limits, inaccessible repositories, or failed detail lookups are reported as partial or inaccessible; they are never treated as zero pull requests. Pull-request metadata remains separate from the Archive Git mirror.
 
+**CI evidence boundary:** this Contents: read-only audit does not query GitHub Actions runs/jobs/steps/logs, commit check-runs, or legacy commit-status contexts for every pull request. Those require separate read scopes (Actions: read, Checks: read and Commit statuses: read) that are not requested by this workflow. A PR's head/base SHA is not evidence that its checks passed. These fields are reported as `not collected`, never as passed, failed or unknown. Exact-head CI is validated separately through the owner-controlled public Linux validation path when an approved support request exists.
+
 The auditor is **read-only**. It does not execute application test suites, change source repositories, alter permissions or visibility, create branches, merge pull requests, or publish releases. Static inspection is not a security certification or proof that an application works.
 
 ### Rust code-intelligence engine

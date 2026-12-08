@@ -851,7 +851,9 @@ export function nextGitHubApiPage(linkHeader) {
 }
 
 export function getGitHubRetryDelayMs(headers, now = Date.now(), fallbackMs = 60_000) {
-  const maximumDelayMs = 360_000;
+  // GitHub App installation tokens expire after about one hour. Keep the
+  // single retry below that lifetime while honouring primary reset headers.
+  const maximumDelayMs = 3_000_000;
   const bounded = value => Math.min(maximumDelayMs, Math.max(0, value));
   const retryAfter = headers?.get?.("retry-after");
 

@@ -1006,6 +1006,55 @@ function repositoryDetail(item) {
   return item.reason ?? "No further detail";
 }
 
+export function summarizePullRequestPage(payload, expectedState) {
+  if (!Array.isArray(payload)) {
+    return {
+      status: "error",
+      reason: "GitHub returned an unexpected pull-request list response"
+    };
+  }
+
+  const seenNumbers = new Set();
+  for (const pullRequest of payload) {
+    if (!pullRequest || typeof pullRequest !== "object" ||
+        !Number.isInteger(pullRequest.number) || pullRequest.number < 1) {
+      return {
+        status: "error",
+        reason: "GitHub returned an invalid pull-request record"
+      };
+    }
+    if (seenNumbers.has(pullRequest.number)) {
+      return {
+        status: "error",
+        reason: "GitHub returned a duplicate pull-request number"
+      };
+    }
+    seenNumbers.add(pullRequest.number);
+
+    if (pullRequest.state !== expectedState) {
+      return {
+        status: "error",
+        reason: "GitHub returned a pull request with an unexpected state"
+      };
+    }
+    if (typeof pullRequest.title !== "string" ||
+        !pullRequest.head || !pullRequest.base ||
+        typeof pullRequest.head.ref !== "string" ||
+        typeof pullRequest.base.ref !== "string" ||
+        typeof pullRequest.head.sha !== "string" ||
+        typeof pullRequest.base.sha !== "string" ||
+        !/^[a-f0-9]{40}$/i.test(pullRequest.head.sha) ||
+        !/^[a-f0-9]{40}$/i.test(pullRequest.base.sha)) {
+      return {
+        status: "error",
+        reason: "GitHub returned pull-request detail without complete head and base evidence"
+      };
+    }
+  }
+
+  return { status: "ok", pullRequests: payload };
+}
+
 export function summarizePullRequestInventory({ open, recentlyClosed }) {
   if (!Array.isArray(open) || !Array.isArray(recentlyClosed)) {
     throw new TypeError("open and recentlyClosed pull requests must be arrays");

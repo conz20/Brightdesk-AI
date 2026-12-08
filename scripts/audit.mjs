@@ -4,6 +4,7 @@ import { APPLICATIONS, buildAuditReport, classifyAdobeBoundaryEvidence, classify
 
 const owner = process.env.GITHUB_OWNER ?? "conz20";
 const token = process.env.BRIGHTDESK_ECOSYSTEM_READ || "";
+const ecosystemTokenIssuedAtMs = Number(process.env.BRIGHTDESK_ECOSYSTEM_TOKEN_ISSUED_AT_MS || "NaN");
 const currentRepositoryToken = process.env.GITHUB_TOKEN || "";
 const tokenConfigured = Boolean(process.env.BRIGHTDESK_ECOSYSTEM_READ);
 const headers = {
@@ -47,7 +48,7 @@ async function request(path, repositoryName) {
   if (classification !== "rate-limited") return response;
 
   const retryDelayMs = getGitHubRetryDelayMs(response.headers);
-  if (!isGitHubRetryDelaySafeForInstallationToken(retryDelayMs)) {
+  if (!isGitHubRetryDelaySafeForInstallationToken(retryDelayMs, ecosystemTokenIssuedAtMs)) {
     // Keep the original rate-limit response; do not wake after the App token's safe lifetime.
     return response;
   }

@@ -653,6 +653,8 @@ export function summarizeAuditRun(results) {
     if (/\b403\b|forbidden|resource not accessible|permission/.test(value)) return "permission-denied";
     if (/\b404\b|not found/.test(value)) return "not-found-or-hidden";
     if (/\b5\d\d\b|internal server error|service unavailable/.test(value)) return "server-error";
+    if (/\b400\b|\b422\b|validation failed/.test(value)) return "request-rejected";
+    if (/unexpected|not a pull request|incomplete pull request detail|response validation failed|hydrated records/.test(value)) return "unexpected-response";
     if (/incomplete_results|search api.*incomplete|marked.*incomplete/.test(value)) return "search-incomplete";
     if (/pagination|1000-result|repeated.*link/.test(value)) return "pagination-incomplete";
     if (/timeout|timed out|abort|network|fetch failed/.test(value)) return "network-or-timeout";

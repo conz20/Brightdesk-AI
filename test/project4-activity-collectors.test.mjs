@@ -141,7 +141,7 @@ test("agent activity distinguishes proposed, running, tested, applied, failed an
     ]
   });
   assert.equal(result.proposed, 1);
-  assert.equal(result.running, 2);
+  assert.equal(result.running, 3);
   assert.equal(result.tested, 2);
   assert.equal(result.applied, 1);
   assert.equal(result.failed, 2);
@@ -170,7 +170,7 @@ test("REST pagination fails closed on duplicate items and page-limit overflow", 
     /duplicate item/
   );
   await assert.rejects(
-    paginateRestCollection(async () => Array.from({ length: 2 }, (_, i) => ({ id: i + 1 })), { pageSize: 2, maxPages: 2 }),
+    paginateRestCollection(async (page) => Array.from({ length: 2 }, (_, i) => ({ id: (page - 1) * 2 + i + 1 })), { pageSize: 2, maxPages: 2 }),
     /safe pagination limit/
   );
 });

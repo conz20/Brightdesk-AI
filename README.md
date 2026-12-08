@@ -363,6 +363,8 @@ The intended daily schedule is the existing Brightdesk-Assets **Project #4 daily
 
 The follow-on audit uses GitHub-hosted Ubuntu, Node.js 26.14.0, Rust 1.100.1 and a short-lived GitHub App token limited to Contents: read for the 29 approved repositories. It checks out Brightdesk-AI `main` after activation; during validation it uses the reviewed draft branch. Its detailed report stays on the ephemeral runner, and only approved aggregate status counts and failure categories may be printed. The job cannot read or write Project #4.
 
+The separate public-runner security review is recorded in [Brightdesk-Assets PR #58](https://github.com/conz20/Brightdesk-Assets/pull/58). It confirms owner-only validation-branch pushes, an exact scheduled-workflow trigger, token revocation and least privilege, no Project #4 credential, no model dispatch, private report cleanup, and no artifact upload. **That security review is not merge approval.** Keep PR #58 draft until its exact-source checks and live audit are complete and the owner reviews the final design.
+
 PR #39 removes the AI repository's separate schedule, leaving pull-request checks and owner-controlled manual dispatch only. This prevents a second daily cron. Neither PR is merged, so the follow-on workflow is not active on the default branch yet. GitHub documents that a `workflow_run` workflow runs after the named workflow completes and must exist on the default branch before that trigger is active ([workflow events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)).
 
 ### Remaining work before Brightdesk-AI can be called complete

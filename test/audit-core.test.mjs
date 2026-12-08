@@ -1821,7 +1821,11 @@ test("optional Qwen macOS smoke tests are manual-only and require explicit cost 
     assert.match(workflow, /if: \$\{\{ inputs\.confirm_paid_macos_runner \}\}/, filename);
     assert.match(workflow, /runs-on: macos-26/, filename);
     assert.match(workflow, /node-version: ["']?26\.14\.0["']?/, filename);
-    assert.match(workflow, /toolchain: 1\.100\.1/, filename);
     assert.doesNotMatch(workflow, /self-hosted|^  push:|^  pull_request:/m, filename);
   }
+  const embeddingWorkflow = await readFile(
+    new URL("../.github/workflows/qwen-embedding-smoke.yml", import.meta.url),
+    "utf8"
+  );
+  assert.match(embeddingWorkflow, /toolchain: 1\.100\.1/);
 });

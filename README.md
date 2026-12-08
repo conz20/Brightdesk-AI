@@ -1,6 +1,6 @@
 # Brightdesk AI
 
-> **Last reviewed: Monday, 7 December 2026.** This README reflects the latest recorded Brightdesk-AI work, the AutoCraft-informed architecture proposal, and Project #4 monitor safeguards.
+> **Last reviewed: Tuesday, 8 December 2026.** This README reflects the latest recorded Brightdesk-AI audit, hosted-runner and security-boundary work, alongside the AutoCraft-informed architecture proposal.
 
 Brightdesk AI is Brightdesk's **private engineering and development control plane**. It provides read-only portfolio inspection, bounded code analysis, optional model collaboration, Rust-based code intelligence, and structured development proposals.
 
@@ -12,6 +12,14 @@ It is an internal engineering tool. It is **not a customer product**, is not bun
 
 > [!IMPORTANT]
 > Brightdesk AI must remain separate from customer software. It does not provide customer accounts, customer-facing AI services, cloud synchronisation, telemetry, advertising, or a runtime dependency for the Suite.
+
+## 8 December 2026 — audit coverage and runner-safety update
+
+The current PR #39 head is `984630924c8e23c8d5ad0f90d924b3e20927c8cf`. The audit token allow-list now contains all 28 repositories other than Brightdesk-AI, with Contents: read only. The auditor checks repository metadata, PR inventory and pinned source evidence across the 29-row inventory. Archives is handled as a recovery destination: the audit reads its manifest, backup status and ref evidence but skips recursive scanning of archived contents. The source-to-Archive ref comparison covers the other 28 repositories only.
+
+The repository's own pull-request Actions jobs on this head have again failed before any runner step was recorded. No AI unit tests, README freshness checks, Rust formatting, Clippy, Rust tests or native build ran in those jobs. This is a runner-startup blocker, not a source-test result. Exact-head public validation is still needed before this PR can be considered verified.
+
+The optional Qwen model smoke tests are now manual-only and cost-gated. They target GitHub-hosted Apple Silicon macOS 26 and use Node.js 26.14.0; the embedding test also uses Rust 1.100.1. The cost-acknowledgement input defaults to false, and no workflow dispatch or paid runner use was performed by this change. The main branch remains unchanged; this is still a draft PR awaiting exact-head tests and owner review.
 
 ## Brightdesk portfolio
 
@@ -385,8 +393,8 @@ A skipped job, incomplete inventory, rate-limited request, unavailable runner, o
 
 Use the approved versions:
 
-- Node.js **24.22.2**
-- Rust **1.99.1**, with `rustfmt` and `clippy`
+- Node.js **26.14.0 LTS**
+- Rust **1.100.1**, with `rustfmt` and `clippy`
 
 The versions are pinned in `package.json` and `rust-toolchain.toml`. Do not substitute older or newer versions to make a check pass.
 
@@ -423,7 +431,7 @@ The main branch currently defines these GitHub Actions workflows:
 | `qwen-live-smoke.yml` | Explicit local Qwen chat smoke test |
 | `qwen-embedding-smoke.yml` | Explicit local Qwen embedding smoke test |
 
-The main-branch audit and portfolio validation workflows use owner-controlled self-hosted macOS ARM64 runners. The Rust engine workflow has its own CI configuration. All repository workflows request read-only GitHub contents permissions; cross-repository access must remain scoped to the approved allowlist. The local Qwen smoke tests are explicit workflows, not proof that a model is continuously available.
+The existing `main` branch still contains older owner-managed runner settings until this PR is approved and merged. This PR proposes GitHub-hosted Ubuntu for the read-only ecosystem audit, portfolio Rust validation, documentation freshness and Rust Node-API checks. It also changes the optional Qwen smoke tests from automatic feature-branch pushes and private self-hosted Mac runners to manual-only GitHub-hosted macOS 26 jobs. Those jobs require the `confirm_paid_macos_runner` input to be explicitly set to true; its default is false because macOS minutes in a private repository can use included compute and incur charges after the allowance. No Qwen job is automatically scheduled or dispatched. Keep the input false unless the account's included usage and cost implications have been reviewed. All repository workflows request read-only GitHub contents permissions; cross-repository access must remain scoped to the approved allowlist.
 
 The README freshness workflow runs on pushes to `main`. Pull-request README freshness is checked by the free public runner in Brightdesk-Assets against the exact private PR head, using a short-lived read-only repository token and redacted public logs. Both checks require the root README when non-Markdown implementation files change; they do not replace human review of factual accuracy, security, or current visual references.
 

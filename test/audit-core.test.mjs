@@ -1947,3 +1947,45 @@ test("optional Qwen macOS smoke tests are manual-only and require explicit cost 
   );
   assert.match(embeddingWorkflow, /toolchain: 1\.100\.1/);
 });
+
+
+test("Archive readiness responses classify rate limits before any further ref inspection", async () => {
+  const core = await import("../scripts/audit-core.mjs");
+  assert.equal(typeof core.classifyArchiveReadinessResponses, "function");
+
+  const classifiedStatuses = [];
+  const manifestResponse = new Response(
+    JSON.stringify({ message: "API rate limit exceeded for this token" }),
+    { status: 403, headers: { "x-ratelimit-remaining": "0" } }
+  );
+  const backupStatusResponse = new Response("backup status", { status: 200 });
+
+  const result = await core.classifyArchiveReadinessResponses(
+    manifestResponse,
+    backupStatusResponse,
+    async response => {
+      classifiedStatuses.push(response.status);
+      return response.status === 403 ? "rate-limited" : "ok";
+    }
+  );
+
+  assert.deepEqual(classifiedStatuses, [403]);
+  assert.equal(result.status, "rate-limited");
+  assert.equal(result.manifestStatus, "rate-limited");
+  assert.equal(result.statusStatus, "ok");
+});
+
+test("Archive readiness permission failures stay partial rather than being labelled rate-limits", async () => {
+  const core = await import("../scripts/audit-core.mjs");
+  assert.equal(typeof core.classifyArchiveReadinessResponses, "function");
+
+  const result = await core.classifyArchiveReadinessResponses(
+    new Response(JSON.stringify({ message: "Resource not accessible by integration" }), { status: 403 }),
+    new Response("backup status", { status: 200 }),
+    async response => response.status === 403 ? "inaccessible" : "ok"
+  );
+
+  assert.equal(result.status, "partial");
+  assert.equal(result.manifestStatus, "inaccessible");
+  assert.equal(result.statusStatus, "ok");
+});

@@ -234,7 +234,7 @@ export function buildSafeSummary({ checkedAt, result, error, projectTokenCapabil
     lines.push(
       "- Brightdesk repositories checked: " + safeCount(result.repositories),
       "- Open issues and pull requests: " + safeCount(result.issueAndPullRequestCount),
-      "- Standalone commits found: " + safeCount(result.activitySource?.commitWorkItemCount),
+      "- Standalone commits found: " + safeCount(result.activitySource?.commitActivityCount),
       "- Activity evidence complete: " + (result.activitySource?.coverageComplete ? "yes" : "no"),
       "- Releases inventoried: " + safeCount(result.activitySource?.releaseCount),
       "- Tags inventoried: " + safeCount(result.activitySource?.tagCount),
@@ -650,7 +650,7 @@ async function readPreviousSuccessfulMonitorRun(owner, workflowToken) {
 
 async function readPortfolioActivity(owner, repos, workItems, repositoryToken, workflowToken, actionsToken) {
   const failures = [];
-  const commitWorkItems = [];
+  const commitActivityRecords = [];
   const releaseInventories = [];
   const workflowRuns = [];
   const artifacts = [];
@@ -711,11 +711,12 @@ async function readPortfolioActivity(owner, repos, workItems, repositoryToken, w
           repository,
           defaultBranch: repo.default_branch,
           commits: detailedCommits,
-          associatedPullRequestsBySha: associations
+          associatedPullRequestsBySha: associations,
+          knownIssues: workItems.filter((item) => item.type === "Issue" && item.repository === repository)
         });
         inspectedCommits += classified.inspectedCommits;
         associatedCommits += classified.associated.length;
-        commitWorkItems.push(...classified.workItems);
+        commitActivityRecords.push(...classified.activityRecords);
       } catch (error) {
         failures.push(repository + ": " + (error instanceof Error ? error.message : "commit activity inventory unavailable"));
       }
@@ -754,12 +755,12 @@ async function readPortfolioActivity(owner, repos, workItems, repositoryToken, w
         checks: pullRequestChecksPassed(item) ? "SUCCESS" : "UNKNOWN"
       };
     }),
-    commits: commitWorkItems,
+    commits: commitActivityRecords,
     workflowRuns
   });
   return {
     since,
-    commitWorkItems,
+    commitActivityRecords,
     inspectedCommits,
     associatedCommits,
     releaseInventories,
@@ -980,11 +981,11 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
     process.env.GITHUB_TOKEN || "", process.env.BRIGHTDESK_ACTIONS_READ || ""
   );
   const source = {
-    items: [...issueSource.items, ...branchSource.items, ...activitySource.commitWorkItems],
+    items: [...issueSource.items, ...branchSource.items],
     issueAndPullRequestCount: issueSource.items.filter((item) =>
       item.state === "OPEN" && ["Issue", "PullRequest"].includes(item.type)).length,
     branchWorkItemCount: branchSource.items.length,
-    commitWorkItemCount: activitySource.commitWorkItems.length
+    commitActivityCount: activitySource.commitActivityRecords.length
   };
   if (!dryRun && !activitySource.coverageComplete) {
     throw new Error("Portfolio activity evidence is incomplete; Project #4 writes are blocked");
@@ -1193,9 +1194,9 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
   return {
     projectTitle: project.title, projectUrl: project.url, dryRun, repositories: repos.length,
     issueAndPullRequestCount: source.issueAndPullRequestCount, branchWorkItemCount: source.branchWorkItemCount,
-    commitWorkItemCount: source.commitWorkItemCount, activitySource: {
+    commitActivityCount: source.commitActivityCount, activitySource: {
       ...activitySource,
-      commitWorkItemCount: activitySource.commitWorkItems.length,
+      commitActivityCount: activitySource.commitActivityRecords.length,
       reviewCount
     },
     boardItemCountBefore: boardItems.length,
@@ -1215,7 +1216,7 @@ function buildReport({ checkedAt, result, error }) {
   lines.push("- Brightdesk repositories checked: " + result.repositories);
   lines.push("- Issues and pull requests found: " + result.issueAndPullRequestCount);
   lines.push("- Unlinked branches ahead of the default branch: " + result.branchWorkItemCount);
-  lines.push("- Standalone commits since previous successful sweep: " + result.activitySource.commitWorkItemCount);
+  lines.push("- Standalone commits since previous successful sweep: " + result.activitySource.commitActivityCount);
   lines.push("- Activity evidence complete: " + (result.activitySource.coverageComplete ? "yes" : "no"));
   lines.push("- Previous successful sweep: " + (result.activitySource.since || "not available"));
   lines.push("- Pull-request review evidence collected: " + result.activitySource.reviewCount);

@@ -44,10 +44,32 @@ test("open issues and pull requests move automatically from evidence", () => {
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true }), "In review");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: false, checksPassed: true }), "Backlog");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "Ready" }), "In progress");
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, currentStatus: "Ready" }), "In review");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, mergeable: "MERGEABLE", currentStatus: "Ready" }), "In review");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: false, currentStatus: "In review" }), "In progress");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: false, currentStatus: "In progress" }), "Backlog");
 });
+
+  test("pull requests enter In review only when GitHub confirms mergeability", () => {
+    const reviewCandidate = {
+      type: "PullRequest",
+      state: "OPEN",
+      isDraft: false,
+      hasChanges: true,
+      checksPassed: true
+    };
+
+    assert.equal(mapProjectStatus({ ...reviewCandidate, mergeable: "MERGEABLE" }), "In review");
+    assert.equal(mapProjectStatus({ ...reviewCandidate, mergeable: "CONFLICTING" }), "In progress");
+    assert.equal(mapProjectStatus({ ...reviewCandidate, mergeable: "UNKNOWN" }), "In progress");
+    assert.equal(mapProjectStatus(reviewCandidate), "In progress");
+    assert.equal(mapProjectStatus({ ...reviewCandidate, mergeable: null }), "In progress");
+  });
+
+  test("the pull-request inventory requests GitHub mergeability", async () => {
+    const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
+    assert.match(source, /const PULL_REQUEST_QUERY = `[^\`]*\\bmergeable\\b/);
+  });
+
 
 test("new cards do not claim work has started without a real PR diff", () => {
   assert.equal(initialProjectStatus({ type: "Issue" }), "Backlog");
@@ -85,7 +107,7 @@ test("completed issues move to Done but merged pull requests do not", () => {
 test("reopened work moves back from Done to an active Status", () => {
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "Done" }), "Backlog");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "Done" }), "In progress");
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, currentStatus: "Done" }), "In review");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, mergeable: "MERGEABLE", currentStatus: "Done" }), "In review");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", hasChanges: false, currentStatus: "Done" }), "Backlog");
 });
 
@@ -93,7 +115,7 @@ test("board statuses are recalculated from repository evidence instead of manual
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "Ready" }), "Backlog");
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "In progress", hasReadinessEvidence: true }), "Ready");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "Ready" }), "In progress");
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, currentStatus: "Ready" }), "In review");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, mergeable: "MERGEABLE", currentStatus: "Ready" }), "In review");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "In progress" }), "In progress");
   assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", currentStatus: "Done" }), null);
 });

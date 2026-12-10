@@ -1,6 +1,6 @@
 # Contributing to Brightdesk-AI
 
-Thank you for helping improve Brightdesk-AI.
+Thank you for helping improve Brightdesk-AI. This file is the dedicated contribution guide linked from the repository's root README.
 
 Brightdesk-AI is Brightdesk's **private engineering and development tool**. It supports read-only portfolio inspection, bounded code intelligence, optional AI collaboration, testing, and structured development proposals. It is not a customer product, and it must never become a required runtime dependency for the Brightdesk Suite or any of the ten customer applications.
 

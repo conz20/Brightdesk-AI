@@ -914,7 +914,7 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
         deferred += 1;
         continue;
       }
-      plannedMutations += desiredWorkstream ? 3 : 2;
+      plannedMutations += desiredWorkstream ? 4 : 3;
       if (dryRun) {
         changes.push({
           action: "would add", repository: item.repository, number: item.number, type: item.type,
@@ -977,7 +977,7 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
         const indexed = byContent.get(item.id);
         if (indexed) indexed.priority = desiredPriority;
       } catch (error) {
-        errors.push("Card added for " + item.repository + " # " + (item.number ?? "branch") + ", but its Priority remains blank: " + (error instanceof Error ? error.message : "unknown field-update error"));
+        errors.push("Card added for " + item.repository + " #" + (item.number ?? "branch") + ", but its Priority remains blank: " + (error instanceof Error ? error.message : "unknown field-update error"));
       }
     }
     if (current && desired && desired !== current.status) {

@@ -272,11 +272,9 @@ The development interface in `scripts/develop.mjs` accepts a structured task and
 
 The current development interface **does not write source files, execute commands, create branches or pull requests, merge changes, or publish releases**. A proposal is not an applied repair.
 
-## Contributing
+## Brightdesk-AI portfolio contributions
 
 Brightdesk-AI contributes engineering evidence and decision support to the wider Brightdesk portfolio. It helps the owner understand what is changing, where gaps exist, and which work needs review. It is private engineering infrastructure, not a customer application and not an automatic write agent for the other repositories.
-
-### What Brightdesk-AI contributes to
 
 | Portfolio area | Contribution | Current boundary |
 | --- | --- | --- |
@@ -284,18 +282,40 @@ Brightdesk-AI contributes engineering evidence and decision support to the wider
 | Shared engineering and supporting repositories | Evidence-based inspection across shared foundations and specialist support, making cross-repository relationships and missing verification easier to see. | Inspection remains read-only. Existing product boundaries and repository ownership are preserved. |
 | Project #4 portfolio board | The existing, separately controlled monitor uses repository and pull-request evidence for bounded board reconciliation. Proposed activity collectors add review, commit, documentation, release, workflow/artifact-metadata, and bot/agent activity evidence. | Activity collection is proposed in [PR #64](https://github.com/conz20/Brightdesk-AI/pull/64), not active on `main`. Its final Actions-read permission gate remains unresolved. |
 | Brightdesk-Archives | Report manifest and source-reference coverage gaps so recovery work can be assessed. | A manifest or matching reference is not a verified backup. Archives still reports that no complete mirror, verified backup, Safe checkpoint, or restore has been achieved. |
-| Brightdesk-AI engineering | Bounded source analysis through the Rust/Node-API engine, processing of provider-supplied embedding vectors, a JavaScript fallback, optional model collaboration, and structured development proposals. | Model output and proposals are advisory. They do not grant permission to change another repository, write to Project #4, merge code, or release software. |
 
-### How changes are contributed to this repository
+## Contributing to Brightdesk-AI
 
-1. Read [AGENTS.md](AGENTS.md), [SECURITY.md](SECURITY.md), the relevant architecture documents, and the current implementation before changing anything.
-2. Make a small, focused change on a dedicated branch and open a pull request to `main`. Do not commit directly to `main`.
-3. Keep cross-repository inspection read-only unless the owner explicitly authorises a specific write task and names the permitted repositories.
-4. Update this README with implementation and verification changes. Update `SECURITY.md` in the same pull request when the security boundary or security behaviour changes.
-5. Report checks against the exact commit that ran them. Mark skipped, queued, failed, partial, unavailable, and unverified work honestly.
-6. Obtain owner review before merging, changing permissions or runner settings, writing to Project #4, publishing, or releasing.
+This section is specifically about contributing changes to **this Brightdesk-AI repository**. It does not grant permission to change other Brightdesk repositories, write to Project #4, alter credentials or settings, merge pull requests, or publish releases.
 
-The current `main` toolchain pins and the status of open proposals are recorded in [Current implementation and verification status](#current-implementation-and-verification-status). A newer version or feature shown in an open pull request is not part of `main` until it is reviewed and merged.
+### What contributors can work on
+
+- **Portfolio inspection:** improve read-only repository discovery, inventory accuracy, evidence collection, and clear reporting of incomplete access or missing files.
+- **Code intelligence:** improve bounded Rust/Node-API analysis, provider-supplied vector handling, and the JavaScript fallback while keeping inputs and outputs within documented limits.
+- **AI collaboration:** improve optional provider adapters, request validation, safe error handling, and transparent reporting when a provider is unavailable. Model output must remain advisory.
+- **Development proposals:** improve task intake, evidence-backed recommendations, and reviewable change proposals. A proposal is not permission to apply a change.
+- **Tests and reliability:** add regression tests, improve deterministic checks, and make failures easier to understand without exposing private source or credentials.
+- **Documentation and security:** keep the README, architecture documents, setup instructions, and `SECURITY.md` aligned with the actual implementation and its trust boundaries.
+
+### Contribution process
+
+1. **Check the rules first.** Read [AGENTS.md](AGENTS.md), [SECURITY.md](SECURITY.md), and the relevant design documents. Follow the repository's instructions if they are more specific than this overview.
+2. **Choose a focused change.** Explain the problem, intended behaviour, affected files, and any security or permission implications before expanding scope.
+3. **Use a dedicated branch.** Make the change on a feature or documentation branch and open a pull request targeting `main`. Do not commit directly to protected `main`.
+4. **Add proof.** Include or update tests for changed behaviour. Run the relevant checks and report the exact commit SHA and results. Clearly identify checks that were skipped, unavailable, partial, or failed.
+5. **Update the documentation.** Update this README when capabilities, commands, setup, limitations, or verification status change. Update `SECURITY.md` in the same pull request whenever security behaviour, permissions, credentials, data handling, or trust boundaries change.
+6. **Keep changes contained.** Cross-repository access remains read-only by default. Do not add broader tokens, permissions, paid services, personal-runner dependencies, or external data transfers without explicit owner approval.
+7. **Wait for review.** The repository owner reviews and approves changes before merge. Permission changes, Project #4 writes, workflow/runner changes, releases, and other privileged actions require explicit owner approval.
+
+### Pull request checklist
+
+- [ ] The change follows `AGENTS.md` and preserves the private engineering-only role of Brightdesk-AI.
+- [ ] The scope is focused and does not introduce a customer-facing product or runtime dependency.
+- [ ] Relevant automated tests and checks have been run against the exact proposed commit.
+- [ ] README and, where applicable, SECURITY documentation are updated.
+- [ ] No secrets, private source, customer content, or sensitive diagnostics are included in logs, artifacts, or public discussion.
+- [ ] Any new permissions, external services, data flows, or cross-repository write behaviour are clearly identified and have explicit owner approval before use.
+
+Contributions should improve Brightdesk-AI itself: its engineering inspection, code intelligence, collaboration safeguards, proposal quality, tests, documentation, and maintainability. The current `main` toolchain pins and the status of open proposals are recorded in [Current implementation and verification status](#current-implementation-and-verification-status). A newer version or feature shown in an open pull request is not part of `main` until it is reviewed and merged.
 
 ## Security and access boundaries
 

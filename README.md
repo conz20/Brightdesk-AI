@@ -1,6 +1,6 @@
 # Brightdesk AI
 
-> **Last reviewed: Thursday, 10 December 2026.** This README describes the protected `main` baseline, the 29-repository portfolio, Brightdesk-AI's contribution map, and separately identified open proposals. Verification claims are tied to the revision and evidence stated below.
+> **Last reviewed: Thursday, 10 December 2026.** This README describes the current `main` branch baseline, the 29-repository portfolio, Brightdesk-AI's contribution map, and separately identified open proposals. Verification claims are tied to the revision and evidence stated below.
 
 Brightdesk AI is Brightdesk's **private engineering and development control plane**. It provides read-only portfolio inspection, bounded code analysis, optional model collaboration, Rust-based code intelligence, and structured development proposals.
 
@@ -75,14 +75,14 @@ The Assets public GitHub-hosted runner validated exact PR #52 head [`d05f752`](h
 
 Brightdesk-Assets PR [#39](https://github.com/conz20/Brightdesk-Assets/pull/39) merged to `main` on 6 December at 19:33 UTC (merge commit [`bcee235`](https://github.com/conz20/Brightdesk-Assets/commit/bcee235a745e846851cc55a068af1816b79170d5)). The separate Brightdesk-Assets workflow later settled on one daily **08:07 Australia/Sydney** schedule on `main`; see the current monitor configuration and verification section below. The 8:00 a.m. time recorded here is an earlier historical snapshot.
 
-The latest protected-main owner-triggered dry-run [47696505330](https://github.com/conz20/Brightdesk-Assets/actions/runs/47696505330) confirmed the current secret's capabilities without exposing its value:
+The latest main-branch owner-triggered dry-run [47696505330](https://github.com/conz20/Brightdesk-Assets/actions/runs/47696505330) confirmed the current secret's capabilities without exposing its value:
 - Credential type: **classic PAT**.
 - `project` scope: **present**.
 - `repo` scope: **missing**.
 
 That run checked **29 repositories**, **429 open issues and pull requests**, and **393 existing Project cards**. It found **209 missing cards**, planned **25 changes** within the 50-mutation cap, deferred **372** items, and identified **261 missing Workstream/Priority values**. It completed **0 mutations** and had **0 failed operations**, as expected for a dry-run.
 
-The earlier protected-main write attempt [47692460110](https://github.com/conz20/Brightdesk-Assets/actions/runs/47692460110) completed **0 mutations** and recorded **25 rejected card-add operations**. The now-confirmed missing `repo` scope is a likely explanation for private-repository card-add failures; the earlier run did not expose its raw API response, so its exact underlying error remains unverified. The scope preflight is now on `main` and blocks another write attempt with this token before any board mutation.
+The earlier main-branch write attempt [47692460110](https://github.com/conz20/Brightdesk-Assets/actions/runs/47692460110) completed **0 mutations** and recorded **25 rejected card-add operations**. The earlier failure did not expose its raw API response, so the exact underlying cause remains unverified. The monitor was subsequently changed to create Project draft-reference cards using the Project-scoped credential, with the separate read-only App token continuing to read private repository work. The board token therefore does not need `repo` scope.
 
 GitHub's [Projects API guide](https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/using-the-api-to-manage-projects) documents the `project` scope for queries and mutations. For new work items, this monitor now uses GitHub's `addProjectV2DraftIssue` mutation to create a draft card with the source issue/PR title and direct link, instead of linking the private repository item through `addProjectV2ItemById`. The separate GitHub App token continues to read repository work items and exact-head checks with read-only permissions. This avoids the broader classic PAT `repo` scope. User-owned Projects still require a classic PAT; GitHub App tokens and fine-grained PATs cannot access this user-owned board. The draft cards are references to the source work, not GitHub-linked issue/PR cards. The board query also checks every item's type and fails closed if GitHub reports `REDACTED` or withholds source details, preventing the fallback from creating duplicates when a private card cannot be identified. **No permission expansion has been made.**
 ### 3 December 2026 — AutoCraft-informed engineering intelligence proposal
@@ -115,11 +115,11 @@ Regression tests cover an active and historical closed pull request sharing a br
 
 ### 7 December 2026 — bounded Project #4 history queries and diagnostics
 
-After the automatic lifecycle was merged, the first protected-main reconciliation failed closed during repository issue/PR inventory. It stopped before any Project #4 board mutation; the previously verified 503-card board remained unchanged. The cause was an extra closing brace in the closed-issue GraphQL query.
+After the automatic lifecycle was merged, the first main-branch reconciliation failed closed during repository issue/PR inventory. It stopped before any Project #4 board mutation; the previously verified 503-card board remained unchanged. The cause was an extra closing brace in the closed-issue GraphQL query.
 
 The follow-up fix separates open and closed issue/PR inventory into four paginated GraphQL connections. Open issues retain their description and assignee evidence; closed issues return only the fields needed to determine completion. Open pull requests retain exact-head check rollups, while closed pull requests return only merge, branch and linked-issue information. Linked-issue lookups are bounded to the first 20 referenced issues per pull request. The monitor continues to read closed source history only to update existing cards; it never creates cards for historical closed work.
 
-The focused regression tests now verify that all four query definitions have balanced GraphQL braces and parentheses, that closed pull-request history does not request expensive check-rollup data, and that safe error categories distinguish issue and pull-request inventory failures without exposing private repository names or raw API diagnostics. The corrected revision is being revalidated on the GitHub-hosted runner before another protected-main reconciliation.
+The focused regression tests now verify that all four query definitions have balanced GraphQL braces and parentheses, that closed pull-request history does not request expensive check-rollup data, and that safe error categories distinguish issue and pull-request inventory failures without exposing private repository names or raw API diagnostics. The corrected revision is being revalidated on the GitHub-hosted runner before another main-branch reconciliation.
 
 ### 3 December 2026 — Project #4 monitor safeguards and current verification
 
@@ -129,7 +129,7 @@ The monitor separates the short-lived repository-read token from the owner-creat
 
 The older monitor revision `6215423f591bf6493c8be938d172727204faf32d` passed its focused 14-test suite in [Assets runner run 46920113380](https://github.com/conz20/Brightdesk-Assets/actions/runs/46920113380). That evidence does not certify the current PR #45 head: the monitor has since been tightened to inspect per-state aggregate counts and reject skipped or neutral contexts. At the time of the 3 December snapshot, the latest monitor revision still required exact-head public-runner validation; the subsequent 7 December PR #51 validation evidence is recorded above. The public runner performs the private README freshness check and full Brightdesk-AI Node suite using the repository-pinned Node.js 24.22.2 runtime. Native Rust/Node-API workflows are path-filtered and run only when native engine files change. No live Project #4 connection or board read/write is claimed.
 
-No Project #4 read/write reconciliation, status mutation, scheduled run, Safe designation, backup or restore is claimed from this branch validation. Keep the Project monitor protected-main-only, run the first live dry-run using merged main code, inspect its report, and require explicit owner approval before any board write or daily-write activation.
+No Project #4 read/write reconciliation, status mutation, scheduled run, Safe designation, backup or restore is claimed from this branch validation. Keep the Project monitor main-branch-only, run the first live dry-run using merged main code, inspect its report, and require explicit owner approval before any board write or daily-write activation.
 
 ### 2 December 2026 — current position and latest recorded checks
 

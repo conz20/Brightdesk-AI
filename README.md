@@ -1,6 +1,6 @@
 # Brightdesk AI
 
-> **Last reviewed: Monday, 7 December 2026.** This README reflects the latest recorded Brightdesk-AI work, the AutoCraft-informed architecture proposal, and Project #4 monitor safeguards.
+> **Last reviewed: Tuesday, 8 December 2026.** This README reflects the latest recorded Brightdesk-AI work, the AutoCraft-informed architecture proposal, and Project #4 monitor safeguards.
 
 Brightdesk AI is Brightdesk's **private engineering and development control plane**. It provides read-only portfolio inspection, bounded code analysis, optional model collaboration, Rust-based code intelligence, and structured development proposals.
 
@@ -44,6 +44,12 @@ For product UI and design work, follow the [Brightdesk visual and interaction st
 This is the dated record of how Brightdesk-AI was built and changed. It is arranged from the latest update at the top to the earliest recoverable record at the bottom. Each entry describes what was known or verified at that date; older repository counts, test results, and limitations are historical snapshots and must not be mistaken for today's status.
 
 **History date basis:** Australia/Sydney dates. The earliest README version currently recoverable from the repository's Git history is present in the **3 November 2026** commit [`64b98c2`](https://github.com/conz20/Brightdesk-AI/commit/64b98c2056c5d982e13c998224f43d3235bdf906). This is the earliest surviving README snapshot found, not a claim that no earlier private draft ever existed.
+
+### 8 December 2026 — Project #4 pull-request review readiness
+
+The Project #4 monitor now requires GitHub GraphQL mergeability to be exactly `MERGEABLE` before an open, non-draft pull request with passing exact-head checks can enter In review. A conflicting pull request, an `UNKNOWN` mergeability result, or missing/null mergeability remains In progress. This closes the classification gap found in Suite PR #94 without treating green checks alone as review readiness.
+
+The regression coverage and implementation are isolated on the [Project #4 mergeability-gate branch](https://github.com/conz20/Brightdesk-AI/tree/fix/project4-require-mergeable-prs-20261208) for exact-head validation and owner review. No Project card, board setting, source pull request, merge state, or release is changed by this code refinement.
 
 ### 7 December 2026 — Project #4 live monitor, token preflight and write safety
 

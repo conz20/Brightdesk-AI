@@ -41,12 +41,28 @@ test("open issues and pull requests move automatically from evidence", () => {
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", linkedPullRequestStatus: "Done", hasAssignees: true }), "In progress");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true }), "In progress");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: false }), "In progress");
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true }), "In review");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, mergeable: "MERGEABLE" }), "In review");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: false, checksPassed: true }), "Backlog");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "Ready" }), "In progress");
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, currentStatus: "Ready" }), "In review");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, mergeable: "MERGEABLE", currentStatus: "Ready" }), "In review");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: false, currentStatus: "In review" }), "In progress");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: false, currentStatus: "In progress" }), "Backlog");
+});
+
+test("pull requests enter In review only when GitHub confirms mergeability", () => {
+  const reviewCandidate = {
+    type: "PullRequest",
+    state: "OPEN",
+    isDraft: false,
+    hasChanges: true,
+    checksPassed: true
+  };
+
+  assert.equal(mapProjectStatus({ ...reviewCandidate, mergeable: "MERGEABLE" }), "In review");
+  assert.equal(mapProjectStatus({ ...reviewCandidate, mergeable: "CONFLICTING" }), "In progress");
+  assert.equal(mapProjectStatus({ ...reviewCandidate, mergeable: "UNKNOWN" }), "In progress");
+  assert.equal(mapProjectStatus(reviewCandidate), "In progress");
+  assert.equal(mapProjectStatus({ ...reviewCandidate, mergeable: null }), "In progress");
 });
 
 test("new cards do not claim work has started without a real PR diff", () => {
@@ -85,7 +101,7 @@ test("completed issues move to Done but merged pull requests do not", () => {
 test("reopened work moves back from Done to an active Status", () => {
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "Done" }), "Backlog");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "Done" }), "In progress");
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, currentStatus: "Done" }), "In review");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, mergeable: "MERGEABLE", currentStatus: "Done" }), "In review");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", hasChanges: false, currentStatus: "Done" }), "Backlog");
 });
 
@@ -93,7 +109,7 @@ test("board statuses are recalculated from repository evidence instead of manual
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "Ready" }), "Backlog");
   assert.equal(mapProjectStatus({ type: "Issue", state: "OPEN", currentStatus: "In progress", hasReadinessEvidence: true }), "Ready");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "Ready" }), "In progress");
-  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, currentStatus: "Ready" }), "In review");
+  assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: false, hasChanges: true, checksPassed: true, mergeable: "MERGEABLE", currentStatus: "Ready" }), "In review");
   assert.equal(mapProjectStatus({ type: "PullRequest", state: "OPEN", isDraft: true, hasChanges: true, currentStatus: "In progress" }), "In progress");
   assert.equal(mapProjectStatus({ type: "Issue", state: "CLOSED", currentStatus: "Done" }), null);
 });
@@ -819,6 +835,8 @@ test("historical issue and pull-request queries keep heavy review data off close
   const closedPrQuery = source.match(/const CLOSED_PULL_REQUEST_QUERY = ([^;]+);/)?.[1] || "";
   const openPrQuery = source.match(/const PULL_REQUEST_QUERY = ([^;]+);/)?.[1] || "";
   assert.ok(openPrQuery.includes("statusCheckRollup"));
+  assert.ok(openPrQuery.includes("mergeable"), "the open pull-request query must fetch mergeability");
+  assert.equal((source.match(/mergeable: item\.mergeable/g) || []).length, 2, "PR card and linked-issue status calculations must both use mergeability");
   assert.ok(openPrQuery.includes("closingIssuesReferences(first:20)"));
   assert.ok(closedPrQuery.includes("merged"));
   assert.ok(closedPrQuery.includes("headRefName"));
@@ -835,7 +853,9 @@ test("historical issue and pull-request queries keep heavy review data off close
     assert.equal((query.match(/\{/g) || []).length, (query.match(/\}/g) || []).length, "GraphQL object braces must be balanced");
     assert.equal((query.match(/\(/g) || []).length, (query.match(/\)/g) || []).length, "GraphQL argument parentheses must be balanced");
   }
-});test("daily reconciliation discovers fresh issue, pull-request and unlinked-branch work without requiring repository activity on Assets", async () => {
+});
+
+test("daily reconciliation discovers fresh issue, pull-request and unlinked-branch work without requiring repository activity on Assets", async () => {
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
   assert.match(source, /readAllWorkItems\(owner, repos, repositoryToken\)/);
   assert.match(source, /readAllUnlinkedBranchWorkItems\(owner, repos, repositoryToken\)/);

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody, draftSourceRepositoryFromBody, projectWorkstreamForRepository, branchWorkItemFromComparison, issueHasReadinessEvidence, branchBelongsToIssue, preferLinkedPullRequestStatus, REQUIRED_WORKSTREAMS } from "../scripts/project-board-monitor.mjs";
+import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody, draftSourceRepositoryFromBody, projectWorkstreamForRepository, branchWorkItemFromComparison, issueHasReadinessEvidence, branchBelongsToIssue, preferLinkedPullRequestStatus, projectPriorityForItem, REQUIRED_WORKSTREAMS } from "../scripts/project-board-monitor.mjs";
 
 test("pull-request progress requires an actual changed-file count, not merely different branch commits", () => {
   assert.equal(pullRequestHasChanges({
@@ -852,6 +852,37 @@ test("historical issue and pull-request queries keep heavy review data off close
     assert.ok(query.length > 0);
     assert.equal((query.match(/\{/g) || []).length, (query.match(/\}/g) || []).length, "GraphQL object braces must be balanced");
     assert.equal((query.match(/\(/g) || []).length, (query.match(/\)/g) || []).length, "GraphQL argument parentheses must be balanced");
+  }
+});
+
+test("Project #4 fills blank priorities conservatively and honours only explicit P0/P1/P2 source markers", async () => {
+  assert.equal(projectPriorityForItem({ type: "Issue", title: "Add a new feature" }), "P2");
+  assert.equal(projectPriorityForItem({ type: "Branch", title: "feature/offline-mode" }), "P2");
+  assert.equal(projectPriorityForItem({ labels: [{ name: "P0" }] }), "P0");
+  assert.equal(projectPriorityForItem({ labels: [{ name: "priority: p1" }] }), "P1");
+  assert.equal(projectPriorityForItem({ labels: [{ name: "priority/p2" }] }), "P2");
+  assert.equal(projectPriorityForItem({ title: "[P1] Fix a release blocker" }), "P1");
+  assert.equal(projectPriorityForItem({ body: "Priority: P0\\n\\n## Notes\\nDetails" }), "P0");
+  assert.equal(projectPriorityForItem({ labels: [{ name: "P1" }, { name: "P0" }] }), "P0");
+  assert.equal(projectPriorityForItem({ labels: [{ name: "bug" }, { name: "security" }], title: "Fix a bug" }), "P2",
+    "generic labels must not be mistaken for a confirmed priority");
+});
+
+test("Project #4 priority backfill updates only blank values and retains existing owner choices", async () => {
+  const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
+  assert.match(source, /if \(current && !current\.priority\)/);
+  assert.match(source, /updateProjectStatus\(project\.id, current\.itemId, priorityField\.id/);
+  assert.match(source, /if \(current && !current\.priority\)\s*\{[\\s\\S]*?current\.priority = desiredPriority/);
+  assert.match(source, /plannedMutations \+ \(desiredWorkstream \? 4 : 3\) > MAX_BOARD_MUTATIONS_PER_RUN/);
+  assert.match(source, /priority: desiredPriority/);
+});
+
+test("Project #4 reads source labels and explicit priority metadata without changing source repositories", async () => {
+  const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
+  for (const name of ["ISSUE_QUERY", "CLOSED_ISSUE_QUERY", "PULL_REQUEST_QUERY", "CLOSED_PULL_REQUEST_QUERY"]) {
+    const query = source.match(new RegExp("const " + name + " = ([\\s\\S]*?);"))?.[1] || "";
+    assert.match(query, /labels\\(first:100\\)\\{nodes\\{name\\}\\}/, name + " must read priority labels");
+    assert.match(query, /\\bbody\\b/, name + " must read explicit priority metadata");
   }
 });
 

@@ -2,9 +2,9 @@
 
 > **Last reviewed: Thursday, 10 December 2026.** This README describes the protected `main` baseline, the 29-repository portfolio, Brightdesk-AI's contribution map, and separately identified open proposals. Verification claims are tied to the revision and evidence stated below.
 
-Brightdesk AI is Brightdesk's **private engineering and development control plane**.
+Brightdesk AI is Brightdesk's **private engineering and development control plane**. It provides read-only portfolio inspection, bounded code analysis, optional model collaboration, Rust-based code intelligence, and structured development proposals.
 
-**Repository guides:** [README](README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) It provides read-only portfolio inspection, bounded code analysis, optional model collaboration, Rust-based code intelligence, and structured development proposals.
+**Repository guides:** [README](README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 It is an internal engineering tool. It is **not a customer product**, is not bundled with Brightdesk applications, and is never required for a customer application to install, launch, update, or operate.
 

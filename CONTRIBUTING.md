@@ -24,7 +24,7 @@ This guide applies **only to the Brightdesk-AI repository**. It does not authori
 
 ## Contribution process
 
-1. **Create a dedicated branch.** Do not commit directly to protected `main`.
+1. **Create a dedicated branch.** Do not commit directly to `main`.
 2. **Make a focused change.** Avoid unrelated cleanup or broad changes that make review harder.
 3. **Add or update tests.** Cover changed behaviour and relevant failure cases.
 4. **Run the relevant checks.** Report the exact commit SHA, commands, and results. Clearly identify checks that were skipped, unavailable, partial, pending, or failed.

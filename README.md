@@ -4,6 +4,8 @@
 
 Brightdesk AI is Brightdesk's **private engineering and development control plane**.
 
+**Repository guides:** [README](README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
 **Contributing to this repository:** see the dedicated [CONTRIBUTING.md](CONTRIBUTING.md) guide for contribution areas, the development process, pull-request checklist, testing expectations, and security/approval boundaries. It provides read-only portfolio inspection, bounded code analysis, optional model collaboration, Rust-based code intelligence, and structured development proposals.
 
 It is an internal engineering tool. It is **not a customer product**, is not bundled with Brightdesk applications, and is never required for a customer application to install, launch, update, or operate.

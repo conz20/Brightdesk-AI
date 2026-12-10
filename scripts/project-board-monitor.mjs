@@ -6,6 +6,7 @@ const API = "https://api.github.com";
 const GRAPHQL = "https://api.github.com/graphql";
 
 export const REQUIRED_STATUSES = Object.freeze(["Backlog", "Ready", "In progress", "In review", "Done"]);
+export const REQUIRED_PRIORITIES = Object.freeze(["P0", "P1", "P2"]);
 export const REQUIRED_WORKSTREAMS = Object.freeze([
   "Customer products", "Suite", "Shared foundations", "Release and distribution",
   "Quality and security", "Help and documentation", "Internal engineering"
@@ -42,6 +43,34 @@ export function projectWorkstreamForRepository(repository) {
   return WORKSTREAM_BY_REPOSITORY.get(repository.trim().toLowerCase()) || null;
 }
 
+export function projectPriorityForItem(item) {
+  if (!item || typeof item !== "object") return "P2";
+
+  const priorities = new Set();
+  const labels = Array.isArray(item.labels)
+    ? item.labels
+    : Array.isArray(item.labels?.nodes) ? item.labels.nodes : [];
+
+  for (const label of labels) {
+    const name = typeof label === "string" ? label : label?.name;
+    if (typeof name !== "string") continue;
+    const match = name.trim().match(/^(?:priority(?:\s*[:/=-]\s*)?)?p([012])$/i);
+    if (match) priorities.add(Number(match[1]));
+  }
+
+  const titleMatch = typeof item.title === "string"
+    ? item.title.match(/^\s*\[P([012])\]\s*/i)
+    : null;
+  if (titleMatch) priorities.add(Number(titleMatch[1]));
+
+  const bodyMatch = typeof item.body === "string"
+    ? item.body.match(/^\s*(?:project\s+)?priority\s*:\s*P([012])\s*$/im)
+    : null;
+  if (bodyMatch) priorities.add(Number(bodyMatch[1]));
+
+  // P0 is most urgent. Unmarked work gets the conservative normal-priority default P2.
+  return priorities.size ? "P" + Math.min(...priorities) : "P2";
+}
 export function draftSourceRepositoryFromBody(body, owner = "conz20") {
   if (typeof body !== "string") return null;
   const match = body.match(/^Source:\s*https:\/\/github\.com\/([^/]+)\/(Brightdesk-[^/]+)\/(?:issues\/\d+|pull\/\d+|tree\/.+)\s*$/im);
@@ -495,15 +524,15 @@ const PROJECT_QUERY = [
   "query($login:String!,$number:Int!,$cursor:String) {",
   "  user(login:$login) { projectV2(number:$number) { id title url",
   "    fields(first:100) { nodes { ... on ProjectV2Field { id name } ... on ProjectV2SingleSelectField { id name options { id name } } } }",
-  "    items(first:100,after:$cursor) { pageInfo { hasNextPage endCursor } nodes { id type content { __typename ... on DraftIssue { id title body } ... on Issue { id number title url state stateReason repository { nameWithOwner } } ... on PullRequest { id number title url state isDraft merged headRefOid baseRefOid commits(last:1) { totalCount nodes { commit { oid } } } repository { nameWithOwner } } } fieldValues(first:30) { nodes { ... on ProjectV2ItemFieldSingleSelectValue { name field { ... on ProjectV2SingleSelectField { name } } } } } } }",
+  "    items(first:100,after:$cursor) { pageInfo { hasNextPage endCursor } nodes { id type content { __typename ... on DraftIssue { id title body } ... on Issue { id number title body labels(first:100) { nodes { name } } url state stateReason repository { nameWithOwner } } ... on PullRequest { id number title body labels(first:100) { nodes { name } } url state isDraft merged headRefOid baseRefOid commits(last:1) { totalCount nodes { commit { oid } } } repository { nameWithOwner } } } fieldValues(first:30) { nodes { ... on ProjectV2ItemFieldSingleSelectValue { name field { ... on ProjectV2SingleSelectField { name } } } } } } }",
   "  } }",
   "}"
 ].join("\n");
 
-const ISSUE_QUERY = "query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){issues(first:100,after:$cursor,states:[OPEN]){pageInfo{hasNextPage endCursor}nodes{id number title body url state stateReason assignees(first:1){totalCount}}}}}";
-const CLOSED_ISSUE_QUERY = "query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){issues(first:100,after:$cursor,states:[CLOSED]){pageInfo{hasNextPage endCursor}nodes{id number title url state stateReason}}}}";
-const PULL_REQUEST_QUERY = `query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){pullRequests(first:100,after:$cursor,states:[OPEN]){pageInfo{hasNextPage endCursor}nodes{id number title url state isDraft merged mergeable changedFiles headRefName headRefOid baseRefOid closingIssuesReferences(first:20){nodes{id number}} commits(last:1){totalCount nodes{commit{oid statusCheckRollup{state contexts(first:1){totalCount checkRunCount checkRunCountsByState{state count} statusContextCount statusContextCountsByState{state count}}}}}}}}}}`;
-const CLOSED_PULL_REQUEST_QUERY = `query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){pullRequests(first:100,after:$cursor,states:[CLOSED]){pageInfo{hasNextPage endCursor}nodes{id number title url state merged headRefName closingIssuesReferences(first:20){nodes{id number}}}}}}`;
+const ISSUE_QUERY = "query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){issues(first:100,after:$cursor,states:[OPEN]){pageInfo{hasNextPage endCursor}nodes{id number title body labels(first:100){nodes{name}} url state stateReason assignees(first:1){totalCount}}}}}";
+const CLOSED_ISSUE_QUERY = "query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){issues(first:100,after:$cursor,states:[CLOSED]){pageInfo{hasNextPage endCursor}nodes{id number title body labels(first:100){nodes{name}} url state stateReason}}}}";
+const PULL_REQUEST_QUERY = `query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){pullRequests(first:100,after:$cursor,states:[OPEN]){pageInfo{hasNextPage endCursor}nodes{id number title body labels(first:100){nodes{name}} url state isDraft merged mergeable changedFiles headRefName headRefOid baseRefOid closingIssuesReferences(first:20){nodes{id number}} commits(last:1){totalCount nodes{commit{oid statusCheckRollup{state contexts(first:1){totalCount checkRunCount checkRunCountsByState{state count} statusContextCount statusContextCountsByState{state count}}}}}}}}}}`;
+const CLOSED_PULL_REQUEST_QUERY = `query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){pullRequests(first:100,after:$cursor,states:[CLOSED]){pageInfo{hasNextPage endCursor}nodes{id number title body labels(first:100){nodes{name}} url state merged headRefName closingIssuesReferences(first:20){nodes{id number}}}}}}`;
 
 async function readProjectBoard(owner, token) {
   let cursor = null;
@@ -723,6 +752,17 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
   if (missingWorkstreams.length || unexpectedWorkstreams.length || availableWorkstreams.length !== REQUIRED_WORKSTREAMS.length) {
     throw new Error("Project #4 Workstream options are not the exact approved seven; no board changes were made");
   }
+  const priorityField = (project.fields?.nodes || []).find((field) =>
+    field.name === "Priority" && Array.isArray(field.options)
+  );
+  if (!priorityField) throw new Error("Project #4 does not expose the expected single-select Priority field; no board changes were made");
+  const priorityOptions = new Map(priorityField.options.map((option) => [option.name, option.id]));
+  const availablePriorities = priorityField.options.map((option) => option.name);
+  const missingPriorities = REQUIRED_PRIORITIES.filter((name) => !priorityOptions.has(name));
+  const unexpectedPriorities = availablePriorities.filter((name) => !REQUIRED_PRIORITIES.includes(name));
+  if (missingPriorities.length || unexpectedPriorities.length || availablePriorities.length !== REQUIRED_PRIORITIES.length) {
+    throw new Error("Project #4 Priority options are not the exact approved three; no board changes were made");
+  }
   const missingStatuses = missingRequiredStatuses(availableStatuses);
   const unexpectedStatuses = unexpectedProjectStatuses(availableStatuses);
   if (missingStatuses.length || unexpectedStatuses.length || availableStatuses.length !== REQUIRED_STATUSES.length) {
@@ -776,6 +816,7 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
   const errors = [];
   const needsReview = [];
   const MAX_BOARD_MUTATIONS_PER_RUN = 50;
+  const MAX_PRIORITY_BACKFILL_PER_RUN = 20;
   const branchNamesByRepository = new Map();
   const linkedPullRequestStatusByIssue = new Map();
   for (const item of workItems) {
@@ -798,6 +839,7 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
   }
   let mutations = 0;
   let plannedMutations = 0;
+  let priorityBackfill = 0;
   let deferred = 0;
   for (const item of workItems) {
     const current = byContent.get(item.id);
@@ -822,6 +864,7 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
       currentStatus: current?.status ?? null
     });
     const desiredWorkstream = projectWorkstreamForRepository(item.repository);
+    const desiredPriority = projectPriorityForItem(item);
     if (!desiredWorkstream) {
       errors.push("No approved Workstream mapping exists for " + item.repository + "; its Workstream was left unchanged");
     }
@@ -844,14 +887,34 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
         }
       }
     }
+    if (current && !current.priority) {
+      if (priorityBackfill >= MAX_PRIORITY_BACKFILL_PER_RUN || plannedMutations + 1 > MAX_BOARD_MUTATIONS_PER_RUN) {
+        deferred += 1;
+      } else {
+        priorityBackfill += 1;
+        plannedMutations += 1;
+        if (dryRun) {
+          changes.push({ action: "would set Priority", repository: item.repository, number: item.number, type: item.type, to: desiredPriority });
+        } else {
+          try {
+            await updateProjectStatus(project.id, current.itemId, priorityField.id, priorityOptions.get(desiredPriority), projectToken);
+            mutations += 1;
+            changes.push({ action: "Priority set", repository: item.repository, number: item.number, type: item.type, to: desiredPriority });
+            current.priority = desiredPriority;
+          } catch (error) {
+            errors.push("Could not set Priority for " + item.repository + ": " + (error instanceof Error ? error.message : "unknown field-update error"));
+          }
+        }
+      }
+    }
     if (!current) {
       if (item.state !== "OPEN") continue;
       const initialStatus = initialProjectStatus({ type: item.type, desiredStatus: desired, hasChanges });
-      if (plannedMutations + (desiredWorkstream ? 3 : 2) > MAX_BOARD_MUTATIONS_PER_RUN) {
+      if (plannedMutations + (desiredWorkstream ? 4 : 3) > MAX_BOARD_MUTATIONS_PER_RUN) {
         deferred += 1;
         continue;
       }
-      plannedMutations += desiredWorkstream ? 3 : 2;
+      plannedMutations += desiredWorkstream ? 4 : 3;
       if (dryRun) {
         changes.push({
           action: "would add", repository: item.repository, number: item.number, type: item.type,
@@ -885,7 +948,7 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
         errors.push("Could not add a draft card for " + item.repository + " #" + item.number + ": " + (error instanceof Error ? error.message : "unknown error"));
         continue;
       }
-      const change = { action: "added draft card", repository: item.repository, number: item.number, type: item.type, status: "Status pending" };
+      const change = { action: "added draft card", repository: item.repository, number: item.number, type: item.type, status: "Status pending", priority: desiredPriority };
       changes.push(change);
       byContent.set(item.id, { itemId, status: null });
       try {
@@ -906,6 +969,15 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
         } catch (error) {
           errors.push("Card added for " + item.repository + " #" + item.number + ", but its Workstream remains blank: " + (error instanceof Error ? error.message : "unknown field-update error"));
         }
+      }
+      try {
+        await updateProjectStatus(project.id, itemId, priorityField.id, priorityOptions.get(desiredPriority), projectToken);
+        mutations += 1;
+        change.priority = desiredPriority;
+        const indexed = byContent.get(item.id);
+        if (indexed) indexed.priority = desiredPriority;
+      } catch (error) {
+        errors.push("Card added for " + item.repository + " #" + (item.number ?? "branch") + ", but its Priority remains blank: " + (error instanceof Error ? error.message : "unknown field-update error"));
       }
     }
     if (current && desired && desired !== current.status) {
@@ -966,7 +1038,8 @@ function buildReport({ checkedAt, result, error }) {
     lines.push("", result.dryRun ? "## Planned changes (not applied)" : "## Changes made", ...result.changes.map((item) =>
     "- " + item.action + ": " + item.repository + " #" + item.number + " (" + item.type + ") — " +
     (item.to ? item.from + " → " + item.to : item.status || "") +
-    (item.workstream ? "; Workstream: " + item.workstream : "")
+    (item.workstream ? "; Workstream: " + item.workstream : "") +
+    (item.priority ? "; Priority: " + item.priority : "")
   ));
   }
   if (result.errors.length) lines.push("", "## Changes needing attention", ...result.errors.map((item) => "- " + item));
@@ -978,6 +1051,8 @@ function buildReport({ checkedAt, result, error }) {
     "- New issues enter Backlog, clearly specified issues can enter Ready, and assigned issues or issues with active branches/linked pull requests move into In progress.",
     "- Pull requests move to In progress until the exact current head has successful checks and the PR is ready for review; then they move to In review.",
     "- Only issues closed with GitHub's completed reason move automatically to Done. A merged pull request does not automatically complete its PR card or linked issue; acceptance and release evidence require owner review.",
+    "- Blank Priority values are filled from explicit P0/P1/P2 markers in source labels, titles or descriptions; unmarked work defaults to P2, and existing owner-selected Priority values are preserved.",
+    "- Existing cards receive missing Priority values in batches of up to 20 per run; new cards receive Status, Workstream and Priority during creation.",
     "- Historical closed issues and pull requests are read to update existing cards, but closed items are never added as new cards.",
     "- No repository source, settings, labels, branches, pull-request merges, or releases are changed."
   );

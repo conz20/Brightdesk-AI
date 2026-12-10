@@ -55,6 +55,21 @@ The refresh separates committed `main` from open proposals. PR #39 contains prop
 
 **Scope:** documentation and diagram only. No product source, AI runtime, workflow, permission, credential, Project #4 board, Archive object, customer release, merge, or repository setting is changed by this proposal.
 
+### 11 December 2026 — Project #4 automatic Priority reconciliation proposal
+
+The protected-main Project #4 monitor already performs a daily GitHub-hosted reconciliation of all 29 Brightdesk repositories. Its successful 10 December 2026 scheduled run checked 29 repositories, found 494 open issues and pull requests plus 109 unlinked active branches, and completed 49 board mutations with no failed operations. Thirty-six items were deferred by the existing 50-mutation limit.
+
+This draft proposal extends the existing monitor without creating another board or schedule:
+
+- Validate the existing Project #4 Priority field against its approved options: `P0`, `P1` and `P2`.
+- Read repository labels and descriptions for open and closed issues and pull requests.
+- Set a missing Priority from an explicit `P0`/`P1`/`P2` label, a `[P0]`/`[P1]`/`[P2]` title prefix, or a `Priority: P0`/`P1`/`P2` description line.
+- Use `P2` as the conservative default when no explicit priority marker exists. A generic label such as `bug` or `security` is not by itself treated as proof of P0 or P1.
+- Preserve every existing non-empty, owner-selected Priority value. New cards receive Status, Workstream and Priority as part of the same bounded creation.
+- Backfill up to 20 existing blank Priority values per run while retaining the overall 50-mutation cap. Remaining updates are carried into later daily runs.
+
+**This is a draft proposal, not yet active on protected `main`.** It requires exact-head validation and owner review before it can affect the live board. It does not change repository issues, labels, settings, branches, pull-request merge state, releases, credentials or GitHub App permissions.
+
 ### 8 December 2026 — Project #4 pull-request review readiness
 
 The Project #4 monitor now requires GitHub GraphQL mergeability to be exactly `MERGEABLE` before an open, non-draft pull request with passing exact-head checks can enter In review. A conflicting pull request, an `UNKNOWN` mergeability result, or missing/null mergeability remains In progress. This closes the classification gap found in Suite PR #94 without treating green checks alone as review readiness.

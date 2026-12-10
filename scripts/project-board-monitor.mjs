@@ -54,24 +54,23 @@ export function projectPriorityForItem(item) {
   for (const label of labels) {
     const name = typeof label === "string" ? label : label?.name;
     if (typeof name !== "string") continue;
-    const match = name.trim().match(/^(?:priority(?:\\s*[:/=-]\\s*)?)?p([012])$/i);
+    const match = name.trim().match(/^(?:priority(?:\s*[:/=-]\s*)?)?p([012])$/i);
     if (match) priorities.add(Number(match[1]));
   }
 
   const titleMatch = typeof item.title === "string"
-    ? item.title.match(/^\\s*\\[P([012])\\]\\s*/i)
+    ? item.title.match(/^\s*\[P([012])\]\s*/i)
     : null;
   if (titleMatch) priorities.add(Number(titleMatch[1]));
 
   const bodyMatch = typeof item.body === "string"
-    ? item.body.match(/^\\s*(?:project\\s+)?priority\\s*:\\s*P([012])\\s*$/im)
+    ? item.body.match(/^\s*(?:project\s+)?priority\s*:\s*P([012])\s*$/im)
     : null;
   if (bodyMatch) priorities.add(Number(bodyMatch[1]));
 
   // P0 is most urgent. Unmarked work gets the conservative normal-priority default P2.
   return priorities.size ? "P" + Math.min(...priorities) : "P2";
 }
-
 export function draftSourceRepositoryFromBody(body, owner = "conz20") {
   if (typeof body !== "string") return null;
   const match = body.match(/^Source:\s*https:\/\/github\.com\/([^/]+)\/(Brightdesk-[^/]+)\/(?:issues\/\d+|pull\/\d+|tree\/.+)\s*$/im);

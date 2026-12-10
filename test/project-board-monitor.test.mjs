@@ -874,6 +874,7 @@ test("Project #4 priority backfill updates only blank values and retains existin
   assert.match(source, /updateProjectStatus\(project\.id, current\.itemId, priorityField\.id/);
   assert.match(source, /if \(current && !current\.priority\)\s*\{[\s\S]*?current\.priority = desiredPriority/);
   assert.match(source, /plannedMutations \+ \(desiredWorkstream \? 4 : 3\) > MAX_BOARD_MUTATIONS_PER_RUN/);
+  assert.match(source, /plannedMutations \+= desiredWorkstream \? 4 : 3;/);
   assert.match(source, /priority: desiredPriority/);
 });
 

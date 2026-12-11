@@ -195,10 +195,41 @@ test("GitHub retry helper retries transient failures with bounded backoff", asyn
 });
 
 test("Project #4 inventory accepts only the exact 29-repository Brightdesk allowlist", () => {
+  const expectedRepositories = [
+    "Brightdesk-suite",
+    "Brightdesk-Pages",
+    "Brightdesk-Sheets",
+    "Brightdesk-Decks",
+    "Brightdesk-Notes",
+    "Brightdesk-Database",
+    "Brightdesk-Forms",
+    "Brightdesk-AI",
+    "Brightdesk-Lists",
+    "Brightdesk-Planner",
+    "Brightdesk-To-Do",
+    "Brightdesk-Workspace",
+    "Brightdesk-Fonts",
+    "Brightdesk-Localization",
+    "Brightdesk-Engine",
+    "Brightdesk-Design-System",
+    "Brightdesk-Common-Libs",
+    "Brightdesk-Common-Actions",
+    "Brightdesk-Developer-Tools",
+    "Brightdesk-Extensions",
+    "Brightdesk-Wiki",
+    "Brightdesk-Release-Tools",
+    "Brightdesk-Services",
+    "Brightdesk-Type-Preview",
+    "Brightdesk-Assets",
+    "Brightdesk-Printing",
+    "Brightdesk-Voice",
+    "Brightdesk-Archives",
+    "Brightdesk-Resource-Delivery"
+  ];
   assert.equal(REQUIRED_BRIGHTDESK_REPOSITORIES.length, 29);
   assert.equal(new Set(REQUIRED_BRIGHTDESK_REPOSITORIES).size, 29);
-  assert.ok(REQUIRED_BRIGHTDESK_REPOSITORIES.includes("Brightdesk-suite"));
-  assert.ok(REQUIRED_BRIGHTDESK_REPOSITORIES.includes("Brightdesk-Resource-Delivery"));
+  assert.deepEqual([...REQUIRED_BRIGHTDESK_REPOSITORIES].sort(), [...expectedRepositories].sort(),
+    "the monitor repository list must be exactly the owner-approved 29 repositories");
 
   const installed = [
     { name: "Brightdesk-AI" },

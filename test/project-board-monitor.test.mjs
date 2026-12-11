@@ -7,10 +7,10 @@ test("Project #4 monitor tests run on GitHub-hosted CI for owner pull requests",
   const workflow = await readFile(new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url), "utf8");
   const testJob = workflow.match(/  test:\\n([\\s\\S]*?)\\n  audit:/)?.[1];
   assert.ok(testJob, "the unit-test job exists");
-  assert.match(testJob, /github\\.event\\.pull_request\\.user\\.login == github\\.repository_owner/);
-  assert.match(testJob, /runs-on:\\s*ubuntu-latest/);
-  assert.doesNotMatch(testJob, /runs-on:\\s*self-hosted/);
-  assert.doesNotMatch(testJob, /secrets\\.|BRIGHTDESK_ECOSYSTEM_READ|GITHUB_TOKEN/);
+  assert.match(testJob, /github\.event\.pull_request\.user\.login == github\.repository_owner/);
+  assert.match(testJob, /runs-on:\s*ubuntu-latest/);
+  assert.doesNotMatch(testJob, /runs-on:\s*self-hosted/);
+  assert.doesNotMatch(testJob, /secrets\.|BRIGHTDESK_ECOSYSTEM_READ|GITHUB_TOKEN/);
 });
 
 test("pull-request progress requires an actual changed-file count, not merely different branch commits", () => {
@@ -272,7 +272,7 @@ test("Project #4 archives unapproved source cards before status reconciliation",
     "outside-scope source cards must be identified and archived before approved cards are reconciled");
   assert.match(source, /archiveProjectV2Item/);
   assert.match(source, /outside-scope card archive incomplete/);
-  assert.match(source, /unapprovedBoardItemCount: unapprovedBoardItems\\.length/);
+  assert.match(source, /unapprovedBoardItemCount: unapprovedBoardItems\.length/);
 });
 
 test("Project 4 monitor keeps repository-read and personal-board credentials separate", async () => {

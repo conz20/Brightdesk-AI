@@ -206,6 +206,7 @@ test("Project #4 requires exactly the 29 approved Brightdesk repositories", () =
   assert.equal(selected.length, 29);
   assert.ok(selected.some((repository) => repository.name === "Brightdesk-suite"));
   assert.equal(assertCompleteBrightdeskInventory(selected), true);
+  assert.throws(() => assertCompleteBrightdeskInventory(complete.filter((repository) => repository.name !== "Brightdesk-suite")), /missing: Brightdesk-suite/);
   assert.throws(() => assertCompleteBrightdeskInventory(complete.slice(1)), /exactly the 29 approved repositories/);
   assert.throws(() => assertCompleteBrightdeskInventory([...complete, { name: "Other-Project" }]), /exactly the 29 approved repositories/);
   assert.throws(() => assertCompleteBrightdeskInventory([...complete, complete[0]]), /exactly the 29 approved repositories/);
@@ -301,6 +302,10 @@ test("failed Project #4 summary exposes only a safe error category", () => {
 
 
 test("safe public diagnostics identify which read credential boundary was denied", () => {
+  assert.equal(
+    safePublicError(new Error("Brightdesk repository inventory must contain exactly the 29 approved repositories; missing: Brightdesk-suite")),
+    "the installed Brightdesk repository inventory did not contain exactly the 29 approved repositories"
+  );
   assert.equal(
     safePublicError(new Error("GitHub REST 403 during installation repository inventory")),
     "the GitHub App could not list its installed Brightdesk repositories"

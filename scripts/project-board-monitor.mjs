@@ -165,6 +165,15 @@ export function safePublicError(error) {
   if (/GitHub GraphQL permission denied during Project #4 field update/i.test(message)) {
     return "the Project #4 token was denied a board-field update operation";
   }
+  if (/GitHub GraphQL permission denied during Project #4 archive/i.test(message)) {
+    return "the Project #4 token was denied archiving an unapproved card";
+  }
+  if (/GitHub GraphQL request failed during Project #4 archive/i.test(message)) {
+    return "GitHub rejected archiving an unapproved Project card";
+  }
+  if (/GitHub did not confirm archiving the Project item/i.test(message)) {
+    return "GitHub did not confirm archiving an unapproved Project card";
+  }
   if (/GitHub GraphQL permission denied during Project #4 update/i.test(message)) {
     return "the Project #4 token was denied write access";
   }
@@ -231,6 +240,7 @@ export function buildSafeSummary({ checkedAt, result, error, projectTokenCapabil
       "- Open issues and pull requests: " + safeCount(result.issueAndPullRequestCount),
       "- Unlinked branches ahead of the default branch: " + safeCount(result.branchWorkItemCount),
       "- Existing Project cards before sync: " + safeCount(result.boardItemCountBefore),
+      "- Cards outside the approved 29-repository scope: " + safeCount(result.unapprovedBoardItemCount),
       "- Missing cards found: " + safeCount(result.missingBefore),
       "- Planned changes: " + safeCount(Array.isArray(result.changes) ? result.changes.length : null),
       "- Planned mutations: " + safeCount(result.plannedMutations),
@@ -464,6 +474,7 @@ function graphqlOperation(query, variables) {
   if (variables && typeof variables.name === "string") return "open issue/PR inventory";
   if (typeof query === "string" && query.includes("addProjectV2DraftIssue")) return "Project #4 card add";
   if (typeof query === "string" && query.includes("updateProjectV2ItemFieldValue")) return "Project #4 field update";
+  if (typeof query === "string" && query.includes("archiveProjectV2Item")) return "Project #4 archive";
   return "Project #4 update";
 }
 
@@ -645,10 +656,64 @@ async function updateProjectStatus(projectId, itemId, fieldId, optionId, token) 
   }
 }
 
+async function archiveProjectItem(projectId, itemId, token) {
+  const mutation = "mutation($project:ID!,$item:ID!){archiveProjectV2Item(input:{projectId:$project,itemId:$item}){item{id}}}";
+  const data = await graphql(mutation, { project: projectId, item: itemId }, token);
+  if (!data?.archiveProjectV2Item?.item?.id) {
+    throw new Error("GitHub did not confirm archiving the Project item");
+  }
+}
+
 export function draftSourceIdFromBody(body) {
   if (typeof body !== "string") return null;
   const match = body.match(/<!--\s*brightdesk-project4-source-id:\s*([^\s]+)\s*-->/);
   return match?.[1] || null;
+}
+
+function isApprovedRepositoryFullName(fullName, owner = "conz20") {
+  if (typeof fullName !== "string") return false;
+  const parts = fullName.split("/");
+  return parts.length === 2 && parts[0].toLowerCase() === owner.toLowerCase() &&
+    ALLOWED_BRIGHTDESK_REPOSITORIES.has(parts[1].toLowerCase());
+}
+
+function sourceUrlFromDraftBody(body) {
+  if (typeof body !== "string") return null;
+  return body.match(/^Source:\s*(https:\/\/github\.com\/[^\s]+)\s*$/im)?.[1] || null;
+}
+
+export function findUnapprovedProjectItems(items, owner = "conz20") {
+  if (!Array.isArray(items)) throw new TypeError("items must be an array");
+  const unapproved = [];
+  for (const item of items) {
+    const content = item?.content;
+    if (["Issue", "PullRequest"].includes(content?.__typename)) {
+      if (!isApprovedRepositoryFullName(content.repository?.nameWithOwner, owner)) {
+        unapproved.push({ itemId: item.id, type: content.__typename });
+      }
+      continue;
+    }
+    if (content?.__typename !== "DraftIssue") continue;
+    const marker = draftSourceIdFromBody(content.body);
+    const trackedByTitle = typeof content.title === "string" && content.title.startsWith("[Brightdesk]");
+    if (!marker && !trackedByTitle) continue;
+    const sourceUrl = sourceUrlFromDraftBody(content.body);
+    const repository = sourceUrl
+      ? draftSourceRepositoryFromBody("Source: " + sourceUrl, owner)
+      : null;
+    if (!repository) {
+      unapproved.push({ itemId: item.id, type: "DraftIssue" });
+      continue;
+    }
+    if (marker?.startsWith("branch:")) {
+      const branch = marker.match(/^branch:([^/]+)\/([^:]+):.+$/);
+      if (!branch || branch[1].toLowerCase() !== owner.toLowerCase() ||
+          branch[2].toLowerCase() !== repository.toLowerCase()) {
+        unapproved.push({ itemId: item.id, type: "DraftIssue" });
+      }
+    }
+  }
+  return unapproved;
 }
 
 export function buildStatusIndex(items, sourceItems = []) {
@@ -755,8 +820,40 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
     issueAndPullRequestCount: issueSource.items.filter((item) => item.state === "OPEN").length,
     branchWorkItemCount: branchSource.items.length
   };
+  const unapprovedBoardItems = findUnapprovedProjectItems(boardItems, owner);
+  const unapprovedBoardItemIds = new Set(unapprovedBoardItems.map((item) => item.itemId));
+  const approvedBoardItems = boardItems.filter((item) => !unapprovedBoardItemIds.has(item.id));
+  const missingMetadata = [];
+  const changes = [];
+  const errors = [];
+  const needsReview = [];
+  const MAX_BOARD_MUTATIONS_PER_RUN = 50;
+  let mutations = 0;
+  let plannedMutations = 0;
+  let deferred = 0;
+
+  for (const item of unapprovedBoardItems) {
+    if (plannedMutations + 1 > MAX_BOARD_MUTATIONS_PER_RUN) {
+      deferred += 1;
+      continue;
+    }
+    plannedMutations += 1;
+    if (dryRun) {
+      changes.push({ action: "would archive unapproved card", type: item.type });
+      continue;
+    }
+    try {
+      await archiveProjectItem(project.id, item.itemId, projectToken);
+      mutations += 1;
+      changes.push({ action: "archived unapproved card", type: item.type });
+    } catch (error) {
+      errors.push("Could not archive an unapproved Project card: " +
+        (error instanceof Error ? error.message : "unknown archive error"));
+    }
+  }
+
   const sourceById = new Map(source.items.map((item) => [item.id, item]));
-  for (const card of boardItems) {
+  for (const card of approvedBoardItems) {
     const content = card.content;
     if (!content?.id || !["Issue", "PullRequest"].includes(content.__typename) || content.state === "OPEN" || sourceById.has(content.id)) continue;
     sourceById.set(content.id, {
@@ -765,8 +862,8 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
       repository: content.repository?.nameWithOwner?.split("/").at(-1) || "unknown-repository"
     });
   }
-  const { byContent, counts } = buildStatusIndex(boardItems, source.items);
-  for (const card of boardItems) {
+  const { byContent, counts } = buildStatusIndex(approvedBoardItems, source.items);
+  for (const card of approvedBoardItems) {
     const content = card.content;
     if (content?.__typename !== "DraftIssue") continue;
     const sourceId = draftSourceIdFromBody(content.body);
@@ -779,7 +876,6 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
     });
   }
   const workItems = [...sourceById.values()];
-  const missingMetadata = [];
   for (const item of workItems) {
     const indexed = byContent.get(item.id);
     if (!indexed) continue;
@@ -788,10 +884,6 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
     if (!indexed.priority) missingMetadata.push({ item: label, field: "Priority" });
   }
   const missingBefore = source.items.filter((item) => item.state === "OPEN" && !byContent.has(item.id)).length;
-  const changes = [];
-  const errors = [];
-  const needsReview = [];
-  const MAX_BOARD_MUTATIONS_PER_RUN = 50;
   const branchNamesByRepository = new Map();
   const linkedPullRequestStatusByIssue = new Map();
   for (const item of workItems) {
@@ -952,6 +1044,7 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
   return {
     projectTitle: project.title, projectUrl: project.url, dryRun, repositories: repos.length,
     issueAndPullRequestCount: source.issueAndPullRequestCount, branchWorkItemCount: source.branchWorkItemCount, boardItemCountBefore: boardItems.length,
+    unapprovedBoardItemCount: unapprovedBoardItems.length,
     missingBefore, statusCountsBefore: counts, missingMetadata, missingWorkstreamMetadata, missingPriorityMetadata,
     fieldOptions, changes, errors, needsReview, mutations, plannedMutations, deferred
   };

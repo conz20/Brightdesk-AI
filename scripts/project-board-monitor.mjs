@@ -174,6 +174,9 @@ export function safePublicError(error) {
   if (/GitHub did not confirm archiving the Project item/i.test(message)) {
     return "GitHub did not confirm archiving an unapproved Project card";
   }
+  if (/outside-scope card archive incomplete/i.test(message)) {
+    return "the Project #4 board could not finish archiving cards outside the approved repositories";
+  }
   if (/GitHub GraphQL permission denied during Project #4 update/i.test(message)) {
     return "the Project #4 token was denied write access";
   }

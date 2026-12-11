@@ -260,6 +260,21 @@ test("Project #4 board cleanup classifies malformed tracked cards as unapproved"
   );
 });
 
+test("Project #4 archives unapproved source cards before status reconciliation", async () => {
+  const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
+  const classify = source.indexOf("findUnapprovedProjectItems(boardItems, owner)");
+  const archive = source.indexOf("archiveProjectItem(project.id");
+  const statusIndex = source.indexOf("buildStatusIndex(approvedBoardItems, source.items)");
+  assert.notEqual(classify, -1);
+  assert.notEqual(archive, -1);
+  assert.notEqual(statusIndex, -1);
+  assert.ok(classify < archive && archive < statusIndex,
+    "outside-scope source cards must be identified and archived before approved cards are reconciled");
+  assert.match(source, /archiveProjectV2Item/);
+  assert.match(source, /outside-scope card archive incomplete/);
+  assert.match(source, /unapprovedBoardItemCount: unapprovedBoardItems\\.length/);
+});
+
 test("Project 4 monitor keeps repository-read and personal-board credentials separate", async () => {
   const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
   assert.match(source, /const projectToken = env\.BRIGHTDESK_PROJECT_TOKEN/);

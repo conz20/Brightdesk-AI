@@ -31,6 +31,10 @@ const WORKSTREAM_REPOSITORIES = Object.freeze({
   "Internal engineering": ["Brightdesk-AI"]
 });
 
+export const REQUIRED_BRIGHTDESK_REPOSITORIES = Object.freeze(
+  [...new Set(Object.values(WORKSTREAM_REPOSITORIES).flat())].sort((a, b) => a.localeCompare(b))
+);
+
 const WORKSTREAM_BY_REPOSITORY = new Map(
   Object.entries(WORKSTREAM_REPOSITORIES).flatMap(([workstream, repositories]) =>
     repositories.map((repository) => [repository.toLowerCase(), workstream])
@@ -270,6 +274,21 @@ export function selectBrightdeskRepositories(repositories) {
   return repositories.filter((repository) =>
     repository && typeof repository.name === "string" && repository.name.startsWith("Brightdesk-")
   );
+}
+
+export function assertCompleteBrightdeskInventory(repositories) {
+  if (!Array.isArray(repositories)) throw new TypeError("repositories must be an array");
+  const names = repositories.map((repository) => repository?.name).filter((name) => typeof name === "string");
+  const expected = new Set(REQUIRED_BRIGHTDESK_REPOSITORIES);
+  const actual = new Set(names);
+  const missing = REQUIRED_BRIGHTDESK_REPOSITORIES.filter((name) => !actual.has(name));
+  const unexpected = [...actual].filter((name) => !expected.has(name)).sort((a, b) => a.localeCompare(b));
+  if (names.length !== REQUIRED_BRIGHTDESK_REPOSITORIES.length || actual.size !== REQUIRED_BRIGHTDESK_REPOSITORIES.length || missing.length || unexpected.length) {
+    throw new Error("Brightdesk repository inventory must contain exactly the 29 approved repositories; missing: " +
+      (missing.join(", ") || "none") + "; unexpected or duplicate entries: " +
+      (unexpected.join(", ") || (names.length !== actual.size ? "duplicate repository names" : "none")));
+  }
+  return true;
 }
 
 function countsAreAllSuccessful(counts, expectedCount) {
@@ -703,6 +722,7 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
   const installedRepositories = await listInstallationRepositories(owner, repositoryToken);
   const repos = selectBrightdeskRepositories(installedRepositories);
   const repositoryNames = repos.map((repository) => repository.name);
+  assertCompleteBrightdeskInventory(repos);
   if (!repos.length || new Set(repositoryNames).size !== repositoryNames.length ||
     repos.some((repository) => repository.owner?.login?.toLowerCase() !== owner.toLowerCase())) {
     throw new Error("GitHub App returned an empty, duplicate or out-of-owner Brightdesk inventory. No Project #4 changes were made.");

@@ -36,7 +36,7 @@ The existing Brightdesk Release Tools v1 schema is the canonical source for rele
 
 Do not introduce a competing flat package-array schema in the Suite. Reconcile the draft Suite lifecycle manifest with Release Tools v1 before connecting runtime code. A validator accepting a structurally valid manifest is not proof that the referenced source builds passed or public assets exist.
 
-For the planned source-of-truth pipeline, build each product from its own approved repository commit, resolved once and reused for its platform builds; build the Suite from its exact Suite workflow commit. A source commit must identify the actual checkout that built the installer, not the newest repository tip guessed afterwards. Treat unmerged product pull requests as proposals, never release inputs.
+The current Suite main release workflow builds the Suite and ten embedded product workspaces from one exact Suite checkout. For that mode, all 11 manifest buildSource records must identify the Suite repository and the exact Suite commit that produced the packages. Suite PR #143 proposes the future source-of-truth mode: the Suite is built from its exact workflow commit, and each of the ten products is built from its own approved repository commit, resolved once and reused for all platform jobs. That PR is open and draft, so the independent-product build mode is not active on main. The canonical Release Tools v1 manifest must clearly identify which consistent mode produced a release; never mix the two modes within one release and never guess a source commit after the build. Treat unmerged product pull requests as proposals, never release inputs.
 
 ## Cryptographic signing
 

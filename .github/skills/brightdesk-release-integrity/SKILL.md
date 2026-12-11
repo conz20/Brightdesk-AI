@@ -52,6 +52,18 @@ The customer-facing catalogue must be authenticated before package metadata is t
 
 A valid signature authenticates the bytes; it does not establish freshness. The Suite must compare the signed version to the installed/accepted release version and persist anti-downgrade state. Do not rely only on local wall-clock time to prevent replay. An explicit, reviewed downgrade flow must be separate from normal update handling.
 
+## Current implementation checkpoint — 12 December 2026
+
+Suite PR #185 is an open draft and now contains a main-process-only signed-catalogue client, the persistent anti-replay store and a manual Apps-screen check. It targets the official latest Brightdesk Suite GitHub Release, requires the manifest and detached signature assets, validates trusted HTTPS asset origins/redirects and bounded sizes, verifies the exact Ed25519-signed Release Tools v1 manifest, checks its version against the release tag, and stores the highest accepted stable version in the user's Brightdesk application-data directory.
+
+The Suite's bundled production public-key allow-list is intentionally empty. The draft must return "not configured" without a network request until an owner-approved public key is pinned and the matching private signing secret is provisioned through GitHub settings. This draft has not provisioned or changed any secret.
+
+The Apps-screen catalogue check is a trust check only. It does not download, hash, install, update, repair or uninstall a product. Existing Apps Install/Remove controls currently change membership of the bundled workspace set; they are not operating-system install/uninstall actions. Do not overstate these controls or use catalogue metadata as evidence that a package is installed.
+
+The latest recorded Suite PR #185 checkpoint is head `de7b19a390f53706eac9fc7e81db4369b9b116fa`: the exact-head quality gate and README freshness passed; the Rust Node-API workflow was still in progress, and Suite CI was pending. Common-Libs PR #23 and Release Tools PR #16 were still drafts whose latest recorded CI runs ended before runner allocation (no source steps executed). Recheck current PR heads and checks before relying on this snapshot.
+
+The Suite's owner-gated build-release workflow has not yet been connected to the Release Tools manifest builder/auditor and signer. A real 66-installer release, public manifest/signature assets, trusted production key, package download/hash verification and native install/update/uninstall acceptance are still outstanding.
+
 ## Customer application lifecycle
 
 Keep the following states separate for every product:

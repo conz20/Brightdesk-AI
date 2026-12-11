@@ -31,6 +31,13 @@ const WORKSTREAM_REPOSITORIES = Object.freeze({
   "Internal engineering": ["Brightdesk-AI"]
 });
 
+export const REQUIRED_BRIGHTDESK_REPOSITORIES = Object.freeze(
+  [...new Set(Object.values(WORKSTREAM_REPOSITORIES).flat())].sort()
+);
+const ALLOWED_BRIGHTDESK_REPOSITORIES = new Set(
+  REQUIRED_BRIGHTDESK_REPOSITORIES.map((repository) => repository.toLowerCase())
+);
+
 const WORKSTREAM_BY_REPOSITORY = new Map(
   Object.entries(WORKSTREAM_REPOSITORIES).flatMap(([workstream, repositories]) =>
     repositories.map((repository) => [repository.toLowerCase(), workstream])
@@ -46,12 +53,14 @@ export function draftSourceRepositoryFromBody(body, owner = "conz20") {
   if (typeof body !== "string") return null;
   const match = body.match(/^Source:\s*https:\/\/github\.com\/([^/]+)\/(Brightdesk-[^/]+)\/(?:issues\/\d+|pull\/\d+|tree\/.+)\s*$/im);
   if (!match || match[1].toLowerCase() !== owner.toLowerCase()) return null;
-  return match[2];
+  const repository = match[2];
+  if (!ALLOWED_BRIGHTDESK_REPOSITORIES.has(repository.toLowerCase())) return null;
+  return repository;
 }
 
 export function branchWorkItemFromComparison({ owner, repository, defaultBranch, branch, comparison }) {
   if (typeof owner !== "string" || !owner.trim()
-      || typeof repository !== "string" || !/^Brightdesk-[^/]+$/.test(repository)
+      || typeof repository !== "string" || !ALLOWED_BRIGHTDESK_REPOSITORIES.has(repository.toLowerCase())
       || typeof defaultBranch !== "string" || !defaultBranch.trim()
       || typeof branch !== "string" || !branch.trim()
       || !comparison || !["ahead", "behind", "identical", "diverged"].includes(comparison.status)
@@ -141,7 +150,7 @@ export function safePublicError(error) {
     }
     return "a repository issue/PR inventory could not be read completely";
   }
-  if (/empty, duplicate or out-of-owner Brightdesk inventory/i.test(message)) {
+  if (/empty, incomplete, duplicate or out-of-owner Brightdesk inventory/i.test(message)) {
     return "the installed Brightdesk repository inventory was incomplete or invalid";
   }
   if (/redacted card|issue\/PR card details were unavailable|draft-card details were unavailable/i.test(message)) {
@@ -268,7 +277,8 @@ export function unexpectedProjectStatuses(statuses) {
 export function selectBrightdeskRepositories(repositories) {
   if (!Array.isArray(repositories)) throw new TypeError("repositories must be an array");
   return repositories.filter((repository) =>
-    repository && typeof repository.name === "string" && repository.name.startsWith("Brightdesk-")
+    repository && typeof repository.name === "string" &&
+    ALLOWED_BRIGHTDESK_REPOSITORIES.has(repository.name.toLowerCase())
   );
 }
 
@@ -703,9 +713,15 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
   const installedRepositories = await listInstallationRepositories(owner, repositoryToken);
   const repos = selectBrightdeskRepositories(installedRepositories);
   const repositoryNames = repos.map((repository) => repository.name);
-  if (!repos.length || new Set(repositoryNames).size !== repositoryNames.length ||
+  const selectedNames = new Set(repositoryNames.map((name) => name.toLowerCase()));
+  const missingRepositories = REQUIRED_BRIGHTDESK_REPOSITORIES.filter(
+    (name) => !selectedNames.has(name.toLowerCase())
+  );
+  if (repos.length !== REQUIRED_BRIGHTDESK_REPOSITORIES.length ||
+    missingRepositories.length > 0 ||
+    new Set(repositoryNames.map((name) => name.toLowerCase())).size !== repositoryNames.length ||
     repos.some((repository) => repository.owner?.login?.toLowerCase() !== owner.toLowerCase())) {
-    throw new Error("GitHub App returned an empty, duplicate or out-of-owner Brightdesk inventory. No Project #4 changes were made.");
+    throw new Error("GitHub App returned an empty, incomplete, duplicate or out-of-owner Brightdesk inventory. No Project #4 changes were made.");
   }
   const { project, items: boardItems } = await readProjectBoard(owner, projectToken);
   const statusField = (project.fields?.nodes || []).find((field) => field.name === "Status" && Array.isArray(field.options));

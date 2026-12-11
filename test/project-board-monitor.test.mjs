@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody, draftSourceRepositoryFromBody, projectWorkstreamForRepository, branchWorkItemFromComparison, issueHasReadinessEvidence, branchBelongsToIssue, preferLinkedPullRequestStatus, REQUIRED_WORKSTREAMS } from "../scripts/project-board-monitor.mjs";
+import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, assertCompleteBrightdeskInventory, REQUIRED_BRIGHTDESK_REPOSITORIES, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody, draftSourceRepositoryFromBody, projectWorkstreamForRepository, branchWorkItemFromComparison, issueHasReadinessEvidence, branchBelongsToIssue, preferLinkedPullRequestStatus, REQUIRED_WORKSTREAMS } from "../scripts/project-board-monitor.mjs";
 
 test("pull-request progress requires an actual changed-file count, not merely different branch commits", () => {
   assert.equal(pullRequestHasChanges({
@@ -184,14 +184,32 @@ test("GitHub retry helper retries transient failures with bounded backoff", asyn
   assert.deepEqual(waits, [1000, 2000]);
 });
 
-test("Project #4 inventory ignores unrelated repositories outside the Brightdesk portfolio", () => {
+test("Project #4 inventory includes Brightdesk-suite and ignores unrelated repositories", () => {
   const installed = [
     { name: "Brightdesk-AI" },
     { name: "Brightdesk-Pages" },
+    { name: "Brightdesk-suite" },
     { name: "Other-Project" },
     { name: "Personal-Playground" }
   ];
-  assert.deepEqual(selectBrightdeskRepositories(installed).map((repository) => repository.name), ["Brightdesk-AI", "Brightdesk-Pages"]);
+  assert.deepEqual(
+    selectBrightdeskRepositories(installed).map((repository) => repository.name),
+    ["Brightdesk-AI", "Brightdesk-Pages", "Brightdesk-suite"]
+  );
+});
+
+test("Project #4 requires exactly the 29 approved Brightdesk repositories", () => {
+  const complete = REQUIRED_BRIGHTDESK_REPOSITORIES.map((name) => ({ name, owner: { login: "conz20" } }));
+  assert.equal(REQUIRED_BRIGHTDESK_REPOSITORIES.length, 29);
+  assert.ok(REQUIRED_BRIGHTDESK_REPOSITORIES.includes("Brightdesk-suite"));
+  const selected = selectBrightdeskRepositories([...complete, { name: "Independent-Project", owner: { login: "conz20" } }]);
+  assert.equal(selected.length, 29);
+  assert.ok(selected.some((repository) => repository.name === "Brightdesk-suite"));
+  assert.equal(assertCompleteBrightdeskInventory(selected), true);
+  assert.throws(() => assertCompleteBrightdeskInventory(complete.filter((repository) => repository.name !== "Brightdesk-suite")), /missing: Brightdesk-suite/);
+  assert.throws(() => assertCompleteBrightdeskInventory(complete.slice(1)), /exactly the 29 approved repositories/);
+  assert.throws(() => assertCompleteBrightdeskInventory([...complete, { name: "Other-Project" }]), /exactly the 29 approved repositories/);
+  assert.throws(() => assertCompleteBrightdeskInventory([...complete, complete[0]]), /exactly the 29 approved repositories/);
 });
 
 test("Project 4 monitor keeps repository-read and personal-board credentials separate", async () => {
@@ -284,6 +302,10 @@ test("failed Project #4 summary exposes only a safe error category", () => {
 
 
 test("safe public diagnostics identify which read credential boundary was denied", () => {
+  assert.equal(
+    safePublicError(new Error("Brightdesk repository inventory must contain exactly the 29 approved repositories; missing: Brightdesk-suite")),
+    "the installed Brightdesk repository inventory did not contain exactly the 29 approved repositories"
+  );
   assert.equal(
     safePublicError(new Error("GitHub REST 403 during installation repository inventory")),
     "the GitHub App could not list its installed Brightdesk repositories"

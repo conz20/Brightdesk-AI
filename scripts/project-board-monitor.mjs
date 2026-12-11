@@ -177,6 +177,12 @@ export function safePublicError(error) {
   if (/outside-scope card archive incomplete/i.test(message)) {
     return "the Project #4 board could not finish archiving cards outside the approved repositories";
   }
+  if (/outside-scope card archive is pending/i.test(message)) {
+    return "the Project #4 board still has cards outside the approved repositories; cleanup continues on the next scheduled run";
+  }
+  if (/Could not archive an unapproved Project card/i.test(message)) {
+    return "one or more outside-scope Project cards could not be archived";
+  }
   if (/GitHub GraphQL permission denied during Project #4 update/i.test(message)) {
     return "the Project #4 token was denied write access";
   }
@@ -802,6 +808,9 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
   if (!workstreamField) throw new Error("Project #4 does not expose the expected single-select Workstream field; no board changes were made");
   const workstreamOptions = new Map(workstreamField.options.map((option) => [option.name, option.id]));
   const availableWorkstreams = workstreamField.options.map((option) => option.name);
+  const fieldOptions = Object.fromEntries((project.fields?.nodes || [])
+    .filter((field) => ["Workstream", "Priority"].includes(field.name) && Array.isArray(field.options))
+    .map((field) => [field.name, field.options.map((option) => option.name)]));
   const missingWorkstreams = REQUIRED_WORKSTREAMS.filter((name) => !workstreamOptions.has(name));
   const unexpectedWorkstreams = availableWorkstreams.filter((name) => !REQUIRED_WORKSTREAMS.includes(name));
   if (missingWorkstreams.length || unexpectedWorkstreams.length || availableWorkstreams.length !== REQUIRED_WORKSTREAMS.length) {
@@ -854,11 +863,29 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
         (error instanceof Error ? error.message : "unknown archive error"));
     }
   }
-  if (errors.length > 0) {
-    throw new Error("Project #4 outside-scope card archive incomplete; no further reconciliation was performed");
+  if (deferred > 0 && !errors.length) {
+    errors.push("Project #4 outside-scope card archive is pending; no further reconciliation was performed");
   }
-  if (deferred > 0) {
-    throw new Error("Project #4 outside-scope card archive is pending; no further reconciliation was performed");
+  if (errors.length > 0) {
+    return {
+      projectTitle: project.title, projectUrl: project.url, dryRun, repositories: repos.length,
+      issueAndPullRequestCount: source.issueAndPullRequestCount,
+      branchWorkItemCount: source.branchWorkItemCount,
+      boardItemCountBefore: boardItems.length,
+      unapprovedBoardItemCount: unapprovedBoardItems.length,
+      missingBefore: null,
+      statusCountsBefore: {},
+      missingMetadata: [],
+      missingWorkstreamMetadata: 0,
+      missingPriorityMetadata: 0,
+      fieldOptions,
+      changes,
+      errors,
+      needsReview,
+      mutations,
+      plannedMutations,
+      deferred
+    };
   }
 
   const sourceById = new Map(source.items.map((item) => [item.id, item]));
@@ -1042,9 +1069,6 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
       }
     }
   }
-  const fieldOptions = Object.fromEntries((project.fields?.nodes || [])
-    .filter((field) => ["Workstream", "Priority"].includes(field.name) && Array.isArray(field.options))
-    .map((field) => [field.name, field.options.map((option) => option.name)]));
   const missingWorkstreamMetadata = missingMetadata.filter((item) => item.field === "Workstream").length;
   const missingPriorityMetadata = missingMetadata.filter((item) => item.field === "Priority").length;
   return {

@@ -202,7 +202,10 @@ test("Project #4 requires exactly the 29 approved Brightdesk repositories", () =
   const complete = REQUIRED_BRIGHTDESK_REPOSITORIES.map((name) => ({ name, owner: { login: "conz20" } }));
   assert.equal(REQUIRED_BRIGHTDESK_REPOSITORIES.length, 29);
   assert.ok(REQUIRED_BRIGHTDESK_REPOSITORIES.includes("Brightdesk-suite"));
-  assert.equal(assertCompleteBrightdeskInventory(complete), true);
+  const selected = selectBrightdeskRepositories([...complete, { name: "Independent-Project", owner: { login: "conz20" } }]);
+  assert.equal(selected.length, 29);
+  assert.ok(selected.some((repository) => repository.name === "Brightdesk-suite"));
+  assert.equal(assertCompleteBrightdeskInventory(selected), true);
   assert.throws(() => assertCompleteBrightdeskInventory(complete.slice(1)), /exactly the 29 approved repositories/);
   assert.throws(() => assertCompleteBrightdeskInventory([...complete, { name: "Other-Project" }]), /exactly the 29 approved repositories/);
   assert.throws(() => assertCompleteBrightdeskInventory([...complete, complete[0]]), /exactly the 29 approved repositories/);

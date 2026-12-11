@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, REQUIRED_BRIGHTDESK_REPOSITORIES, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody, draftSourceRepositoryFromBody, projectWorkstreamForRepository, branchWorkItemFromComparison, issueHasReadinessEvidence, branchBelongsToIssue, preferLinkedPullRequestStatus, REQUIRED_WORKSTREAMS } from "../scripts/project-board-monitor.mjs";
+import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, REQUIRED_BRIGHTDESK_REPOSITORIES, findUnapprovedProjectItems, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody, draftSourceRepositoryFromBody, projectWorkstreamForRepository, branchWorkItemFromComparison, issueHasReadinessEvidence, branchBelongsToIssue, preferLinkedPullRequestStatus, REQUIRED_WORKSTREAMS } from "../scripts/project-board-monitor.mjs";
 
 test("pull-request progress requires an actual changed-file count, not merely different branch commits", () => {
   assert.equal(pullRequestHasChanges({
@@ -220,6 +220,34 @@ test("Project #4 draft source and branch work items reject non-allowlisted Brigh
       files: [{ filename: "README.md" }]
     }
   }), /incomplete branch comparison evidence/);
+});
+
+test("Project #4 board isolates source-linked cards to the approved 29 repositories", () => {
+  const cards = [
+    { id: "approved-issue", content: { __typename: "Issue", repository: { nameWithOwner: "conz20/Brightdesk-Pages" } } },
+    { id: "outside-issue", content: { __typename: "Issue", repository: { nameWithOwner: "other/Unrelated" } } },
+    { id: "unapproved-brightdesk", content: { __typename: "PullRequest", repository: { nameWithOwner: "conz20/Brightdesk-Unapproved" } } },
+    { id: "approved-draft", content: { __typename: "DraftIssue", title: "[Brightdesk] Pages issue", body: "Source: https://github.com/conz20/Brightdesk-Pages/issues/42\\n\\n<!-- brightdesk-project4-source-id: I_approved -->" } },
+    { id: "outside-draft", content: { __typename: "DraftIssue", title: "[Brightdesk] unrelated", body: "Source: https://github.com/conz20/Other-Project/issues/2\\n\\n<!-- brightdesk-project4-source-id: I_outside -->" } },
+    { id: "mismatched-branch-draft", content: { __typename: "DraftIssue", title: "[Brightdesk] mismatched branch", body: "Source: https://github.com/conz20/Brightdesk-Pages/tree/main\\n\\n<!-- brightdesk-project4-source-id: branch:conz20/Brightdesk-Unapproved:feature/test -->" } },
+    { id: "ordinary-note", content: { __typename: "DraftIssue", title: "Portfolio note", body: "A normal owner-created note." } }
+  ];
+  assert.deepEqual(
+    findUnapprovedProjectItems(cards).map((item) => item.itemId),
+    ["outside-issue", "unapproved-brightdesk", "outside-draft", "mismatched-branch-draft"]
+  );
+});
+
+test("Project #4 board cleanup classifies malformed tracked cards as unapproved", () => {
+  const cards = [
+    { id: "missing-source", content: { __typename: "DraftIssue", title: "[Brightdesk] orphan", body: "<!-- brightdesk-project4-source-id: branch:conz20/Brightdesk-Pages:feature -->" } },
+    { id: "wrong-owner", content: { __typename: "Issue", repository: { nameWithOwner: "someone/Brightdesk-Pages" } } },
+    { id: "missing-repository", content: { __typename: "PullRequest" } }
+  ];
+  assert.deepEqual(
+    findUnapprovedProjectItems(cards).map((item) => item.itemId),
+    ["missing-source", "wrong-owner", "missing-repository"]
+  );
 });
 
 test("Project 4 monitor keeps repository-read and personal-board credentials separate", async () => {

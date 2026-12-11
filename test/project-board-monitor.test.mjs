@@ -237,9 +237,9 @@ test("Project #4 board isolates source-linked cards to the approved 29 repositor
     { id: "approved-issue", content: { __typename: "Issue", repository: { nameWithOwner: "conz20/Brightdesk-Pages" } } },
     { id: "outside-issue", content: { __typename: "Issue", repository: { nameWithOwner: "other/Unrelated" } } },
     { id: "unapproved-brightdesk", content: { __typename: "PullRequest", repository: { nameWithOwner: "conz20/Brightdesk-Unapproved" } } },
-    { id: "approved-draft", content: { __typename: "DraftIssue", title: "[Brightdesk] Pages issue", body: "Source: https://github.com/conz20/Brightdesk-Pages/issues/42\\n\\n<!-- brightdesk-project4-source-id: I_approved -->" } },
-    { id: "outside-draft", content: { __typename: "DraftIssue", title: "[Brightdesk] unrelated", body: "Source: https://github.com/conz20/Other-Project/issues/2\\n\\n<!-- brightdesk-project4-source-id: I_outside -->" } },
-    { id: "mismatched-branch-draft", content: { __typename: "DraftIssue", title: "[Brightdesk] mismatched branch", body: "Source: https://github.com/conz20/Brightdesk-Pages/tree/main\\n\\n<!-- brightdesk-project4-source-id: branch:conz20/Brightdesk-Unapproved:feature/test -->" } },
+    { id: "approved-draft", content: { __typename: "DraftIssue", title: "[Brightdesk] Pages issue", body: "Source: https://github.com/conz20/Brightdesk-Pages/issues/42\n\n<!-- brightdesk-project4-source-id: I_approved -->" } },
+    { id: "outside-draft", content: { __typename: "DraftIssue", title: "[Brightdesk] unrelated", body: "Source: https://github.com/conz20/Other-Project/issues/2\n\n<!-- brightdesk-project4-source-id: I_outside -->" } },
+    { id: "mismatched-branch-draft", content: { __typename: "DraftIssue", title: "[Brightdesk] mismatched branch", body: "Source: https://github.com/conz20/Brightdesk-Pages/tree/main\n\n<!-- brightdesk-project4-source-id: branch:conz20/Brightdesk-Unapproved:feature/test -->" } },
     { id: "ordinary-note", content: { __typename: "DraftIssue", title: "Portfolio note", body: "A normal owner-created note." } }
   ];
   assert.deepEqual(

@@ -1,7 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody, draftSourceRepositoryFromBody, projectWorkstreamForRepository, branchWorkItemFromComparison, issueHasReadinessEvidence, branchBelongsToIssue, preferLinkedPullRequestStatus, REQUIRED_WORKSTREAMS } from "../scripts/project-board-monitor.mjs";
+import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, REQUIRED_BRIGHTDESK_REPOSITORIES, findUnapprovedProjectItems, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody, draftSourceRepositoryFromBody, projectWorkstreamForRepository, branchWorkItemFromComparison, issueHasReadinessEvidence, branchBelongsToIssue, preferLinkedPullRequestStatus, REQUIRED_WORKSTREAMS } from "../scripts/project-board-monitor.mjs";
+
+test("Project #4 monitor tests run on GitHub-hosted CI for owner pull requests", async () => {
+  const workflow = await readFile(new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url), "utf8");
+  const testJob = workflow.match(/  test:\n([\s\S]*?)\n  audit:/)?.[1];
+  assert.ok(testJob, "the unit-test job exists");
+  assert.match(testJob, /github\.event\.pull_request\.user\.login == github\.repository_owner/);
+  assert.match(testJob, /runs-on:\s*ubuntu-latest/);
+  assert.doesNotMatch(testJob, /runs-on:\s*self-hosted/);
+  assert.doesNotMatch(testJob, /secrets\.|BRIGHTDESK_ECOSYSTEM_READ|GITHUB_TOKEN/);
+});
 
 test("pull-request progress requires an actual changed-file count, not merely different branch commits", () => {
   assert.equal(pullRequestHasChanges({
@@ -184,14 +194,118 @@ test("GitHub retry helper retries transient failures with bounded backoff", asyn
   assert.deepEqual(waits, [1000, 2000]);
 });
 
-test("Project #4 inventory ignores unrelated repositories outside the Brightdesk portfolio", () => {
+test("Project #4 inventory accepts only the exact 29-repository Brightdesk allowlist", () => {
+  const expectedRepositories = [
+    "Brightdesk-suite",
+    "Brightdesk-Pages",
+    "Brightdesk-Sheets",
+    "Brightdesk-Decks",
+    "Brightdesk-Notes",
+    "Brightdesk-Database",
+    "Brightdesk-Forms",
+    "Brightdesk-AI",
+    "Brightdesk-Lists",
+    "Brightdesk-Planner",
+    "Brightdesk-To-Do",
+    "Brightdesk-Workspace",
+    "Brightdesk-Fonts",
+    "Brightdesk-Localization",
+    "Brightdesk-Engine",
+    "Brightdesk-Design-System",
+    "Brightdesk-Common-Libs",
+    "Brightdesk-Common-Actions",
+    "Brightdesk-Developer-Tools",
+    "Brightdesk-Extensions",
+    "Brightdesk-Wiki",
+    "Brightdesk-Release-Tools",
+    "Brightdesk-Services",
+    "Brightdesk-Type-Preview",
+    "Brightdesk-Assets",
+    "Brightdesk-Printing",
+    "Brightdesk-Voice",
+    "Brightdesk-Archives",
+    "Brightdesk-Resource-Delivery"
+  ];
+  assert.equal(REQUIRED_BRIGHTDESK_REPOSITORIES.length, 29);
+  assert.equal(new Set(REQUIRED_BRIGHTDESK_REPOSITORIES).size, 29);
+  assert.deepEqual([...REQUIRED_BRIGHTDESK_REPOSITORIES].sort(), [...expectedRepositories].sort(),
+    "the monitor repository list must be exactly the owner-approved 29 repositories");
+
   const installed = [
     { name: "Brightdesk-AI" },
     { name: "Brightdesk-Pages" },
+    { name: "Brightdesk-Unapproved-Repository" },
     { name: "Other-Project" },
     { name: "Personal-Playground" }
   ];
-  assert.deepEqual(selectBrightdeskRepositories(installed).map((repository) => repository.name), ["Brightdesk-AI", "Brightdesk-Pages"]);
+  assert.deepEqual(
+    selectBrightdeskRepositories(installed).map((repository) => repository.name),
+    ["Brightdesk-AI", "Brightdesk-Pages"]
+  );
+});
+
+test("Project #4 draft source and branch work items reject non-allowlisted Brightdesk repositories", () => {
+  assert.equal(
+    draftSourceRepositoryFromBody("Source: https://github.com/conz20/Brightdesk-Unapproved/issues/42"),
+    null
+  );
+  assert.throws(() => branchWorkItemFromComparison({
+    owner: "conz20",
+    repository: "Brightdesk-Unapproved",
+    defaultBranch: "main",
+    branch: "feature/test",
+    comparison: {
+      status: "ahead",
+      ahead_by: 1,
+      behind_by: 0,
+      files: [{ filename: "README.md" }]
+    }
+  }), /incomplete branch comparison evidence/);
+});
+
+test("Project #4 board isolates source-linked cards to the approved 29 repositories", () => {
+  const cards = [
+    { id: "approved-issue", content: { __typename: "Issue", repository: { nameWithOwner: "conz20/Brightdesk-Pages" } } },
+    { id: "outside-issue", content: { __typename: "Issue", repository: { nameWithOwner: "other/Unrelated" } } },
+    { id: "unapproved-brightdesk", content: { __typename: "PullRequest", repository: { nameWithOwner: "conz20/Brightdesk-Unapproved" } } },
+    { id: "approved-draft", content: { __typename: "DraftIssue", title: "[Brightdesk] Pages issue", body: "Source: https://github.com/conz20/Brightdesk-Pages/issues/42\n\n<!-- brightdesk-project4-source-id: I_approved -->" } },
+    { id: "outside-draft", content: { __typename: "DraftIssue", title: "[Brightdesk] unrelated", body: "Source: https://github.com/conz20/Other-Project/issues/2\n\n<!-- brightdesk-project4-source-id: I_outside -->" } },
+    { id: "mismatched-branch-draft", content: { __typename: "DraftIssue", title: "[Brightdesk] mismatched branch", body: "Source: https://github.com/conz20/Brightdesk-Pages/tree/main\n\n<!-- brightdesk-project4-source-id: branch:conz20/Brightdesk-Unapproved:feature/test -->" } },
+    { id: "ordinary-note", content: { __typename: "DraftIssue", title: "Portfolio note", body: "A normal owner-created note." } }
+  ];
+  assert.deepEqual(
+    findUnapprovedProjectItems(cards).map((item) => item.itemId),
+    ["outside-issue", "unapproved-brightdesk", "outside-draft", "mismatched-branch-draft"]
+  );
+});
+
+test("Project #4 board cleanup classifies malformed tracked cards as unapproved", () => {
+  const cards = [
+    { id: "missing-source", content: { __typename: "DraftIssue", title: "[Brightdesk] orphan", body: "<!-- brightdesk-project4-source-id: branch:conz20/Brightdesk-Pages:feature -->" } },
+    { id: "wrong-owner", content: { __typename: "Issue", repository: { nameWithOwner: "someone/Brightdesk-Pages" } } },
+    { id: "missing-repository", content: { __typename: "PullRequest" } }
+  ];
+  assert.deepEqual(
+    findUnapprovedProjectItems(cards).map((item) => item.itemId),
+    ["missing-source", "wrong-owner", "missing-repository"]
+  );
+});
+
+test("Project #4 archives unapproved source cards before status reconciliation", async () => {
+  const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
+  const classify = source.indexOf("findUnapprovedProjectItems(boardItems, owner)");
+  const archive = source.indexOf("archiveProjectItem(project.id");
+  const statusIndex = source.indexOf("buildStatusIndex(approvedBoardItems, source.items)");
+  assert.notEqual(classify, -1);
+  assert.notEqual(archive, -1);
+  assert.notEqual(statusIndex, -1);
+  assert.ok(classify < archive && archive < statusIndex,
+    "outside-scope source cards must be identified and archived before approved cards are reconciled");
+  assert.match(source, /archiveProjectV2Item/);
+  assert.match(source, /if \(errors\.length > 0\)/);
+  assert.match(source, /outside-scope card archive is pending/);
+  assert.match(source, /mutations,\s*plannedMutations,\s*deferred/);
+  assert.match(source, /unapprovedBoardItemCount: unapprovedBoardItems\.length/);
 });
 
 test("Project 4 monitor keeps repository-read and personal-board credentials separate", async () => {

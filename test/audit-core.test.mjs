@@ -940,7 +940,7 @@ test("Node automatic discovery excludes hidden files and hidden directories", ()
 });
 
 
-test("self-hosted workflows only execute pull requests from the owner and audit trusted main-branch events", async () => {
+test("hosted pull-request tests use the repository owner and scheduled audit stays on trusted main", async () => {
   const workflow = await readFile(
     new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url),
     "utf8"
@@ -951,10 +951,12 @@ test("self-hosted workflows only execute pull requests from the owner and audit 
   const auditJob = workflow.slice(auditJobStart);
 
   assert.match(testJob, /github\.event_name == 'pull_request'/);
-  assert.match(testJob, /github\.event\.pull_request\.user\.login == 'connormolloy12'/);
+  assert.match(testJob, /github\.event\.pull_request\.user\.login == github\.repository_owner/);
   assert.match(testJob, /github\.event_name == 'workflow_dispatch'/);
-  assert.match(testJob, /github\.actor == 'connormolloy12'/);
+  assert.match(testJob, /github\.actor == github\.repository_owner/);
   assert.match(testJob, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(testJob, /runs-on:\s*ubuntu-latest/);
+  assert.doesNotMatch(testJob, /runs-on:\s*self-hosted/);
 
   assert.match(auditJob, /github\.event_name == 'schedule'/);
   assert.match(auditJob, /github\.event_name == 'workflow_dispatch'/);

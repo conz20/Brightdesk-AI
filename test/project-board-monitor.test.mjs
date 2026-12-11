@@ -271,7 +271,9 @@ test("Project #4 archives unapproved source cards before status reconciliation",
   assert.ok(classify < archive && archive < statusIndex,
     "outside-scope source cards must be identified and archived before approved cards are reconciled");
   assert.match(source, /archiveProjectV2Item/);
-  assert.match(source, /outside-scope card archive incomplete/);
+  assert.match(source, /if \(errors\.length > 0\)/);
+  assert.match(source, /outside-scope card archive is pending/);
+  assert.match(source, /mutations,\s*plannedMutations,\s*deferred/);
   assert.match(source, /unapprovedBoardItemCount: unapprovedBoardItems\.length/);
 });
 

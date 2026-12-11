@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody, draftSourceRepositoryFromBody, projectWorkstreamForRepository, branchWorkItemFromComparison, issueHasReadinessEvidence, branchBelongsToIssue, preferLinkedPullRequestStatus, REQUIRED_WORKSTREAMS } from "../scripts/project-board-monitor.mjs";
+import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, REQUIRED_BRIGHTDESK_REPOSITORIES, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody, draftSourceRepositoryFromBody, projectWorkstreamForRepository, branchWorkItemFromComparison, issueHasReadinessEvidence, branchBelongsToIssue, preferLinkedPullRequestStatus, REQUIRED_WORKSTREAMS } from "../scripts/project-board-monitor.mjs";
 
 test("pull-request progress requires an actual changed-file count, not merely different branch commits", () => {
   assert.equal(pullRequestHasChanges({
@@ -184,14 +184,42 @@ test("GitHub retry helper retries transient failures with bounded backoff", asyn
   assert.deepEqual(waits, [1000, 2000]);
 });
 
-test("Project #4 inventory ignores unrelated repositories outside the Brightdesk portfolio", () => {
+test("Project #4 inventory accepts only the exact 29-repository Brightdesk allowlist", () => {
+  assert.equal(REQUIRED_BRIGHTDESK_REPOSITORIES.length, 29);
+  assert.equal(new Set(REQUIRED_BRIGHTDESK_REPOSITORIES).size, 29);
+  assert.ok(REQUIRED_BRIGHTDESK_REPOSITORIES.includes("Brightdesk-suite"));
+  assert.ok(REQUIRED_BRIGHTDESK_REPOSITORIES.includes("Brightdesk-Resource-Delivery"));
+
   const installed = [
     { name: "Brightdesk-AI" },
     { name: "Brightdesk-Pages" },
+    { name: "Brightdesk-Unapproved-Repository" },
     { name: "Other-Project" },
     { name: "Personal-Playground" }
   ];
-  assert.deepEqual(selectBrightdeskRepositories(installed).map((repository) => repository.name), ["Brightdesk-AI", "Brightdesk-Pages"]);
+  assert.deepEqual(
+    selectBrightdeskRepositories(installed).map((repository) => repository.name),
+    ["Brightdesk-AI", "Brightdesk-Pages"]
+  );
+});
+
+test("Project #4 draft source and branch work items reject non-allowlisted Brightdesk repositories", () => {
+  assert.equal(
+    draftSourceRepositoryFromBody("Source: https://github.com/conz20/Brightdesk-Unapproved/issues/42"),
+    null
+  );
+  assert.throws(() => branchWorkItemFromComparison({
+    owner: "conz20",
+    repository: "Brightdesk-Unapproved",
+    defaultBranch: "main",
+    branch: "feature/test",
+    comparison: {
+      status: "ahead",
+      ahead_by: 1,
+      behind_by: 0,
+      files: [{ filename: "README.md" }]
+    }
+  }), /incomplete branch comparison evidence/);
 });
 
 test("Project 4 monitor keeps repository-read and personal-board credentials separate", async () => {

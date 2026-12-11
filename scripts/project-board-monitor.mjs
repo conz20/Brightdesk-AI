@@ -857,6 +857,9 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
   if (errors.length > 0) {
     throw new Error("Project #4 outside-scope card archive incomplete; no further reconciliation was performed");
   }
+  if (deferred > 0) {
+    throw new Error("Project #4 outside-scope card archive is pending; no further reconciliation was performed");
+  }
 
   const sourceById = new Map(source.items.map((item) => [item.id, item]));
   for (const card of approvedBoardItems) {

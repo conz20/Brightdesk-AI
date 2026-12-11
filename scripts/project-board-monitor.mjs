@@ -271,8 +271,9 @@ export function unexpectedProjectStatuses(statuses) {
 
 export function selectBrightdeskRepositories(repositories) {
   if (!Array.isArray(repositories)) throw new TypeError("repositories must be an array");
+  const approved = new Set(REQUIRED_BRIGHTDESK_REPOSITORIES);
   return repositories.filter((repository) =>
-    repository && typeof repository.name === "string" && repository.name.startsWith("Brightdesk-")
+    repository && typeof repository.name === "string" && approved.has(repository.name)
   );
 }
 
@@ -504,8 +505,9 @@ async function listInstallationRepositories(owner, token) {
     if (payload.repositories.length < 100) break;
     if (page === 10) throw new Error("GitHub App repository list exceeded the safe pagination limit");
   }
+  const approvedRepositories = new Set(REQUIRED_BRIGHTDESK_REPOSITORIES);
   const repos = all.filter((repo) => repo?.owner?.login?.toLowerCase() === owner.toLowerCase() &&
-    typeof repo.name === "string" && repo.name.startsWith("Brightdesk-"));
+    typeof repo.name === "string" && approvedRepositories.has(repo.name));
   const unique = new Map(repos.map((repo) => [repo.name, repo]));
   return [...unique.values()].sort((a, b) => a.name.localeCompare(b.name));
 }

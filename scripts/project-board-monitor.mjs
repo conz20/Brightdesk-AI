@@ -145,8 +145,8 @@ export function safePublicError(error) {
     }
     return "a repository issue/PR inventory could not be read completely";
   }
-  if (/empty, duplicate or out-of-owner Brightdesk inventory/i.test(message)) {
-    return "the installed Brightdesk repository inventory was incomplete or invalid";
+  if (/Brightdesk repository inventory must contain exactly the 29 approved repositories|empty, duplicate or out-of-owner Brightdesk inventory/i.test(message)) {
+    return "the installed Brightdesk repository inventory did not contain exactly the 29 approved repositories";
   }
   if (/redacted card|issue\/PR card details were unavailable|draft-card details were unavailable/i.test(message)) {
     return "Project #4 contains cards whose source details are unavailable; refusing to add duplicates";

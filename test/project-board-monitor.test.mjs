@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody, draftSourceRepositoryFromBody, projectWorkstreamForRepository, branchWorkItemFromComparison, issueHasReadinessEvidence, branchBelongsToIssue, preferLinkedPullRequestStatus, REQUIRED_WORKSTREAMS } from "../scripts/project-board-monitor.mjs";
+import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, assertCompleteBrightdeskInventory, REQUIRED_BRIGHTDESK_REPOSITORIES, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody, draftSourceRepositoryFromBody, projectWorkstreamForRepository, branchWorkItemFromComparison, issueHasReadinessEvidence, branchBelongsToIssue, preferLinkedPullRequestStatus, REQUIRED_WORKSTREAMS } from "../scripts/project-board-monitor.mjs";
 
 test("pull-request progress requires an actual changed-file count, not merely different branch commits", () => {
   assert.equal(pullRequestHasChanges({
@@ -192,6 +192,16 @@ test("Project #4 inventory ignores unrelated repositories outside the Brightdesk
     { name: "Personal-Playground" }
   ];
   assert.deepEqual(selectBrightdeskRepositories(installed).map((repository) => repository.name), ["Brightdesk-AI", "Brightdesk-Pages"]);
+});
+
+test("Project #4 requires exactly the 29 approved Brightdesk repositories", () => {
+  const complete = REQUIRED_BRIGHTDESK_REPOSITORIES.map((name) => ({ name, owner: { login: "conz20" } }));
+  assert.equal(REQUIRED_BRIGHTDESK_REPOSITORIES.length, 29);
+  assert.ok(REQUIRED_BRIGHTDESK_REPOSITORIES.includes("Brightdesk-suite"));
+  assert.equal(assertCompleteBrightdeskInventory(complete), true);
+  assert.throws(() => assertCompleteBrightdeskInventory(complete.slice(1)), /exactly the 29 approved repositories/);
+  assert.throws(() => assertCompleteBrightdeskInventory([...complete, { name: "Other-Project" }]), /exactly the 29 approved repositories/);
+  assert.throws(() => assertCompleteBrightdeskInventory([...complete, complete[0]]), /exactly the 29 approved repositories/);
 });
 
 test("Project 4 monitor keeps repository-read and personal-board credentials separate", async () => {

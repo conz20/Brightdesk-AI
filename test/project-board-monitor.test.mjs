@@ -5,7 +5,7 @@ import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactH
 
 test("Project #4 monitor tests run on GitHub-hosted CI for owner pull requests", async () => {
   const workflow = await readFile(new URL("../.github/workflows/brightdesk-audit.yml", import.meta.url), "utf8");
-  const testJob = workflow.match(/  test:\\n([\\s\\S]*?)\\n  audit:/)?.[1];
+  const testJob = workflow.match(/  test:\n([\s\S]*?)\n  audit:/)?.[1];
   assert.ok(testJob, "the unit-test job exists");
   assert.match(testJob, /github\.event\.pull_request\.user\.login == github\.repository_owner/);
   assert.match(testJob, /runs-on:\s*ubuntu-latest/);

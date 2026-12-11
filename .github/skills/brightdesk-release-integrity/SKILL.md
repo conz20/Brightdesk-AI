@@ -54,15 +54,24 @@ A valid signature authenticates the bytes; it does not establish freshness. The 
 
 ## Current implementation checkpoint — 12 December 2026
 
-Suite PR #185 is an open draft and now contains a main-process-only signed-catalogue client, the persistent anti-replay store and a manual Apps-screen check. It targets the official latest Brightdesk Suite GitHub Release, requires the manifest and detached signature assets, validates trusted HTTPS asset origins/redirects and bounded sizes, verifies the exact Ed25519-signed Release Tools v1 manifest, checks its version against the release tag, and stores the highest accepted stable version in the user's Brightdesk application-data directory.
+Suite PR #185 is an open draft. It contains the main-process-only signed-catalogue client, persistent anti-replay store and manual Apps-screen check. It targets the official latest Brightdesk Suite GitHub Release, validates the manifest/signature asset URLs and redirect hosts, applies bounded downloads, verifies the exact Ed25519-signed Release Tools v1 manifest, checks its version against the release tag, and stores the highest accepted stable version in the user's Brightdesk application-data directory.
 
-The Suite's bundled production public-key allow-list is intentionally empty. The draft must return "not configured" without a network request until an owner-approved public key is pinned and the matching private signing secret is provisioned through GitHub settings. This draft has not provisioned or changed any secret.
+The draft collector now also connects the Suite's owner-gated release workflow to the canonical Release Tools v1 builder and signer:
+- It creates a short-lived GitHub App installation token scoped to the private Release Tools repository with `contents:read`.
+- It checks out immutable Release Tools commit `0be4674dd272bda3b3d83dd5d088530748430fda` (the current draft PR #16 head) with `persist-credentials: false` and runs that revision's tests before using the builder or signer.
+- It stages exactly one real installer for each of the 11 targets and six required formats. Missing/duplicate files, symbolic links and unsafe names fail closed. Current embedded-product builds all record the exact Suite workflow `github.sha`.
+- It generates and audits the canonical 66-installer manifest before signing its exact bytes with Ed25519.
+- It then verifies the signature using the Suite's bundled public-key allow-list, rechecks every installer's actual byte size and SHA-256, and writes a combined `SHA256SUMS.txt` for the 66 installers, manifest and signature (68 entries).
+
+The Suite's bundled production public-key allow-list is intentionally empty. The final collector verification therefore refuses to pass until the owner approves and pins the matching public key. No production public key, App credential or signing secret is created or changed by these draft changes. The workflow expects protected settings named `BRIGHTDESK_RELEASE_TOOLS_APP_ID`, `BRIGHTDESK_RELEASE_TOOLS_APP_PRIVATE_KEY`, `BRIGHTDESK_RELEASE_SIGNING_PRIVATE_KEY` and `BRIGHTDESK_RELEASE_SIGNING_KEY_ID`; the repository owner must provision them through GitHub settings after approval. Never inspect or request their values in chat.
 
 The Apps-screen catalogue check is a trust check only. It does not download, hash, install, update, repair or uninstall a product. Existing Apps Install/Remove controls currently change membership of the bundled workspace set; they are not operating-system install/uninstall actions. Do not overstate these controls or use catalogue metadata as evidence that a package is installed.
 
-The latest recorded Suite PR #185 checkpoint is head `de7b19a390f53706eac9fc7e81db4369b9b116fa`: the exact-head quality gate and README freshness passed; the Rust Node-API workflow was still in progress, and Suite CI was pending. Common-Libs PR #23 and Release Tools PR #16 were still drafts whose latest recorded CI runs ended before runner allocation (no source steps executed). Recheck current PR heads and checks before relying on this snapshot.
+The current Suite PR #185 head is `473e842b2d3680e328039e4aea8efb5368b7da1e`. On that exact head, README freshness passed; Suite CI was running, the quality gate was queued, and the Rust Node-API workflow was pending at the last check. Recheck exact-head status before relying on this snapshot. The collector has not been manually dispatched and no real 66-installer bundle has been built, collected, audited, signed or published.
 
-The Suite's owner-gated build-release workflow has not yet been connected to the Release Tools manifest builder/auditor and signer. A real 66-installer release, public manifest/signature assets, trusted production key, package download/hash verification and native install/update/uninstall acceptance are still outstanding.
+Common-Libs PR #23 and Release Tools PR #16 remain draft dependencies. The collector pins Release Tools PR #16's exact immutable head but this is not production-approved until that PR is reviewed and merged. The Suite draft must remain unmerged until both dependencies are resolved and the latest exact-head checks pass.
+
+A trusted catalogue check still does not enable customer installation. Package download, customer-side package-hash verification, platform-specific install/update/repair/uninstall, rollback and user-data-preservation acceptance remain outstanding. Brightdesk-AI remains internal engineering guidance only and is never shipped or a customer runtime dependency.
 
 ## Customer application lifecycle
 

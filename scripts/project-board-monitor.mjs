@@ -910,9 +910,6 @@ async function reconcileBoard(owner, projectToken, repositoryToken, { dryRun = t
       linkedPullRequestStatusByIssue.set(issue.id, preferLinkedPullRequestStatus(previous, candidate));
     }
   }
-  let mutations = 0;
-  let plannedMutations = 0;
-  let deferred = 0;
   for (const item of workItems) {
     const current = byContent.get(item.id);
     const checksPassed = item.type === "PullRequest" && pullRequestChecksPassed(item);

@@ -184,14 +184,18 @@ test("GitHub retry helper retries transient failures with bounded backoff", asyn
   assert.deepEqual(waits, [1000, 2000]);
 });
 
-test("Project #4 inventory ignores unrelated repositories outside the Brightdesk portfolio", () => {
+test("Project #4 inventory includes Brightdesk-suite and ignores unrelated repositories", () => {
   const installed = [
     { name: "Brightdesk-AI" },
     { name: "Brightdesk-Pages" },
+    { name: "Brightdesk-suite" },
     { name: "Other-Project" },
     { name: "Personal-Playground" }
   ];
-  assert.deepEqual(selectBrightdeskRepositories(installed).map((repository) => repository.name), ["Brightdesk-AI", "Brightdesk-Pages"]);
+  assert.deepEqual(
+    selectBrightdeskRepositories(installed).map((repository) => repository.name),
+    ["Brightdesk-AI", "Brightdesk-Pages", "Brightdesk-suite"]
+  );
 });
 
 test("Project #4 requires exactly the 29 approved Brightdesk repositories", () => {

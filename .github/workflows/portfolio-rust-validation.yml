@@ -33,7 +33,7 @@ jobs:
           - project: Brightdesk-Decks
             ref: fb9d3168091a6ef9cae4a40fe766e15e8739cbe1
           - project: Brightdesk-Notes
-            ref: af1da48617af072e1ea9cc7a8c83a651a3562193 # Brightdesk-Notes PR #51 proposal head
+            ref: 5714853bda4de1d7dda3c2956c71a171659116c7 # current Brightdesk-Notes PR #51 head
           - project: Brightdesk-Database
             ref: 949334751dc52e260d76e12fef5429106009e24b
           - project: Brightdesk-Forms

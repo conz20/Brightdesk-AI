@@ -4,7 +4,7 @@ Thank you for helping improve Brightdesk-AI. This file is the dedicated contribu
 
 Brightdesk-AI is Brightdesk's **private engineering and development tool**. It supports read-only portfolio inspection, bounded code intelligence, optional AI collaboration, testing, and structured development proposals. It is not a customer product, and it must never become a required runtime dependency for the Brightdesk Suite or any of the ten customer applications.
 
-This guide applies **only to the Brightdesk-AI repository**. It does not authorise changes to other Brightdesk repositories, Project #4, credentials, repository settings, releases, or customer software.
+This guide applies **only to the Brightdesk-AI repository**. It does not authorise changes to other Brightdesk repositories, Project #4, credentials, repository settings, releases, or customer software. Any separately authorised cross-repository inspection or automation must use the exact approved 29-repository Brightdesk allowlist; unrelated repositories and non-Brightdesk projects are out of scope.
 
 ## What you can contribute
 

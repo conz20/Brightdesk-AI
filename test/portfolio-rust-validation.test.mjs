@@ -8,7 +8,7 @@ const workflow = readFileSync(
 );
 const readinessStep = workflow
   .split("id: portfolio_access")[1]
-  ?.split("\n      - name: Report repository awaiting its application scaffold")[0] ?? "";
+  ?.split("\n      - name: Report repository awaiting its Rust workspace")[0] ?? "";
 
 test("repositories with no application package are deferred", () => {
   assert.match(readinessStep, /if \[\[ "\$package_status" == "404" \]\]; then/);

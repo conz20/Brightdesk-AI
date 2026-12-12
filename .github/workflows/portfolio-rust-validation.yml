@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_included_compute_available:
-        description: "Confirm included GitHub Actions compute is available for this five-minute-to-multi-job portfolio check. Do not run when it could create paid overage."
+        description: "Confirm included GitHub Actions compute is available for the full portfolio Rust validation. Leave false if this could create paid overage."
         required: true
         type: boolean
         default: false
@@ -116,9 +116,9 @@ jobs:
           echo "ready=true" >> "$GITHUB_OUTPUT"
           echo "Read-only repository access and Rust project manifests confirmed for $SOURCE_REPOSITORY."
 
-      - name: Report repository awaiting its application scaffold
+      - name: Report repository awaiting its Rust workspace
         if: steps.portfolio_access.outputs.ready == 'false'
-        run: echo "Repository is connected but has no application package yet. Re-run this workflow after its application scaffold is added."
+        run: echo "Repository is connected, but it has no Rust workspace to validate yet. Native validation is deferred until rust/Cargo.toml is added."
 
       - name: Check out ${{ matrix.project }} at its reviewed main revision
         if: steps.portfolio_access.outputs.ready == 'true'

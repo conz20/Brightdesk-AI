@@ -30,7 +30,7 @@ test("portfolio Rust validation runs on GitHub-hosted Linux", () => {
 test("portfolio Rust validation tracks the current Brightdesk Notes toolchain proposal head", () => {
   assert.match(
     workflow,
-    /project: Brightdesk-Notes\\n\\s+ref: 5714853bda4de1d7dda3c2956c71a171659116c7/
+    /project: Brightdesk-Notes\s+ref: 5714853bda4de1d7dda3c2956c71a171659116c7/
   );
 });
 

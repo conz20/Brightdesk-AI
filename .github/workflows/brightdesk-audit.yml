@@ -27,8 +27,8 @@ concurrency:
 
 jobs:
   test:
-    # Do not execute pull-request code on the private Mac runner unless the PR
-    # was opened by the repository owner.
+    # Run pull-request tests only for owner-authored PRs. All audit jobs use ephemeral
+    # GitHub-hosted runners with the minimum required repository permissions.
     if: >-
       (github.event_name == 'pull_request' && github.event.pull_request.user.login == github.repository_owner) ||
       (github.event_name == 'schedule' && github.ref == 'refs/heads/main') ||

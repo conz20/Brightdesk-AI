@@ -41,6 +41,8 @@ The product boundary is fixed:
 
 For product UI and design work, follow the [Brightdesk visual and interaction standard](https://github.com/conz20/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md). Brightdesk branding, icons, fonts, and assets must remain original.
 
+For local product media and background-work ownership, use the Suite's [architecture baseline](https://github.com/conz20/Brightdesk-suite/blob/main/docs/architecture/LOCAL_MEDIA_AND_BACKGROUND_WORK.md) and [repository hand-off map](https://github.com/conz20/Brightdesk-suite/blob/main/docs/architecture/REPOSITORY_HANDOFF_MAP.md). Brightdesk-AI remains an internal engineering tool, not a product runtime dependency.
+
 ## Brightdesk-AI development history
 
 This is the dated record of how Brightdesk-AI was built and changed. It is arranged from the latest update at the top to the earliest recoverable record at the bottom. Each entry describes what was known or verified at that date; older repository counts, test results, and limitations are historical snapshots and must not be mistaken for today's status.

@@ -1,6 +1,6 @@
 # Brightdesk AI
 
-> **Last reviewed: Thursday, 10 December 2026.** This README describes the protected `main` baseline, the 29-repository portfolio, Brightdesk-AI's contribution map, and separately identified open proposals. Verification claims are tied to the revision and evidence stated below.
+> **Last reviewed: Sunday, 13 December 2026.** This README describes the protected `main` baseline, the 29-repository portfolio, Brightdesk-AI's contribution map, and separately identified open proposals. Verification claims are tied to the revision and evidence stated below.
 
 Brightdesk AI is Brightdesk's **private engineering and development control plane**. It provides read-only portfolio inspection, bounded code analysis, optional model collaboration, Rust-based code intelligence, and structured development proposals.
 
@@ -497,3 +497,15 @@ The monitor does **not** invent a Priority. The current repository label sets us
 ### Project #4 reopened-issue lifecycle safeguard
 
 The Project #4 monitor recalculates reopened issues from their current repository evidence. A previously merged linked pull request does not force an issue back to **Done** after the issue has been reopened; only a currently closed issue with GitHub's completed state reason is automatically marked Done.
+
+## Proposed GitHub-hosted CI migration — 13 December 2026
+
+Protected AI `main` remains unchanged until this proposal is reviewed and merged. The current-main proposal branch is `ci/hosted-runners-current-main-2026-12-13`, based on protected-main commit `5734cf542412467d7435cfca56c18052fdb91cfc`.
+
+- Routine portfolio-audit tests and the Rust Node-API workflow are proposed for GitHub-hosted `ubuntu-latest`, with Node.js 26.14.0 and Rust 1.100.1. The scheduled read-only audit retains its existing 29-repository scope and read-only token boundary.
+- The cross-product Rust qualification matrix is no longer triggered automatically by pull requests or pushes. It is owner-dispatched from `main`, defaults to no run, uses GitHub-hosted Ubuntu, processes one repository at a time, and checks immutable main-branch commit pins for the Suite and ten products.
+- A repository with no `rust/Cargo.toml` is reported as deferred rather than incorrectly treated as a Rust build failure. In the inspected 13 December main snapshots, Pages, Sheets, Decks, Notes, Database and Forms have no Rust workspace yet; their native Rust qualification is therefore not complete. The other five current source snapshots contain a Rust workspace and remain candidates for validation.
+- The optional Qwen embedding and live-model smoke tests become manual-only on GitHub-hosted macOS 26 Apple Silicon. Both require an owner dispatch and a default-false included-compute acknowledgement. This acknowledgement does not change GitHub billing or enforce an account budget; do not dispatch these jobs if they could create paid overage.
+- README freshness remains on GitHub-hosted Ubuntu. No self-hosted runner, account permission, secret value, budget setting, release, or Project #4 board item is changed by this proposal.
+
+GitHub documents `macos-26` as a standard Apple Silicon runner label and notes that private-repository hosted minutes use included compute before per-minute charges apply: https://docs.github.com/en/actions/reference/runners/github-hosted-runners. The macOS jobs remain disabled by default because the included allowance must be checked by the owner before dispatch.

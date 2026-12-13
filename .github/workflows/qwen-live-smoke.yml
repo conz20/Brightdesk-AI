@@ -1,10 +1,13 @@
 name: Brightdesk-AI local Qwen live smoke test
 
 on:
-  push:
-    branches:
-      - feature/rust-engine-model-bridge
-      - feature/gemini-provider-adapter-current
+  workflow_dispatch:
+    inputs:
+      confirm_included_compute_available:
+        description: "Confirm included GitHub Actions compute is available for this macOS run. Do not run if it could create paid overage; this input does not change GitHub billing or budgets."
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -16,22 +19,25 @@ concurrency:
 jobs:
   live-qwen:
     name: Run the local Qwen provider through the AI coordinator
-    runs-on: [self-hosted, macOS, ARM64]
+    if: github.actor == github.repository_owner && github.ref == 'refs/heads/main' && inputs.confirm_included_compute_available == true
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - name: Check out the current AI branch
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
-
-      - name: Set up Node.js 24.22.2
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 24.22.2
+          persist-credentials: false
+
+      - name: Set up Node.js 26.14.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.14.0
 
       - name: Verify the pinned Node.js runtime
         shell: bash
         run: |
           set -euo pipefail
-          test "$(node --version)" = "v24.22.2"
+          test "$(node --version)" = "v26.14.0"
           node --version
 
       - name: Start the checksum-verified local Qwen server and test the coordinator
@@ -40,7 +46,7 @@ jobs:
           set -euo pipefail
 
           if [[ "$(uname -m)" != "arm64" ]]; then
-            echo "This smoke test requires the owner-managed Apple Silicon runner." >&2
+            echo "This smoke test requires the GitHub-hosted Apple Silicon macOS 26 runner." >&2
             exit 1
           fi
 

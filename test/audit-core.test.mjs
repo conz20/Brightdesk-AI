@@ -87,7 +87,7 @@ test("metadata access with a failed root listing is reported as partial, not emp
 test("manifest summary reports declared versions, package lock, build and verification targets", () => {
   const summary = summarizeManifest({
     version: "0.1.0",
-    engines: { node: "24.22.2" },
+    engines: { node: "26.14.0" },
     scripts: {
       test: "node --test",
       "dist:win": "electron-builder --win nsis --publish never",
@@ -100,7 +100,7 @@ test("manifest summary reports declared versions, package lock, build and verifi
 
   assert.deepEqual(summary, {
     version: "0.1.0",
-    nodeEngine: "24.22.2",
+    nodeEngine: "26.14.0",
     packageLockPresent: true,
     hasTestScript: true,
     hasPreflightScript: false,
@@ -151,7 +151,7 @@ test("audit report includes manifest capabilities and identifies publishing rele
       manifestStatus: "ok",
       manifestSummary: {
         version: "0.1.0",
-        nodeEngine: "24.22.2",
+        nodeEngine: "26.14.0",
         packageLockPresent: true,
         hasTestScript: true,
         hasPreflightScript: true,
@@ -165,7 +165,7 @@ test("audit report includes manifest capabilities and identifies publishing rele
   });
 
   assert.match(report, /manifest version=0.1.0/);
-  assert.match(report, /Node.js=24.22.2/);
+  assert.match(report, /Node.js=26.14.0/);
   assert.match(report, /build targets=win, mac, linux/);
   assert.match(report, /verification targets=win, mac, linux/);
   assert.match(report, /release script may publish=yes/);
@@ -284,7 +284,7 @@ test("audit report shows omitted tests for a readable explicit test command", ()
       manifestStatus: "ok",
       manifestSummary: {
         version: "0.1.0",
-        nodeEngine: "24.22.2",
+        nodeEngine: "26.14.0",
         packageLockPresent: true,
         hasTestScript: true,
         hasPreflightScript: true,
@@ -320,7 +320,7 @@ test("audit report exposes incomplete test inventory instead of assuming full co
       manifestStatus: "ok",
       manifestSummary: {
         version: "0.1.0",
-        nodeEngine: "24.22.2",
+        nodeEngine: "26.14.0",
         packageLockPresent: true,
         hasTestScript: true,
         hasPreflightScript: true,
@@ -768,7 +768,7 @@ test("audit report lists spec candidates omitted by automatic Node discovery", (
       manifestStatus: "ok",
       manifestSummary: {
         version: "0.1.0",
-        nodeEngine: "24.22.2",
+        nodeEngine: "26.14.0",
         packageLockPresent: true,
         hasTestScript: true,
         hasPreflightScript: false,

@@ -2,20 +2,12 @@ name: Brightdesk portfolio Rust verification
 
 on:
   workflow_dispatch:
-  pull_request:
-    branches: [main]
-    paths:
-      - "rust/**"
-      - "native/**"
-      - "scripts/build-native.mjs"
-      - "scripts/rust-engine.mjs"
-      - "scripts/rust-engine-fallback.mjs"
-      - "package.json"
-      - "test/rust-engine.test.mjs"
-      - "test/embedding-bridge.test.mjs"
-  push:
-    branches: [main, feature/rust-engine-model-bridge, fix/portfolio-rust-validation-scope]
-    paths: [".github/workflows/portfolio-rust-validation.yml"]
+    inputs:
+      confirm_included_compute_available:
+        description: "Confirm included GitHub Actions compute is available for the full portfolio Rust validation. Leave false if this could create paid overage."
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -26,9 +18,9 @@ concurrency:
 
 jobs:
   validate:
-    if: github.actor == 'connormolloy12'
-    name: Verify ${{ matrix.project }} on macOS
-    runs-on: [self-hosted, macOS, ARM64]
+    if: github.actor == github.repository_owner && github.ref == 'refs/heads/main' && inputs.confirm_included_compute_available == true
+    name: Verify ${{ matrix.project }} on GitHub-hosted Linux
+    runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -36,34 +28,34 @@ jobs:
       matrix:
         include:
           - project: Brightdesk-Pages
-            ref: 75278f573c14baa78e1d38c9071eea7ca88705ec
+            ref: 4d6e3a84393795d467aba97df9a7d7d728861371
           - project: Brightdesk-Sheets
-            ref: cb9dee135934c41df879f772154733a4f2974405
+            ref: d55927d4f50872751d910119f992d7b3305971b9
           - project: Brightdesk-Decks
-            ref: 65f532f4d1605ad72420fe24c72d97d836194caa
+            ref: bcb288cd5e0139e8c63c437f0f01f64ae41e0469
           - project: Brightdesk-Notes
-            ref: 75f00b478c09df528f4572ffcb99c9a712d00cbf
+            ref: b51dcc85e23c5b9ea46b7cd62c8a54cbe3048596
           - project: Brightdesk-Database
-            ref: cd205ea6b5c32425e080cfa23602d4816d972c9b
+            ref: c3dfd027525cab81c511def9037a00d7c08323e0
           - project: Brightdesk-Forms
-            ref: aad4058d8aad43fbb2d2b65560176563cfbc3968
+            ref: a73c0e49d1f9c4ad0006973894471e8e147cc8e6
           - project: Brightdesk-Lists
-            ref: main
+            ref: 0b9cd82fa69b16c14ee56e0e15fadce56a6e7e6b
           - project: Brightdesk-Planner
-            ref: main
+            ref: 0b4ea4b6a4d7b09d81316a622fbef2999d79658c
           - project: Brightdesk-To-Do
-            ref: main
+            ref: af8941e66e4c42f1c677a891237ee9491d540fa4
           - project: Brightdesk-Workspace
-            ref: 14358f343758defea5629d6691ef58c2f79aa169
+            ref: 1c290e5df3b8cad43c55527375c6337526d1f20c
           - project: Brightdesk-suite
-            ref: 6a7c1a761b88edb50331dbd0a93ee4fb836d066e
+            ref: 95b21549406bf74d8388e6c1100c38b318fe2eae
     steps:
       - id: portfolio_access
         name: Verify repository access and Rust project readiness
         shell: bash
         env:
           PORTFOLIO_TOKEN: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
-          SOURCE_REPOSITORY: connormolloy12/${{ matrix.project }}
+          SOURCE_REPOSITORY: conz20/${{ matrix.project }}
           SOURCE_REF: ${{ matrix.ref }}
         run: |
           set -euo pipefail
@@ -110,40 +102,46 @@ jobs:
             exit 1
           fi
 
+          if [[ "$rust_status" == "404" ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Application scaffold is present, but no rust/Cargo.toml exists yet. Native Rust validation is deferred until that product has a Rust workspace."
+            exit 0
+          fi
+
           if [[ "$rust_status" != "200" ]]; then
-            echo "::error::Application scaffold exists, but rust/Cargo.toml is missing or unreadable for $SOURCE_REPOSITORY (GitHub HTTP $rust_status). Rust integration is required."
+            echo "::error::Could not read rust/Cargo.toml for $SOURCE_REPOSITORY (GitHub HTTP $rust_status)."
             exit 1
           fi
 
           echo "ready=true" >> "$GITHUB_OUTPUT"
           echo "Read-only repository access and Rust project manifests confirmed for $SOURCE_REPOSITORY."
 
-      - name: Report repository awaiting its application scaffold
+      - name: Report repository awaiting its Rust workspace
         if: steps.portfolio_access.outputs.ready == 'false'
-        run: echo "Repository is connected but has no application package yet. Re-run this workflow after its application scaffold is added."
+        run: echo "Repository is connected, but it has no Rust workspace to validate yet. Native validation is deferred until rust/Cargo.toml is added."
 
-      - name: Check out ${{ matrix.project }} at its Rust integration revision
+      - name: Check out ${{ matrix.project }} at its reviewed main revision
         if: steps.portfolio_access.outputs.ready == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: connormolloy12/${{ matrix.project }}
+          repository: conz20/${{ matrix.project }}
           ref: ${{ matrix.ref }}
           token: ${{ secrets.BRIGHTDESK_ECOSYSTEM_READ }}
           path: source
           persist-credentials: false
 
-      - name: Set up Node.js 24.22.2
+      - name: Set up Node.js 26.14.0
         if: steps.portfolio_access.outputs.ready == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version: "24.22.2"
+          node-version: "26.14.0"
           package-manager-cache: false
 
       - name: Install pinned Rust toolchain
         if: steps.portfolio_access.outputs.ready == 'true'
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
         with:
-          toolchain: 1.99.1
+          toolchain: 1.100.1
           components: rustfmt, clippy
 
       - name: Verify the Node.js runtime
@@ -171,7 +169,7 @@ jobs:
         if: steps.portfolio_access.outputs.ready == 'true'
         run: cargo test --manifest-path source/rust/Cargo.toml --workspace --locked
 
-      - name: Build the universal macOS Node-API addon
+      - name: Build the Linux Node-API addon
         if: steps.portfolio_access.outputs.ready == 'true'
         working-directory: source
         run: npm run native:build

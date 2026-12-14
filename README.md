@@ -1,6 +1,6 @@
 # Brightdesk AI
 
-> **Last reviewed: Thursday, 10 December 2026.** This README describes the protected `main` baseline, the 29-repository portfolio, Brightdesk-AI's contribution map, and separately identified open proposals. Verification claims are tied to the revision and evidence stated below.
+> **Last reviewed: Monday, 14 December 2026.** This README describes the current `main` branch baseline, the 29-repository portfolio, Brightdesk-AI's contribution map, and separately identified open proposals. Verification claims are tied to the revision and evidence stated below.
 
 Brightdesk AI is Brightdesk's **private engineering and development control plane**. It provides read-only portfolio inspection, bounded code analysis, optional model collaboration, Rust-based code intelligence, and structured development proposals.
 
@@ -9,7 +9,7 @@ Brightdesk AI is Brightdesk's **private engineering and development control plan
 It is an internal engineering tool. It is **not a customer product**, is not bundled with Brightdesk applications, and is never required for a customer application to install, launch, update, or operate.
 
 <p align="center">
-  <img src="docs/brightdesk-portfolio-architecture.svg" alt="Brightdesk portfolio architecture reviewed 10 December 2026: one desktop Suite, ten customer applications, fourteen shared engineering repositories, two supporting repositories, one private Brightdesk-AI engineering repository, and one separate recovery repository. Brightdesk-AI contributes portfolio evidence, code intelligence and owner-reviewed proposals." width="100%">
+  <img src="docs/brightdesk-portfolio-architecture.svg" alt="Brightdesk portfolio architecture reviewed 14 December 2026: one desktop Suite, ten customer applications, fourteen shared engineering repositories, two supporting repositories, one private Brightdesk-AI engineering repository, and one separate recovery repository. Brightdesk-AI contributes portfolio evidence, code intelligence and owner-reviewed proposals." width="100%">
 </p>
 
 > [!IMPORTANT]
@@ -17,7 +17,7 @@ It is an internal engineering tool. It is **not a customer product**, is not bun
 
 ## Brightdesk portfolio
 
-The approved GitHub portfolio contains **29 repositories**: 28 working repositories excluding Brightdesk-Archives, plus the dedicated recovery repository. The current visibility split is **13 public and 16 private**. A dated owner inventory on 1 December 2026 recorded **373 open pull requests** across the 29 repositories. **Exactly 10 customer applications** are in scope: Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace.
+The approved portfolio scope and the auditor's repository allowlist contain **29 repositories**: 28 working repositories plus the separate private Brightdesk-Archives recovery repository. The live owner-metadata comparison on **14 December 2026** confirms **14 public and 15 private repositories overall**; the 28 working repositories are split **14 public and 14 private**. All 29 use `main` as their default branch, and none is archived. This is a metadata inventory check, not a claim that every repository's source files or open work have been fully audited. The ten customer applications are Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace. A dated owner inventory on **1 December 2026** recorded 373 open pull requests; that is a historical snapshot, not a current PR count.
 
 | Area | Repositories | Purpose |
 | --- | ---: | --- |
@@ -49,38 +49,52 @@ This is the dated record of how Brightdesk-AI was built and changed. It is arran
 
 **History date basis:** Australia/Sydney dates. The earliest README version currently recoverable from the repository's Git history is present in the **3 November 2026** commit [`64b98c2`](https://github.com/conz20/Brightdesk-AI/commit/64b98c2056c5d982e13c998224f43d3235bdf906). This is the earliest surviving README snapshot found, not a claim that no earlier private draft ever existed.
 
-### 10 December 2026 — README, contribution map and architecture refresh
+### 12 December 2026 — exact portfolio scope and 10-minute Project #4 monitor
 
-This documentation refresh is based on protected Brightdesk-AI `main` at [`69890be`](https://github.com/conz20/Brightdesk-AI/commit/69890be321f4a17d8a7ff3d6ac713b2446a684f2). It updates the README's current-status explanation, adds the portfolio contribution map and owner-review process, and dates the architecture SVG to the review date. The portfolio remains **29 repositories** with exactly **10 customer applications**.
+Brightdesk-AI PR [#76](https://github.com/conz20/Brightdesk-AI/pull/76) merged to `main` as [`5734cf5`](https://github.com/conz20/Brightdesk-AI/commit/5734cf542412467d7435cfca56c18052fdb91cfc). Both repository-selection paths now use the exact approved 29-repository allowlist and fail closed if a repository is missing, duplicated, or outside the approved list. Its focused tests passed on GitHub-hosted Ubuntu in [Brightdesk-Assets run #48793912696](https://github.com/conz20/Brightdesk-Assets/actions/runs/48793912696).
 
-The refresh separates committed `main` from open proposals. PR #39 contains proposed audit/retry and toolchain changes; PR #64 contains proposed activity collectors for Project #4. Neither proposal is described as active on `main`. The SVG continues to show Brightdesk-Archives as a separate recovery repository and retains the warning that backup and restore are not yet verified.
+Brightdesk-Assets PR [#66](https://github.com/conz20/Brightdesk-Assets/pull/66) merged on 11 December as [`5f38648`](https://github.com/conz20/Brightdesk-Assets/commit/5f38648c01447a41400c8b3fa26122f49bdb7f25). It changed the existing Project #4 monitor from one daily scan to one full reconciliation every **10 minutes** (`*/10 * * * *`) on GitHub-hosted Ubuntu. It does not create a second board or a second monitor. The post-merge protected-main verification, [run #48756029348, attempt 2](https://github.com/conz20/Brightdesk-Assets/actions/runs/48756029348), was a successful dry-run: all **29 repositories** were checked, with **0 failed operations** and **0 completed board mutations**; 18 changes were planned and 86 items deferred. This confirms the exact inventory and safe dry-run path, not that the scheduled cycle has completed or that any board card was changed.
 
-**Scope:** documentation and diagram only. No product source, AI runtime, workflow, permission, credential, Project #4 board, Archive object, customer release, merge, or repository setting is changed by this proposal.
+The optional event-notification route is separate from the 10-minute full scan. Brightdesk-Assets PR [#69](https://github.com/conz20/Brightdesk-Assets/pull/69) and Brightdesk-AI PR [#77](https://github.com/conz20/Brightdesk-AI/pull/77) remain draft/unmerged. The owner-side dispatch secret and end-to-end event delivery have not been verified; the existing 10-minute scan does not depend on that route. The related Brightdesk-AI PR [#79](https://github.com/conz20/Brightdesk-AI/pull/79) is an open wording-only proposal to describe deferred work as waiting for the next monitoring cycle.
+
+This documentation refresh is [Brightdesk-AI PR #71](https://github.com/conz20/Brightdesk-AI/pull/71). It updates the README, contribution guide and security policy only; it does not change source code, workflows, credentials, permissions, Project #4, releases or Archive contents.
+
+### 10 December 2026 — README, contribution, security and current-state review
+
+This review checks the root README against Brightdesk-AI main at [f178bae](https://github.com/conz20/Brightdesk-AI/commit/f178bae049c9a209f616c82b57d80dfebecfa24b), the root [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [AGENTS.md](AGENTS.md), package/toolchain manifests, and workflows currently committed to main.
+
+The verified manifests now pin Node.js **26.14.0** and Rust **1.100.1**. Several committed workflows still use Node.js **24.22.2**, Rust **1.99.1**, and self-hosted macOS runners; these are current implementation gaps, not silently accepted alternatives. The README freshness job and scheduled ecosystem audit also have recent runner-allocation/queued results, so neither a current documentation-check pass nor a completed live portfolio audit is claimed.
+
+PR [#66](https://github.com/conz20/Brightdesk-AI/pull/66) merged on 10 December and brought the exact-mergeability gate into main. PR [#70](https://github.com/conz20/Brightdesk-AI/pull/70) also merged the architecture/README refresh. The root contribution guide and security policy are separate files linked from this README.
+
+The open drafts are not active main features: PRs [#39](https://github.com/conz20/Brightdesk-AI/pull/39), [#40](https://github.com/conz20/Brightdesk-AI/pull/40), [#41](https://github.com/conz20/Brightdesk-AI/pull/41), [#64](https://github.com/conz20/Brightdesk-AI/pull/64), [#67](https://github.com/conz20/Brightdesk-AI/pull/67), and the older contributor-guidance draft [#37](https://github.com/conz20/Brightdesk-AI/pull/37). Their individual status and limitations are recorded in the current implementation section below.
+
+**Scope of this README review:** documentation only. It does not change application code, the audit or Project #4 workflow, credentials, repository permissions, branch rules, or board contents.
 
 ### 8 December 2026 — Project #4 pull-request review readiness
 
 The Project #4 monitor now requires GitHub GraphQL mergeability to be exactly `MERGEABLE` before an open, non-draft pull request with passing exact-head checks can enter In review. A conflicting pull request, an `UNKNOWN` mergeability result, or missing/null mergeability remains In progress. This closes the classification gap found in Suite PR #94 without treating green checks alone as review readiness.
 
-The regression coverage and implementation are isolated on the [Project #4 mergeability-gate branch](https://github.com/conz20/Brightdesk-AI/tree/fix/project4-require-mergeable-prs-20261208) for exact-head validation and owner review. No Project card, board setting, source pull request, merge state, or release is changed by this code refinement.
+PR [#66](https://github.com/conz20/Brightdesk-AI/pull/66) merged to main on **10 December 2026**. The merged monitor now requires mergeability to be exactly MERGEABLE, a real pull-request diff, and successful checks on the exact current head before an open non-draft pull request can enter **In review**. CONFLICTING, UNKNOWN, missing mergeability, stale heads, or incomplete/unsuccessful check evidence stay out of In review. The merge did not itself write to Project #4 or publish a release.
 
 ### 7 December 2026 — Project #4 live monitor, token preflight and write safety
 
 Brightdesk-AI PR [#51](https://github.com/conz20/Brightdesk-AI/pull/51) merged to `main` on 6 December at 19:34 UTC (merge commit [`e5d51ce`](https://github.com/conz20/Brightdesk-AI/commit/e5d51cebc641046c9b01b760583a125dd0deb060)). It emits the existing redacted aggregate monitor summary to normal Actions job logs when `PROJECT4_SAFE_PUBLIC_LOGS=true`.
 
-Brightdesk-AI PR [#52](https://github.com/conz20/Brightdesk-AI/pull/52) merged to `main` on 6 December at 20:15 UTC (merge commit [`fbee0b9`](https://github.com/conz20/Brightdesk-AI/commit/fbee0b9759e33dacc81fe5eba6a1798da0be4b3f)). Before any write-enabled run, the monitor now checks the configured owner's identity and the classic PAT's `X-OAuth-Scopes` through a read-only `GET /user`. It reports only safe yes/no capabilities. A write-enabled run is blocked before board access or mutation unless the credential is a classic PAT for the configured owner with both `project` and `repo` scopes. The token itself, raw scope header and account identity are never printed.
+Brightdesk-AI PR [#52](https://github.com/conz20/Brightdesk-AI/pull/52) merged to `main` on 6 December at 20:15 UTC (merge commit [`fbee0b9`](https://github.com/conz20/Brightdesk-AI/commit/fbee0b9759e33dacc81fe5eba6a1798da0be4b3f)). Before any write-enabled run, the monitor now checks the configured owner's identity and the classic PAT's `X-OAuth-Scopes` through a read-only `GET /user`. It reports only safe yes/no capabilities. A write-enabled run is blocked before board access or mutation unless the configured owner is confirmed and the credential is a classic PAT with the required `project` scope. The board token's intended least-privilege configuration is `project` only; it is separate from the repository App token and is never used to read repository content. The token itself, raw scope header and account identity are never printed.
 
 The Assets public GitHub-hosted runner validated exact PR #52 head [`d05f752`](https://github.com/conz20/Brightdesk-AI/commit/d05f7520aa8ff51c4fce6c28e681970c7bcfeddc) in [run 47696322400](https://github.com/conz20/Brightdesk-Assets/actions/runs/47696322400): **25 focused Project #4 monitor tests passed**, **189 full Brightdesk-AI Node tests passed**, README freshness passed, and the wider workflow completed with **41 successful steps, 4 skipped, 0 failed**. This feature-branch validation did not receive the Project-board token and did not read or change Project #4.
 
-Brightdesk-Assets PR [#39](https://github.com/conz20/Brightdesk-Assets/pull/39) merged to `main` on 6 December at 19:33 UTC (merge commit [`bcee235`](https://github.com/conz20/Brightdesk-Assets/commit/bcee235a745e846851cc55a068af1816b79170d5)). The one daily **8:00 a.m. Australia/Sydney** monitor schedule is active on protected `main`. Scheduled occurrences use the capped board-sync path and can apply the reviewed Project #4 reconciliation when the configured classic PAT passes the existing `project`-scope preflight.
+Brightdesk-Assets PR [#39](https://github.com/conz20/Brightdesk-Assets/pull/39) merged to `main` on 6 December at 19:33 UTC (merge commit [`bcee235`](https://github.com/conz20/Brightdesk-Assets/commit/bcee235a745e846851cc55a068af1816b79170d5)). At that point, the Assets workflow used one daily **08:07 Australia/Sydney** scan. That historical schedule was superseded on 11 December when Brightdesk-Assets PR #66 merged and changed the same monitor to a full reconciliation every 10 minutes; the current schedule and verification are recorded below.
 
-The latest protected-main owner-triggered dry-run [47696505330](https://github.com/conz20/Brightdesk-Assets/actions/runs/47696505330) confirmed the current secret's capabilities without exposing its value:
+The latest main-branch owner-triggered dry-run [47696505330](https://github.com/conz20/Brightdesk-Assets/actions/runs/47696505330) confirmed the current secret's capabilities without exposing its value:
 - Credential type: **classic PAT**.
 - `project` scope: **present**.
 - `repo` scope: **missing**.
 
 That run checked **29 repositories**, **429 open issues and pull requests**, and **393 existing Project cards**. It found **209 missing cards**, planned **25 changes** within the 50-mutation cap, deferred **372** items, and identified **261 missing Workstream/Priority values**. It completed **0 mutations** and had **0 failed operations**, as expected for a dry-run.
 
-The earlier protected-main write attempt [47692460110](https://github.com/conz20/Brightdesk-Assets/actions/runs/47692460110) completed **0 mutations** and recorded **25 rejected card-add operations**. The now-confirmed missing `repo` scope is a likely explanation for private-repository card-add failures; the earlier run did not expose its raw API response, so its exact underlying error remains unverified. The scope preflight is now on `main` and blocks another write attempt with this token before any board mutation.
+The earlier main-branch write attempt [47692460110](https://github.com/conz20/Brightdesk-Assets/actions/runs/47692460110) completed **0 mutations** and recorded **25 rejected card-add operations**. The earlier failure did not expose its raw API response, so the exact underlying cause remains unverified. The monitor was subsequently changed to create Project draft-reference cards using the Project-scoped credential, with the separate read-only App token continuing to read private repository work. The board token therefore does not need `repo` scope.
 
 GitHub's [Projects API guide](https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/using-the-api-to-manage-projects) documents the `project` scope for queries and mutations. For new work items, this monitor now uses GitHub's `addProjectV2DraftIssue` mutation to create a draft card with the source issue/PR title and direct link, instead of linking the private repository item through `addProjectV2ItemById`. The separate GitHub App token continues to read repository work items and exact-head checks with read-only permissions. This avoids the broader classic PAT `repo` scope. User-owned Projects still require a classic PAT; GitHub App tokens and fine-grained PATs cannot access this user-owned board. The draft cards are references to the source work, not GitHub-linked issue/PR cards. The board query also checks every item's type and fails closed if GitHub reports `REDACTED` or withholds source details, preventing the fallback from creating duplicates when a private card cannot be identified. **No permission expansion has been made.**
 ### 3 December 2026 — AutoCraft-informed engineering intelligence proposal
@@ -89,9 +103,9 @@ A read-only assessment of [storytold/AutoCraft](https://github.com/storytold/aut
 
 The architecture and rollout proposal is in [AutoCraft-informed engineering intelligence](docs/design/AUTOCRAFT_INSPIRED_ENGINEERING_INTELLIGENCE.md). This is **design documentation only**, not an implemented feature. No AutoCraft source, dependencies, brand assets, hosted services, credentials, GitHub permissions, customer application code, or Project #4 operations were added or changed. The first implementation phase must remain read-only; future writes require separate task-specific owner approval and a central audit gate.
 
-### 7 December 2026 — Project #4 automatic lifecycle and daily discovery
+### 7 December 2026 — Project #4 automatic lifecycle and scheduled discovery
 
-The Project #4 lifecycle extension is being developed in [Brightdesk-AI PR #57](https://github.com/conz20/Brightdesk-AI/pull/57). It builds on the existing daily monitor rather than creating another schedule or another board. Every scheduled run checks the full 29-repository Brightdesk inventory, even when no repository has changed since the previous run. It discovers open issues and pull requests, reads closed history so existing cards can be completed, fully inventories repository branches, and compares unlinked branches with their default branches. Only new open work and genuine unlinked branches with changed files are added; stable source markers prevent duplicate cards. Closed historical items are used only to update existing cards, not to create new historical cards.
+The Project #4 lifecycle extension is being developed in [Brightdesk-AI PR #57](https://github.com/conz20/Brightdesk-AI/pull/57). It builds on the then-current daily monitor rather than creating another schedule or another board. Every scheduled run checks the full 29-repository Brightdesk inventory, even when no repository has changed since the previous run. It discovers open issues and pull requests, reads closed history so existing cards can be completed, fully inventories repository branches, and compares unlinked branches with their default branches. Only new open work and genuine unlinked branches with changed files are added; stable source markers prevent duplicate cards. Closed historical items are used only to update existing cards, not to create new historical cards.
 
 All five Status values are calculated automatically from repository evidence:
 
@@ -101,7 +115,7 @@ All five Status values are calculated automatically from repository evidence:
 - **In review:** a non-draft pull request has a real diff and every check on its exact current head succeeds. A linked issue follows the pull request's status.
 - **Done:** an issue is closed with GitHub's completed reason. A merged pull request does not automatically move either its PR card or its linked issue to Done; the owner must verify acceptance and release evidence before completing the work item. Reopened work is recalculated from current evidence.
 
-The monitor updates existing cards as well as adding new ones. It does not rely on the owner manually moving cards between columns. The existing 50-mutation limit remains in place; any excess work is safely deferred to a later daily run. Blank Workstream values are filled from the approved repository map. Priority values and repository contents are not changed by this lifecycle update.
+The monitor updates existing cards as well as adding new ones. It does not rely on the owner manually moving cards between columns. The existing 50-mutation limit remains in place; any excess work is safely deferred to the next monitoring cycle. Blank Workstream values are filled from the approved repository map. Priority values and repository contents are not changed by this lifecycle update.
 
 ### 7 December 2026 — prefer active pull requests when matching branch cards
 
@@ -113,11 +127,11 @@ Regression tests cover an active and historical closed pull request sharing a br
 
 ### 7 December 2026 — bounded Project #4 history queries and diagnostics
 
-After the automatic lifecycle was merged, the first protected-main reconciliation failed closed during repository issue/PR inventory. It stopped before any Project #4 board mutation; the previously verified 503-card board remained unchanged. The cause was an extra closing brace in the closed-issue GraphQL query.
+After the automatic lifecycle was merged, the first main-branch reconciliation failed closed during repository issue/PR inventory. It stopped before any Project #4 board mutation; the previously verified 503-card board remained unchanged. The cause was an extra closing brace in the closed-issue GraphQL query.
 
 The follow-up fix separates open and closed issue/PR inventory into four paginated GraphQL connections. Open issues retain their description and assignee evidence; closed issues return only the fields needed to determine completion. Open pull requests retain exact-head check rollups, while closed pull requests return only merge, branch and linked-issue information. Linked-issue lookups are bounded to the first 20 referenced issues per pull request. The monitor continues to read closed source history only to update existing cards; it never creates cards for historical closed work.
 
-The focused regression tests now verify that all four query definitions have balanced GraphQL braces and parentheses, that closed pull-request history does not request expensive check-rollup data, and that safe error categories distinguish issue and pull-request inventory failures without exposing private repository names or raw API diagnostics. The corrected revision is being revalidated on the GitHub-hosted runner before another protected-main reconciliation.
+The focused regression tests now verify that all four query definitions have balanced GraphQL braces and parentheses, that closed pull-request history does not request expensive check-rollup data, and that safe error categories distinguish issue and pull-request inventory failures without exposing private repository names or raw API diagnostics. The corrected revision is being revalidated on the GitHub-hosted runner before another main-branch reconciliation.
 
 ### 3 December 2026 — Project #4 monitor safeguards and current verification
 
@@ -127,7 +141,7 @@ The monitor separates the short-lived repository-read token from the owner-creat
 
 The older monitor revision `6215423f591bf6493c8be938d172727204faf32d` passed its focused 14-test suite in [Assets runner run 46920113380](https://github.com/conz20/Brightdesk-Assets/actions/runs/46920113380). That evidence does not certify the current PR #45 head: the monitor has since been tightened to inspect per-state aggregate counts and reject skipped or neutral contexts. At the time of the 3 December snapshot, the latest monitor revision still required exact-head public-runner validation; the subsequent 7 December PR #51 validation evidence is recorded above. The public runner performs the private README freshness check and full Brightdesk-AI Node suite using the repository-pinned Node.js 24.22.2 runtime. Native Rust/Node-API workflows are path-filtered and run only when native engine files change. No live Project #4 connection or board read/write is claimed.
 
-No Project #4 read/write reconciliation, status mutation, scheduled run, Safe designation, backup or restore is claimed from this branch validation. Keep the Project monitor protected-main-only, run the first live dry-run using merged main code, inspect its report, and require explicit owner approval before any board write or daily-write activation.
+No Project #4 read/write reconciliation, status mutation, scheduled run, Safe designation, backup or restore is claimed from this branch validation. At the time of this 3 December snapshot, the monitor was still awaiting its first live dry-run and the recommendation was to keep it main-branch-only until that check and owner review were complete. This was an earlier rollout instruction: the later daily 08:07 Australia/Sydney workflow was configured on main at that point. That schedule was superseded on 11 December by the every-10-minute reconciliation in Brightdesk-Assets PR #66; see the 12 December update and current implementation section below. No Archive backup or restore is implied by the Project #4 workflow.
 
 ### 2 December 2026 — current position and latest recorded checks
 
@@ -229,138 +243,174 @@ The first static GitHub Actions security inventory covered **16 workflow files a
 
 ## What Brightdesk AI does
 
+Brightdesk-AI is private engineering tooling for the Brightdesk portfolio. It provides bounded code analysis, read-only repository evidence, optional model collaboration, and a controlled Project #4 monitor module. It is not a customer product, does not ship inside customer applications, and must never become a customer runtime dependency.
+
 ### Read-only ecosystem auditor
 
-The auditor in `scripts/audit.mjs` and `scripts/audit-core.mjs` inspects the approved 29-repository portfolio.
+The auditor in scripts/audit.mjs and scripts/audit-core.mjs inspects the configured 29-repository portfolio.
 
 It can:
-
-- Check repository identity, visibility, default branches, and immutable commit/tree snapshots.
-- Inventory manifests, declared scripts, source files, language coverage, and discovered test files.
-- Compare discovered test files with declared test commands and report coverage gaps.
+- Read repository identity, visibility, default branches, and immutable commit/tree snapshots.
+- Inventory manifests, declared scripts, source files, languages, and discovered test files.
+- Compare discovered tests with declared test commands and report evidence gaps.
 - Perform bounded static evidence triage for dependencies, installers, build configuration, runtime entry points, and selected design or policy references.
-- Classify non-Node repositories for manual review instead of guessing which commands to run.
-- Record inaccessible, partial, incomplete, truncated, and rate-limited results separately.
-- Report Archive manifest and ref-coverage evidence without treating declarations as proof of a completed backup.
+- Classify repositories that need manual review instead of guessing which commands to run.
+- Report inaccessible, partial, incomplete, truncated, and rate-limited results separately.
+- Report Archive manifest/reference coverage without treating it as a completed backup.
 
-The auditor is **read-only**. It does not execute application test suites, change source repositories, alter permissions or visibility, create branches, merge pull requests, or publish releases. Static inspection is not a security certification or proof that an application works.
+The auditor is **read-only**. It does not execute customer application test suites, edit other repositories, change permissions or visibility, create branches, merge pull requests, or publish releases. Static inspection is not a security certification or proof that an application works.
 
 ### Rust code-intelligence engine
 
-The Rust workspace provides bounded source analysis and embedding-vector processing through a Node-API bridge.
+The Rust workspace provides bounded source processing and embedding-vector operations through a Node-API bridge.
 
-- Rust handles bounded source processing and normalises and ranks vectors supplied by an embedding provider.
-- Semantic embeddings are generated by a separate provider; the Rust engine does not generate embeddings or call chat models.
-- The JavaScript fallback remains available where the native module is not used.
-- Native qualification requires the Rust checks, Node-API build, and native-required JavaScript tests to pass on the revision being assessed.
+- Rust processes bounded source inputs and normalises/ranks vectors supplied by a separate embedding provider.
+- The Rust engine does not generate semantic embeddings or call chat models itself.
+- A JavaScript fallback remains available.
+- Native qualification requires Rust formatting, Clippy and tests, the Node-API build, and native-required JavaScript tests on the exact revision being assessed.
 
 ### Optional model collaboration
 
-The collaboration runtime in `scripts/collaboration-runtime.mjs` coordinates explicitly configured providers.
+The collaboration runtime in scripts/collaboration-runtime.mjs coordinates explicitly configured providers.
 
-- Local Qwen chat and embedding adapters use fixed loopback endpoints and are disabled unless explicitly enabled.
-- The optional Gemini adapter is disabled by default and restricted in code to public data. It requires its own API key and explicit free-tier confirmation.
-- The coordinator blocks metered providers under the zero-spend policy.
-- Chat and embedding are separate capabilities with separate provider contracts.
+- Local Qwen chat and embedding adapters use loopback endpoints and require explicit enablement.
+- The optional Gemini adapter is disabled by default and restricted to public data; it requires its own API key and explicit free-tier confirmation.
+- Metered providers are blocked under the zero-spend policy.
+- Chat and embeddings are separate capabilities with separate provider contracts.
 
-Provider code and passing unit tests do not prove that a model server is running or that a live collaboration session has succeeded. Do not describe an adapter as operational without current runtime evidence.
+Provider code or passing unit tests does not prove that a model server is running or a live collaboration session has succeeded. Do not report a provider as operational without current runtime evidence.
 
 ### Bounded development proposals
 
-The development interface in `scripts/develop.mjs` accepts a structured task and a small, explicit list of repository-relative source paths.
+The development interface in scripts/develop.mjs accepts a structured task and an explicit list of one to five repository-relative source paths.
 
-- It accepts between one and five approved paths.
-- Individual source files are limited to 12 KB, with a 16 KB total source-context limit.
+- Each source file is limited to 12 KB and the total source context to 16 KB.
 - Credentials, protected paths, symlinks, generated directories, and paths outside the repository are rejected.
-- The result is an untrusted proposal for independent review.
+- The output is an untrusted proposal for independent review.
 
-The current development interface **does not write source files, execute commands, create branches or pull requests, merge changes, or publish releases**. A proposal is not an applied repair.
+The current development interface does **not** write source files, execute commands, create branches or pull requests, merge changes, or publish releases. A proposal is not an applied repair.
+
+### Project #4 monitor module
+
+The monitor in scripts/project-board-monitor.mjs supports the existing owner-controlled Project #4 process. The invoking workflow is maintained in Brightdesk-Assets and runs a full reconciliation every 10 minutes; it is not scheduled by this repository.
+
+- It reads approved repository, issue, pull-request, branch, and aggregate check evidence.
+- It supports stable draft-reference cards for source work and unlinked branches, and bounded updates to the existing Project's approved fields.
+- A pull request can enter **In review** only with a real diff, exact current-head check evidence that is fully successful, and GitHub mergeability exactly MERGEABLE.
+- Unknown or conflicting mergeability, stale heads, and incomplete/unsuccessful check evidence remain **In progress**.
+- An issue moves automatically to **Done** only when GitHub reports it closed with the completed reason. A merged pull request alone does not complete its card or linked issue; reopened issues are recalculated from current evidence.
+- Priority is not invented from generic labels, and owner-selected values outside the approved automation are preserved.
+
+The monitor's source code being present on main does not prove that a scheduled run occurred or that a particular card changed. The latest verified post-merge dry-run is listed below; it is not a scheduled-run success or evidence of board mutations.
 
 ## Contributing
 
-Brightdesk-AI contributes engineering evidence and decision support to the wider Brightdesk portfolio. It helps the owner understand what is changing, where gaps exist, and which work needs review. It is private engineering infrastructure, not a customer application and not an automatic write agent for the other repositories.
+This section describes what Brightdesk-AI contributes to other Brightdesk work. The separate [CONTRIBUTING.md](CONTRIBUTING.md) file is the full guide for contributing to this repository.
+
+Brightdesk-AI contributes engineering evidence and decision support. It helps identify changes, gaps, and work needing review; it is not an automatic write agent for the other repositories.
 
 ### What Brightdesk-AI contributes to
 
 | Portfolio area | Contribution | Current boundary |
 | --- | --- | --- |
-| Brightdesk Suite and the ten customer applications | Read-only repository snapshots, manifests, scripts, test-file discovery, build/configuration evidence, and reviewable gap reports. | The auditor does not edit product source, merge product pull requests, publish releases, or become a customer runtime dependency. |
-| Shared engineering and supporting repositories | Evidence-based inspection across shared foundations and specialist support, making cross-repository relationships and missing verification easier to see. | Inspection remains read-only. Existing product boundaries and repository ownership are preserved. |
-| Project #4 portfolio board | The existing, separately controlled monitor uses repository and pull-request evidence for bounded board reconciliation. Proposed activity collectors add review, commit, documentation, release, workflow/artifact-metadata, and bot/agent activity evidence. | Activity collection is proposed in [PR #64](https://github.com/conz20/Brightdesk-AI/pull/64), not active on `main`. Its final Actions-read permission gate remains unresolved. |
-| Brightdesk-Archives | Report manifest and source-reference coverage gaps so recovery work can be assessed. | A manifest or matching reference is not a verified backup. Archives still reports that no complete mirror, verified backup, Safe checkpoint, or restore has been achieved. |
-| Brightdesk-AI engineering | Bounded source analysis through the Rust/Node-API engine, processing of provider-supplied embedding vectors, a JavaScript fallback, optional model collaboration, and structured development proposals. | Model output and proposals are advisory. They do not grant permission to change another repository, write to Project #4, merge code, or release software. |
+| Brightdesk Suite and the ten customer applications | Read-only repository snapshots, manifests, scripts, test-file discovery, build/configuration evidence, and reviewable gap reports. | It does not edit product source, merge product pull requests, publish releases, or become a customer runtime dependency. |
+| Shared engineering and supporting repositories | Evidence-based inspection of shared foundations and specialist support repositories. | Inspection is read-only; repository ownership and the ten-product boundary are preserved. |
+| Project #4 portfolio board | The monitor supplies repository/PR lifecycle and branch evidence to the separately orchestrated Brightdesk-Assets workflow. | Board operations use a separate owner-managed Project credential and existing bounded field/card rules. Activity collectors in [PR #64](https://github.com/conz20/Brightdesk-AI/pull/64) are not active on main; their Actions-read permission gate remains unresolved. |
+| Brightdesk-Archives | Report manifest and source-reference coverage gaps for recovery review. | Manifest or reference evidence is not a verified backup. Archives currently reports that no complete mirror, verified backup, Safe checkpoint, or restore has been achieved. |
+| Brightdesk-AI engineering | Bounded Rust/Node-API analysis, provider-supplied vector processing, JavaScript fallback, optional collaboration, and structured development proposals. | Model output and proposals are advisory. They do not authorise changes to another repository, board writes, merges, or releases. |
 
-### How changes are contributed to this repository
+### How to contribute to this repository
 
-1. Read [AGENTS.md](AGENTS.md), [SECURITY.md](SECURITY.md), the relevant architecture documents, and the current implementation before changing anything.
-2. Make a small, focused change on a dedicated branch and open a pull request to `main`. Do not commit directly to `main`.
-3. Keep cross-repository inspection read-only unless the owner explicitly authorises a specific write task and names the permitted repositories.
-4. Update this README with implementation and verification changes. Update `SECURITY.md` in the same pull request when the security boundary or security behaviour changes.
-5. Report checks against the exact commit that ran them. Mark skipped, queued, failed, partial, unavailable, and unverified work honestly.
-6. Obtain owner review before merging, changing permissions or runner settings, writing to Project #4, publishing, or releasing.
+The detailed instructions and checklist are in [CONTRIBUTING.md](CONTRIBUTING.md). The required process is:
 
-The current `main` toolchain pins and the status of open proposals are recorded in [Current implementation and verification status](#current-implementation-and-verification-status). A newer version or feature shown in an open pull request is not part of `main` until it is reviewed and merged.
+1. Read [AGENTS.md](AGENTS.md), [SECURITY.md](SECURITY.md), relevant design documents, and the current implementation.
+2. Check existing work and open pull requests, then make a focused change on a dedicated branch. Do not commit directly to main.
+3. Keep cross-repository inspection read-only unless the owner separately authorises the exact write task and repositories.
+4. Add or update tests and run relevant checks against the exact proposed commit.
+5. Update README.md when capabilities, commands, setup, limitations, or verification status change. Update SECURITY.md in the same pull request when security behaviour, permissions, credentials, data handling, or trust boundaries change.
+6. Report passed, failed, skipped, queued, unavailable, partial, and unverified checks accurately.
+7. Open a pull request to main and wait for owner review. Do not merge or perform privileged actions without explicit approval.
 
 ## Security and access boundaries
 
-Security controls are part of the implementation, not optional setup advice.
+The full policy is in [SECURITY.md](SECURITY.md). The summary below reflects the policy and workflows inspected for this review.
 
-- Brightdesk-AI remains private and owner-controlled.
-- GitHub Actions use read-only repository permissions.
-- Cross-repository workflows create short-lived GitHub App installation tokens with **Contents: read** and explicit repository allowlists. Tokens are revoked when the job finishes.
-- The workflow-scoped `GITHUB_TOKEN` is used only for Brightdesk-AI itself.
-- No broad personal access token or generic credential fallback is used.
-- Private audit output is written to the private workflow summary, not a public artifact.
-- Credentials, private source, customer content, and sensitive logs must not be copied into public issues, pull requests, artifacts, or external services.
-- Brightdesk AI must not grant itself permissions, approve its own changes, merge its own pull requests, or publish a customer release.
+- Brightdesk-AI is a private, owner-controlled engineering repository. It must not be bundled with customer products or receive customer documents/content.
+- Repository workflows declare read-only GITHUB_TOKEN permissions. Cross-repository source reads use a short-lived GitHub App installation token and the approved repository allowlist.
+- For Project #4 lifecycle decisions, the repository App token also needs read-only **Checks: read** and **Commit statuses: read** to read aggregate exact-head check rollups. It does not need board-write permission.
+- The owner-managed BRIGHTDESK_PROJECT_TOKEN is a separate classic personal access token for the user-owned Project only, with the project scope. It is not used for repository reads, source checkout, tests, or feature-branch validation.
+- The portfolio App installation does **not** currently grant Actions: read across the 29 repositories. That is why the workflow-run/artifact activity collector in PR #64 remains blocked; no zero-artifact result may be inferred.
+- Public workflow output is limited to safe aggregate diagnostics. Private source, work-item titles, repository names, issue/PR identifiers, token values, raw API responses, and sensitive logs must not be written to public artifacts or logs.
+- Never send private source, customer content, credentials, or sensitive reports to an external provider without explicit approval. AI output remains advisory.
+- Vulnerability reports must use GitHub's private reporting feature only when enabled, or the repository's existing owner-approved private channel. Never post exploit details publicly. Use synthetic examples and never attach customer files, personal data, credentials, signing keys, private logs, or recordings.
+- Do not broaden permissions or token scopes to get around a failed check. Owner approval is required before changing credentials, permissions, repository settings, runner configuration, Project #4 write behaviour, merging, publishing, or releasing.
+- CODEOWNERS requests owner review but does not itself enforce approval. The branch endpoint reported protected:false for main during this review; detailed branch-protection/ruleset settings were not accessible to this GitHub integration. This README therefore does not claim that GitHub-enforced branch protection is active.
 
-The GitHub App credentials are stored as owner-managed Actions secrets named `BRIGHTDESK_GITHUB_APP_CLIENT_ID` and `BRIGHTDESK_GITHUB_APP_PRIVATE_KEY`. Never put either value, a generated token, or private-key material in source code, documentation, issues, chat, or workflow logs.
-
-See [SECURITY.md](SECURITY.md) and [Integration and Trust Boundaries](docs/INTEGRATION_AND_TRUST_BOUNDARIES.md).
+See [SECURITY.md](SECURITY.md), [AGENTS.md](AGENTS.md), and [Integration and Trust Boundaries](docs/INTEGRATION_AND_TRUST_BOUNDARIES.md).
 
 ## Current implementation and verification status
 
-**Reviewed: Thursday, 10 December 2026.**  
-**Protected `main` revision inspected:** [`69890be`](https://github.com/conz20/Brightdesk-AI/commit/69890be321f4a17d8a7ff3d6ac713b2446a684f2).  
-**Overall status:** in development. Brightdesk-AI is private engineering infrastructure, not a customer product or a release-ready application.
+**Reviewed:** Saturday, 12 December 2026 (Australia/Sydney).  
+**Default-branch baseline inspected:** [`5734cf5`](https://github.com/conz20/Brightdesk-AI/commit/5734cf542412467d7435cfca56c18052fdb91cfc).  
+**Overall status:** in development. Brightdesk-AI is private internal engineering infrastructure, not a customer product or a release-ready application.
 
-### Current `main` baseline
+### Current main baseline
 
-The committed versions in `main` are:
-
-| Component | Current `main` value | Source |
+| Component | Value committed in main | Source |
 | --- | --- | --- |
-| Node.js | **24.22.2** | [`package.json`](package.json) |
-| Rust | **1.99.1** with `rustfmt` and `clippy` | [`rust-toolchain.toml`](rust-toolchain.toml) |
+| Node.js engine requirement | **26.14.0** | [package.json](package.json) |
+| Rust toolchain | **1.100.1**, with rustfmt and clippy | [rust-toolchain.toml](rust-toolchain.toml) |
+| Customer products supported | **10**, fixed portfolio scope | [AGENTS.md](AGENTS.md) |
+| Portfolio auditor allowlist | **Exactly 29 repositories** | [scripts/audit-core.mjs](scripts/audit-core.mjs) and merged PR [#76](https://github.com/conz20/Brightdesk-AI/pull/76) |
 
-These are the current repository pins, not a statement that they are the newest available stable toolchains. PR #39 proposes Node.js **26.14.0** and Rust **1.100.1**, but that pull request remains open and unmerged. Those proposed versions must not be described as adopted by `main`.
+The 29-repository scope is 28 working repositories plus the separate Brightdesk-Archives recovery repository. The exact allowlist is now implemented in both repository-selection paths. The monitor refuses to continue when any approved repository is missing, duplicated, or replaced by an unapproved repository. The exact-head focused tests passed in [Brightdesk-Assets run #48793912696](https://github.com/conz20/Brightdesk-Assets/actions/runs/48793912696). The post-merge protected-main dry-run [#48756029348, attempt 2](https://github.com/conz20/Brightdesk-Assets/actions/runs/48756029348) checked all 29 repositories, with zero failed operations and zero Project mutations. It planned 18 changes and deferred 86. It was a dry-run, not a board write or proof of a completed scheduled cycle.
 
-The current `main` workflow files still include self-hosted runner declarations for the ecosystem audit and Rust/Node-API or portfolio Rust validation. In particular, `rust-engine.yml` and `portfolio-rust-validation.yml` specify self-hosted macOS ARM64 runners. This is **not** a GitHub-hosted-only workflow configuration. The proposed GitHub-hosted migration in PR #39 has not been merged, so it is not active on `main`.
+### Current branch and review controls
 
-The main-branch `brightdesk-audit.yml` also retains an older owner-identity filter. That needs to be reconciled before its scheduled or manual audit path is treated as a verified current operation. This README update does not change runner definitions, workflow triggers, repository access, or credentials.
+main is the repository's default branch. GitHub's branch metadata returned **protected: false** during the 10 December review. The detailed branch-protection endpoint and repository rulesets were not accessible through the installed GitHub integration, so their full state is **not verified**. CODEOWNERS routes review requests but does not enforce approval by itself. Follow AGENTS.md: use a dedicated branch and pull request, do not commit directly to main, and obtain owner approval before merge or privileged actions.
 
-The push-triggered README freshness run for the inspected `main` revision is [run #770](https://github.com/conz20/Brightdesk-AI/actions/runs/47974237002), and its conclusion was **failure**. GitHub did not provide the job steps or log content through the available repository view, so the exact cause is **not verified**. No successful main-branch freshness result is claimed from that run.
+### Current workflow and validation evidence
 
-### Open proposals — not part of `main`
+- The Node.js and Rust manifests pin **26.14.0** and **1.100.1**. Several committed Brightdesk-AI workflows still install Node.js **24.22.2** and Rust **1.99.1** and still use self-hosted macOS runners. Those are implementation gaps, not accepted alternatives.
+- `brightdesk-audit.yml` has two self-hosted jobs, uses Node.js 24.22.2, retains the obsolete manual-dispatch actor check for `connormolloy12`, and has a `17 7 UTC` schedule. The latest previously inspected main-branch audit attempt, [run #48421319229](https://github.com/conz20/Brightdesk-AI/actions/runs/48421319229), was queued without a runner or executed steps. A fresh complete live audit of all 29 repositories is not claimed.
+- `portfolio-rust-validation.yml` and `rust-engine.yml` still use self-hosted macOS ARM64, Node.js 24.22.2 and Rust 1.99.1. The portfolio workflow also retains the obsolete actor filter.
+- `qwen-live-smoke.yml` and `qwen-embedding-smoke.yml` still use self-hosted macOS ARM64 runners. They are local-model smoke workflows, not always-on model services.
+- `readme-freshness.yml` uses GitHub-hosted `ubuntu-latest` on pushes to main. It checks that README.md is included when a push contains non-Markdown implementation/configuration changes; it does not prove factual accuracy and does not enforce a SECURITY.md update for every code change. The last observed main push run, [#48530461334](https://github.com/conz20/Brightdesk-AI/actions/runs/48530461334), failed before runner allocation (runner ID 0; zero steps). The check did not execute.
+- The commit-associated workflow lookup for the current README branch returned a cancelled ecosystem-audit run with no jobs. No exact-head README-freshness or Node/Rust test pass is claimed for this documentation PR. No Node.js or Rust tests were run as part of the documentation-only change.
 
-| Pull request | Proposed contribution | Evidence and current boundary |
+The committed Brightdesk-AI workflows are **not GitHub-hosted-only**. The runner/runtime migration remains proposed; see the open pull requests below.
+
+### Project #4 current operation
+
+The monitor implementation is in Brightdesk-AI. The single invoking workflow is in Brightdesk-Assets and is now scheduled on protected `main` for a full reconciliation every **10 minutes** (`*/10 * * * *`) using GitHub-hosted Ubuntu. This is the existing Project #4 board and monitor, not a second board or an additional schedule. The full scan checks the exact approved 29-repository scope and uses the existing bounded mutation and separate-credential safeguards.
+
+The scheduled path is configured to apply the bounded reconciliation after the source-read and Project-token preflights pass. Push-triggered runs remain dry-run. Manual dispatch defaults to dry-run; a one-off manual write requires the owner to select `apply=true` on main. The latest verified post-merge run cited above was a push-triggered dry-run, not a scheduled execution, and it completed zero mutations. No post-merge scheduled run or specific board-change count is claimed in this review.
+
+The optional event-driven path is not active end-to-end. Brightdesk-Assets PR [#69](https://github.com/conz20/Brightdesk-Assets/pull/69) and Brightdesk-AI PR [#77](https://github.com/conz20/Brightdesk-AI/pull/77) remain draft/unmerged. The owner-managed `BRIGHTDESK_PROJECT4_DISPATCH_TOKEN` has not been created or verified in this review, and source event delivery has not been confirmed. This does not block the existing 10-minute full scan.
+
+### Open proposals — not active on main
+
+| Pull request | Current status and proposed work | What is not yet accepted |
 | --- | --- | --- |
-| [PR #39](https://github.com/conz20/Brightdesk-AI/pull/39) | Improve the bounded 29-repository auditor, retry handling, documentation protection, and CI/toolchain alignment. | The recorded Windows, macOS and Linux source-validation matrix [passed 296 Node tests per platform](https://github.com/conz20/Brightdesk-Assets/actions/runs/47993583525), with Rust formatting, Clippy, workspace tests and native Node-API build also passing on that tested source revision. The 29-repository Contents-read preflight [passed](https://github.com/conz20/Brightdesk-Assets/actions/runs/47993654783). The full audit [remained incomplete](https://github.com/conz20/Brightdesk-Assets/actions/runs/47990315391): 28 repositories were OK and one was partial. The later 1,024-candidate scan [was pending without a runner](https://github.com/conz20/Brightdesk-Assets/actions/runs/47995344901). PR #39 remains open, draft and unmerged; its branch results are not `main` results. |
-| [PR #64](https://github.com/conz20/Brightdesk-AI/pull/64) | Add read-only activity evidence: review decisions and threads, default-branch commits, commit/PR association, documentation-only changes, releases/tags, workflow and artifact metadata, and bot/agent activity summaries. | Its recorded exact-head test groups passed **49 monitor tests, 18 activity-collector tests and 231 full Node tests**. The workflow then failed at the final Actions permission gate: the installed App does not grant `Actions: read`, and the request returned HTTP 422. Workflow-run/artifact collection was skipped. PR #64 remains open and non-mergeable; the collectors are not active on `main`. |
+| [PR #39](https://github.com/conz20/Brightdesk-AI/pull/39) | Open and draft; current branch is non-mergeable. Main review point for auditor retry safeguards, hosted validation and toolchain/workflow alignment. | Earlier exact-revision tests and read preflights do not establish a current complete 29-repository audit. The current source audit remains incomplete/unverified. |
+| [PR #40](https://github.com/conz20/Brightdesk-AI/pull/40) | Open and draft; non-mergeable. Proposes a separate six-hour monitor. | It conflicts with the single existing 10-minute monitor and is not the active schedule. Do not use it as authority for Project #4 operation. |
+| [PR #41](https://github.com/conz20/Brightdesk-AI/pull/41) | Open and draft; non-mergeable. Proposes newer toolchains and GitHub-hosted CI. | Its workflow changes are stale/superseded for routine AI CI; nothing from this PR is active on main. |
+| [PR #64](https://github.com/conz20/Brightdesk-AI/pull/64) | Open and draft; non-mergeable. Proposes read-only activity collectors. | The portfolio App lacks Actions: read; workflow-run/artifact collection remains unavailable and the collectors are not active on main. |
+| [PR #67](https://github.com/conz20/Brightdesk-AI/pull/67) | Open and draft; stacked on the earlier mergeability work. Proposes native Project links for confirmed-public source items. | Live native-add acceptance is not proven. It is not active on main. |
+| [PR #72](https://github.com/conz20/Brightdesk-AI/pull/72) | Open and draft; non-mergeable. Proposes filling only missing Priority values from explicit source markers, with conservative P2 fallback. | Tests have been added but no exact-head GitHub-hosted pass is recorded. No Priority backfill from this proposal is active on main. |
+| [PR #73](https://github.com/conz20/Brightdesk-AI/pull/73) | Open and draft. Earlier Project #4 event-forwarder implementation. | Not active; the later [PR #77](https://github.com/conz20/Brightdesk-AI/pull/77) is the current AI-side event-forwarder proposal. Do not activate both branches. |
+| [PR #74](https://github.com/conz20/Brightdesk-AI/pull/74) | Open, not draft, and non-mergeable. Proposes exact-scope enforcement and cleanup of existing out-of-scope Project cards. | The exact 29-repository selection and fail-closed inventory checks are already on main through PR #76. The additional card-cleanup portion remains unaccepted and the branch needs reconciliation before review. |
+| [PR #75](https://github.com/conz20/Brightdesk-AI/pull/75) | Open and not draft; proposes exact Brightdesk-only repository boundaries across automation and instructions. | Owner review is still required; the change is not merged or active on main. |
+| [PR #77](https://github.com/conz20/Brightdesk-AI/pull/77) | Open and draft; proposes the current AI-side event sender for the Assets receiver. | It depends on the central Assets event action in PR #69 being merged, its action pin being updated, and the owner-configured dispatch secret. End-to-end delivery is not active. |
+| [PR #78](https://github.com/conz20/Brightdesk-AI/pull/78) | Open and draft; proposes internal cross-repository release-integrity guidance. | Documentation/skill changes remain unmerged and are not an active implementation. |
+| [PR #79](https://github.com/conz20/Brightdesk-AI/pull/79) | Open, not draft, and reported mergeable; wording-only change to describe deferred items as waiting for the next monitoring cycle. | It has not merged. It does not implement or change the 10-minute schedule. |
+| [PR #37](https://github.com/conz20/Brightdesk-AI/pull/37) | Older open draft contributor-guidance branch; non-mergeable. | The root [CONTRIBUTING.md](CONTRIBUTING.md) is the current guide. Do not follow the stale branch's examples. |
 
-A passing source-test matrix does not prove that the full 29-repository audit completed. An access preflight does not prove that every repository's files were fully inspected. An incomplete or unavailable result must remain incomplete, not be converted into a pass or a zero count.
-
-### Project #4 and portfolio evidence
-
-The existing Project #4 board sync is separate from the new activity collectors proposed in PR #64. The existing sync is described as a bounded, owner-controlled operation; PR #64 adds read-only evidence collection and does not add board-write behaviour.
-
-The most recent main-push dry-run cited in PR #64 is [Brightdesk-Assets run #47976010475](https://github.com/conz20/Brightdesk-Assets/actions/runs/47976010475). Its recorded snapshot covered **29 repositories**, **495 open issues and pull requests**, and **628 existing cards**. It identified **47 missing cards**, proposed **17 changes / 49 operations**, deferred **31**, and reported **zero failed operations and zero completed mutations**. This was a dry-run: it did not change the board. These are run-specific figures, not a live count.
-
-The daily schedule described by PR #64 is **08:07 Australia/Sydney** on protected `main`; push-triggered runs remain dry-run, and manual dispatch defaults to dry-run. An owner must explicitly choose `apply=true` on protected `main` for a one-off write. The successful execution of the scheduled occurrence on **9 December 2026** was not verifiable from the evidence inspected for this README update. A configured schedule alone is not proof that the run occurred or that the board changed.
+PR [#66](https://github.com/conz20/Brightdesk-AI/pull/66) in Brightdesk-AI merged on 10 December and supplies the current exact-mergeability gate. PR [#70](https://github.com/conz20/Brightdesk-AI/pull/70) merged the previous README/architecture refresh. Brightdesk-AI PR [#76](https://github.com/conz20/Brightdesk-AI/pull/76) merged the exact 29-repository allowlist on 11 December. A merged pull request is part of history; its former draft state must not be repeated as current.
 
 ### Archive recovery status
 
-Brightdesk-Archives remains a separate recovery repository, not a working source repository. Its [current README](https://github.com/conz20/Brightdesk-Archives/blob/main/README.md) says that no complete live mirror, verified backup, Safe checkpoint, or restore has been achieved. Brightdesk-AI may report manifest or reference evidence, but it must not claim that an Archive backup or restore succeeded without exact integrity and read-back evidence.
+Brightdesk-Archives remains a separate recovery repository, not a working source repository. Its current [README](https://github.com/conz20/Brightdesk-Archives/blob/main/README.md) says the verified backup state is **not yet verified**; no complete mirror or successful backup/restore is established. Brightdesk-AI may report manifest and source-reference coverage, but must not claim an Archive backup or restore succeeded without exact integrity and read-back evidence.
 
 ### Completion standard
 
@@ -368,73 +418,74 @@ Portfolio inspection, Rust code intelligence, optional model collaboration, deve
 
 **Never claim autonomous operation, a complete portfolio audit, a successful backup/restore, a passed application release, or a completed platform validation without direct evidence for the exact revision and environment.**
 
-
 ## Development setup
 
 ### Required toolchains
 
-Use the approved versions:
+Install the versions pinned by the repository manifests:
 
-- Node.js **24.22.2**
-- Rust **1.99.1**, with `rustfmt` and `clippy`
+- Node.js **26.14.0**
+- Rust **1.100.1**, with rustfmt and clippy
 
-These are the versions pinned in the reviewed `main` branch's `package.json` and `rust-toolchain.toml`. PR #39 proposes newer pins, but those remain branch-only until reviewed and merged. Do not silently switch the `main` setup to proposal values.
+Sources: [package.json](package.json) and [rust-toolchain.toml](rust-toolchain.toml). Several current Actions workflows still install Node.js 24.22.2 and Rust 1.99.1; this workflow/manifests mismatch is listed above and is not resolved.
 
 ### Available commands
 
-Run commands from the repository root after installing the required toolchains and project dependencies.
+Run from the repository root after installing the required toolchains.
 
 | Command | Purpose |
 | --- | --- |
-| `npm test` | Run the Brightdesk-AI Node.js test suite |
-| `npm run audit` | Run the read-only ecosystem auditor; requires the approved scoped GitHub credentials |
-| `npm run rust:fmt` | Format the Rust workspace |
-| `npm run rust:test` | Run Rust workspace tests |
-| `npm run rust:build` | Build the Rust workspace in release mode |
-| `npm run native:build` | Build the Node-API native module |
-| `npm run rust:check` | Run Rust formatting, Clippy, Rust tests, and the native build |
-| `npm run collaborate` | Submit a structured collaboration request to configured providers |
-| `npm run develop` | Submit a bounded development task and return a proposal |
+| npm test | Run the Brightdesk-AI Node.js test suite |
+| npm run audit | Run the read-only ecosystem auditor; requires the approved scoped GitHub App credentials |
+| npm run rust:fmt | Format the Rust workspace |
+| npm run rust:test | Run Rust workspace tests |
+| npm run rust:build | Build the Rust workspace in release mode |
+| npm run native:build | Build the Node-API native module |
+| npm run rust:check | Run Rust formatting, Clippy, Rust tests, and the native build |
+| npm run collaborate | Submit a structured collaboration request to configured providers |
+| npm run develop | Submit a bounded development task and return a proposal |
 
-The collaboration and development commands read one JSON request from standard input. Provider availability, policy checks, and the limitations described above still apply.
+The collaboration and development commands read one JSON request from standard input. Provider availability, data policies, zero-spend checks, and the limitations above still apply. The development command returns a proposal; it does not apply source changes.
 
-Do not run portfolio or recovery operations with broader credentials, personal runners, a personal computer, paid services, or unapproved permissions.
+Do not use broader credentials, personal runners, a personal computer, paid services, or unapproved permissions for portfolio or recovery operations.
 
 ## Automated workflows
 
-The committed `main` branch currently contains these workflow definitions:
+These are the workflow files actually present on Brightdesk-AI main at the time of review.
 
-| Workflow | Purpose | Current configuration |
+| Workflow | Purpose | Committed configuration and current caveat |
 | --- | --- | --- |
-| `brightdesk-audit.yml` | Owner-controlled tests and scheduled/on-demand read-only portfolio inventory. | Uses a self-hosted runner. Its owner-identity filter still references an older account handle and needs reconciliation before this path is treated as current. |
-| `portfolio-rust-validation.yml` | Rust validation across the Suite and ten customer applications. | Specifies a self-hosted macOS ARM64 runner and pinned repository revisions. |
-| `rust-engine.yml` | Rust formatting, Clippy, workspace tests, native Node-API build, and native-required Node tests. | Specifies a self-hosted macOS ARM64 runner and the `main` pins Node.js 24.22.2 / Rust 1.99.1. |
-| `readme-freshness.yml` | Requires a root README update when non-Markdown implementation/configuration files change. | Uses GitHub-hosted `ubuntu-latest` on pushes to `main`. Pull-request freshness is checked separately by the public runner in Brightdesk-Assets. |
-| `qwen-live-smoke.yml` | Explicit local Qwen chat smoke test. | An explicit workflow, not proof of continuously available model service. |
-| `qwen-embedding-smoke.yml` | Explicit local Qwen embedding smoke test. | An explicit workflow, not proof of continuously available model service. |
+| brightdesk-audit.yml | Unit tests and scheduled/on-demand read-only portfolio audit. | Two jobs use self-hosted; the workflow uses Node.js 24.22.2. Manual-dispatch conditions still check the obsolete actor connormolloy12, not conz20. The schedule is 17 7 UTC. The latest observed scheduled run remained queued without a runner. |
+| portfolio-rust-validation.yml | Rust validation for the Suite and ten applications. | Uses self-hosted macOS ARM64, Node.js 24.22.2, Rust 1.99.1, and an obsolete connormolloy12 actor filter. |
+| rust-engine.yml | Rust formatting, Clippy, workspace tests, native Node-API build, and native-required Node tests. | Uses self-hosted macOS ARM64, Node.js 24.22.2, and Rust 1.99.1. |
+| qwen-live-smoke.yml | Local Qwen chat smoke test. | Uses a self-hosted macOS ARM64 runner. It is a smoke workflow, not an always-on model service. |
+| qwen-embedding-smoke.yml | Local Qwen embedding smoke test. | Uses a self-hosted macOS ARM64 runner. It is a smoke workflow, not an always-on embedding service. |
+| readme-freshness.yml | Requires a root README update when a push includes non-Markdown implementation/configuration changes. | Uses GitHub-hosted ubuntu-latest on pushes to main. It checks README inclusion, not factual accuracy, and does not require SECURITY.md for every change. The latest observed run failed before runner allocation and executed no check steps. |
 
-The current `main` configuration is **not yet GitHub-hosted-only**: the audit and Rust validation workflows still declare self-hosted runners. PR #39 proposes a hosted validation path and updated toolchains, but it remains open and unmerged. Do not treat its runner or version changes as active on `main`.
+The committed Brightdesk-AI workflows are **not GitHub-hosted-only**. The current workflow files still reference self-hosted Mac runners, older runtime versions, and an obsolete actor name. PR #39 is the current review point for the routine hosted-runner/audit changes; PR #41 is a stale, superseded draft. Neither is merged.
 
-The workflows request read-only repository permissions for their normal source-inspection paths. Cross-repository access must remain scoped to the approved repository allowlist. Local Qwen smoke tests are explicit and must not be interpreted as a hosted or always-on model.
+The workflow-level GITHUB_TOKEN permissions are read-only in the inspected files. The separate cross-repository GitHub App installation token is also read-only; the Project-board PAT is a separate owner-managed credential used only by the Assets Project #4 monitor workflow.
 
-A passing unit-test or documentation job does not imply that the live audit, every portfolio target, a model session, a Project #4 board write, an Archive backup, or a customer release has passed.
-
+A passing unit-test or documentation job does not imply that the live audit, every portfolio target, a model session, a Project #4 reconciliation, an Archive backup, or a customer release has passed.
 
 ## Repository layout
 
 | Path | Contents |
 | --- | --- |
-| `.github/workflows/` | CI, audit, portfolio, documentation, and local-model smoke-test workflows |
-| `docs/` | Product vision, architecture, trust boundaries, collaboration, Rust integration, and release requirements |
-| `examples/` | Example inputs and usage material |
-| `reports/` | Audit and engineering reports |
-| `rust/` | Rust workspace and native code-intelligence engine |
-| `scripts/` | Auditor, model coordination, development proposals, native build, and adapters |
-| `test/` | Node.js regression and policy tests |
-| `package.json` | Supported commands and Node.js engine requirement |
-| `rust-toolchain.toml` | Approved Rust toolchain pin |
-| `SECURITY.md` | Vulnerability reporting and security policy |
-| `CODEOWNERS` | Requests owner review for repository changes; branch protection is required to enforce approval |
+| .github/workflows/ | CI, audit, portfolio, documentation, and local-model smoke-test workflows |
+| .agents/ | Repository agent guidance and shared engineering skill references |
+| docs/ | Product vision, architecture, trust boundaries, collaboration, Rust integration, and release requirements |
+| examples/ | Example inputs and usage material |
+| reports/ | Audit and engineering reports |
+| rust/ | Rust workspace and native code-intelligence engine |
+| scripts/ | Auditor, monitor, model coordination, development proposals, native build, and adapters |
+| test/ | Node.js regression and policy tests |
+| AGENTS.md | Brightdesk-wide engineering, privacy, review, and toolchain instructions |
+| CONTRIBUTING.md | Repository-specific contribution process and pull-request checklist |
+| SECURITY.md | Vulnerability reporting, credentials, data handling, and security policy |
+| CODEOWNERS | Requests owner review; does not enforce approval without branch-protection/ruleset settings |
+| package.json | Node.js engine requirement and supported commands |
+| rust-toolchain.toml | Rust toolchain pin |
 
 ## Further documentation
 
@@ -450,11 +501,15 @@ A passing unit-test or documentation job does not imply that the live audit, eve
 
 ## Documentation maintenance
 
-The root README is the concise, current introduction to this repository. Keep it aligned with the implementation and verified evidence.
+The root README is the current introduction to Brightdesk-AI. Keep its capabilities, supported commands, toolchain requirements, security summary, contribution map, workflow details, limitations, and verification statements aligned with committed implementation.
 
-Every pull request that changes application code, tests, UI, design assets, screenshots, icons, configuration, dependencies, packaging, or build/release workflows must update both `README.md` and `SECURITY.md` in the same pull request. Describe planned, partial, skipped, or unverified work accurately; never present it as complete.
+- Update README.md when features, behaviour, commands, setup, dependencies, limitations, platform support, or verification status changes.
+- The private readme-freshness.yml workflow checks that README.md is included when a push to main contains non-Markdown implementation/configuration files. It does not check whether statements are true, does not require SECURITY.md to change for every code change, and does not replace owner review.
+- Update SECURITY.md in the same pull request when permissions, credentials, security behaviour, data handling, vulnerability reporting, or trust boundaries change.
+- Keep CONTRIBUTING.md aligned with the actual repository review and test process.
+- Mark proposals, historical snapshots, skipped checks, queued jobs, runner failures, partial audits, and unverified work clearly. Never present them as complete.
 
-The documentation freshness workflow checks that both files are included when implementation/configuration files change. Reviewers remain responsible for factual accuracy, security impact, and current visual references.
+All changes must follow AGENTS.md and use a dedicated branch and pull request; do not commit directly to main.
 
 ## Completion standard
 
@@ -464,18 +519,26 @@ Brightdesk AI is complete only when its approved capabilities are implemented, i
 
 ## Project #4 monitor credential boundary
 
-The Project #4 monitor uses two separate credentials for two separate purposes:
+The Project #4 monitor source is in Brightdesk-AI; the scheduled workflow that invokes it is maintained in Brightdesk-Assets. The workflow uses two separate credentials:
 
-- `BRIGHTDESK_ECOSYSTEM_READ` is a short-lived GitHub App installation token restricted to the approved Brightdesk repository allowlist and read-only access to repository contents, issues, and pull requests.
-- `BRIGHTDESK_PROJECT_TOKEN` is an owner-managed classic personal access token with only the `project` scope. It reads and, only when explicitly enabled, updates the existing personal Project #4 board. It does not need repository contents, issue, pull-request, administration, or Actions permissions.
+- BRIGHTDESK_ECOSYSTEM_READ is a short-lived GitHub App installation token restricted to the approved 29-repository allowlist. The current Assets workflow requests read-only Contents, Issues, Pull requests, Checks, and Commit statuses permissions. It reads repository work and aggregate exact-head check evidence; it cannot write to Project #4.
+- BRIGHTDESK_PROJECT_TOKEN is a separate owner-managed classic personal access token for the user-owned Project #4 board. Its intended least-privilege scope is project only. It is never used for repository contents, issues, pull requests, source checkout, tests, or untrusted pull-request code.
 
-For pull-request lifecycle decisions, the monitor verifies that the queried commit SHA equals the PR's current head SHA and reads GitHub's aggregate `StatusCheckRollup` state counts. The App's repository token must have Checks: read and Commit statuses: read in addition to Contents, Issues and Pull Requests: read; these permissions cover only the two aggregate check/status types. It requires the overall rollup to be `SUCCESS`, at least one context, and every check-run and legacy status-context count to be `SUCCESS`. `SKIPPED`, `NEUTRAL`, queued, pending, cancelled, failed, missing, or inconsistent evidence is treated as not passed. It reads aggregate count fields rather than individual CheckRun details.
+The monitor checks the configured owner's identity and the Project token's classic-token scope header before attempting a write. It reports only safe yes/no capabilities and does not print the token or raw scope header. The repository App token and Project token must never be combined or passed to untrusted code.
 
-The write-capable Project token must never be passed to pull-request or feature-branch validation. The public runner checks out the private monitor source on protected `main` before the live Project query can run. Manual dispatch defaults to dry-run. The separate Brightdesk-Assets sync is described as a daily 08:07 Australia/Sydney schedule on protected `main`. Push-triggered runs remain dry-run, and manual dispatch defaults to dry-run; an owner must explicitly choose `apply=true` on protected `main` for a one-off write. The successful execution of the 9 December 2026 scheduled occurrence was not verifiable in the evidence inspected for this README update. No monitor report, private board contents, token, or raw test diagnostics may be uploaded to a public artifact or emitted to public logs.
+For pull-request lifecycle decisions, the monitor verifies the current PR head SHA and reads GitHub's aggregate StatusCheckRollup counts. It requires the queried SHA to equal the PR's current head, the overall rollup to be SUCCESS, at least one context, and every check-run and legacy status-context count to be SUCCESS. Skipped, neutral, queued, pending, cancelled, failed, missing, stale, or inconsistent evidence is not a pass.
 
-The most recent main-push dry-run cited in [Brightdesk-AI PR #64](https://github.com/conz20/Brightdesk-AI/pull/64) is [Brightdesk-Assets run #47976010475](https://github.com/conz20/Brightdesk-Assets/actions/runs/47976010475). It covered 29 repositories, 495 open issues and pull requests, and 628 existing cards; it identified 47 missing cards, proposed 17 changes / 49 operations, deferred 31, and recorded zero failed operations and zero completed mutations. It was a dry-run and made no board changes. These are historical run figures, not a live board read.
+The monitor must fail closed if the approved repository inventory, issue/PR inventory, Project identity, source details, or exact approved Status choices cannot be completely read. Dry-run performs no GraphQL mutations. Write-enabled runs are bounded to the existing Project #4 board and approved fields, with a maximum of 50 card/field mutations per run. The monitor preserves manually selected values outside its approved automation. An issue can move automatically to Done only when GitHub reports it closed with the completed reason; merging a pull request alone never completes its PR card or linked issue.
 
-For failed write-enabled runs, the public job summary may include aggregate completed-mutation and failed-operation counts, plus counts grouped into safe operation categories such as card-add and Status-update failures. It must not include item titles, repository names, issue or pull-request numbers, GraphQL response bodies, IDs, or credentials. Detailed diagnostics remain on the ephemeral runner and are never uploaded as artifacts. A failed run may have completed some mutations, so the completed-mutation count must be reported separately and a fresh read must reconcile the board before any retry. The safe public run summary may also show only the approved Workstream and Priority choice labels, so a later mapping can be designed against the board's real options. It must never show the values assigned to individual cards.
+The monitor uses Project draft cards for source references where required, and stable source markers to match existing cards on later runs. The activity collectors in PR #64 are separate and remain unavailable for workflow-run/artifact data until the installed portfolio App is granted Actions: read through an owner-approved permission change.
+
+The invoking Brightdesk-Assets workflow runs on GitHub-hosted ubuntu-latest. Its current schedule is one full reconciliation every **10 minutes** (`*/10 * * * *`) on protected main; the scheduled path is configured to apply the bounded reconciliation after source-read and Project-token preflights succeed. Push-triggered runs remain dry-run. Manual dispatch defaults to dry-run; an owner must explicitly select apply=true on main for a one-off manual write. The optional event-forwarding route is separate and is not active end-to-end while Assets PR #69, AI PR #77 and the owner-managed dispatch secret remain outstanding.
+
+The latest verified post-merge protected-main dry-run, [Brightdesk-Assets run #48756029348, attempt 2](https://github.com/conz20/Brightdesk-Assets/actions/runs/48756029348), checked 29 repositories with zero failed operations and zero Project mutations; 18 changes were planned and 86 deferred. It was a push-triggered dry-run, not a scheduled execution. No post-merge scheduled-run success or specific board-change count is claimed.
+
+The earlier 8 December main-push dry-run [run #47976010475](https://github.com/conz20/Brightdesk-Assets/actions/runs/47976010475) covered 29 repositories, 495 open issues and pull requests, and 628 existing cards; it identified 47 missing cards, proposed 17 changes / 49 operations, deferred 31, and reported zero failed operations and zero mutations. These are historical dry-run figures, not a live board count.
+
+For failed write-enabled runs, public diagnostics may show only aggregate completed-mutation and failed-operation counts and safe operation categories. They must not reveal work-item titles, repository names, issue/PR numbers, GraphQL response bodies, IDs, or credentials. Detailed diagnostics remain on the ephemeral runner and are never uploaded as artifacts. A failed job may have completed some mutations, so a fresh board read is required before any retry.
 
 ## Project #4 branch coverage
 
@@ -483,7 +546,7 @@ The branch inventory is read-only. For each of the 29 installed Brightdesk repos
 
 Each branch card links to the source branch and carries a stable hidden marker. If a pull request is later opened from that branch, the monitor matches the existing branch draft card to the pull request by repository and head branch, rather than creating a second card. It never modifies or deletes repository branches. Branch tasks enter Backlog and use the repository's Workstream; Priority remains untouched.
 
-The 7 December 2026 manual inventory found 1,172 branch refs across the portfolio and 98 non-main branches with no matching pull-request record. This is not the number of actionable branch cards: only branches that are still ahead of the default branch and have actual file differences qualify. The exact qualifying count must come from the new protected-main dry run.
+The 7 December 2026 manual inventory found 1,172 branch refs across the portfolio and 98 non-main branches with no matching pull-request record. This is not the number of actionable branch cards: only branches that are still ahead of the default branch and have actual file differences qualify. The exact qualifying count must come from a current successful monitor run; do not reuse this historical inventory count as a current actionable-card total.
 
 Read-only collection of review threads, default-branch commit activity, release/tag metadata, workflow and artifact metadata, documentation changes and bot/agent activity is proposed in [PR #64](https://github.com/conz20/Brightdesk-AI/pull/64). Its recorded Node test groups passed, but the final Actions-read permission gate failed and workflow-run/artifact collection was skipped. This work is not active on `main` and must not be reported as complete.
 

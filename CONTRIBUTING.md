@@ -4,7 +4,7 @@ Thank you for helping improve Brightdesk-AI. This file is the dedicated contribu
 
 Brightdesk-AI is Brightdesk's **private engineering and development tool**. It supports read-only portfolio inspection, bounded code intelligence, optional AI collaboration, testing, and structured development proposals. It is not a customer product, and it must never become a required runtime dependency for the Brightdesk Suite or any of the ten customer applications.
 
-This guide applies **only to the Brightdesk-AI repository**. It does not authorise changes to other Brightdesk repositories, Project #4, credentials, repository settings, releases, or customer software.
+This guide applies **only to the Brightdesk-AI repository**. It does not authorise changes to other Brightdesk repositories, Project #4, credentials, repository settings, releases, or customer software. Any separately authorised cross-repository inspection or automation must use the exact approved 29-repository Brightdesk allowlist; unrelated repositories and non-Brightdesk projects are out of scope.
 
 ## What you can contribute
 
@@ -24,7 +24,7 @@ This guide applies **only to the Brightdesk-AI repository**. It does not authori
 
 ## Contribution process
 
-1. **Create a dedicated branch.** Do not commit directly to protected `main`.
+1. **Create a dedicated branch.** Do not commit directly to `main`.
 2. **Make a focused change.** Avoid unrelated cleanup or broad changes that make review harder.
 3. **Add or update tests.** Cover changed behaviour and relevant failure cases.
 4. **Run the relevant checks.** Report the exact commit SHA, commands, and results. Clearly identify checks that were skipped, unavailable, partial, pending, or failed.

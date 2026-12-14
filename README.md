@@ -1,6 +1,6 @@
 # Brightdesk AI
 
-> **Last reviewed: Saturday, 12 December 2026.** This README describes the current `main` branch baseline, the 29-repository portfolio, Brightdesk-AI's contribution map, and separately identified open proposals. Verification claims are tied to the revision and evidence stated below.
+> **Last reviewed: Monday, 14 December 2026.** This README describes the current `main` branch baseline, the 29-repository portfolio, Brightdesk-AI's contribution map, and separately identified open proposals. Verification claims are tied to the revision and evidence stated below.
 
 Brightdesk AI is Brightdesk's **private engineering and development control plane**. It provides read-only portfolio inspection, bounded code analysis, optional model collaboration, Rust-based code intelligence, and structured development proposals.
 
@@ -9,7 +9,7 @@ Brightdesk AI is Brightdesk's **private engineering and development control plan
 It is an internal engineering tool. It is **not a customer product**, is not bundled with Brightdesk applications, and is never required for a customer application to install, launch, update, or operate.
 
 <p align="center">
-  <img src="docs/brightdesk-portfolio-architecture.svg" alt="Brightdesk portfolio architecture reviewed 12 December 2026: one desktop Suite, ten customer applications, fourteen shared engineering repositories, two supporting repositories, one private Brightdesk-AI engineering repository, and one separate recovery repository. Brightdesk-AI contributes portfolio evidence, code intelligence and owner-reviewed proposals." width="100%">
+  <img src="docs/brightdesk-portfolio-architecture.svg" alt="Brightdesk portfolio architecture reviewed 14 December 2026: one desktop Suite, ten customer applications, fourteen shared engineering repositories, two supporting repositories, one private Brightdesk-AI engineering repository, and one separate recovery repository. Brightdesk-AI contributes portfolio evidence, code intelligence and owner-reviewed proposals." width="100%">
 </p>
 
 > [!IMPORTANT]
@@ -17,7 +17,7 @@ It is an internal engineering tool. It is **not a customer product**, is not bun
 
 ## Brightdesk portfolio
 
-The approved portfolio scope and the auditor's repository allowlist contain **29 repositories**: 28 working repositories plus the separate Brightdesk-Archives recovery repository. The recorded split is **13 public and 15 private working repositories**, plus the private Archive (13 public and 16 private overall). The ten customer applications are Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace. A dated owner inventory on **1 December 2026** recorded 373 open pull requests; that is a historical snapshot, not a current PR count. The latest full live audit has not completed, so this configured scope must not be mistaken for a fresh 29-repository audit result.
+The approved portfolio scope and the auditor's repository allowlist contain **29 repositories**: 28 working repositories plus the separate private Brightdesk-Archives recovery repository. The live owner-metadata comparison on **14 December 2026** confirms **14 public and 15 private repositories overall**; the 28 working repositories are split **14 public and 14 private**. All 29 use `main` as their default branch, and none is archived. This is a metadata inventory check, not a claim that every repository's source files or open work have been fully audited. The ten customer applications are Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace. A dated owner inventory on **1 December 2026** recorded 373 open pull requests; that is a historical snapshot, not a current PR count.
 
 | Area | Repositories | Purpose |
 | --- | ---: | --- |

@@ -980,7 +980,7 @@ function buildReport({ checkedAt, result, error }) {
   lines.push("- " + (result.dryRun ? "Board changes planned (not applied)" : "Successful board changes recorded") + ": " + result.changes.length);
   lines.push("- GraphQL mutations completed this run: " + result.mutations);
   lines.push("- Mutation budget allocated: " + result.plannedMutations + "/50");
-  lines.push("- Items deferred to the next daily reconciliation: " + result.deferred);
+  lines.push("- Items deferred to the next monitoring cycle: " + result.deferred);
   lines.push("- Failed board changes: " + result.errors.length);
   lines.push("- Missing Workstream values: " + result.missingWorkstreamMetadata);
   lines.push("- Missing Priority values: " + result.missingPriorityMetadata);

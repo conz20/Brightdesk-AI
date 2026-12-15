@@ -423,6 +423,8 @@ The workflows request read-only repository permissions for their normal source-i
 A passing unit-test or documentation job does not imply that the live audit, every portfolio target, a model session, a Project #4 board write, an Archive backup, or a customer release has passed.
 
 
+`npm run native:build` (`scripts/build-native.mjs`) starts cargo, rustup and xcrun directly without a shell, so Windows builds also work from folders whose paths contain spaces or shell characters. `test/build-native.test.mjs` covers the build steps for each platform.
+
 ## Repository layout
 
 | Path | Contents |

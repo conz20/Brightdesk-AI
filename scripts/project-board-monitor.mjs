@@ -456,6 +456,20 @@ async function inspectProjectToken(owner, token) {
   };
 }
 
+// A branch that shares no history with the default branch (for example an
+// orphan branch that stores state) cannot be compared: GitHub answers 404
+// "No common ancestor". Such a branch is not unfinished work on the product,
+// so it is skipped instead of failing the whole 29-repository inventory.
+export async function readBranchComparison(path, token, fetchImpl = fetch) {
+  const response = await fetchWithRetry(fetchImpl, API + path, { headers: authHeaders(token), signal: AbortSignal.timeout(30000) });
+  if (response.status === 404) {
+    const detail = await response.text().catch(() => "");
+    if (/No common ancestor/i.test(detail)) return null;
+  }
+  if (!response.ok) throw new Error("GitHub REST " + response.status + " during repository metadata read");
+  return response.json();
+}
+
 async function restJson(path, token) {
   const response = await fetchWithRetry(fetch, API + path, { headers: authHeaders(token), signal: AbortSignal.timeout(30000) });
   if (!response.ok) {
@@ -624,7 +638,8 @@ async function readAllUnlinkedBranchWorkItems(owner, repos, token) {
         if (branch.name === repo.default_branch || pullRequestHeads.has(branch.name)) continue;
         const comparePath = "/repos/" + owner + "/" + repo.name + "/compare/" +
           encodeURIComponent(repo.default_branch) + "..." + encodeURIComponent(branch.name);
-        const comparison = await restJson(comparePath, token);
+        const comparison = await readBranchComparison(comparePath, token);
+        if (comparison === null) continue;
         const item = branchWorkItemFromComparison({
           owner,
           repository: repo.name,

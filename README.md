@@ -60,6 +60,10 @@ The refresh separates committed `main` from open proposals. PR #39 contains prop
 
 **Scope:** documentation and diagram only. No product source, AI runtime, workflow, permission, credential, Project #4 board, Archive object, customer release, merge, or repository setting is changed by this proposal.
 
+### 29 December 2026 — branches with no shared history
+
+The branch inventory skips a branch that shares no history with its repository's default branch, such as the `brightdesk-archive-state` branch in Brightdesk-Archives. GitHub answers 404 "No common ancestor" when such a branch is compared, and from 21 to 29 December 2026 that answer stopped every scheduled run with "the 29-repository branch inventory could not be completed safely". Any other failed comparison still stops the run.
+
 ### 8 December 2026 — Project #4 pull-request review readiness
 
 The Project #4 monitor now requires GitHub GraphQL mergeability to be exactly `MERGEABLE` before an open, non-draft pull request with passing exact-head checks can enter In review. A conflicting pull request, an `UNKNOWN` mergeability result, or missing/null mergeability remains In progress. This closes the classification gap found in Suite PR #94 without treating green checks alone as review readiness.

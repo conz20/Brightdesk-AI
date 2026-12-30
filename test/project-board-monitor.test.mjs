@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, assertCompleteBrightdeskInventory, REQUIRED_BRIGHTDESK_REPOSITORIES, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody, draftSourceRepositoryFromBody, projectWorkstreamForRepository, branchWorkItemFromComparison, issueHasReadinessEvidence, branchBelongsToIssue, preferLinkedPullRequestStatus, REQUIRED_WORKSTREAMS } from "../scripts/project-board-monitor.mjs";
+import { buildSafeSummary, emitSafeRunSummary, missingProjectTokenScopes, exactHeadChecksPassed, fetchWithRetry, initialProjectStatus, mapProjectStatus, missingRequiredStatuses, unexpectedProjectStatuses, safePublicError, selectBrightdeskRepositories, assertCompleteBrightdeskInventory, REQUIRED_BRIGHTDESK_REPOSITORIES, pullRequestHasChanges, buildStatusIndex, draftSourceIdFromBody, draftSourceRepositoryFromBody, projectWorkstreamForRepository, branchWorkItemFromComparison, readBranchComparison, issueHasReadinessEvidence, branchBelongsToIssue, preferLinkedPullRequestStatus, REQUIRED_WORKSTREAMS } from "../scripts/project-board-monitor.mjs";
 
 test("pull-request progress requires an actual changed-file count, not merely different branch commits", () => {
   assert.equal(pullRequestHasChanges({
@@ -883,4 +883,15 @@ test("daily reconciliation discovers fresh issue, pull-request and unlinked-bran
   assert.match(source, /readAllUnlinkedBranchWorkItems\(owner, repos, repositoryToken\)/);
   assert.match(source, /addProjectDraftItem\(project\.id, draftTitle, draftBody, projectToken\)/);
   assert.match(source, /MAX_BOARD_MUTATIONS_PER_RUN = 50/);
+});
+
+test("a branch that shares no history with the default branch is skipped, not counted as an inventory failure", async () => {
+  const reply = (status, body) => async () => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+  const noAncestor = { message: "No common ancestor between main and brightdesk-archive-state.", documentation_url: "https://docs.github.com/rest" };
+  assert.equal(await readBranchComparison("/repos/conz20/Brightdesk-Archives/compare/main...brightdesk-archive-state", "token", reply(404, noAncestor)), null);
+  await assert.rejects(readBranchComparison("/repos/conz20/Brightdesk-Lists/compare/main...gone", "token", reply(404, { message: "Not Found" })), /GitHub REST 404/);
+  const comparison = { status: "ahead", ahead_by: 1, behind_by: 0, files: [] };
+  assert.deepEqual(await readBranchComparison("/repos/conz20/Brightdesk-Lists/compare/main...work", "token", reply(200, comparison)), comparison);
+  const source = await readFile(new URL("../scripts/project-board-monitor.mjs", import.meta.url), "utf8");
+  assert.match(source, /const comparison = await readBranchComparison\(comparePath, token\);\s*if \(comparison === null\) continue;/);
 });

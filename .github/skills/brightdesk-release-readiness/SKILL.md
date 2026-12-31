@@ -5,6 +5,8 @@ description: Use when preparing or reviewing Brightdesk desktop builds, installe
 
 # Brightdesk release readiness
 
+For cross-repository manifest signing, exact-source provenance, install/update/rollback state and release-integrity coordination, also follow [Brightdesk Release Integrity](../brightdesk-release-integrity/SKILL.md).
+
 Follow the target repository's current approved release plan, toolchain pins, packaging scripts, and evidence requirements. Do not silently change Node.js, Rust, Electron, electron-builder, signing, or other pinned versions. If repository documents disagree, report the conflict and stop before changing pins.
 
 ## 0.1.0 desktop distribution target

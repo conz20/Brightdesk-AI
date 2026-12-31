@@ -340,7 +340,7 @@ The committed versions in `main` are:
 | Node.js | **24.22.2** | [`package.json`](package.json) |
 | Rust | **1.99.1** with `rustfmt` and `clippy` | [`rust-toolchain.toml`](rust-toolchain.toml) |
 
-These are the current repository pins, not a statement that they are the newest available stable toolchains. PR #39 proposes Node.js **26.14.0** and Rust **1.100.1**, but that pull request remains open and unmerged. Those proposed versions must not be described as adopted by `main`.
+These are the current repository pins, not a statement that they are the newest available stable toolchains. PR #39 proposes Node.js **26.15.1** and Rust **1.100.1**, but that pull request remains open and unmerged. Those proposed versions must not be described as adopted by `main`.
 
 The current `main` workflow files still include self-hosted runner declarations for the ecosystem audit and Rust/Node-API or portfolio Rust validation. In particular, `rust-engine.yml` and `portfolio-rust-validation.yml` specify self-hosted macOS ARM64 runners. This is **not** a GitHub-hosted-only workflow configuration. The proposed GitHub-hosted migration in PR #39 has not been merged, so it is not active on `main`.
 
